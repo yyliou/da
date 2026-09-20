@@ -6,11 +6,11 @@
 <script src="ch12_files/libs/quarto-html/tippy.umd.min.js"></script>
 <link href="ch12_files/libs/quarto-html/tippy.css" rel="stylesheet">
 <link href="ch12_files/libs/quarto-html/light-border.css" rel="stylesheet">
-<link href="ch12_files/libs/quarto-html/quarto-syntax-highlighting-15634bcf2e68342d4ad2dfa704d543f6.css" rel="stylesheet" id="quarto-text-highlighting-styles"><meta charset="utf-8">
-  <meta name="generator" content="quarto-1.9.38">
+<link href="ch12_files/libs/quarto-html/quarto-syntax-highlighting-37eea08aefeeee20ff55810ff984fec1.css" rel="stylesheet" id="quarto-text-highlighting-styles"><meta charset="utf-8">
+  <meta name="generator" content="quarto-1.7.32">
 
   <meta name="author" content="Yu-You Liou">
-  <meta name="dcterms.date" content="2026-08-03">
+  <meta name="dcterms.date" content="2026-09-20">
   <title>Data Analysis</title>
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -18,9 +18,6 @@
   <link rel="stylesheet" href="ch12_files/libs/revealjs/dist/reset.css">
   <link rel="stylesheet" href="ch12_files/libs/revealjs/dist/reveal.css">
   <style>
-    /* Default styles provided by pandoc.
-    ** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
-    */
     code{white-space: pre-wrap;}
     span.smallcaps{font-variant: small-caps;}
     div.columns{display: flex; gap: min(4vw, 1.5em);}
@@ -99,7 +96,7 @@
     code span.vs { color: #20794d; } /* VerbatimString */
     code span.wa { color: #5e5e5e; font-style: italic; } /* Warning */
   </style>
-  <link rel="stylesheet" href="ch12_files/libs/revealjs/dist/theme/quarto-2abc1c5b7b5c7eecd6137558e106e4c3.css">
+  <link rel="stylesheet" href="ch12_files/libs/revealjs/dist/theme/quarto-816793a8a4a837d14f6ea458e2f1c5cb.css">
   <link href="ch12_files/libs/revealjs/plugin/quarto-line-highlight/line-highlight.css" rel="stylesheet">
   <link href="ch12_files/libs/revealjs/plugin/reveal-menu/menu.css" rel="stylesheet">
   <link href="ch12_files/libs/revealjs/plugin/reveal-menu/quarto-menu.css" rel="stylesheet">
@@ -211,54 +208,64 @@ Yu-You Liou
     </div>
 </div>
 
-  <p class="date">2026-08-03</p>
+  <p class="date">2026-09-20</p>
 </section>
 <section>
 <section id="other-aesthetics" class="title-slide slide level1 center">
 <h1>Other Aesthetics</h1>
 
 </section>
-<section id="overview" class="slide level2">
-<h2>Overview</h2>
-<p>Position and colour are the two most prominent aesthetics in <code>ggplot2</code>, but a rich set of additional aesthetics is available for encoding data—especially when multiple variables must be represented simultaneously or when a colour-only approach is insufficient.</p>
-<p>This chapter covers:</p>
+<section id="what-this-chapter-is-for" class="slide level2">
+<h2>What this chapter is for</h2>
+<p>Chapters 10 and 11 gave position and colour a lot of room. They deserve it, because most plots spend most of their information budget on those two.</p>
+<p>But they are not the whole list. Size, shape, line width and line type are aesthetics too, with scales of their own that behave in the same way. They matter when a third or fourth variable has to go somewhere, and when colour is already spoken for or cannot be relied on.</p>
+</section>
+<section class="slide level2">
+
+<p>This chapter works through the remaining aesthetics and two families of scale that apply to all of them.</p>
 <ul>
-<li><strong>Size</strong> — mapping continuous values to the area or radius of point markers</li>
-<li><strong>Shape</strong> — mapping discrete values to point marker shapes</li>
-<li><strong>Line width</strong> — controlling the width of lines independently of size</li>
-<li><strong>Line type</strong> — mapping discrete values to solid, dashed, dotted, or custom dash patterns</li>
-<li><strong>Manual scales</strong> — assigning values to aesthetics by explicit hand-crafted lookup tables</li>
-<li><strong>Identity scales</strong> — passing pre-scaled data values directly through to the aesthetic without transformation</li>
+<li><p><strong>Size</strong> maps a continuous variable to how big a marker is drawn.</p></li>
+<li><p><strong>Shape</strong> maps a small number of categories to different point symbols.</p></li>
+<li><p><strong>Line width</strong> controls the thickness of a line, separately from point size.</p></li>
+<li><p><strong>Line type</strong> maps categories to dash patterns.</p></li>
+<li><p><strong>Manual scales</strong> let you write the lookup table by hand.</p></li>
+<li><p><strong>Identity scales</strong> hand your data straight to the renderer with no translation.</p></li>
 </ul>
+</section>
+<section id="a-word-of-warning-before-we-start" class="slide level2">
+<h2>A word of warning before we start</h2>
+<p>These aesthetics are weaker than position and colour, and they run out of room fast.</p>
+<p>Six shapes is already a lot to ask a reader to hold in mind. Five dash patterns on one plot is usually four too many. Size is read as “bigger” and “smaller”, not as a number you can recover.</p>
+<p>So treat what follows as a way of adding a <em>secondary</em> variable, one the reader glances at rather than measures. The variable you actually want your audience to read goes on an axis.</p>
 </section></section>
 <section>
 <section id="size" class="title-slide slide level1 center">
 <h1>Size</h1>
 
 </section>
-<section id="size-1" class="slide level2">
-<h2>Size</h2>
-<p>The <code>size</code> aesthetic is most commonly used to scale point markers and text labels. The default scale, <code>scale_size()</code>, maps a linear increase in the data variable to a linear increase in the <strong>area</strong> of the geom — not its radius. Area scaling is the perceptually justified default because human judgements of relative size are better calibrated to area than to linear dimension.</p>
-<p>By default, the smallest value in the data is rendered at size 1 and the largest at size 6. The <code>range</code> argument overrides this:</p>
+<section id="what-scale_size-does" class="slide level2">
+<h2>What <code>scale_size()</code> does</h2>
+<p><code>size</code> is the aesthetic for how large a point or a piece of text is drawn. The default continuous scale is <code>scale_size()</code>.</p>
+<p>The important detail is what it makes proportional. <code>scale_size()</code> maps the data value linearly to the <strong>area</strong> of the marker, not to its radius. That is deliberate. People judge relative area far better than they judge relative diameter, so area scaling is the one that makes a dot twice as big look like twice as much.</p>
+<p>By default the smallest observation is drawn at size 1 and the largest at size 6. The <code>range</code> argument replaces those two numbers.</p>
 </section>
 <section class="slide level2">
 
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb1-1"><a href=""></a><span class="fu">library</span>(ggplot2)</span>
-<span id="cb1-2"><a href=""></a><span class="fu">library</span>(patchwork)</span>
+<div class="sourceCode cell-code" id="cb1"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb1-1"><a href=""></a>wide <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(mpg, <span class="fu">aes</span>(displ, hwy, <span class="at">size =</span> cyl)) <span class="sc">+</span> <span class="fu">geom_point</span>()</span>
+<span id="cb1-2"><a href=""></a>narrow <span class="ot">&lt;-</span> wide <span class="sc">+</span> <span class="fu">scale_size</span>(<span class="at">range =</span> <span class="fu">c</span>(<span class="dv">1</span>, <span class="dv">2</span>))</span>
 <span id="cb1-3"><a href=""></a></span>
-<span id="cb1-4"><a href=""></a>base <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(mpg, <span class="fu">aes</span>(displ, hwy, <span class="at">size =</span> cyl)) <span class="sc">+</span></span>
-<span id="cb1-5"><a href=""></a>  <span class="fu">geom_point</span>()</span>
-<span id="cb1-6"><a href=""></a></span>
-<span id="cb1-7"><a href=""></a>p_def   <span class="ot">&lt;-</span> base</span>
-<span id="cb1-8"><a href=""></a>p_small <span class="ot">&lt;-</span> base <span class="sc">+</span> <span class="fu">scale_size</span>(<span class="at">range =</span> <span class="fu">c</span>(<span class="dv">1</span>, <span class="dv">2</span>))</span>
-<span id="cb1-9"><a href=""></a>p_def <span class="sc">|</span> p_small</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb1-4"><a href=""></a>wide <span class="sc">|</span> narrow</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch12_files/figure-revealjs/unnamed-chunk-1-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:60.0%"></section>
+<img data-src="ch12_files/figure-revealjs/size-range-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
 <section class="slide level2">
 
-<p>A family of related size scales covers specialised situations:</p>
+<p>On the left the four cylinder cars are visibly small dots and the eight cylinder cars are visibly large ones. On the right the range has been squeezed to <code>c(1, 2)</code>, and the variable has almost stopped being readable.</p>
+<p>That is the trade-off <code>range</code> controls. A wide range makes the variable legible and the plot messy, because large markers overlap their neighbours. A narrow range keeps the scatter clean and throws the third variable away. There is no default that is right for every data set, which is why the argument exists.</p>
+</section>
+<section id="the-rest-of-the-size-family" class="slide level2">
+<h2>The rest of the size family</h2>
 <table class="caption-top">
 <colgroup>
 <col style="width: 50%">
@@ -267,94 +274,98 @@ Yu-You Liou
 <thead>
 <tr class="header">
 <th>Scale</th>
-<th>Description</th>
+<th>What it is for</th>
 </tr>
 </thead>
 <tbody>
 <tr class="odd">
 <td><code>scale_size_area()</code></td>
-<td>Area scaling where data value 0 maps to area 0</td>
+<td>Forces a data value of 0 to an area of 0</td>
 </tr>
 <tr class="even">
 <td><code>scale_size_binned_area()</code></td>
-<td>Binned version of <code>scale_size_area()</code></td>
+<td>The same guarantee, in discrete steps</td>
 </tr>
 <tr class="odd">
 <td><code>scale_radius()</code></td>
-<td>Maps data values to point <strong>radius</strong> rather than area</td>
+<td>Makes the <strong>radius</strong> proportional instead of the area</td>
 </tr>
 <tr class="even">
 <td><code>scale_size_binned()</code></td>
-<td>Continuous variable mapped to discrete size steps</td>
+<td>Cuts a continuous variable into a few size classes</td>
 </tr>
 <tr class="odd">
-<td><code>scale_size_date()</code> / <code>scale_size_datetime()</code></td>
-<td>Size scales for date/date-time variables</td>
+<td><code>scale_size_date()</code>, <code>scale_size_datetime()</code></td>
+<td>Size from a date or date-time column</td>
 </tr>
 </tbody>
 </table>
+<p><code>scale_size_area()</code> is worth remembering. The default scale only promises that the smallest value gets the smallest marker, so a dot of area zero could stand for any number. If your variable is a count, zero should look like nothing, and <code>scale_size_area()</code> is how you say so.</p>
 </section>
-<section class="slide level2">
-
-<h3 id="radius-size-scales">Radius Size Scales</h3>
-<p>Area scaling is not always appropriate. When the data variable is itself a physical radius or diameter, radius scaling should be used instead, via <code>scale_radius()</code>.</p>
-<p>Consider this dataset of planetary radii:</p>
+<section id="radius-scales" class="slide level2">
+<h2>Radius scales</h2>
+<p>Area is the right default, but it is not always right.</p>
+<p>Sometimes the number in the column <em>is itself a radius</em>. Then the honest picture is the one where the drawn radius is proportional to the recorded radius, and area scaling understates every difference. <code>scale_radius()</code> is for exactly that case.</p>
+<p>Here is a small table of planetary radii to try it on.</p>
 </section>
 <section class="slide level2">
 
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb2"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb2-1"><a href=""></a>planets <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(</span>
-<span id="cb2-2"><a href=""></a>  <span class="at">name     =</span> <span class="fu">c</span>(<span class="st">"Mercury"</span>,<span class="st">"Venus"</span>,<span class="st">"Earth"</span>,<span class="st">"Mars"</span>,</span>
-<span id="cb2-3"><a href=""></a>               <span class="st">"Jupiter"</span>,<span class="st">"Saturn"</span>,<span class="st">"Uranus"</span>,<span class="st">"Neptune"</span>),</span>
-<span id="cb2-4"><a href=""></a>  <span class="at">type     =</span> <span class="fu">c</span>(<span class="fu">rep</span>(<span class="st">"Inner"</span>, <span class="dv">4</span>), <span class="fu">rep</span>(<span class="st">"Outer"</span>, <span class="dv">4</span>)),</span>
+<div class="sourceCode cell-code" id="cb2"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb2-1"><a href=""></a>planets <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(</span>
+<span id="cb2-2"><a href=""></a>  <span class="at">name =</span> <span class="fu">c</span>(<span class="st">"Mercury"</span>, <span class="st">"Venus"</span>, <span class="st">"Earth"</span>, <span class="st">"Mars"</span>,</span>
+<span id="cb2-3"><a href=""></a>           <span class="st">"Jupiter"</span>, <span class="st">"Saturn"</span>, <span class="st">"Uranus"</span>, <span class="st">"Neptune"</span>),</span>
+<span id="cb2-4"><a href=""></a>  <span class="at">type =</span> <span class="fu">c</span>(<span class="fu">rep</span>(<span class="st">"Inner"</span>, <span class="dv">4</span>), <span class="fu">rep</span>(<span class="st">"Outer"</span>, <span class="dv">4</span>)),</span>
 <span id="cb2-5"><a href=""></a>  <span class="at">position =</span> <span class="dv">1</span><span class="sc">:</span><span class="dv">8</span>,</span>
-<span id="cb2-6"><a href=""></a>  <span class="at">radius   =</span> <span class="fu">c</span>(<span class="dv">2440</span>, <span class="dv">6052</span>, <span class="dv">6378</span>, <span class="dv">3390</span>, <span class="dv">71400</span>, <span class="dv">60330</span>, <span class="dv">25559</span>, <span class="dv">24764</span>),</span>
-<span id="cb2-7"><a href=""></a>  <span class="at">orbit    =</span> <span class="fu">c</span>(<span class="fl">5.79e7</span>, <span class="fl">1.08e8</span>, <span class="fl">1.50e8</span>, <span class="fl">2.28e8</span>,</span>
-<span id="cb2-8"><a href=""></a>               <span class="fl">7.78e8</span>, <span class="fl">1.43e9</span>, <span class="fl">2.87e9</span>, <span class="fl">4.50e9</span>)</span>
-<span id="cb2-9"><a href=""></a>)</span>
-<span id="cb2-10"><a href=""></a></span>
-<span id="cb2-11"><a href=""></a>base_pl <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(planets, <span class="fu">aes</span>(<span class="dv">1</span>, name, <span class="at">size =</span> radius)) <span class="sc">+</span></span>
-<span id="cb2-12"><a href=""></a>  <span class="fu">geom_point</span>() <span class="sc">+</span></span>
-<span id="cb2-13"><a href=""></a>  <span class="fu">scale_x_continuous</span>(<span class="at">breaks =</span> <span class="cn">NULL</span>) <span class="sc">+</span></span>
-<span id="cb2-14"><a href=""></a>  <span class="fu">labs</span>(<span class="at">x =</span> <span class="cn">NULL</span>, <span class="at">y =</span> <span class="cn">NULL</span>, <span class="at">size =</span> <span class="cn">NULL</span>)</span>
-<span id="cb2-15"><a href=""></a></span>
-<span id="cb2-16"><a href=""></a>base_pl <span class="sc">+</span> <span class="fu">ggtitle</span>(<span class="st">"Default scale_size() — not to scale"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-
+<span id="cb2-6"><a href=""></a>  <span class="at">radius =</span> <span class="fu">c</span>(<span class="dv">2440</span>, <span class="dv">6052</span>, <span class="dv">6378</span>, <span class="dv">3390</span>, <span class="dv">71400</span>, <span class="dv">60330</span>, <span class="dv">25559</span>, <span class="dv">24764</span>),</span>
+<span id="cb2-7"><a href=""></a>  <span class="at">orbit =</span> <span class="fu">c</span>(<span class="fl">5.79e7</span>, <span class="fl">1.08e8</span>, <span class="fl">1.50e8</span>, <span class="fl">2.28e8</span>,</span>
+<span id="cb2-8"><a href=""></a>            <span class="fl">7.78e8</span>, <span class="fl">1.43e9</span>, <span class="fl">2.87e9</span>, <span class="fl">4.50e9</span>)</span>
+<span id="cb2-9"><a href=""></a>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 </div>
-<img data-src="ch12_files/figure-revealjs/unnamed-chunk-2-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:65.0%"></section>
-<section class="slide level2">
-
-<p>With the default <code>scale_size()</code>, it is the <em>area</em> of each dot that is proportional to the mapped value (the planet’s radius), so the difference between large and small planets is visually understated. Using <code>scale_radius()</code> with <code>limits = c(0, NA)</code> instead maps the dot’s <em>radius</em> linearly to the planet’s radius, which renders the discs geometrically similar to the planets:</p>
-<div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb3"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb3-1"><a href=""></a>base_pl <span class="sc">+</span></span>
-<span id="cb3-2"><a href=""></a>  <span class="fu">scale_radius</span>(<span class="at">limits =</span> <span class="fu">c</span>(<span class="dv">0</span>, <span class="cn">NA</span>), <span class="at">range =</span> <span class="fu">c</span>(<span class="dv">0</span>, <span class="dv">10</span>)) <span class="sc">+</span></span>
-<span id="cb3-3"><a href=""></a>  <span class="fu">ggtitle</span>(<span class="st">"scale_radius() — proportionally accurate"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-
-</div>
-<img data-src="ch12_files/figure-revealjs/unnamed-chunk-3-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:65.0%"><p>The contrast is immediately visible: Jupiter’s disc is now visibly much larger than Saturn’s, correctly reflecting that the difference between the two exceeds the radius of Earth.</p>
+<p><code>radius</code> is in kilometres and <code>orbit</code> is the mean distance from the Sun, also in kilometres.</p>
 </section>
 <section class="slide level2">
 
-<h3 id="binned-size-scales">Binned Size Scales</h3>
-<p><code>scale_size_binned()</code> discretises a continuous size variable into a fixed number of size steps, analogously to the binned colour scales seen in §11.4. The legend for a binned size scale is governed by <code>guide_bins()</code> rather than <code>guide_legend()</code>.</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb4"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb4-1"><a href=""></a>base_bin <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(mpg, <span class="fu">aes</span>(displ, manufacturer, <span class="at">size =</span> hwy)) <span class="sc">+</span></span>
+<div class="sourceCode cell-code" id="cb3"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb3-1"><a href=""></a>by_area <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(planets, <span class="fu">aes</span>(<span class="dv">1</span>, <span class="fu">reorder</span>(name, <span class="sc">-</span>position), <span class="at">size =</span> radius)) <span class="sc">+</span></span>
+<span id="cb3-2"><a href=""></a>  <span class="fu">geom_point</span>() <span class="sc">+</span></span>
+<span id="cb3-3"><a href=""></a>  <span class="fu">scale_x_continuous</span>(<span class="at">breaks =</span> <span class="cn">NULL</span>) <span class="sc">+</span></span>
+<span id="cb3-4"><a href=""></a>  <span class="fu">labs</span>(<span class="at">x =</span> <span class="cn">NULL</span>, <span class="at">y =</span> <span class="cn">NULL</span>, <span class="at">size =</span> <span class="cn">NULL</span>)</span>
+<span id="cb3-5"><a href=""></a>by_radius <span class="ot">&lt;-</span> by_area <span class="sc">+</span> <span class="fu">scale_radius</span>(<span class="at">limits =</span> <span class="fu">c</span>(<span class="dv">0</span>, <span class="cn">NA</span>), <span class="at">range =</span> <span class="fu">c</span>(<span class="dv">0</span>, <span class="dv">10</span>))</span>
+<span id="cb3-6"><a href=""></a></span>
+<span id="cb3-7"><a href=""></a>by_area <span class="sc">+</span> <span class="fu">ggtitle</span>(<span class="st">"scale_size()"</span>) <span class="sc">|</span> by_radius <span class="sc">+</span> <span class="fu">ggtitle</span>(<span class="st">"scale_radius()"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+
+</div>
+<img data-src="ch12_files/figure-revealjs/planets-scales-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
+<section class="slide level2">
+
+<p>The left panel is a lie about the solar system. Jupiter and Saturn look almost the same size, and Mercury looks like a small version of Earth rather than a third of it.</p>
+<p>The right panel is drawn to scale. Two arguments do the work. <code>limits = c(0, NA)</code> fixes the bottom of the scale at a radius of zero instead of at the smallest planet, and <code>range = c(0, 10)</code> says that zero on the data scale is zero on the screen. Without both of them the discs would still be proportional to each other only up to an offset.</p>
+<p>The difference between Jupiter and Saturn is now clearly larger than the whole of Earth, which is the fact the plot was drawn to show.</p>
+</section>
+<section id="binned-size-scales" class="slide level2">
+<h2>Binned size scales</h2>
+<p><code>scale_size_binned()</code> does to size what <code>scale_fill_binned()</code> did to colour in Chapter 11. The continuous variable is cut into a handful of classes, and each class gets one marker size.</p>
+<p>Binning is a good idea when you want the reader to sort observations into groups rather than to compare them one by one. It also tidies the legend, because a binned scale has a small fixed number of keys.</p>
+</section>
+<section class="slide level2">
+
+<div class="cell" data-layout-align="center">
+<div class="sourceCode cell-code" id="cb4"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb4-1"><a href=""></a>binned <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(mpg, <span class="fu">aes</span>(displ, manufacturer, <span class="at">size =</span> hwy)) <span class="sc">+</span></span>
 <span id="cb4-2"><a href=""></a>  <span class="fu">geom_point</span>(<span class="at">alpha =</span> .<span class="dv">2</span>) <span class="sc">+</span></span>
 <span id="cb4-3"><a href=""></a>  <span class="fu">scale_size_binned</span>()</span>
 <span id="cb4-4"><a href=""></a></span>
-<span id="cb4-5"><a href=""></a>base_bin</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb4-5"><a href=""></a>binned</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch12_files/figure-revealjs/unnamed-chunk-4-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:65.0%"><p>Unlike <code>guide_legend()</code>, which lays out keys in a table, <code>guide_bins()</code> arranges them along a single axis with an optional axis line.</p>
-</section>
+<img data-src="ch12_files/figure-revealjs/size-binned-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:62.0%"></section>
 <section class="slide level2">
 
-<p>Key arguments of <code>guide_bins()</code>:</p>
+<p>Notice the legend. It is not the usual table of keys. Binned scales are drawn by <code>guide_bins()</code>, which lines the keys up along an axis so that you can read them as a ruler rather than as a list.</p>
+<p>That axis is the point. It tells the reader that the classes are ordered and adjacent, which a legend made of separate boxes does not.</p>
+</section>
+<section id="controlling-guide_bins" class="slide level2">
+<h2>Controlling <code>guide_bins()</code></h2>
 <table class="caption-top">
-<colgroup>
-<col style="width: 50%">
-<col style="width: 50%">
-</colgroup>
 <thead>
 <tr class="header">
 <th>Argument</th>
@@ -364,308 +375,352 @@ Yu-You Liou
 <tbody>
 <tr class="odd">
 <td><code>axis</code></td>
-<td>Show/hide the axis line alongside the keys (default <code>TRUE</code>)</td>
+<td>Draw the axis line beside the keys. <code>TRUE</code> by default</td>
 </tr>
 <tr class="even">
 <td><code>direction</code></td>
-<td><code>"vertical"</code> (default) or <code>"horizontal"</code> layout</td>
+<td><code>"vertical"</code> (the default) or <code>"horizontal"</code></td>
 </tr>
 <tr class="odd">
 <td><code>show.limits</code></td>
-<td>Whether tick marks appear at the scale endpoints (default <code>FALSE</code>)</td>
+<td>Label the two ends of the scale. <code>FALSE</code> by default</td>
 </tr>
 <tr class="even">
 <td><code>axis.colour</code></td>
-<td>Colour of the guide axis line</td>
+<td>Colour of that axis line</td>
 </tr>
-</tbody>
-</table>
-</section>
-<section class="slide level2">
-
-<table class="caption-top">
-<thead>
-<tr class="header">
-<th>Argument</th>
-<th>Effect</th>
-</tr>
-</thead>
-<tbody>
 <tr class="odd">
 <td><code>axis.linewidth</code></td>
-<td>Width of the guide axis line</td>
+<td>Thickness of that axis line</td>
 </tr>
 <tr class="even">
 <td><code>axis.arrow</code></td>
-<td>Add an arrowhead to the axis using <code>arrow()</code></td>
-</tr>
-<tr class="odd">
-<td><code>keywidth</code> / <code>keyheight</code></td>
-<td>Key dimensions (grid units)</td>
-</tr>
-<tr class="even">
-<td><code>reverse</code></td>
-<td>Reverse the order of the keys</td>
-</tr>
-<tr class="odd">
-<td><code>override.aes</code></td>
-<td>Override geom aesthetics in the legend keys</td>
+<td>An arrowhead for the axis, built with <code>arrow()</code></td>
 </tr>
 </tbody>
 </table>
+<p><code>keywidth</code>, <code>keyheight</code>, <code>reverse</code> and <code>override.aes</code> behave exactly as they do in <code>guide_legend()</code>, so nothing new has to be learnt for them.</p>
 </section>
 <section class="slide level2">
 
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb5"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb5-1"><a href=""></a>p_horiz <span class="ot">&lt;-</span> base_bin <span class="sc">+</span></span>
-<span id="cb5-2"><a href=""></a>  <span class="fu">guides</span>(<span class="at">size =</span> <span class="fu">guide_bins</span>(<span class="at">direction =</span> <span class="st">"horizontal"</span>))</span>
+<div class="sourceCode cell-code" id="cb5"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb5-1"><a href=""></a>plain <span class="ot">&lt;-</span> binned <span class="sc">+</span> <span class="fu">guides</span>(<span class="at">size =</span> <span class="fu">guide_bins</span>(<span class="at">axis =</span> <span class="cn">FALSE</span>))</span>
+<span id="cb5-2"><a href=""></a>ends <span class="ot">&lt;-</span> binned <span class="sc">+</span> <span class="fu">guides</span>(<span class="at">size =</span> <span class="fu">guide_bins</span>(<span class="at">show.limits =</span> <span class="cn">TRUE</span>))</span>
 <span id="cb5-3"><a href=""></a></span>
-<span id="cb5-4"><a href=""></a>p_lim <span class="ot">&lt;-</span> base_bin <span class="sc">+</span></span>
-<span id="cb5-5"><a href=""></a>  <span class="fu">guides</span>(<span class="at">size =</span> <span class="fu">guide_bins</span>(<span class="at">show.limits =</span> <span class="cn">TRUE</span>))</span>
-<span id="cb5-6"><a href=""></a></span>
-<span id="cb5-7"><a href=""></a>p_horiz <span class="sc">|</span> p_lim</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb5-4"><a href=""></a>plain <span class="sc">|</span> ends</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch12_files/figure-revealjs/unnamed-chunk-5-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:55.0%"></section>
+<img data-src="ch12_files/figure-revealjs/guide-bins-variants-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:62.0%"></section>
+<section class="slide level2">
+
+<p><code>axis = FALSE</code> gives back an ordinary stack of keys. Use it when the guide is sitting next to a colour bar and the extra line is just clutter.</p>
+<p><code>show.limits = TRUE</code> prints the first and last break. It is worth turning on whenever a reader might otherwise assume the scale starts at zero.</p>
+</section>
 <section class="slide level2">
 
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb6"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb6-1"><a href=""></a>base_bin <span class="sc">+</span></span>
-<span id="cb6-2"><a href=""></a>  <span class="fu">guides</span>(</span>
-<span id="cb6-3"><a href=""></a>    <span class="at">size =</span> <span class="fu">guide_bins</span>(</span>
-<span id="cb6-4"><a href=""></a>      <span class="at">axis.arrow =</span> <span class="fu">arrow</span>(</span>
-<span id="cb6-5"><a href=""></a>        <span class="at">length =</span> <span class="fu">unit</span>(.<span class="dv">1</span>, <span class="st">"inches"</span>),</span>
-<span id="cb6-6"><a href=""></a>        <span class="at">ends =</span> <span class="st">"first"</span>,</span>
-<span id="cb6-7"><a href=""></a>        <span class="at">type =</span> <span class="st">"closed"</span></span>
-<span id="cb6-8"><a href=""></a>      )</span>
-<span id="cb6-9"><a href=""></a>    )</span>
-<span id="cb6-10"><a href=""></a>  )</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="sourceCode cell-code" id="cb6"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb6-1"><a href=""></a>binned <span class="sc">+</span></span>
+<span id="cb6-2"><a href=""></a>  <span class="fu">guides</span>(<span class="at">size =</span> <span class="fu">guide_bins</span>(</span>
+<span id="cb6-3"><a href=""></a>    <span class="at">axis.colour =</span> <span class="st">"red"</span>,</span>
+<span id="cb6-4"><a href=""></a>    <span class="at">axis.arrow =</span> <span class="fu">arrow</span>(<span class="at">length =</span> <span class="fu">unit</span>(.<span class="dv">1</span>, <span class="st">"inches"</span>), <span class="at">ends =</span> <span class="st">"first"</span>,</span>
+<span id="cb6-5"><a href=""></a>                       <span class="at">type =</span> <span class="st">"closed"</span>)</span>
+<span id="cb6-6"><a href=""></a>  ))</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch12_files/figure-revealjs/unnamed-chunk-6-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:55.0%"></section></section>
+<img data-src="ch12_files/figure-revealjs/guide-bins-arrow-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:62.0%"></section>
+<section id="exercises" class="slide level2">
+<h2>Exercises</h2>
+<ol type="1">
+<li><p>Draw <code>cty</code> against <code>displ</code> from <code>mpg</code> with <code>size = cyl</code>, once with <code>scale_size()</code> and once with <code>scale_size_area()</code>. Read the two legends. Which marker size does each scale assign to a car with four cylinders, and why do they disagree?</p></li>
+<li><p>Repeat the same plot with <code>range = c(0.5, 12)</code>. Count how many points you can still separate, and write one sentence saying what you have gained and what you have lost.</p></li>
+<li><p>Using the <code>planets</code> data, put <code>orbit</code> on the x axis on a log scale and <code>radius</code> on size. State one thing the plot shows about the inner planets that the earlier one-column version could not.</p></li>
+</ol>
+</section>
+<section class="slide level2">
+
+<ol start="4" type="1">
+<li><p>Apply <code>scale_size_binned(n.breaks = 3)</code> to the <code>mpg</code> plot, then to the same plot with <code>n.breaks = 8</code>. Which version would you hand to someone who has thirty seconds, and which to someone writing a report?</p></li>
+<li><p>Take the binned plot and set <code>guide_bins(direction = "horizontal")</code>, then move the legend to the bottom with <code>theme(legend.position = "bottom")</code>. Say when that layout is better than the default.</p></li>
+<li><p><code>scale_size()</code> warns if you map it to a factor. Try it, read the message, and explain in your own words what the scale is objecting to.</p></li>
+</ol>
+</section></section>
 <section>
 <section id="shape" class="title-slide slide level1 center">
 <h1>Shape</h1>
 
 </section>
-<section id="shape-1" class="slide level2">
-<h2>Shape</h2>
-<p>The <code>shape</code> aesthetic maps a discrete variable to the marker symbol used for each point. It is suited to variables with at most six distinct categories; beyond that, distinguishing shapes reliably becomes difficult and <code>ggplot2</code> will issue a warning.</p>
-<p>The default <code>scale_shape()</code> provides a mixed palette of three solid and three hollow shapes when <code>solid = TRUE</code> (the default), or six hollow shapes when <code>solid = FALSE</code>:</p>
+<section id="mapping-a-category-to-a-symbol" class="slide level2">
+<h2>Mapping a category to a symbol</h2>
+<p><code>shape</code> turns a discrete variable into a set of point symbols. It is the aesthetic of last resort for a small categorical variable, and it earns its place in two situations. Colour may already be carrying something else. Or the figure may have to survive being printed in black and white.</p>
+<p>The default scale is <code>scale_shape()</code>. With <code>solid = TRUE</code> it hands out three filled symbols and three outlined ones. With <code>solid = FALSE</code> all six are outlined.</p>
+<p>Six is the hard limit. Ask for a seventh category and <code>ggplot2</code> warns you and leaves those points undrawn, because it has run out of symbols it trusts a reader to tell apart.</p>
 </section>
 <section class="slide level2">
 
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb7"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb7-1"><a href=""></a>base_shp <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(mpg, <span class="fu">aes</span>(displ, hwy, <span class="at">shape =</span> <span class="fu">factor</span>(cyl))) <span class="sc">+</span></span>
-<span id="cb7-2"><a href=""></a>  <span class="fu">geom_point</span>()</span>
+<div class="sourceCode cell-code" id="cb7"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb7-1"><a href=""></a>filled <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(mpg, <span class="fu">aes</span>(displ, hwy, <span class="at">shape =</span> <span class="fu">factor</span>(cyl))) <span class="sc">+</span> <span class="fu">geom_point</span>()</span>
+<span id="cb7-2"><a href=""></a>outlined <span class="ot">&lt;-</span> filled <span class="sc">+</span> <span class="fu">scale_shape</span>(<span class="at">solid =</span> <span class="cn">FALSE</span>)</span>
 <span id="cb7-3"><a href=""></a></span>
-<span id="cb7-4"><a href=""></a>p_solid  <span class="ot">&lt;-</span> base_shp</span>
-<span id="cb7-5"><a href=""></a>p_hollow <span class="ot">&lt;-</span> base_shp <span class="sc">+</span> <span class="fu">scale_shape</span>(<span class="at">solid =</span> <span class="cn">FALSE</span>)</span>
-<span id="cb7-6"><a href=""></a>p_solid <span class="sc">|</span> p_hollow</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb7-4"><a href=""></a>filled <span class="sc">|</span> outlined</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch12_files/figure-revealjs/unnamed-chunk-7-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:60.0%"></section>
+<img data-src="ch12_files/figure-revealjs/shape-solid-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
 <section class="slide level2">
 
-<p><code>ggplot2</code> supports 26 distinct shapes, each identified by an integer from 0 to 25:</p>
+<p>The outlined version is usually the better one for a crowded scatterplot. Hollow symbols let you see through the pile-up, so two overlapping points still read as two points.</p>
+<p>The filled version wins when the markers are small or the figure will be reduced, because an outline thins out and disappears before a solid blob does.</p>
+</section>
+<section id="the-full-set-of-symbols" class="slide level2">
+<h2>The full set of symbols</h2>
+<p>There are 26 symbols, numbered 0 to 25. Three bands behave differently.</p>
+<div class="cell" data-layout-align="center">
+<div class="sourceCode cell-code" id="cb8"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb8-1"><a href=""></a>symbols <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(<span class="at">code =</span> <span class="dv">0</span><span class="sc">:</span><span class="dv">25</span>, <span class="at">x =</span> <span class="dv">0</span><span class="sc">:</span><span class="dv">25</span> <span class="sc">%%</span> <span class="dv">13</span>, <span class="at">y =</span> <span class="sc">-</span>(<span class="dv">0</span><span class="sc">:</span><span class="dv">25</span> <span class="sc">%/%</span> <span class="dv">13</span>))</span>
+<span id="cb8-2"><a href=""></a></span>
+<span id="cb8-3"><a href=""></a><span class="fu">ggplot</span>(symbols, <span class="fu">aes</span>(x, y, <span class="at">shape =</span> code)) <span class="sc">+</span></span>
+<span id="cb8-4"><a href=""></a>  <span class="fu">geom_point</span>(<span class="at">size =</span> <span class="dv">5</span>, <span class="at">colour =</span> <span class="st">"black"</span>, <span class="at">fill =</span> <span class="st">"orange"</span>) <span class="sc">+</span></span>
+<span id="cb8-5"><a href=""></a>  <span class="fu">geom_text</span>(<span class="fu">aes</span>(<span class="at">label =</span> code), <span class="at">nudge_y =</span> <span class="fl">0.35</span>, <span class="at">size =</span> <span class="dv">3</span>) <span class="sc">+</span></span>
+<span id="cb8-6"><a href=""></a>  <span class="fu">scale_shape_identity</span>() <span class="sc">+</span></span>
+<span id="cb8-7"><a href=""></a>  <span class="fu">theme_void</span>()</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+
+</div>
+<img data-src="ch12_files/figure-revealjs/shape-codes-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:88.0%"></section>
+<section class="slide level2">
+
 <ul>
-<li>Shapes <strong>0–14</strong> are hollow (border only, no fill).</li>
-<li>Shapes <strong>15–20</strong> are solid (filled with the <code>colour</code> aesthetic).</li>
-<li>Shapes <strong>21–25</strong> are filled shapes that respond to both <code>colour</code> (border) and <code>fill</code> aesthetics independently.</li>
+<li><p><strong>0 to 14</strong> are drawn with an outline only. <code>colour</code> sets the outline and <code>fill</code> is ignored.</p></li>
+<li><p><strong>15 to 20</strong> are solid. <code>colour</code> fills them and <code>fill</code> is again ignored.</p></li>
+<li><p><strong>21 to 25</strong> have an outline and an interior that are controlled separately, by <code>colour</code> and <code>fill</code>.</p></li>
 </ul>
-<p>To assign shapes manually, use <code>scale_shape_manual()</code> with a named integer vector:</p>
+<p>That last band is the useful one. It is what lets you map one variable to the border and another to the inside of the same point, and it is why the orange in the figure above only shows up on the last five symbols.</p>
 </section>
 <section class="slide level2">
 
+<p>To choose the symbols yourself, give <code>scale_shape_manual()</code> a named vector of codes. The names are the levels of the variable and the values are the numbers above.</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb8"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb8-1"><a href=""></a>base_shp <span class="sc">+</span></span>
-<span id="cb8-2"><a href=""></a>  <span class="fu">scale_shape_manual</span>(</span>
-<span id="cb8-3"><a href=""></a>    <span class="at">values =</span> <span class="fu">c</span>(<span class="st">"4"</span> <span class="ot">=</span> <span class="dv">16</span>, <span class="st">"5"</span> <span class="ot">=</span> <span class="dv">17</span>, <span class="st">"6"</span> <span class="ot">=</span> <span class="dv">1</span>, <span class="st">"8"</span> <span class="ot">=</span> <span class="dv">2</span>)</span>
-<span id="cb8-4"><a href=""></a>  )</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="sourceCode cell-code" id="cb9"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb9-1"><a href=""></a><span class="fu">ggplot</span>(mpg, <span class="fu">aes</span>(displ, hwy, <span class="at">shape =</span> <span class="fu">factor</span>(cyl))) <span class="sc">+</span></span>
+<span id="cb9-2"><a href=""></a>  <span class="fu">geom_point</span>() <span class="sc">+</span></span>
+<span id="cb9-3"><a href=""></a>  <span class="fu">scale_shape_manual</span>(<span class="at">values =</span> <span class="fu">c</span>(<span class="st">"4"</span> <span class="ot">=</span> <span class="dv">16</span>, <span class="st">"5"</span> <span class="ot">=</span> <span class="dv">17</span>, <span class="st">"6"</span> <span class="ot">=</span> <span class="dv">1</span>, <span class="st">"8"</span> <span class="ot">=</span> <span class="dv">2</span>))</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch12_files/figure-revealjs/unnamed-chunk-8-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:60.0%"><p>The names of the <code>values</code> vector correspond to the levels of the discrete variable; the integer values correspond to the desired shape codes.</p>
+<img data-src="ch12_files/figure-revealjs/shape-manual-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
+<section class="slide level2">
+
+<p>Hand-picking is not just decoration. The default palette gives you an arbitrary six, and an arbitrary six is a bad idea whenever the categories have an order or a natural pairing.</p>
+<p>In the plot above the filled circle and filled triangle go to four and five cylinders and their hollow twins go to six and eight. The reader can now see that the symbols come in two families before reading a single legend entry.</p>
 </section></section>
 <section>
 <section id="line-width" class="title-slide slide level1 center">
-<h1>Line Width</h1>
+<h1>Line width</h1>
 
 </section>
-<section id="line-width-1" class="slide level2">
-<h2>Line Width</h2>
-<p>The <code>linewidth</code> aesthetic, introduced in <code>ggplot2</code> 3.4.0, controls the width of rendered lines. Prior to this version, <code>size</code> served dual duty for both point size and line width, which caused ambiguity for compound geoms such as <code>geom_pointrange()</code> that combine both elements.</p>
-<p>The three plots below illustrate the separation: the left uses default values for both aesthetics, the middle increases only <code>size</code> (enlarging the point endpoints), and the right increases only <code>linewidth</code> (thickening the connecting lines):</p>
+<section id="linewidth-is-not-size" class="slide level2">
+<h2><code>linewidth</code> is not <code>size</code></h2>
+<p>Until version 3.4.0 the <code>size</code> aesthetic did two unrelated jobs. It set how big a point was and how thick a line was. For a geom that draws only one of those it was fine. For a geom that draws both it was a mess.</p>
+<p><code>linewidth</code> fixed that. Lines are now controlled by <code>linewidth</code> and points by <code>size</code>, and the two can be set independently on the same layer. Passing <code>size</code> to a line geom still works in the version we are using, but it is deprecated and will warn, so write <code>linewidth</code> in new code.</p>
+<p><code>geom_pointrange()</code> is the clearest illustration, because a single layer draws a dot and a bar through it.</p>
 </section>
 <section class="slide level2">
 
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb9"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb9-1"><a href=""></a>base_air <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(airquality, <span class="fu">aes</span>(<span class="at">x =</span> <span class="fu">factor</span>(Month), <span class="at">y =</span> Temp))</span>
-<span id="cb9-2"><a href=""></a></span>
-<span id="cb9-3"><a href=""></a>p_def <span class="ot">&lt;-</span> base_air <span class="sc">+</span></span>
-<span id="cb9-4"><a href=""></a>  <span class="fu">geom_pointrange</span>(<span class="at">stat =</span> <span class="st">"summary"</span>, <span class="at">fun.data =</span> <span class="st">"median_hilow"</span>)</span>
-<span id="cb9-5"><a href=""></a>p_sz  <span class="ot">&lt;-</span> base_air <span class="sc">+</span></span>
-<span id="cb9-6"><a href=""></a>  <span class="fu">geom_pointrange</span>(<span class="at">stat =</span> <span class="st">"summary"</span>, <span class="at">fun.data =</span> <span class="st">"median_hilow"</span>, <span class="at">size =</span> <span class="dv">2</span>)</span>
-<span id="cb9-7"><a href=""></a>p_lw  <span class="ot">&lt;-</span> base_air <span class="sc">+</span></span>
-<span id="cb9-8"><a href=""></a>  <span class="fu">geom_pointrange</span>(<span class="at">stat =</span> <span class="st">"summary"</span>, <span class="at">fun.data =</span> <span class="st">"median_hilow"</span>, <span class="at">linewidth =</span> <span class="dv">2</span>)</span>
-<span id="cb9-9"><a href=""></a></span>
-<span id="cb9-10"><a href=""></a>p_def <span class="sc">|</span> p_sz <span class="sc">|</span> p_lw</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="sourceCode cell-code" id="cb10"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb10-1"><a href=""></a>monthly <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(airquality, <span class="fu">aes</span>(<span class="fu">factor</span>(Month), Temp)) <span class="sc">+</span></span>
+<span id="cb10-2"><a href=""></a>  <span class="fu">geom_pointrange</span>(<span class="at">stat =</span> <span class="st">"summary"</span>, <span class="at">fun.data =</span> <span class="st">"median_hilow"</span>)</span>
+<span id="cb10-3"><a href=""></a></span>
+<span id="cb10-4"><a href=""></a>monthly <span class="sc">|</span></span>
+<span id="cb10-5"><a href=""></a>  monthly <span class="sc">+</span> <span class="fu">geom_pointrange</span>(<span class="at">stat =</span> <span class="st">"summary"</span>, <span class="at">fun.data =</span> <span class="st">"median_hilow"</span>, <span class="at">size =</span> <span class="dv">2</span>) <span class="sc">|</span></span>
+<span id="cb10-6"><a href=""></a>  monthly <span class="sc">+</span> <span class="fu">geom_pointrange</span>(<span class="at">stat =</span> <span class="st">"summary"</span>, <span class="at">fun.data =</span> <span class="st">"median_hilow"</span>, <span class="at">linewidth =</span> <span class="dv">2</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch12_files/figure-revealjs/unnamed-chunk-9-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:55.0%"></section>
+<img data-src="ch12_files/figure-revealjs/linewidth-pointrange-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:92.0%"></section>
 <section class="slide level2">
 
-<p>Although <code>linewidth</code> is most often set as a fixed constant, it is a true aesthetic and can be mapped to a data variable. Unlike <code>scale_size()</code>, where area increases proportionally to the data value, <code>scale_linewidth()</code> maps the data value to a <strong>linear increase</strong> in line width:</p>
+<p>The middle panel changed <code>size</code> and only the dots grew. The right panel changed <code>linewidth</code> and only the bars grew.</p>
+<p>Before 3.4.0 there was no way to say either of those things on its own. That is the whole reason the aesthetic was split, and it is worth knowing if you ever read older code and wonder why a <code>size</code> argument made a plot look wrong.</p>
+</section>
+<section class="slide level2">
+
+<p><code>linewidth</code> is a real aesthetic, so it can be mapped rather than set. <code>scale_linewidth()</code> is the continuous scale.</p>
+<p>One difference from <code>scale_size()</code> is worth keeping in mind. Size is linear in area, because that is how people read blobs. Line width is linear in width, because that is how people read lines.</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb10"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb10-1"><a href=""></a><span class="fu">ggplot</span>(airquality, <span class="fu">aes</span>(Day, Temp, <span class="at">group =</span> Month)) <span class="sc">+</span></span>
-<span id="cb10-2"><a href=""></a>  <span class="fu">geom_line</span>(<span class="fu">aes</span>(<span class="at">linewidth =</span> Month)) <span class="sc">+</span></span>
-<span id="cb10-3"><a href=""></a>  <span class="fu">scale_linewidth</span>(<span class="at">range =</span> <span class="fu">c</span>(<span class="fl">0.5</span>, <span class="dv">3</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="sourceCode cell-code" id="cb11"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb11-1"><a href=""></a><span class="fu">ggplot</span>(airquality, <span class="fu">aes</span>(Day, Temp, <span class="at">group =</span> Month)) <span class="sc">+</span></span>
+<span id="cb11-2"><a href=""></a>  <span class="fu">geom_line</span>(<span class="fu">aes</span>(<span class="at">linewidth =</span> Month)) <span class="sc">+</span></span>
+<span id="cb11-3"><a href=""></a>  <span class="fu">scale_linewidth</span>(<span class="at">range =</span> <span class="fu">c</span>(<span class="fl">0.5</span>, <span class="dv">3</span>))</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch12_files/figure-revealjs/unnamed-chunk-10-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:65.0%"><p>Binned linewidth scales are also available via <code>scale_linewidth_binned()</code>, following the same API as other binned scales.</p>
+<img data-src="ch12_files/figure-revealjs/linewidth-mapped-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
+<section class="slide level2">
+
+<p>Read that plot sceptically. Thickness is a poor way to encode a variable, and here it is encoding a month, which is really a category rather than a number.</p>
+<p>The plot does show something. Later months sit higher and are drawn thicker, so the warming through the summer is visible. But colour or a facet would show it better, and the honest use of <code>scale_linewidth()</code> is usually to emphasise one series against a background of others rather than to encode a variable at all.</p>
+<p><code>scale_linewidth_binned()</code> exists as well, and takes the same arguments as the other binned scales.</p>
 </section></section>
 <section>
 <section id="line-type" class="title-slide slide level1 center">
-<h1>Line Type</h1>
+<h1>Line type</h1>
 
 </section>
-<section id="line-type-1" class="slide level2">
-<h2>Line Type</h2>
-<p>The <code>linetype</code> aesthetic maps a discrete variable to the dash pattern of rendered lines. <code>scale_linetype()</code> is an alias for <code>scale_linetype_discrete()</code>. Continuous variables require <code>scale_linetype_binned()</code>; a <code>scale_linetype_continuous()</code> function exists but produces an error by design, as continuous line-type gradients have no perceptual basis.</p>
-<p>Line type is best reserved for variables with a small number of categories. Even with five categories the plot can be difficult to parse:</p>
+<section id="dash-patterns-as-a-variable" class="slide level2">
+<h2>Dash patterns as a variable</h2>
+<p><code>linetype</code> maps a discrete variable to a dash pattern. <code>scale_linetype()</code> is a shorter name for <code>scale_linetype_discrete()</code>.</p>
+<p>There is no continuous version. A <code>scale_linetype_continuous()</code> function exists, but all it does is raise an error, because there is no sensible way to read a gradient of dash patterns. If the variable is continuous you must bin it first with <code>scale_linetype_binned()</code>.</p>
+<p>Like shape, line type runs out of room quickly.</p>
 </section>
 <section class="slide level2">
 
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb11"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb11-1"><a href=""></a><span class="fu">ggplot</span>(economics_long, <span class="fu">aes</span>(date, value01, <span class="at">linetype =</span> variable)) <span class="sc">+</span></span>
-<span id="cb11-2"><a href=""></a>  <span class="fu">geom_line</span>()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="sourceCode cell-code" id="cb12"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb12-1"><a href=""></a><span class="fu">ggplot</span>(economics_long, <span class="fu">aes</span>(date, value01, <span class="at">linetype =</span> variable)) <span class="sc">+</span></span>
+<span id="cb12-2"><a href=""></a>  <span class="fu">geom_line</span>()</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch12_files/figure-revealjs/unnamed-chunk-11-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:65.0%"></section>
+<img data-src="ch12_files/figure-revealjs/linetype-default-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
 <section class="slide level2">
 
-<p>The default palette is <code>scales::linetype_pal()</code>, which provides 13 distinct line patterns. To see all available types:</p>
+<p>Five series is already too many. The dotted and the dot-dash series are hard to separate where they cross, and any series drawn with a long dash disappears wherever it is steep, because a steep line has fewer dashes per inch of screen.</p>
+<p>Two or three categories is the comfortable limit. Beyond that, use colour if you can and facets if you cannot.</p>
+</section>
+<section class="slide level2">
+
+<p>The default palette comes from <code>scales::linetype_pal()</code> and holds 13 patterns. This is what they look like.</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb12"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb12-1"><a href=""></a>df_lt <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(<span class="at">value =</span> letters[<span class="dv">1</span><span class="sc">:</span><span class="dv">13</span>])</span>
-<span id="cb12-2"><a href=""></a><span class="fu">ggplot</span>(df_lt, <span class="fu">aes</span>(<span class="at">linetype =</span> value)) <span class="sc">+</span></span>
-<span id="cb12-3"><a href=""></a>  <span class="fu">geom_segment</span>(</span>
-<span id="cb12-4"><a href=""></a>    <span class="at">mapping =</span> <span class="fu">aes</span>(<span class="at">x =</span> <span class="dv">0</span>, <span class="at">xend =</span> <span class="dv">1</span>, <span class="at">y =</span> value, <span class="at">yend =</span> value),</span>
-<span id="cb12-5"><a href=""></a>    <span class="at">show.legend =</span> <span class="cn">FALSE</span></span>
-<span id="cb12-6"><a href=""></a>  ) <span class="sc">+</span></span>
-<span id="cb12-7"><a href=""></a>  <span class="fu">theme</span>(<span class="at">panel.grid =</span> <span class="fu">element_blank</span>()) <span class="sc">+</span></span>
-<span id="cb12-8"><a href=""></a>  <span class="fu">scale_x_continuous</span>(<span class="cn">NULL</span>, <span class="cn">NULL</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="sourceCode cell-code" id="cb13"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb13-1"><a href=""></a>dashes <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(<span class="at">value =</span> letters[<span class="dv">1</span><span class="sc">:</span><span class="dv">13</span>])</span>
+<span id="cb13-2"><a href=""></a></span>
+<span id="cb13-3"><a href=""></a><span class="fu">ggplot</span>(dashes, <span class="fu">aes</span>(<span class="at">linetype =</span> value)) <span class="sc">+</span></span>
+<span id="cb13-4"><a href=""></a>  <span class="fu">geom_segment</span>(<span class="fu">aes</span>(<span class="at">x =</span> <span class="dv">0</span>, <span class="at">xend =</span> <span class="dv">1</span>, <span class="at">y =</span> value, <span class="at">yend =</span> value),</span>
+<span id="cb13-5"><a href=""></a>               <span class="at">show.legend =</span> <span class="cn">FALSE</span>) <span class="sc">+</span></span>
+<span id="cb13-6"><a href=""></a>  <span class="fu">scale_x_continuous</span>(<span class="cn">NULL</span>, <span class="cn">NULL</span>) <span class="sc">+</span></span>
+<span id="cb13-7"><a href=""></a>  <span class="fu">theme</span>(<span class="at">panel.grid =</span> <span class="fu">element_blank</span>())</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch12_files/figure-revealjs/unnamed-chunk-12-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:60.0%"></section>
+<img data-src="ch12_files/figure-revealjs/linetype-palette-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
+<section id="writing-your-own-patterns" class="slide level2">
+<h2>Writing your own patterns</h2>
+<p>A line type can be given as a string of up to eight hexadecimal digits. The digits are read in pairs from the left. The first is the length of a drawn segment, the second is the length of the gap after it, the third is the next drawn segment, and so on.</p>
+<p>So <code>"55"</code> is a dash of 5 followed by a gap of 5, a plain dashed line. <code>"1115"</code> is a short dash, a short gap, a short dash, then a long gap. Digits run from 1 to F, so a single pattern can mix very short and very long pieces.</p>
+<p>The short names you already know are shorthand for these strings. <code>"blank"</code>, <code>"solid"</code>, <code>"dashed"</code>, <code>"dotted"</code>, <code>"dotdash"</code>, <code>"longdash"</code> and <code>"twodash"</code> are all accepted anywhere a hex string is.</p>
+</section>
 <section class="slide level2">
 
-<h3 id="custom-line-types">Custom Line Types</h3>
-<p>Line patterns can also be specified as strings of up to <strong>8 hexadecimal characters</strong> (0–F). Each character encodes the length of alternating drawn-segment and gap intervals. For example, <code>"55"</code> means: draw 5 units, gap 5 units (a regular dashed line).</p>
-<p>Custom line types can be applied in two ways:</p>
+<p>To use your own patterns, write a palette function and hand it to <code>discrete_scale()</code>.</p>
+<div class="cell" data-layout-align="center">
+<div class="sourceCode cell-code" id="cb14"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb14-1"><a href=""></a>hex_dashes <span class="ot">&lt;-</span> <span class="cf">function</span>(n) {</span>
+<span id="cb14-2"><a href=""></a>  <span class="fu">c</span>(<span class="st">"55"</span>, <span class="st">"75"</span>, <span class="st">"95"</span>, <span class="st">"1115"</span>, <span class="st">"111115"</span>, <span class="st">"11111115"</span>, <span class="st">"5158"</span>, <span class="st">"9198"</span>,</span>
+<span id="cb14-3"><a href=""></a>    <span class="st">"c1c8"</span>)[<span class="fu">seq_len</span>(n)]</span>
+<span id="cb14-4"><a href=""></a>}</span>
+<span id="cb14-5"><a href=""></a></span>
+<span id="cb14-6"><a href=""></a><span class="fu">ggplot</span>(dashes, <span class="fu">aes</span>(<span class="at">linetype =</span> value)) <span class="sc">+</span></span>
+<span id="cb14-7"><a href=""></a>  <span class="fu">geom_segment</span>(<span class="fu">aes</span>(<span class="at">x =</span> <span class="dv">0</span>, <span class="at">xend =</span> <span class="dv">1</span>, <span class="at">y =</span> value, <span class="at">yend =</span> value),</span>
+<span id="cb14-8"><a href=""></a>               <span class="at">show.legend =</span> <span class="cn">FALSE</span>) <span class="sc">+</span></span>
+<span id="cb14-9"><a href=""></a>  <span class="fu">scale_x_continuous</span>(<span class="cn">NULL</span>, <span class="cn">NULL</span>) <span class="sc">+</span></span>
+<span id="cb14-10"><a href=""></a>  <span class="fu">discrete_scale</span>(<span class="st">"linetype"</span>, <span class="st">"hex_dashes"</span>, <span class="at">palette =</span> hex_dashes)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+
+</div>
+<img data-src="ch12_files/figure-revealjs/linetype-custom-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
+<section class="slide level2">
+
+<p>The data has 13 levels and the palette only supplies 9, so the last four lines are missing. A palette that runs out returns <code>NA</code>, and the default rendering of an <code>NA</code> line type is nothing at all.</p>
+<p>That silence is dangerous. A reader cannot tell a category that was drawn invisibly from a category that had no data. Set <code>na.value</code> so that the failure is visible.</p>
+<div class="cell" data-layout-align="center">
+<div class="sourceCode cell-code" id="cb15"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb15-1"><a href=""></a><span class="fu">ggplot</span>(dashes, <span class="fu">aes</span>(<span class="at">linetype =</span> value)) <span class="sc">+</span></span>
+<span id="cb15-2"><a href=""></a>  <span class="fu">geom_segment</span>(<span class="fu">aes</span>(<span class="at">x =</span> <span class="dv">0</span>, <span class="at">xend =</span> <span class="dv">1</span>, <span class="at">y =</span> value, <span class="at">yend =</span> value),</span>
+<span id="cb15-3"><a href=""></a>               <span class="at">show.legend =</span> <span class="cn">FALSE</span>) <span class="sc">+</span></span>
+<span id="cb15-4"><a href=""></a>  <span class="fu">scale_x_continuous</span>(<span class="cn">NULL</span>, <span class="cn">NULL</span>) <span class="sc">+</span></span>
+<span id="cb15-5"><a href=""></a>  <span class="fu">discrete_scale</span>(<span class="st">"linetype"</span>, <span class="st">"hex_dashes"</span>, <span class="at">palette =</span> hex_dashes,</span>
+<span id="cb15-6"><a href=""></a>                 <span class="at">na.value =</span> <span class="st">"dotted"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+
+</div>
+<img data-src="ch12_files/figure-revealjs/linetype-navalue-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
+<section id="exercises-1" class="slide level2">
+<h2>Exercises</h2>
 <ol type="1">
-<li>Using <code>scale_linetype_manual()</code> with a named character vector of hex strings.</li>
-<li>Passing a custom palette function to the <code>palette</code> argument of <code>discrete_scale()</code>.</li>
+<li><p>Plot <code>displ</code> against <code>hwy</code> from <code>mpg</code> with <code>shape = drv</code>, then add <code>colour = drv</code> as well. Print both. Does the redundant encoding help, and would you keep it in a figure for a colour-blind reader?</p></li>
+<li><p>Map <code>class</code> to <code>shape</code> in the same plot. Read the warning, then use <code>scale_shape_manual()</code> to give all seven classes a symbol. Say why <code>ggplot2</code> refused to do this for you.</p></li>
+<li><p>Draw a scatterplot of <code>mpg</code> using shape 21 with <code>fill = factor(cyl)</code> and <code>colour = "grey20"</code>. Explain what each of the two aesthetics is painting.</p></li>
 </ol>
 </section>
 <section class="slide level2">
 
-<div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb13"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb13-1"><a href=""></a>linetypes <span class="ot">&lt;-</span> <span class="cf">function</span>(n) {</span>
-<span id="cb13-2"><a href=""></a>  types <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="st">"55"</span>, <span class="st">"75"</span>, <span class="st">"95"</span>, <span class="st">"1115"</span>, <span class="st">"111115"</span>,</span>
-<span id="cb13-3"><a href=""></a>             <span class="st">"11111115"</span>, <span class="st">"5158"</span>, <span class="st">"9198"</span>, <span class="st">"c1c8"</span>)</span>
-<span id="cb13-4"><a href=""></a>  types[<span class="fu">seq_len</span>(n)]</span>
-<span id="cb13-5"><a href=""></a>}</span>
-<span id="cb13-6"><a href=""></a></span>
-<span id="cb13-7"><a href=""></a>df_lt2 <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(<span class="at">value =</span> letters[<span class="dv">1</span><span class="sc">:</span><span class="dv">9</span>])</span>
-<span id="cb13-8"><a href=""></a><span class="fu">ggplot</span>(df_lt2, <span class="fu">aes</span>(<span class="at">linetype =</span> value)) <span class="sc">+</span></span>
-<span id="cb13-9"><a href=""></a>  <span class="fu">geom_segment</span>(</span>
-<span id="cb13-10"><a href=""></a>    <span class="at">mapping =</span> <span class="fu">aes</span>(<span class="at">x =</span> <span class="dv">0</span>, <span class="at">xend =</span> <span class="dv">1</span>, <span class="at">y =</span> value, <span class="at">yend =</span> value),</span>
-<span id="cb13-11"><a href=""></a>    <span class="at">show.legend =</span> <span class="cn">FALSE</span></span>
-<span id="cb13-12"><a href=""></a>  ) <span class="sc">+</span></span>
-<span id="cb13-13"><a href=""></a>  <span class="fu">theme</span>(<span class="at">panel.grid =</span> <span class="fu">element_blank</span>()) <span class="sc">+</span></span>
-<span id="cb13-14"><a href=""></a>  <span class="fu">scale_x_continuous</span>(<span class="cn">NULL</span>, <span class="cn">NULL</span>) <span class="sc">+</span></span>
-<span id="cb13-15"><a href=""></a>  <span class="fu">discrete_scale</span>(<span class="st">"linetype"</span>, <span class="at">palette =</span> linetypes)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-
-</div>
-<img data-src="ch12_files/figure-revealjs/unnamed-chunk-13-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:55.0%"></section>
-<section class="slide level2">
-
-<p>When the number of categories exceeds the number of patterns the palette defines, the excess levels receive <code>NA</code>, which by default renders as a blank (invisible) line. Override this with the <code>na.value</code> argument:</p>
-<div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb14"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb14-1"><a href=""></a><span class="fu">discrete_scale</span>(<span class="st">"linetype"</span>, <span class="at">palette =</span> linetypes, <span class="at">na.value =</span> <span class="st">"dotted"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-</div>
-<p>Human-readable string aliases are also valid linetype specifications: <code>"blank"</code>, <code>"solid"</code>, <code>"dashed"</code>, <code>"dotted"</code>, <code>"dotdash"</code>, <code>"longdash"</code>, and <code>"twodash"</code>.</p>
+<ol start="4" type="1">
+<li><p>Build a <code>geom_pointrange()</code> summary of <code>Ozone</code> by month from <code>airquality</code>. Set <code>size</code> and <code>linewidth</code> to three different combinations and say which combination reads best on a projector.</p></li>
+<li><p>Take the <code>economics_long</code> plot and keep only <code>psavert</code> and <code>uempmed</code> with <code>subset()</code>. Draw them with <code>linetype</code> and again with <code>colour</code>. Which version would survive a black and white photocopy, and which is easier to read on screen?</p></li>
+<li><p>Invent three hex dash patterns of your own and apply them with <code>scale_linetype_manual()</code> to the two-series plot from the previous question. Report which of your patterns is still legible where the line is steepest.</p></li>
+</ol>
 </section></section>
 <section>
 <section id="manual-scales" class="title-slide slide level1 center">
-<h1>Manual Scales</h1>
+<h1>Manual scales</h1>
 
 </section>
-<section id="manual-scales-1" class="slide level2">
-<h2>Manual Scales</h2>
-<p>Manual scales provide an explicit lookup table that maps each discrete data value to a specific aesthetic value. Every aesthetic in <code>ggplot2</code> has a corresponding manual scale: <code>scale_colour_manual()</code>, <code>scale_fill_manual()</code>, <code>scale_shape_manual()</code>, <code>scale_linetype_manual()</code>, <code>scale_size_manual()</code>, and so on.</p>
-<p>The central argument is <code>values</code>: a vector (optionally named) of aesthetic values. When named, ggplot2 matches by name; when unnamed, it matches in the order of the factor levels.</p>
-<p>Valid aesthetic values for each aesthetic type are documented in <code>vignette("ggplot2-specs")</code>.</p>
+<section id="writing-the-lookup-table-yourself" class="slide level2">
+<h2>Writing the lookup table yourself</h2>
+<p>A manual scale is a scale whose palette you supply by hand. Every discrete aesthetic has one. <code>scale_colour_manual()</code>, <code>scale_fill_manual()</code>, <code>scale_shape_manual()</code>, <code>scale_linetype_manual()</code> and <code>scale_size_manual()</code> all work the same way.</p>
+<p>The one argument that matters is <code>values</code>. Give it a named vector and the names are matched against the values of the variable. Give it an unnamed vector and the entries are handed out in the order of the factor levels.</p>
+<p>Prefer the named form. Unnamed vectors silently change meaning the moment someone reorders a factor or drops a level.</p>
+<p><code>vignette("ggplot2-specs")</code> lists what counts as a legal value for each aesthetic.</p>
 </section>
-<section class="slide level2">
-
-<h3 id="constructing-legends-with-manual-colour-scales">Constructing Legends with Manual Colour Scales</h3>
-<p>A particularly powerful application of <code>scale_colour_manual()</code> is creating an informative legend when multiple variables are displayed on the same plot. Consider this pair of time series offset by ±5 units from the <code>LakeHuron</code> water level:</p>
-</section>
-<section class="slide level2">
-
-<div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb15"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb15-1"><a href=""></a>huron <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(<span class="at">year =</span> <span class="dv">1875</span><span class="sc">:</span><span class="dv">1972</span>, <span class="at">level =</span> <span class="fu">as.numeric</span>(LakeHuron))</span>
-<span id="cb15-2"><a href=""></a></span>
-<span id="cb15-3"><a href=""></a><span class="co"># Naïve approach: colour set as a fixed parameter — no legend possible</span></span>
-<span id="cb15-4"><a href=""></a><span class="fu">ggplot</span>(huron, <span class="fu">aes</span>(year)) <span class="sc">+</span></span>
-<span id="cb15-5"><a href=""></a>  <span class="fu">geom_line</span>(<span class="fu">aes</span>(<span class="at">y =</span> level <span class="sc">+</span> <span class="dv">5</span>), <span class="at">colour =</span> <span class="st">"red"</span>) <span class="sc">+</span></span>
-<span id="cb15-6"><a href=""></a>  <span class="fu">geom_line</span>(<span class="fu">aes</span>(<span class="at">y =</span> level <span class="sc">-</span> <span class="dv">5</span>), <span class="at">colour =</span> <span class="st">"blue"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-
-</div>
-<img data-src="ch12_files/figure-revealjs/unnamed-chunk-15-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:60.0%"><p>When colour is set as a fixed constant outside <code>aes()</code>, <code>ggplot2</code> has no way to generate a legend for it.</p>
-</section>
-<section class="slide level2">
-
-<p>The solution is to <strong>map a label string to the colour aesthetic</strong> inside <code>aes()</code>, and then instruct the manual scale how to translate those labels into actual colours:</p>
-<div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb16"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb16-1"><a href=""></a><span class="co"># Step 1: map a descriptive label to colour inside aes()</span></span>
-<span id="cb16-2"><a href=""></a><span class="fu">ggplot</span>(huron, <span class="fu">aes</span>(year)) <span class="sc">+</span></span>
-<span id="cb16-3"><a href=""></a>  <span class="fu">geom_line</span>(<span class="fu">aes</span>(<span class="at">y =</span> level <span class="sc">+</span> <span class="dv">5</span>, <span class="at">colour =</span> <span class="st">"above"</span>)) <span class="sc">+</span></span>
-<span id="cb16-4"><a href=""></a>  <span class="fu">geom_line</span>(<span class="fu">aes</span>(<span class="at">y =</span> level <span class="sc">-</span> <span class="dv">5</span>, <span class="at">colour =</span> <span class="st">"below"</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-
-</div>
-<img data-src="ch12_files/figure-revealjs/unnamed-chunk-16-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:60.0%"><p>ggplot2 now recognises <code>colour</code> as an aesthetic mapping and automatically generates a legend — though the default colours are not meaningful yet.</p>
+<section id="manufacturing-a-legend" class="slide level2">
+<h2>Manufacturing a legend</h2>
+<p>Manual colour scales have a second use that has nothing to do with choosing colours. They are how you get a legend for something that is not a column in your data.</p>
+<p>The situation comes up whenever two layers draw two different things from the same untidy data frame. Here are the Lake Huron water levels, offset up and down by five feet.</p>
 </section>
 <section class="slide level2">
 
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb17"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb17-1"><a href=""></a><span class="co"># Step 2: map label names to intended colours via scale_colour_manual()</span></span>
-<span id="cb17-2"><a href=""></a><span class="fu">ggplot</span>(huron, <span class="fu">aes</span>(year)) <span class="sc">+</span></span>
-<span id="cb17-3"><a href=""></a>  <span class="fu">geom_line</span>(<span class="fu">aes</span>(<span class="at">y =</span> level <span class="sc">+</span> <span class="dv">5</span>, <span class="at">colour =</span> <span class="st">"above"</span>)) <span class="sc">+</span></span>
-<span id="cb17-4"><a href=""></a>  <span class="fu">geom_line</span>(<span class="fu">aes</span>(<span class="at">y =</span> level <span class="sc">-</span> <span class="dv">5</span>, <span class="at">colour =</span> <span class="st">"below"</span>)) <span class="sc">+</span></span>
-<span id="cb17-5"><a href=""></a>  <span class="fu">scale_colour_manual</span>(</span>
-<span id="cb17-6"><a href=""></a>    <span class="at">name   =</span> <span class="st">"Direction"</span>,</span>
-<span id="cb17-7"><a href=""></a>    <span class="at">values =</span> <span class="fu">c</span>(<span class="st">"above"</span> <span class="ot">=</span> <span class="st">"red"</span>, <span class="st">"below"</span> <span class="ot">=</span> <span class="st">"blue"</span>)</span>
-<span id="cb17-8"><a href=""></a>  )</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="sourceCode cell-code" id="cb16"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb16-1"><a href=""></a>huron <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(<span class="at">year =</span> <span class="dv">1875</span><span class="sc">:</span><span class="dv">1972</span>, <span class="at">level =</span> <span class="fu">as.numeric</span>(LakeHuron))</span>
+<span id="cb16-2"><a href=""></a></span>
+<span id="cb16-3"><a href=""></a><span class="fu">ggplot</span>(huron, <span class="fu">aes</span>(year)) <span class="sc">+</span></span>
+<span id="cb16-4"><a href=""></a>  <span class="fu">geom_line</span>(<span class="fu">aes</span>(<span class="at">y =</span> level <span class="sc">+</span> <span class="dv">5</span>), <span class="at">colour =</span> <span class="st">"red"</span>) <span class="sc">+</span></span>
+<span id="cb16-5"><a href=""></a>  <span class="fu">geom_line</span>(<span class="fu">aes</span>(<span class="at">y =</span> level <span class="sc">-</span> <span class="dv">5</span>), <span class="at">colour =</span> <span class="st">"blue"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch12_files/figure-revealjs/unnamed-chunk-17-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:65.0%"><p>The result is a fully functional legend without requiring a reshaped (“tidy long”) dataset. This pattern is general: any time you need a legend for what would otherwise be a fixed aesthetic, map a character label to the aesthetic inside <code>aes()</code> and decode it through the corresponding manual scale.</p>
+<img data-src="ch12_files/figure-revealjs/huron-fixed-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
+<section class="slide level2">
+
+<p>The plot is correct and the legend is missing.</p>
+<p>That is not a bug. <code>colour = "red"</code> sits outside <code>aes()</code>, so it is an instruction to the renderer, not a mapping. <code>ggplot2</code> builds legends from scales, scales come from mappings, and there is no mapping here to build one from.</p>
+<p>The fix is to turn the instruction back into a mapping.</p>
+</section>
+<section class="slide level2">
+
+<p>Move <code>colour</code> inside <code>aes()</code> and give it a string. <code>ggplot2</code> treats that string as a one-level variable, creates a discrete colour scale for it, and the legend appears.</p>
+<div class="cell" data-layout-align="center">
+<div class="sourceCode cell-code" id="cb17"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb17-1"><a href=""></a><span class="fu">ggplot</span>(huron, <span class="fu">aes</span>(year)) <span class="sc">+</span></span>
+<span id="cb17-2"><a href=""></a>  <span class="fu">geom_line</span>(<span class="fu">aes</span>(<span class="at">y =</span> level <span class="sc">+</span> <span class="dv">5</span>, <span class="at">colour =</span> <span class="st">"above"</span>)) <span class="sc">+</span></span>
+<span id="cb17-3"><a href=""></a>  <span class="fu">geom_line</span>(<span class="fu">aes</span>(<span class="at">y =</span> level <span class="sc">-</span> <span class="dv">5</span>, <span class="at">colour =</span> <span class="st">"below"</span>))</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+
+</div>
+<img data-src="ch12_files/figure-revealjs/huron-mapped-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
+<section class="slide level2">
+
+<p>We now have a legend and the wrong colours. The scale picked the default discrete palette, because nobody told it what <code>"above"</code> and <code>"below"</code> should look like.</p>
+<p><code>scale_colour_manual()</code> is where you say so.</p>
+<div class="cell" data-layout-align="center">
+<div class="sourceCode cell-code" id="cb18"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb18-1"><a href=""></a><span class="fu">ggplot</span>(huron, <span class="fu">aes</span>(year)) <span class="sc">+</span></span>
+<span id="cb18-2"><a href=""></a>  <span class="fu">geom_line</span>(<span class="fu">aes</span>(<span class="at">y =</span> level <span class="sc">+</span> <span class="dv">5</span>, <span class="at">colour =</span> <span class="st">"above"</span>)) <span class="sc">+</span></span>
+<span id="cb18-3"><a href=""></a>  <span class="fu">geom_line</span>(<span class="fu">aes</span>(<span class="at">y =</span> level <span class="sc">-</span> <span class="dv">5</span>, <span class="at">colour =</span> <span class="st">"below"</span>)) <span class="sc">+</span></span>
+<span id="cb18-4"><a href=""></a>  <span class="fu">scale_colour_manual</span>(<span class="st">"Direction"</span>, <span class="at">values =</span> <span class="fu">c</span>(<span class="st">"above"</span> <span class="ot">=</span> <span class="st">"red"</span>, <span class="st">"below"</span> <span class="ot">=</span> <span class="st">"blue"</span>))</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+
+</div>
+<img data-src="ch12_files/figure-revealjs/huron-manual-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
+<section class="slide level2">
+
+<p>The pattern generalises. Map a label to the aesthetic inside <code>aes()</code>, then decode the labels with the matching manual scale. It works for <code>linetype</code> and <code>shape</code> in exactly the same way.</p>
+<p>Two caveats. The labels are strings you invented, so a typo in one of them produces a silent extra legend entry rather than an error. And reshaping the data into long form and mapping a real column is still the better answer when the layers really are the same kind of thing. Use this trick when they are not, for example a fitted curve drawn over raw observations.</p>
 </section></section>
 <section>
 <section id="identity-scales" class="title-slide slide level1 center">
-<h1>Identity Scales</h1>
+<h1>Identity scales</h1>
 
 </section>
-<section id="identity-scales-1" class="slide level2">
-<h2>Identity Scales</h2>
-<p>Identity scales pass data values directly to the aesthetic <strong>without any transformation</strong>. They are appropriate when the data column already contains valid aesthetic values — for example, a column of colour names such as <code>"red"</code> or hex codes such as <code>"#FF0000"</code>, or a column of integer shape codes.</p>
-<p>The available identity scales include <code>scale_colour_identity()</code>, <code>scale_fill_identity()</code>, <code>scale_shape_identity()</code>, <code>scale_linetype_identity()</code>, and <code>scale_size_identity()</code>.</p>
+<section id="when-no-translation-is-needed" class="slide level2">
+<h2>When no translation is needed</h2>
+<p>Every scale so far has been a translator. Data values go in, aesthetic values come out, and the legend documents the dictionary.</p>
+<p>An identity scale is the case where the dictionary is empty because the data already speaks the target language. If a column literally contains <code>"red"</code> and <code>"#1B9E77"</code>, or integers that are already shape codes, then the right thing to do is pass them through untouched.</p>
+<p><code>scale_colour_identity()</code>, <code>scale_fill_identity()</code>, <code>scale_shape_identity()</code>, <code>scale_linetype_identity()</code> and <code>scale_size_identity()</code> all do this. We used <code>scale_shape_identity()</code> earlier to draw the table of 26 symbols.</p>
 </section>
 <section class="slide level2">
 
-<p>A compelling example is the <code>luv_colours</code> dataset, which records the locations of all R built-in colour names in the LUV perceptual colour space (the space on which HCL is based):</p>
+<p><code>luv_colours</code> ships with <code>ggplot2</code>. It gives the position of every named R colour in the Luv perceptual colour space, the space behind the HCL palettes of Chapter 11.</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb18"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb18-1"><a href=""></a><span class="fu">head</span>(luv_colours)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="sourceCode cell-code" id="cb19"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb19-1"><a href=""></a><span class="fu">head</span>(luv_colours)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>         L             u         v           col
 1 9341.570 -3.370649e-12    0.0000         white
@@ -676,52 +731,64 @@ Yu-You Liou
 6 7498.378  9.029892e+02 1401.7026 antiquewhite3</code></pre>
 </div>
 </div>
-<p>Each row contains a <code>col</code> column holding the actual R colour name for that point. Mapping <code>col</code> to the <code>colour</code> aesthetic and applying <code>scale_color_identity()</code> renders each point in its own colour — the data and aesthetic spaces are identical, so no legend is needed or meaningful:</p>
+<p>The <code>col</code> column holds the colour name itself, which is exactly the kind of column an identity scale is for.</p>
 </section>
 <section class="slide level2">
 
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb20"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb20-1"><a href=""></a><span class="fu">ggplot</span>(luv_colours, <span class="fu">aes</span>(u, v)) <span class="sc">+</span></span>
-<span id="cb20-2"><a href=""></a>  <span class="fu">geom_point</span>(<span class="fu">aes</span>(<span class="at">colour =</span> col), <span class="at">size =</span> <span class="dv">3</span>) <span class="sc">+</span></span>
-<span id="cb20-3"><a href=""></a>  <span class="fu">scale_color_identity</span>() <span class="sc">+</span></span>
-<span id="cb20-4"><a href=""></a>  <span class="fu">coord_equal</span>()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="sourceCode cell-code" id="cb21"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb21-1"><a href=""></a><span class="fu">ggplot</span>(luv_colours, <span class="fu">aes</span>(u, v)) <span class="sc">+</span></span>
+<span id="cb21-2"><a href=""></a>  <span class="fu">geom_point</span>(<span class="fu">aes</span>(<span class="at">colour =</span> col), <span class="at">size =</span> <span class="dv">3</span>) <span class="sc">+</span></span>
+<span id="cb21-3"><a href=""></a>  <span class="fu">scale_colour_identity</span>() <span class="sc">+</span></span>
+<span id="cb21-4"><a href=""></a>  <span class="fu">coord_equal</span>()</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch12_files/figure-revealjs/unnamed-chunk-19-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:65.0%"><p>The plot is itself the legend: each dot’s colour is the colour it represents. No additional key is required.</p>
-</section>
+<img data-src="ch12_files/figure-revealjs/luv-plot-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:56.0%"></section>
 <section class="slide level2">
 
-<p><strong>When to use identity scales</strong></p>
-<p>Identity scales are appropriate in two situations:</p>
-<ol type="1">
-<li><p><strong>Pre-scaled data</strong>: the dataset was constructed with colour names, shape codes, or other aesthetic values already embedded — common when combining outputs from statistical models or external tools.</p></li>
-<li><p><strong>Programmatic colour assignment</strong>: when colour choices are computed algorithmically (e.g., by a custom clustering function) and you want <code>ggplot2</code> to honour them verbatim rather than applying its own mapping.</p></li>
-</ol>
-<p>In all other situations, a properly specified aesthetic mapping with an appropriate scale is preferred, because it enables legend generation and ensures reproducible, principled colour choices.</p>
+<p>No legend appears, and none is wanted. Each dot is drawn in the colour it stands for, so the plot is its own key.</p>
+<p><code>coord_equal()</code> is doing quiet work here. <code>u</code> and <code>v</code> are two directions in the same perceptual space, and distances in that space are only comparable if one unit of <code>u</code> takes the same amount of screen as one unit of <code>v</code>.</p>
 </section>
-<section id="exercises" class="slide level2">
+<section id="when-to-reach-for-one" class="slide level2">
+<h2>When to reach for one</h2>
+<p>Two cases justify an identity scale.</p>
+<p>The first is data that arrived pre-scaled. Output from another tool, or a palette agreed on elsewhere, may already carry its own colour column. Re-mapping it would throw that work away.</p>
+<p>The second is a colour you computed yourself, from a clustering or a rule that <code>ggplot2</code> has no way to express. The identity scale is how you tell it to stop being helpful.</p>
+<p>Outside those cases, map the variable properly. A real mapping gives you a legend, a documented palette and a plot that still makes sense when the data changes underneath it.</p>
+</section>
+<section id="exercises-2" class="slide level2">
 <h2>Exercises</h2>
 <ol type="1">
-<li><p>Using the <code>mpg</code> dataset, create a scatterplot of <code>displ</code> vs <code>hwy</code> with <code>size = cyl</code>. Compare the default <code>scale_size()</code> with <code>scale_size_area()</code>. When would you prefer the latter?</p></li>
-<li><p>Build a bubble chart of the <code>planets</code> data showing each planet’s orbital distance on the x-axis and its name on the y-axis, with bubble size proportional to planetary radius. Show why <code>scale_radius(limits = c(0, NA))</code> is necessary for an honest visual comparison.</p></li>
-<li><p>Create a scatterplot using <code>mpg</code> with <code>shape = class</code>. Why does ggplot2 warn when <code>class</code> has more than 6 levels? How does <code>scale_shape_manual()</code> let you work around this?</p></li>
+<li><p>Draw the Lake Huron plot with <code>linetype</code> mapped to <code>"above"</code> and <code>"below"</code> instead of <code>colour</code>, decoded through <code>scale_linetype_manual()</code>. Which of the two versions makes the gap between the series easier to judge, and why?</p></li>
+<li><p>Add <code>labels = c("above" = "five feet up", "below" = "five feet down")</code> to the manual colour scale. What did the plot gain, and which argument would you use if you also wanted the two keys in the other order?</p></li>
+<li><p>Give <code>scale_colour_manual()</code> a <code>values</code> vector containing only <code>"above"</code>. Read the error and say what a named vector protects you from.</p></li>
 </ol>
 </section>
 <section class="slide level2">
 
 <ol start="4" type="1">
-<li><p>Using <code>airquality</code>, build a <code>geom_pointrange()</code> plot of monthly temperature summaries. Demonstrate the independent effect of increasing <code>size</code> vs <code>linewidth</code> on the appearance of the geom.</p></li>
-<li><p>Plot <code>economics_long</code> with <code>linetype = variable</code>. Apply <code>scale_linetype_manual()</code> to assign custom hex-pattern line types to each variable. What are the readability limits of the linetype aesthetic?</p></li>
-<li><p>Recreate the <code>LakeHuron</code> example from §12.5 using <code>scale_linetype_manual()</code> instead of colour to distinguish the two series. Which approach (colour or line type) communicates the grouping more clearly, and why?</p></li>
-<li><p>Using <code>luv_colours</code>, reproduce the identity-scale scatterplot. Then add a second layer using only the subset of colours whose names contain <code>"blue"</code>, drawn as larger points with a black border (<code>shape = 21</code>). What does <code>scale_fill_identity()</code> do in this context?</p></li>
+<li><p>Build a column on <code>mpg</code> holding <code>"firebrick"</code> for four wheel drive cars and <code>"grey60"</code> for everything else, then plot <code>displ</code> against <code>hwy</code> using it with <code>scale_colour_identity()</code>. What have you given up compared with mapping <code>drv</code> to colour?</p></li>
+<li><p>Repeat the previous question but add <code>guide = "legend"</code> to the identity scale. Describe what the legend now says, and explain why it needs <code>labels</code> to be useful.</p></li>
+<li><p>Take <code>luv_colours</code>, keep only the rows whose <code>col</code> contains <code>"blue"</code> with <code>grepl()</code>, and draw them over the full plot as shape 21 points with <code>fill = col</code> and a black border. Which identity scale did you need, and which colour did the border need to be set rather than mapped?</p></li>
 </ol>
+</section>
+<section id="recap" class="slide level2">
+<h2>Recap</h2>
+<ul>
+<li><p>Size, shape, line width and line type are secondary aesthetics. Put the variable the reader must actually measure on an axis.</p></li>
+<li><p><code>scale_size()</code> is linear in area, <code>scale_radius()</code> is linear in radius, and <code>scale_linewidth()</code> is linear in width. Pick the one that matches what the number means.</p></li>
+<li><p>Shape and line type carry about six and about three categories respectively. Past that, <code>ggplot2</code> either warns or produces something no one can read.</p></li>
+<li><p><code>linewidth</code> replaced <code>size</code> for lines in version 3.4.0. Write <code>linewidth</code> in new code.</p></li>
+<li><p>Manual scales take a named <code>values</code> vector. Mapping a label string inside <code>aes()</code> and decoding it with a manual scale is the standard way to get a legend for a fixed aesthetic.</p></li>
+<li><p>Identity scales pass values straight through. They are right when the column already holds valid aesthetic values, and wrong whenever a legend would have helped.</p></li>
+</ul>
 </section>
 <section id="acknowledgement" class="slide level2">
 <h2>Acknowledgement</h2>
 <ul>
-<li><p><strong>Copyright notice.</strong> These teaching materials have been adapted from <a href="https://ggplot2-book.org/scales-other.html"><strong>ggplot2: Elegant Graphics for Data Analysis (3e)</strong></a>. All rights are reserved by the original authors and publishers.</p></li>
-<li><p><strong>Non-commercial use only.</strong> These materials are strictly intended for educational purposes and must not be used for commercial gain or profit.</p></li>
-<li><p><strong>Proper attribution.</strong> Any reproduction, distribution, or use of these materials must provide proper attribution to the original source.</p></li>
+<li><p><strong>Source.</strong> These slides follow the structure and the teaching sequence of <a href="https://ggplot2-book.org/scales-other.html"><strong>ggplot2: Elegant Graphics for Data Analysis (3e)</strong></a> by Hadley Wickham, Danielle Navarro and Thomas Lin Pedersen. The explanations, examples and exercises here have been rewritten for this course; any errors in them are mine and not the book’s.</p></li>
+<li><p><strong>Copyright.</strong> All rights in the original work are reserved by its authors and publishers. Students are encouraged to read the book itself, which is freely available online.</p></li>
+<li><p><strong>Non-commercial use only.</strong> These materials are for teaching and must not be used for commercial gain.</p></li>
+<li><p><strong>Attribution.</strong> Any reuse or redistribution must credit both the original book and this course.</p></li>
 </ul>
 
 </section></section>
@@ -915,7 +982,7 @@ Yu-You Liou
         margin: 0.1,
 
         math: {
-          mathjax: 'https://cdn.jsdelivr.net/npm/mathjax@2.7.9/MathJax.js',
+          mathjax: 'https://cdnjs.cloudflare.com/ajax/libs/mathjax/2.7.9/MathJax.js',
           config: 'TeX-AMS_HTML-full',
           tex2jax: {
             inlineMath: [['\\(','\\)']],
@@ -1027,14 +1094,13 @@ Yu-You Liou
           e.clearSelection();
         }
         const getTextToCopy = function(trigger) {
-          const outerScaffold = trigger.parentElement.cloneNode(true);
-          const codeEl = outerScaffold.querySelector('code');
-          for (const childEl of codeEl.children) {
-            if (isCodeAnnotation(childEl)) {
-              childEl.remove();
+            const codeEl = trigger.previousElementSibling.cloneNode(true);
+            for (const childEl of codeEl.children) {
+              if (isCodeAnnotation(childEl)) {
+                childEl.remove();
+              }
             }
-          }
-          return codeEl.innerText;
+            return codeEl.innerText;
         }
         const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
           text: getTextToCopy

@@ -36,41 +36,75 @@ include-after-body:
     </script>
 ---
 
-```{r setup, include=FALSE}
+```{r}
+#| label: setup
+#| include: false
 library(ggplot2)
+library(patchwork)
 library(showtext)
 
-# 載入中文字型，讓圖內中文正常顯示
 font_add_google("Noto Sans TC", "noto")
 showtext_auto()
-theme_update(text = element_text(family = "noto"))
+theme_set(theme_grey(base_family = "noto"))
 
-knitr::opts_chunk$set(fig.align = "center")
+knitr::opts_chunk$set(
+  echo = TRUE,
+  message = FALSE,
+  warning = FALSE,
+  fig.align = "center",
+  fig.width = 9,
+  fig.height = 3.6,
+  out.width = "72%"
+)
 ```
 
 # 主題
 
-## 概覽
+## 主題系統管的是什麼
 
-**主題系統（theme system）**讓你能精細控制圖形中*非資料*的元素——字型、刻度、分面標籤條、背景、圖例。主題**不會**改變 geom 如何渲染資料或尺度如何轉換它；它讓圖形更美觀，或符合風格指南。
+一張圖上的東西，不是資料就是非資料。資料的部分由 geom 與尺度負責，其餘的全部歸主題系統管。字型、刻度線、面板背景、分面標籤條、圖例外面那個框，都在這裡。
 
-這個分離是關鍵理念：先決定*資料如何顯示*，再——在圖*存在之後*——編輯其渲染的每個細節。此系統有四個成分：
+這樣切開才是重點。你可以先把「這張圖要說什麼」定下來，之後才花時間處理「它看起來如何」。主題不會移動任何一個點，也不會改變任何一個數字。
 
-- **元素（Elements）**——你能控制的非資料部分（`plot.title`、`axis.ticks.x`……）
-- **元素函式（Element functions）**——描述元素的外觀（`element_text()`、`element_line()`、`element_rect()`、`element_blank()`）
-- **`theme()`**——覆寫個別元素
-- **完整主題（Complete themes）**——如 `theme_grey()`，把所有元素設成協調的值
+第 2 章與第 11 章講到旋轉過擠的座標軸標籤、以及把畫好的圖存成檔案時，指的就是這一章。
+
+---
+
+整套系統由四個部分組成。
+
+-   **元素（elements）**是你可以控制的零件，大約有四十個，名字像 `plot.title`、`axis.ticks.x`。
+
+-   **元素函式（element functions）**負責描述一個零件該長什麼樣子，總共只有四個。
+
+-   **`theme()`** 接收元素名稱與元素函式，一次覆寫一個元素的現有設定。
+
+-   **完整主題（complete themes）**，例如 `theme_grey()`，一口氣把所有元素設成一組彼此搭配好的值。
 
 # 一個引導範例
 
-## 從探索到出版
+## 你為自己畫的那張圖
 
-假設你有一張探索性圖形。要出版它，你先用前幾章的工具改善標籤、標題與顏色尺度：
+探索用的圖能回答你自己的問題，但印出來會讓你尷尬。
 
-```{r, echo=TRUE, warning=FALSE, message=FALSE, out.width="48%", fig.align='center'}
-base <- ggplot(mpg, aes(cty, hwy, colour = factor(cyl))) +
-  geom_jitter() + geom_abline(colour = "grey50", linewidth = 2)
-labelled <- base +
+```{r}
+#| fig.width: 6.5
+#| fig.height: 3.4
+#| out.width: "48%"
+exploratory <- ggplot(mpg, aes(cty, hwy, colour = factor(cyl))) +
+  geom_jitter() +
+  geom_abline(colour = "grey50", linewidth = 2)
+exploratory
+```
+
+## 先處理標籤與顏色
+
+動主題之前，先把讀者真正得讀的東西修好。這些工具來自第 11 章與第 12 章。
+
+```{r}
+#| fig.width: 6.5
+#| fig.height: 3.2
+#| out.width: "48%"
+labelled <- exploratory +
   labs(x = "City mileage/gallon", y = "Highway mileage/gallon",
        colour = "Cylinders",
        title = "Highway and city mileage are highly correlated") +
@@ -78,16 +112,19 @@ labelled <- base +
 labelled
 ```
 
----
+## 再處理版面規範
 
-接著用 `theme_bw()` 加上一個 `theme()` 呼叫，符合期刊風格——白色背景、圖例置於圖內、淡色主格線、無次格線、12pt 粗體標題：
+白色面板、圖例放進面板裡、主格線淡一點、拿掉次格線、標題改成 12pt 粗體。
 
-```{r, echo=TRUE, warning=FALSE, out.width="46%", fig.align='center'}
+```{r}
+#| fig.width: 6.5
+#| fig.height: 3.1
+#| out.width: "42%"
 styled <- labelled +
   theme_bw() +
   theme(
     plot.title = element_text(face = "bold", size = 12),
-    legend.background = element_rect(fill = "white", linewidth = 4, colour = "white"),
+    legend.background = element_rect(fill = "white", colour = "white"),
     legend.justification = c(0, 1),
     legend.position = c(0, 1),
     axis.ticks = element_line(colour = "grey70", linewidth = 0.2),
@@ -97,268 +134,385 @@ styled <- labelled +
 styled
 ```
 
+---
+
+上面那個 `theme()` 呼叫可以當成七條修正來讀。每一條都指名一個元素，再交給它一份外觀說明。
+
+順序有差。`theme_bw()` 先跑，把所有元素設了一遍，接著 `theme()` 再覆寫版面規範在意的那七項。如果把完整主題擺在後面，剛剛改的東西會被整組洗掉。
+
 # 完整主題
 
-## 內建主題
+## ggplot2 內建的八個
 
-招牌主題是 `theme_grey()`——淺灰背景配白色格線，設計上把資料推到前面、同時仍支援位置判斷。ggplot2 另內建七個：
-
-| 主題 | 特性 |
+| 主題 | 長什麼樣子 |
 |---|---|
-| `theme_bw()` | 白色背景、細灰格線 |
-| `theme_linedraw()` | 僅黑線，如線描畫 |
-| `theme_light()` | 淺灰線，注意力放在資料 |
-| `theme_dark()` | `theme_light()` 的深色版 |
-| `theme_minimal()` | 無背景註記 |
-| `theme_classic()` | 有軸線、無格線 |
-| `theme_void()` | 完全空白 |
+| `theme_grey()` | 灰底面板配白色格線，預設值 |
+| `theme_bw()` | 白底面板配細灰格線 |
+| `theme_linedraw()` | 只有黑線，像線描圖 |
+| `theme_light()` | 淡灰色線條，下手非常輕 |
+| `theme_dark()` | 同樣的概念，但換成深色面板 |
+| `theme_minimal()` | 有格線，但沒有面板背景 |
+| `theme_classic()` | 有軸線，沒有格線 |
+| `theme_void()` | 只剩資料 |
+
+預設值不是隨便選的。灰色面板讓白色格線不會跟資料點搶注意力，同時又留得住讓你讀出位置的線。
 
 ---
 
-```{r, echo=TRUE, warning=FALSE, out.width="32%", fig.align='center'}
-df <- data.frame(x = 1:3, y = 1:3)
-base <- ggplot(df, aes(x, y)) + geom_point()
-a <- base + theme_grey()    + ggtitle("theme_grey()")
-b <- base + theme_bw()      + ggtitle("theme_bw()")
-c <- base + theme_minimal() + ggtitle("theme_minimal()")
-library(patchwork)
-(a|b|c)
+```{r}
+points <- ggplot(mpg, aes(displ, hwy)) + geom_point()
+
+points + theme_grey() + ggtitle("theme_grey()") |
+  points + theme_bw() + ggtitle("theme_bw()") |
+  points + theme_linedraw() + ggtitle("theme_linedraw()")
 ```
-
-
-每個主題都有 `base_size` 引數控制基準字型大小（軸標題）；圖標題較大（1.2×），刻度與標籤條較小（0.8×）。
 
 ---
 
-可對單一圖套用主題，也可用 `theme_set()` 改變所有圖的**預設**：
-
-```{r, echo=TRUE, warning=FALSE, eval=FALSE}
-theme_set(theme_bw())   # 之後每張圖都白色背景
+```{r}
+points + theme_minimal() + ggtitle("theme_minimal()") |
+  points + theme_classic() + ggtitle("theme_classic()") |
+  points + theme_void() + ggtitle("theme_void()")
 ```
 
-你不限於內建主題。**ggthemes** 等套件加入更多，如 `theme_tufte()`、`theme_economist()`、`theme_solarized()`。完整主題是很好的起點，但提供的細部控制有限——若要細控，就修改個別元素。
+`theme_void()` 比看起來有用。地圖與網絡圖的位置本身有意義，但座標軸完全不值得印出來。
+
+## 基準字體大小
+
+每個完整主題都接受 `base_size`。它設定的是軸標題的字體大小，其餘文字都相對於它定義。標題是它的 1.2 倍，刻度標籤與標籤條文字是 0.8 倍。
+
+```{r}
+#| fig.height: 3.0
+points + theme_grey(base_size = 8) | points + theme_grey(base_size = 18)
+```
+
+---
+
+一個引數勝過手動設六個文字元素，而且比例不會跑掉。挑的時候要看圖最後印出來有多大，不是看你螢幕上有多大。
+
+`theme_set()` 會替換掉預設主題，之後畫的每張圖都適用。它會把被換掉的那個主題回傳，所以想得回去就把回傳值留著。
+
+```{r}
+#| eval: false
+old_theme <- theme_set(theme_bw())
+```
+
+---
+
+你不必只用這八個。**ggthemes** 套件補上一長串，包括 `theme_tufte()`、`theme_solarized()` 與 `theme_excel()`。
+
+現成主題只要打一行就能走很遠。它做不到的，是讓你只改其中一個細節而不必連帶接受另外四十個。這正是本章接下來要處理的事。
+
+## 練習
+
+1.  用 `theme_light()` 與 `theme_dark()` 各畫一次以 `drv` 上色的 `hwy` 對 `displ` 散佈圖。哪一個比較能分開三種驅動方式？面板的什麼性質造成了這個差別？
+
+2.  找一張你這個月讀過的論文或報紙上的圖。它最接近這八個主題裡的哪一個？再指出兩件它做了、而八個主題都沒做的事。
+
+3.  用 `base_size = 8` 與 `base_size = 20` 各畫一次 `class` 的長條圖，都用 `ggsave(width = 4, height = 3)` 存檔。打開檔案比較，哪一張讀得動？這件事告訴你字體大小該怎麼挑？
+
+---
+
+4.  把 `theme_void()` 套到 `cty` 對 `hwy` 的散佈圖上。說明讀者還能從圖裡看出什麼，以及失去了什麼。
+
+5.  執行 `old <- theme_set(theme_minimal())`，畫兩張圖，再用 `theme_set(old)` 還原。收工時這樣做，為什麼比直接打 `theme_set(theme_grey())` 安全？
 
 # 修改主題成分
 
 ## 四個元素函式
 
-要修改一個成分：`plot + theme(element.name = element_function())`。有四個基本元素函式：
+寫法一律是 `plot + theme(element.name = element_function())`。
 
-- `element_text()`——標籤與標題：`family`、`face`、`colour`、`size`、`hjust`、`vjust`、`angle`、`lineheight`，以及 `margin()`
-- `element_line()`——線：`colour`、`linewidth`、`linetype`
-- `element_rect()`——矩形／背景：`fill`，加上邊框 `colour`、`linewidth`、`linetype`
-- `element_blank()`——什麼都不畫，**且**不配置空間
+-   `element_text()` 管所有由文字構成的東西。`family`、`face`、`colour`、`size`、`hjust`、`vjust`、`angle`、`lineheight`，還有控制周圍空間的 `margin`。
+
+-   `element_line()` 管線條。`colour`、`linewidth`、`linetype`。
+
+-   `element_rect()` 管有填色的方框。`fill` 管裡面，`colour`、`linewidth`、`linetype` 管邊框。
+
+-   `element_blank()` 管刪除。
+
+元素的名字會告訴你該用哪一個函式。結尾是 `.text` 的要 `element_text()`，結尾是 `.background` 的要 `element_rect()`。
 
 ---
 
-```{r, echo=TRUE, warning=FALSE, out.width="32%", fig.align='center'}
-base_t <- base + labs(title = "This is a ggplot") + xlab(NULL) + ylab(NULL)
-a <- base_t + theme(plot.title = element_text(size = 16))
-b <- base_t + theme(plot.title = element_text(face = "bold", colour = "red"))
-c <- base_t + theme(plot.title = element_text(hjust = 1))
-library(patchwork)
-(a|b|c)
+```{r}
+titled <- points + labs(title = "燃油經濟性") + xlab(NULL) + ylab(NULL)
+
+titled + theme(plot.title = element_text(size = 16)) |
+  titled + theme(plot.title = element_text(face = "bold", colour = "red")) |
+  titled + theme(plot.title = element_text(hjust = 1))
 ```
 
 ---
 
-`element_line()` 與 `element_rect()` 參數化線與背景：
+線條與方框的用法完全一樣。
 
-```{r, echo=TRUE, warning=FALSE, out.width="32%", fig.align='center'}
-a <- base + theme(panel.grid.major = element_line(colour = "black"))
-b <- base + theme(panel.grid.major = element_line(linetype = "dotted"))
-c <- base + theme(panel.background = element_rect(fill = "linen"))
-library(patchwork)
-(a|b|c)
+```{r}
+points + theme(panel.grid.major = element_line(colour = "black")) |
+  points + theme(panel.grid.major = element_line(linetype = "dotted")) |
+  points + theme(panel.background = element_rect(fill = "linen"))
 ```
 
-`element_blank()` 會完全抑制一個元素。注意圖會**收回**釋出的空間——若想保留空間（例如要與其他圖對齊），改用 `colour = NA, fill = NA` 製造仍佔空間的隱形元素。
+## blank 與「看不見」不一樣
+
+`element_blank()` 做了兩件事。它讓元素不再被畫出來，同時把該元素原本佔的空間還回去，面板會長大填進那個缺口。
+
+```{r}
+#| fig.height: 3.0
+points + theme(axis.text = element_blank(), axis.ticks = element_blank()) |
+  points + theme(axis.text = element_text(colour = NA),
+                 axis.ticks = element_line(colour = NA))
+```
 
 ---
 
-要為**所有未來的圖**修改元素，用 `theme_update()`，它會回傳先前的設定，方便你還原：
+左邊的面板比右邊寬，因為它把刻度標籤讓出來的位置收回去了。右邊的標籤其實還在，只是被畫成沒有顏色，所以版面一點也沒變。
 
-```{r, echo=TRUE, warning=FALSE, eval=FALSE}
+只要有好幾張圖必須對齊、而其中只有部分帶標籤，就該用第二種寫法。不然各張圖的面板大小不一，比較起來會比想像中吃力。
+
+## 修改預設值
+
+`theme_update()` 把一個 `theme()` 呼叫套用到目前的預設主題上，之後畫的每張圖都會繼承。它跟 `theme_set()` 一樣會回傳被換掉的設定。
+
+```{r}
+#| eval: false
 old_theme <- theme_update(
   plot.background  = element_rect(fill = "lightblue3", colour = NA),
   panel.background = element_rect(fill = "lightblue",  colour = NA),
   axis.text  = element_text(colour = "linen"),
   axis.title = element_text(colour = "linen")
 )
-# ... 畫一些圖 ...
-theme_set(old_theme)  # 還原
+
+theme_set(old_theme)
 ```
+
+務必接住那個回傳值。沒有它，要回到原狀就只剩下重開 R 這條路。
 
 # 主題元素
 
-## 五個元素類別
+## 五大類
 
-約有 40 個元素控制圖形外觀，分成五個類別。**圖（plot）**元素影響整張圖：
+四十來個元素分成五類。一類管整張圖，其餘四類分別管座標軸、圖例、面板與分面標籤條。
 
-| 元素 | 設定器 | 說明 |
+名字是階層式的，繼承也是。`axis.text` 同時管兩個軸，`axis.text.x` 只管其中一個，而且沒自己設的部分都向上繼承。
+
+這就是主題通常寫不了幾行的原因。`axis.text` 設一次，兩個軸都跟上，真的有差異時再單獨覆寫某一個軸。
+
+## 整張圖的元素
+
+| 元素 | 函式 | 是什麼 |
 |---|---|---|
-| `plot.background` | `element_rect()` | 一切之下的背景 |
+| `plot.background` | `element_rect()` | 所有東西後面的那個矩形 |
 | `plot.title` | `element_text()` | 圖標題 |
-| `plot.margin` | `margin()` | 圖周圍的邊距 |
+| `plot.margin` | `margin()` | 整張圖外圍的留白 |
+
+`plot.background` 位在面板與所有標籤的下方，投影片底色不是白的時候要設的就是它。`margin()` 依序收上、右、下、左四個尺寸。
 
 ---
 
-```{r, echo=TRUE, warning=FALSE, out.width="38%", fig.align='center'}
-a <- base + theme(plot.background = element_rect(colour = "grey50", linewidth = 2))
-b <- base + theme(plot.background = element_rect(fill = "lightblue"))
-library(patchwork)
-(a|b)
+```{r}
+points + theme(plot.background = element_rect(colour = "grey50", linewidth = 2)) |
+  points + theme(plot.background = element_rect(fill = "lightblue")) |
+  points + theme(plot.margin = margin(0.6, 0.6, 0.6, 0.6, "cm"),
+                 plot.background = element_rect(fill = "lightblue"))
 ```
 
----
+## 座標軸元素
 
-### 軸元素
-
-| 元素 | 設定器 | 說明 |
+| 元素 | 函式 | 是什麼 |
 |---|---|---|
-| `axis.line` | `element_line()` | 軸線（預設隱藏） |
-| `axis.text` / `.x` / `.y` | `element_text()` | 刻度標籤 |
-| `axis.title` / `.x` / `.y` | `element_text()` | 軸標題 |
-| `axis.ticks` | `element_line()` | 刻度線 |
-| `axis.ticks.length` | `unit()` | 刻度長度 |
+| `axis.line`、`.x`、`.y` | `element_line()` | 沿著軸的線，預設是空的 |
+| `axis.text`、`.x`、`.y` | `element_text()` | 刻度標籤 |
+| `axis.title`、`.x`、`.y` | `element_text()` | 軸標題 |
+| `axis.ticks`、`.x`、`.y` | `element_line()` | 刻度線 |
+| `axis.ticks.length` | `unit()` | 刻度線伸出去多長 |
 
-`axis.text` 同時設定兩軸；`axis.text.x` / `.y` 會繼承它並可逐軸覆寫。最常見的調整是旋轉過長的 x 標籤——負角度最好看，搭配 `hjust = 0, vjust = 1`：
+`axis.line` 要你開口才會畫。它跟 `theme_classic()` 搭起來好看，跟任何已經畫了面板邊框的主題放在一起就很怪。
 
 ---
 
-```{r, echo=TRUE, warning=FALSE, out.width="40%", fig.align='center'}
-df2 <- data.frame(x = c("label", "a long label", "an even longer label"), y = 1:3)
-b2 <- ggplot(df2, aes(x, y)) + geom_point()
-a <- b2
-b <- b2 + theme(axis.text.x = element_text(angle = -30, vjust = 1, hjust = 0)) +
-  xlab(NULL) + ylab(NULL)
-library(patchwork)
-(a|b)
+第 2 章那張 `manufacturer` 長條圖，車廠名字全疊在一起。旋轉就是解法。負角度讀起來比較快，而且要搭配 `hjust = 0` 與 `vjust = 1`，讓每個標籤的開頭對上自己的刻度。
+
+```{r}
+#| fig.height: 3.0
+makers <- ggplot(mpg, aes(manufacturer)) +
+  geom_bar() +
+  labs(x = "製造商", y = "車款數")
+
+makers | makers + theme(axis.text.x = element_text(angle = -30, hjust = 0, vjust = 1),
+                        plot.margin = margin(6, 24, 6, 6))
 ```
 
 ---
 
-### 圖例元素
+旋轉後的標籤會斜出面板邊緣，所以右側的 `plot.margin` 要加寬，留位置給它們。
 
-| 元素 | 設定器 | 說明 |
+第 2 章對同一個問題給過另一種解法，就是把 `manufacturer` 放到 `y` 軸，讓長條橫著長。兩種都可行。
+
+旋轉保住了直立的長條，而直立長條比較容易用高度互相比較。轉成橫的則給了標籤無限的空間。看你比較在意哪一邊來選，另外角度超過四十五度左右就別再轉了，因為那時候讀者是一個字一個字在拼。
+
+## 圖例元素
+
+| 元素 | 函式 | 是什麼 |
 |---|---|---|
-| `legend.background` | `element_rect()` | 整個圖例的背景 |
-| `legend.key` | `element_rect()` | 鍵後方的背景 |
-| `legend.key.height` / `.width` | `unit()` | 鍵的尺寸 |
-| `legend.text` | `element_text()` | 鍵標籤 |
-| `legend.title` | `element_text()` | 圖例名稱 |
+| `legend.background` | `element_rect()` | 整個圖例外面的框 |
+| `legend.key` | `element_rect()` | 每個鍵後面的底色塊 |
+| `legend.key.size`、`.height`、`.width` | `unit()` | 鍵有多大 |
+| `legend.margin` | `margin()` | 圖例周圍的空間 |
+| `legend.text`、`legend.title` | `element_text()` | 鍵的標籤與圖例名稱 |
 
-版面另由 `legend.position`、`legend.direction`、`legend.justification`、`legend.box` 掌控（見 §11.7）。
+圖例擺在哪裡不是元素。`legend.position`、`legend.direction`、`legend.justification` 與 `legend.box` 是 `theme()` 的一般引數，第 11 章談過。鍵裡面放什麼則由 `guide_legend()` 與 `guide_colourbar()` 決定。
 
 ---
 
-```{r, echo=TRUE, warning=FALSE, out.width="40%", fig.align='center'}
-library(patchwork)
-df3 <- data.frame(x = 1:4, y = 1:4, z = rep(c("a", "b"), each = 2))
-b3 <- ggplot(df3, aes(x, y, colour = z)) + geom_point()
-a <- b3 + theme(legend.background = element_rect(
-  fill = "lemonchiffon", colour = "grey50", linewidth = 1))
-b <- b3 + theme(
-  legend.text  = element_text(size = 15),
-  legend.title = element_text(size = 15, face = "bold"))
-(a|b)
+```{r}
+#| fig.height: 3.0
+drive <- ggplot(mpg, aes(displ, hwy, colour = drv)) +
+  geom_point() +
+  labs(colour = "驅動方式")
+
+drive + theme(legend.background = element_rect(fill = "lemonchiffon",
+                                               colour = "grey50")) |
+  drive + theme(legend.key = element_rect(fill = "grey60"),
+                legend.key.height = unit(1.1, "cm"),
+                legend.title = element_text(face = "bold"))
 ```
 
----
+## 面板元素
 
-### 面板元素
-
-| 元素 | 設定器 | 說明 |
+| 元素 | 函式 | 是什麼 |
 |---|---|---|
-| `panel.background` | `element_rect()` | 面板背景（資料下方） |
-| `panel.border` | `element_rect()` | 面板邊框（資料上方） |
-| `panel.grid.major` / `.minor` | `element_line()` | 格線 |
-| `aspect.ratio` | 數值 | 面板長寬比 |
+| `panel.background` | `element_rect()` | 畫在資料下面 |
+| `panel.border` | `element_rect()` | 畫在資料上面 |
+| `panel.grid.major`、`.minor` | `element_line()` | 格線，另有 `.x` 與 `.y` 版本 |
+| `aspect.ratio` | 數值 | 面板高除以面板寬 |
 
-`panel.background` 畫在資料*下方*、`panel.border` 畫在*上方*——所以覆寫邊框時務必設 `fill = NA`。`aspect.ratio` 控制的是**面板**、而非整張圖：
+邊框畫在資料點上面，所以永遠要給它 `fill = NA`。給了填色，它就會把你的資料蓋掉。
+
+`aspect.ratio` 固定的是面板的形狀，不是整張圖的形狀。標籤與圖例仍然在面板外面各取所需。
 
 ---
 
-```{r, echo=TRUE, warning=FALSE, out.width="32%", fig.align='center'}
-library(patchwork)
-a <- base + theme(panel.background = element_rect(fill = "lightblue"))
-b <- base + theme(panel.grid.major = element_line(colour = "gray60", linewidth = 0.8))
-c <- base + theme(aspect.ratio = 9 / 16)
-(a|b|c)
+```{r}
+points + theme(panel.background = element_rect(fill = "lightblue")) |
+  points + theme(panel.grid.major.x = element_blank(),
+                 panel.grid.minor = element_blank()) |
+  points + theme(aspect.ratio = 2)
 ```
 
+## 分面元素
 
----
-
-### 分面元素
-
-| 元素 | 設定器 | 說明 |
+| 元素 | 函式 | 是什麼 |
 |---|---|---|
-| `strip.background` | `element_rect()` | 標籤條的背景 |
-| `strip.text` / `.x` / `.y` | `element_text()` | 標籤條文字 |
-| `panel.spacing` / `.x` / `.y` | `unit()` | 面板之間的邊距 |
+| `strip.background` | `element_rect()` | 承載面板標籤的那條橫槓 |
+| `strip.text`、`.x`、`.y` | `element_text()` | 標籤文字本身 |
+| `panel.spacing`、`.x`、`.y` | `unit()` | 面板之間的間隔 |
 
-`strip.text.x` 同時影響 `facet_wrap()` 與 `facet_grid()`；`strip.text.y` 只影響 `facet_grid()`。
-
----
-
-```{r, echo=TRUE, warning=FALSE, out.width="40%", fig.align='center'}
-df4 <- data.frame(x = 1:4, y = 1:4, z = c("a", "a", "b", "b"))
-bf <- ggplot(df4, aes(x, y)) + geom_point() + facet_wrap(~z)
-a <- bf + theme(panel.spacing = unit(0.5, "in"))
-b <- bf + theme(strip.text = element_text(colour = "white"),
-           strip.background = element_rect(fill = "grey20", colour = "grey80", linewidth = 1))
-library(patchwork)
-(a|b)
-```
-
-# 儲存輸出
-
-## 點陣 vs. 向量
-
-匯出圖形時，你在兩大輸出家族間做選擇：
-
-- **向量（Vector）**圖（pdf、svg）描述繪圖操作，因此可說是無限縮放、無細節損失。除非有理由，否則優先選它。
-- **點陣（Raster）**圖（png、jpg）是固定最佳尺寸的像素陣列。當圖有上千個物件（向量檔會龐大又慢）、或要嵌入向量支援不佳的 MS Office 時使用。
+`strip.text.x` 管的是上緣的標籤條，所以 `facet_wrap()` 與 `facet_grid()` 都適用。`strip.text.y` 管的是右側的標籤條，而只有 `facet_grid()` 會產生它。
 
 ---
 
-ggplot2 提供 `ggsave()`，為互動使用而最佳化——畫完圖後立即呼叫即可：
+```{r}
+#| fig.height: 3.0
+faceted <- points + facet_wrap(~drv)
 
-```{r, echo=TRUE, warning=FALSE, eval=FALSE}
-ggplot(mpg, aes(displ, cty)) + geom_point()
-ggsave("output.pdf")
+faceted + theme(panel.spacing = unit(0.4, "in")) |
+  faceted + theme(strip.text = element_text(colour = "white"),
+                  strip.background = element_rect(fill = "grey20"))
 ```
-
-重要引數：
-
-- `filename`——副檔名自動選擇裝置（`.eps`、`.pdf`、`.svg`、`.png`、`.jpg`、`.tiff`……）
-- `width`、`height`——以英吋為單位的輸出尺寸（預設用螢幕裝置大小）
-- `dpi`——點陣輸出的解析度（列印用 300、高解析用 600、螢幕用 96）
 
 ## 練習
 
-1. 結合盡量多的刺眼 `theme()` 設定，做出你能做到最醜的圖。哪些元素的視覺衝擊最大？
+1.  在單一個 `theme()` 呼叫裡，把 `mpg` 散佈圖弄到你能做到的最醜。然後一項一項刪掉設定，直到它只是「不好看」為止。哪一項設定造成的破壞最大？
 
-2. `theme_dark()` 只把圖內變暗。也把*圖*背景改成黑色，再更新文字顏色，使標籤仍可讀。
+2.  `theme_dark()` 只把面板變暗，周圍仍然是白的。加一個 `theme()` 呼叫，讓整張圖都變暗，而且每個標籤都還讀得到。除了 `plot.background`，你還動到哪些元素？
 
-3. 做一個雅致的主題，背景用 "linen"、所有文字用襯線（serif）字型。
+3.  為紙本講義寫一個主題。linen 底色、全部用襯線字型、沒有次格線。把它套到以 `year` 分面的 `hwy` 對 `drv` 圖上，再說明如果講義要黑白影印，你會改什麼。
 
 ---
 
-4. 重現引導範例的出版級 `mpg` 圖：從 `theme_bw()` 出發，用單一 `theme()` 呼叫把圖例移到圖內、淡化主格線、移除次格線、並把 12pt 標題加粗。
+4.  用 `\n` 給一張圖兩行的標題，然後把 `hjust` 從 0 變到 1，再改 `vjust`。其中一個看起來毫無作用，請解釋原因。
 
-5. 對一個多行的圖標題，系統性地改變 `hjust`。為什麼 `vjust` 對標題沒有可見效果？
+5.  同一張圖畫兩次，一次用 `panel.border = element_rect(colour = "black")`，一次再加上 `fill = NA`。描述資料點發生了什麼事，並說明是哪個元素畫在哪個元素上面。
 
-6. 比較 `panel.background` 與 `panel.border`。為什麼覆寫邊框時必須設 `fill = NA`？
+6.  拿 `manufacturer` 長條圖，先把標籤轉成 `angle = 45, hjust = 1`，再轉成 `angle = -30, hjust = 0`。哪一個讀起來比較快？如果名字再長一倍，你會選哪一個，為什麼？
 
-7. 用 `ggsave()` 把同一張圖存成 `.pdf` 與 600 dpi 的 `.png`。各種格式何時該選用？
+7.  在同一個 `theme()` 呼叫裡設 `axis.text = element_text(colour = "grey40")` 與 `axis.text.x = element_text(colour = "red")`。先預測兩個軸各是什麼顏色，跑完之後用繼承的概念解釋結果。
+
+# 儲存輸出
+
+## 點陣還是向量
+
+檔案格式分成兩大家族，每張圖選一次。
+
+**向量**格式如 `.pdf`、`.svg`、`.eps` 存的是繪圖指令。放到任何尺寸都能重畫而不會糊掉，裡面的文字也還是文字。沒有特別理由就用它。
+
+**點陣**格式如 `.png`、`.jpg`、`.tiff` 存的是固定尺寸下的像素網格。當一張圖裡有好幾萬個物件時用它，因為那種向量檔會大到開起來很慢。要把圖放進對向量支援很差的軟體時，也用它。
+
+## `ggsave()`
+
+`ggsave()` 把圖寫成檔案。沒有指定圖的話，它會存剛剛畫的那一張，這正是它在主控台裡好用的原因。
+
+```{r}
+#| eval: false
+ggplot(mpg, aes(displ, cty)) + geom_point()
+ggsave("mileage.pdf")
+```
+
+副檔名會決定用哪個繪圖裝置，所以你幾乎不需要自己指定。
+
+---
+
+值得記住的引數：
+
+-   `filename`，副檔名決定格式。`.pdf`、`.svg`、`.eps`、`.png`、`.jpg`、`.tiff` 還有好幾種。
+
+-   `plot`，要存的圖物件。預設是最後畫的那一張。
+
+-   `path`，要寫進哪個資料夾，這樣檔名就能保持簡短。
+
+-   `width` 與 `height`，單位是英吋。不給的話會沿用目前的繪圖裝置，存出來的圖常常因此跟螢幕上看到的差很多。
+
+-   `dpi`，只對點陣格式有用。印刷用 300，印刷品質好的時候用 600，純螢幕用 96。
+
+---
+
+尺寸要在存檔的時候用 `width` 與 `height` 設好，不要事後在文書軟體裡縮放。縮放一張存好的圖會把裡面的文字一起縮，圖表的軸標籤就是這樣變得沒人看得懂。
+
+這裡也是 `base_size` 回本的地方。先決定圖在紙上有多大，再挑一個在那個尺寸下讀得動的字體大小。如果還是覺得擠，該做的是從圖裡拿掉東西，而不是把字再調小。
+
+## 練習
+
+1.  把同一張 `mpg` 散佈圖存成 `.pdf` 與 `dpi = 96` 的 `.png`，兩者都用 `width = 6, height = 4`。比較檔案大小，再把兩個檔都放大到 400%，用一句話描述差別。
+
+2.  把 `diamonds` 裡 `price` 對 `carat` 的散佈圖（全部 54,000 個點）存成兩種格式。這次哪個檔比較大？解釋為什麼反過來了。
+
+3.  同一張圖分別存成 `width = 8, height = 6` 與 `width = 3, height = 2.25`。比例完全相同，為什麼只有一個能用？
+
+4.  把同一張圖存成 300 dpi 與 600 dpi 的 `.png`。印到多大的尺寸差別才看得出來？多付出的檔案大小是多少？
+
+5.  存一張分面圖，先不給 `width` 與 `height`，再把它們設到每個面板大致是正方形。為了設好，你必須先知道什麼？
+
+## 重點回顧
+
+-   主題管的是所有非資料的部分。它不改變圖說了什麼，只改變圖怎麼被讀。
+
+-   完整主題一次設定所有元素，`theme()` 只覆寫你在意的那幾個。完整主題要放在前面。
+
+-   四個元素函式就夠用了。文字、線條、方框、刪除。元素的名字會告訴你該用哪一個。
+
+-   `element_blank()` 連元素帶空間一起拿掉，`colour = NA` 只把它藏起來而保留空間。多張圖要對齊時要的是後者。
+
+-   元素名稱會繼承，所以 `axis.text` 管的是 `axis.text.x` 沒有覆寫掉的部分。
+
+-   用 `ggsave()` 存檔，選向量格式，尺寸要用圖實際會被印出來的大小，`base_size` 也照這個尺寸挑。
 
 ## 版權聲明
 
--   **版權聲明。** 本教材改編自 [**ggplot2: Elegant Graphics for Data Analysis (3e)**](https://ggplot2-book.org/themes.html)。所有權利均由原作者與出版者保留。
+-   **來源。** 這份投影片依循 [**ggplot2: Elegant Graphics for Data Analysis (3e)**](https://ggplot2-book.org/themes.html)（Hadley Wickham、Danielle Navarro、Thomas Lin Pedersen 著）的架構與教學順序。其中的說明、範例與練習題皆為本課程重新撰寫，若有錯誤是我的責任，與原書無關。
 
--   **僅供非商業用途。** 本教材嚴格限定用於教育目的，不得用於商業獲利。
+-   **著作權。** 原書的一切權利由原作者與出版者保留。鼓勵同學直接閱讀原書，該書在網路上免費公開。
 
--   **適當標註出處。** 任何對本教材的重製、散布或使用，都必須適當標註原始出處。
+-   **僅限非商業用途。** 本教材僅供教學使用，不得用於營利。
 
+-   **出處標示。** 任何重製或散布，都必須同時標明原書與本課程。

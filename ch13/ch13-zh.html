@@ -6,11 +6,11 @@
 <script src="ch13-zh_files/libs/quarto-html/tippy.umd.min.js"></script>
 <link href="ch13-zh_files/libs/quarto-html/tippy.css" rel="stylesheet">
 <link href="ch13-zh_files/libs/quarto-html/light-border.css" rel="stylesheet">
-<link href="ch13-zh_files/libs/quarto-html/quarto-syntax-highlighting-15634bcf2e68342d4ad2dfa704d543f6.css" rel="stylesheet" id="quarto-text-highlighting-styles"><meta charset="utf-8">
-  <meta name="generator" content="quarto-1.9.38">
+<link href="ch13-zh_files/libs/quarto-html/quarto-syntax-highlighting-37eea08aefeeee20ff55810ff984fec1.css" rel="stylesheet" id="quarto-text-highlighting-styles"><meta charset="utf-8">
+  <meta name="generator" content="quarto-1.7.32">
 
   <meta name="author" content="劉昱佑">
-  <meta name="dcterms.date" content="2026-08-03">
+  <meta name="dcterms.date" content="2026-09-20">
   <title>資料分析</title>
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -18,9 +18,6 @@
   <link rel="stylesheet" href="ch13-zh_files/libs/revealjs/dist/reset.css">
   <link rel="stylesheet" href="ch13-zh_files/libs/revealjs/dist/reveal.css">
   <style>
-    /* Default styles provided by pandoc.
-    ** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
-    */
     code{white-space: pre-wrap;}
     span.smallcaps{font-variant: small-caps;}
     div.columns{display: flex; gap: min(4vw, 1.5em);}
@@ -99,7 +96,7 @@
     code span.vs { color: #20794d; } /* VerbatimString */
     code span.wa { color: #5e5e5e; font-style: italic; } /* Warning */
   </style>
-  <link rel="stylesheet" href="ch13-zh_files/libs/revealjs/dist/theme/quarto-2abc1c5b7b5c7eecd6137558e106e4c3.css">
+  <link rel="stylesheet" href="ch13-zh_files/libs/revealjs/dist/theme/quarto-816793a8a4a837d14f6ea458e2f1c5cb.css">
   <link href="ch13-zh_files/libs/revealjs/plugin/quarto-line-highlight/line-highlight.css" rel="stylesheet">
   <link href="ch13-zh_files/libs/revealjs/plugin/reveal-menu/menu.css" rel="stylesheet">
   <link href="ch13-zh_files/libs/revealjs/plugin/reveal-menu/quarto-menu.css" rel="stylesheet">
@@ -198,7 +195,7 @@
 
 <section id="title-slide" data-notes="" class="quarto-title-block center">
   <h1 class="title">資料分析</h1>
-  <p class="subtitle">第十三章：逐層建構圖形</p>
+  <p class="subtitle">第十三章：一層一層把圖疊出來</p>
 
 <div class="quarto-title-authors">
 <div class="quarto-title-author">
@@ -211,86 +208,109 @@
     </div>
 </div>
 
-  <p class="date">2026-08-03</p>
+  <p class="date">2026-09-20</p>
 </section>
 <section>
-<section id="逐層建構圖形" class="title-slide slide level1 center">
-<h1>逐層建構圖形</h1>
+<section id="簡介" class="title-slide slide level1 center">
+<h1>簡介</h1>
 
 </section>
-<section id="概覽" class="slide level2">
-<h2>概覽</h2>
-<p><code>ggplot2</code> 背後的關鍵理念之一，是它讓你能<strong>反覆迭代</strong>，一次一個圖層地建構出複雜的圖形。每個圖層可以取用不同的資料集與不同的美學映射，因而能在單一圖形中結合來自多個來源的資料。</p>
-<p>你已經用 <code>geom_point()</code>、<code>geom_histogram()</code> 等函式建立過圖層。本章將解剖一個圖層，並示範如何控制它的<strong>五個</strong>組成成分：</p>
+<section id="這一章要做什麼" class="slide level2">
+<h2>這一章要做什麼</h2>
+<p>前面幾章一直說「規則之後再解釋」。之後就是現在。</p>
+<p>到目前為止，你都是呼叫 <code>geom_point()</code> 或 <code>geom_histogram()</code> 來加圖層，然後相信它會做對事。這樣可以用，但只要你想要的東西不在捷徑的功能表上，它就失效了。這一章把一個圖層拆開，讓你有能力自己組一個出來。</p>
+<p>另一個收穫是「疊加」。一張圖不是一次畫好的畫。它是一疊圖層，每一層都可以有自己的資料與自己的映射，你可以一直往上疊，疊到這張圖說出你想說的話為止。</p>
+</section>
+<section class="slide level2">
+
+<p>每一個圖層都由五個零件組成：</p>
 <ul>
-<li><strong>資料（Data）</strong>——圖層所繪製的資料框</li>
-<li><strong>美學映射（Aesthetic mappings）</strong>——變數如何連結到視覺屬性</li>
-<li><strong>幾何物件（Geom）</strong>——渲染每個觀測值的幾何物件</li>
-<li><strong>統計轉換（Stat）</strong>——繪製前所套用的統計轉換</li>
-<li><strong>位置調整（Position）</strong>——重疊元素如何被錯開</li>
+<li><p><strong>資料（data）</strong> — 這一層要讀的資料框。</p></li>
+<li><p><strong>美學映射（aesthetic mappings）</strong> — 資料框裡的哪個變數控制哪個視覺屬性。</p></li>
+<li><p><strong>幾何物件（geom）</strong> — 每一列資料被畫成什麼形狀。</p></li>
+<li><p><strong>統計轉換（stat）</strong> — 在畫之前先對資料做的運算。</p></li>
+<li><p><strong>位置調整（position adjustment）</strong> — 形狀重疊時要怎麼挪開。</p></li>
 </ul>
+<p>你用過的每一個 <code>geom_</code> 函式都把這五個都填好了。大多數情況下它用合理的預設值填好四個，剩下一個讓你決定。接下來就一個一個看。</p>
 </section></section>
 <section>
-<section id="建構一張圖" class="title-slide slide level1 center">
-<h1>建構一張圖</h1>
+<section id="建立一張圖" class="title-slide slide level1 center">
+<h1>建立一張圖</h1>
 
 </section>
-<section id="兩個獨立步驟" class="slide level2">
-<h2>兩個獨立步驟</h2>
-<p>每當我們用 <code>ggplot()</code> 建立圖形並立即加上一個 geom 時，其實發生了兩個獨立步驟。首先，我們用預設資料集與美學映射建立圖形：</p>
+<section id="兩個步驟不是一個" class="slide level2">
+<h2>兩個步驟，不是一個</h2>
+<p><code>ggplot()</code> 和 <code>geom_point()</code> 看起來像同一個慣用語，但它們做的是不同的事。</p>
+<p><code>ggplot()</code> 建立一個圖物件，裡面放著預設資料與預設映射。它什麼都不會畫，因為還沒有人說要用什麼形狀。</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb1-1"><a href=""></a>p <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(mpg, <span class="fu">aes</span>(displ, hwy))</span>
-<span id="cb1-2"><a href=""></a>p</span></code></pre></div><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="sourceCode cell-code" id="cb1"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb1-1"><a href=""></a>base_plot <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(mpg, <span class="fu">aes</span>(displ, hwy))</span>
+<span id="cb1-2"><a href=""></a>base_plot</span></code><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch13-zh_files/figure-revealjs/unnamed-chunk-1-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:50.0%"><p>此時還看不到任何東西——我們指定了資料與映射，但沒有用來繪製它們的幾何物件。</p>
+<img data-src="ch13-zh_files/figure-revealjs/unnamed-chunk-2-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
+<section class="slide level2">
+
+<p>加上一個圖層，東西才會出現。</p>
+<div class="cell" data-layout-align="center">
+<div class="sourceCode cell-code" id="cb2"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb2-1"><a href=""></a>base_plot <span class="sc">+</span> <span class="fu">geom_point</span>()</span></code><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></pre></div>
+
+</div>
+<img data-src="ch13-zh_files/figure-revealjs/unnamed-chunk-3-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"><p>座標軸早就由 <code>ggplot()</code> 決定好了。<code>geom_point()</code> 唯一貢獻的，是「每一列畫一個點」這個決定。</p>
 </section>
 <section class="slide level2">
 
-<p>接著加上一個圖層讓東西顯現：</p>
+<p><strong><code>geom_point()</code> 是個捷徑</strong></p>
+<p>它底下其實是呼叫 <code>layer()</code>，把五個零件全部填滿。把這個呼叫完整寫出來，畫出來的圖一模一樣。</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb2"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb2-1"><a href=""></a>p <span class="sc">+</span> <span class="fu">geom_point</span>()</span></code></pre></div><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="sourceCode cell-code" id="cb3"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb3-1"><a href=""></a>base_plot <span class="sc">+</span> <span class="fu">layer</span>(</span>
+<span id="cb3-2"><a href=""></a>  <span class="at">mapping =</span> <span class="cn">NULL</span>, <span class="at">data =</span> <span class="cn">NULL</span>,</span>
+<span id="cb3-3"><a href=""></a>  <span class="at">geom =</span> <span class="st">"point"</span>, <span class="at">stat =</span> <span class="st">"identity"</span>, <span class="at">position =</span> <span class="st">"identity"</span></span>
+<span id="cb3-4"><a href=""></a>)</span></code><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch13-zh_files/figure-revealjs/unnamed-chunk-2-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:55.0%"><p><code>geom_point()</code> 是一個<strong>捷徑</strong>。在幕後它呼叫 <code>layer()</code> 函式，建立一個五個成分都完整指定的新圖層。</p>
-</section>
+<img data-src="ch13-zh_files/figure-revealjs/unnamed-chunk-4-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
 <section class="slide level2">
 
-<p>明確寫出的 <code>layer()</code> 呼叫讓五個成分一覽無遺：</p>
-<div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb3"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb3-1"><a href=""></a>p <span class="sc">+</span> <span class="fu">layer</span>(</span>
-<span id="cb3-2"><a href=""></a>  <span class="at">mapping  =</span> <span class="cn">NULL</span>,        <span class="co"># 沿用 ggplot() 的 aes()</span></span>
-<span id="cb3-3"><a href=""></a>  <span class="at">data     =</span> <span class="cn">NULL</span>,        <span class="co"># 沿用 ggplot() 的資料</span></span>
-<span id="cb3-4"><a href=""></a>  <span class="at">geom     =</span> <span class="st">"point"</span>,     <span class="co"># 幾何物件</span></span>
-<span id="cb3-5"><a href=""></a>  <span class="at">stat     =</span> <span class="st">"identity"</span>,  <span class="co"># 統計轉換</span></span>
-<span id="cb3-6"><a href=""></a>  <span class="at">position =</span> <span class="st">"identity"</span>   <span class="co"># 位置調整</span></span>
-<span id="cb3-7"><a href=""></a>)</span></code></pre></div><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></div>
-</div>
-<p>你很少會把 <code>layer()</code> 完整寫出，因為太冗長。<code>geom_</code> 函式就是方便的捷徑：<code>geom_point(mapping, data, ...)</code> 完全等同於 <code>layer(mapping, data, geom = "point", ...)</code>。理解 <code>layer()</code> 仍有助於你對「圖層究竟是什麼」建立更清楚的心智模型。</p>
+<p><code>mapping = NULL</code> 與 <code>data = NULL</code> 的意思是「從圖層級繼承」。<code>stat = "identity"</code> 的意思是「不要動資料」。<code>position = "identity"</code> 的意思是「每一列落在哪就畫在哪」。</p>
+<p>你幾乎不會親手寫 <code>layer()</code>，因為它太囉嗦，而 <code>geom_</code> 函式存在的目的就是讓你不用寫。但捷徑同時藏起了五個決定，知道是哪五個，你才能推理一張圖，而不是用猜的。</p>
+<p>從現在開始，請把 <code>geom_point(mapping, data, ...)</code> 讀成 <code>layer(mapping, data, geom = "point", ...)</code>。</p>
 </section></section>
 <section>
 <section id="資料" class="title-slide slide level1 center">
 <h1>資料</h1>
 
 </section>
-<section id="資料-1" class="slide level2">
-<h2>資料</h2>
-<p>每個圖層都必須有與之關聯的資料，且那份資料必須是<strong>整潔資料框</strong>——變數在欄、觀測值在列。這是個強限制，但有充分理由：你的資料是明確的、單一資料框易於儲存與分享，並能在「製作資料」與「視覺化資料」之間維持乾淨的分工。</p>
-<p>關鍵在於，各圖層的資料<strong>不必相同</strong>。在一張圖中結合數個資料集往往很有用。為了說明，我們從 <code>mpg</code> 衍生兩個資料集：一個 loess 配適與一組離群值。</p>
+<section id="每一層都帶著自己的資料" class="slide level2">
+<h2>每一層都帶著自己的資料</h2>
+<p>圖層需要資料，而且那份資料必須是整齊的資料框。變數放在欄，觀測值放在列，沒有別的形式。</p>
+<p>這個限制不是為了省事。它逼著資料成為一個你可以檢視、可以存檔、可以交給別人的物件，也讓「準備資料」與「畫圖」這兩件工作保持分離。一個接受零散向量的繪圖函式，會讓你畫出硬碟上任何檔案都重現不了的圖。</p>
+<p>有用的後果是：各層不必共用資料。每一層都可以讀不同的資料框，這就是你把模型、摘要與原始觀測值放進同一張圖的方法。</p>
 </section>
 <section class="slide level2">
 
+<p>為了示範，我們從 <code>mpg</code> 造出兩筆小資料。第一筆是在規則格點上算出的平滑配適值。</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb4"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb4-1"><a href=""></a><span class="fu">library</span>(tibble)</span>
-<span id="cb4-2"><a href=""></a><span class="fu">library</span>(dplyr)</span>
-<span id="cb4-3"><a href=""></a></span>
-<span id="cb4-4"><a href=""></a>mod  <span class="ot">&lt;-</span> <span class="fu">loess</span>(hwy <span class="sc">~</span> displ, <span class="at">data =</span> mpg)</span>
-<span id="cb4-5"><a href=""></a>grid <span class="ot">&lt;-</span> <span class="fu">tibble</span>(<span class="at">displ =</span> <span class="fu">seq</span>(<span class="fu">min</span>(mpg<span class="sc">$</span>displ), <span class="fu">max</span>(mpg<span class="sc">$</span>displ), <span class="at">length =</span> <span class="dv">50</span>))</span>
-<span id="cb4-6"><a href=""></a>grid<span class="sc">$</span>hwy <span class="ot">&lt;-</span> <span class="fu">predict</span>(mod, <span class="at">newdata =</span> grid)</span>
-<span id="cb4-7"><a href=""></a></span>
-<span id="cb4-8"><a href=""></a>std_resid <span class="ot">&lt;-</span> <span class="fu">resid</span>(mod) <span class="sc">/</span> mod<span class="sc">$</span>s</span>
-<span id="cb4-9"><a href=""></a>outlier   <span class="ot">&lt;-</span> <span class="fu">filter</span>(mpg, <span class="fu">abs</span>(std_resid) <span class="sc">&gt;</span> <span class="dv">2</span>)</span>
-<span id="cb4-10"><a href=""></a>outlier[, <span class="fu">c</span>(<span class="st">"model"</span>, <span class="st">"displ"</span>, <span class="st">"hwy"</span>)]</span></code></pre></div><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="sourceCode cell-code" id="cb4"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb4-1"><a href=""></a>mod <span class="ot">&lt;-</span> <span class="fu">loess</span>(hwy <span class="sc">~</span> displ, <span class="at">data =</span> mpg)</span>
+<span id="cb4-2"><a href=""></a>grid <span class="ot">&lt;-</span> <span class="fu">tibble</span>(<span class="at">displ =</span> <span class="fu">seq</span>(<span class="fu">min</span>(mpg<span class="sc">$</span>displ), <span class="fu">max</span>(mpg<span class="sc">$</span>displ), <span class="at">length =</span> <span class="dv">50</span>))</span>
+<span id="cb4-3"><a href=""></a>grid<span class="sc">$</span>hwy <span class="ot">&lt;-</span> <span class="fu">predict</span>(mod, <span class="at">newdata =</span> grid)</span>
+<span id="cb4-4"><a href=""></a><span class="fu">head</span>(grid, <span class="dv">3</span>)</span></code><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code># A tibble: 3 × 2
+  displ   hwy
+  &lt;dbl&gt; &lt;dbl&gt;
+1  1.6   33.1
+2  1.71  32.2
+3  1.82  31.3</code></pre>
+</div>
+</div>
+</section>
+<section class="slide level2">
+
+<p>第二筆是這個配適嚴重猜錯的車。把每個殘差除以殘差尺度，等於換上同一把尺，「超過 2」在哪裡都代表同一件事。</p>
+<div class="cell" data-layout-align="center">
+<div class="sourceCode cell-code" id="cb6"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb6-1"><a href=""></a>std_resid <span class="ot">&lt;-</span> <span class="fu">resid</span>(mod) <span class="sc">/</span> mod<span class="sc">$</span>s</span>
+<span id="cb6-2"><a href=""></a>outlier <span class="ot">&lt;-</span> <span class="fu">filter</span>(mpg, <span class="fu">abs</span>(std_resid) <span class="sc">&gt;</span> <span class="dv">2</span>)</span>
+<span id="cb6-3"><a href=""></a>outlier[<span class="fu">c</span>(<span class="st">"model"</span>, <span class="st">"displ"</span>, <span class="st">"hwy"</span>)]</span></code><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></pre></div>
 <div class="cell-output cell-output-stdout">
 <pre><code># A tibble: 6 × 3
   model      displ   hwy
@@ -306,60 +326,85 @@
 </section>
 <section class="slide level2">
 
-<p>有了這些新資料集，我們便能增強原始散佈圖——疊上一條平滑線，並標註離群點。注意每個圖層都提供自己的 <code>data =</code>：</p>
+<p>三個圖層、三筆資料、一張圖。</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb6"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb6-1"><a href=""></a><span class="fu">ggplot</span>(mpg, <span class="fu">aes</span>(displ, hwy)) <span class="sc">+</span></span>
-<span id="cb6-2"><a href=""></a>  <span class="fu">geom_point</span>() <span class="sc">+</span></span>
-<span id="cb6-3"><a href=""></a>  <span class="fu">geom_line</span>(<span class="at">data =</span> grid, <span class="at">colour =</span> <span class="st">"blue"</span>, <span class="at">linewidth =</span> <span class="fl">1.5</span>) <span class="sc">+</span></span>
-<span id="cb6-4"><a href=""></a>  <span class="fu">geom_text</span>(<span class="at">data =</span> outlier, <span class="fu">aes</span>(<span class="at">label =</span> model))</span></code></pre></div><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="sourceCode cell-code" id="cb8"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb8-1"><a href=""></a><span class="fu">ggplot</span>(mpg, <span class="fu">aes</span>(displ, hwy)) <span class="sc">+</span></span>
+<span id="cb8-2"><a href=""></a>  <span class="fu">geom_point</span>() <span class="sc">+</span></span>
+<span id="cb8-3"><a href=""></a>  <span class="fu">geom_line</span>(<span class="at">data =</span> grid, <span class="at">colour =</span> <span class="st">"blue"</span>, <span class="at">linewidth =</span> <span class="fl">1.5</span>) <span class="sc">+</span></span>
+<span id="cb8-4"><a href=""></a>  <span class="fu">geom_text</span>(<span class="at">data =</span> outlier, <span class="fu">aes</span>(<span class="at">label =</span> model))</span></code><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch13-zh_files/figure-revealjs/unnamed-chunk-5-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:55.0%"></section>
+<img data-src="ch13-zh_files/figure-revealjs/unnamed-chunk-7-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
 <section class="slide level2">
 
-<p>圖層裡需要明確的 <code>data =</code>，但 <code>ggplot()</code> 裡不需要。這是因為引數順序不同：<code>ggplot(data, mapping)</code> 對上 <code>geom_*(mapping, data)</code>。這個不一致為「資料只在 <code>ggplot()</code> 指定一次」的常見情況減少了打字量。</p>
-<p>同一張圖也可以不設預設資料集、改為每個圖層各自提供資料：</p>
+<p>照順序讀這些圖層。點來自 <code>mpg</code>，藍線來自 <code>grid</code>，標籤來自 <code>outlier</code>。三層都從圖層級繼承了 <code>aes(displ, hwy)</code>，所以它們才會對得起來。只有 <code>geom_text()</code> 自己多加了一個映射。</p>
+<p>注意那個 <code>data =</code>。在圖層裡它是必要的，在 <code>ggplot()</code> 裡則可以省略，因為兩者的引數順序不同。</p>
+<ul>
+<li><p><code>ggplot(data, mapping)</code></p></li>
+<li><p><code>geom_point(mapping, data)</code></p></li>
+</ul>
+<p>這個不對稱是刻意的。兩邊都把你最常指定的東西排在前面，而且圖層的第二個位置引數如果不寫名稱，會被默默當成資料。</p>
+</section>
+<section class="slide level2">
+
+<p><strong>完全不設預設資料</strong></p>
+<p>如果沒有哪一筆資料算是主角，就讓 <code>ggplot()</code> 空著，每一層自己帶資料。</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb7"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb7-1"><a href=""></a><span class="fu">ggplot</span>(<span class="at">mapping =</span> <span class="fu">aes</span>(displ, hwy)) <span class="sc">+</span></span>
-<span id="cb7-2"><a href=""></a>  <span class="fu">geom_point</span>(<span class="at">data =</span> mpg) <span class="sc">+</span></span>
-<span id="cb7-3"><a href=""></a>  <span class="fu">geom_line</span>(<span class="at">data =</span> grid) <span class="sc">+</span></span>
-<span id="cb7-4"><a href=""></a>  <span class="fu">geom_text</span>(<span class="at">data =</span> outlier, <span class="fu">aes</span>(<span class="at">label =</span> model))</span></code></pre></div><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="sourceCode cell-code" id="cb9"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb9-1"><a href=""></a><span class="fu">ggplot</span>(<span class="at">mapping =</span> <span class="fu">aes</span>(displ, hwy)) <span class="sc">+</span></span>
+<span id="cb9-2"><a href=""></a>  <span class="fu">geom_point</span>(<span class="at">data =</span> mpg) <span class="sc">+</span></span>
+<span id="cb9-3"><a href=""></a>  <span class="fu">geom_line</span>(<span class="at">data =</span> grid) <span class="sc">+</span></span>
+<span id="cb9-4"><a href=""></a>  <span class="fu">geom_text</span>(<span class="at">data =</span> outlier, <span class="fu">aes</span>(<span class="at">label =</span> model))</span></code><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></pre></div>
 </div>
-<p>當有一個主要資料集時，這種寫法較不清楚；但若沒有單一資料集居主導地位，你可能會偏好它。</p>
+<p>三個來源地位對等時，這樣寫是誠實的。其中一個明顯是這張圖的主題時，這樣寫比較差，因為讀的人得把三層都看過，才知道這張圖在講什麼。</p>
+</section>
+<section id="練習" class="slide level2">
+<h2>練習</h2>
+<ol type="1">
+<li><p>配適 <code>loess(cty ~ displ, data = mpg)</code>，造一個有 30 個排氣量值的格點，把預測值當成線疊在原始資料的散佈圖上。沿著 x 軸，哪一段的曲線你最不信任？資料裡的什麼告訴你這件事？</p></li>
+<li><p>用這個配適的標準化殘差，抓出配適最差的四輛車，用 <code>geom_text()</code> 標出來。它們屬於哪個 <code>class</code>？這是否暗示模型少放了一個變數？</p></li>
+<li><p>用 <code>group_by(class)</code> 與 <code>summarise(n = n(), hwy = mean(hwy))</code> 摘要 <code>mpg</code>，把各類別的平均畫成點，並寫一句話說明哪一個類別的平均最不可靠。</p></li>
+</ol>
+</section>
+<section class="slide level2">
+
+<ol start="4" type="1">
+<li><p>把前面那張三層圖改寫成 <code>ggplot()</code> 裡不放資料的版本。兩種寫法畫出同一張圖。說明你會把哪一種放進共用的程式檔，理由是什麼。</p></li>
+<li><p>給 <code>geom_line()</code> 一筆有 <code>displ</code> 但沒有 <code>hwy</code> 的資料框。先預測錯誤訊息會說什麼，再跑一次，然後說這個訊息其實是在抱怨五個零件裡的哪一個。</p></li>
+<li><p>把 <code>geom_line(data = grid)</code> 的 <code>data =</code> 拿掉，改用位置引數傳 <code>grid</code>。說明 <code>ggplot2</code> 會把它當成什麼。</p></li>
+</ol>
 </section></section>
 <section>
 <section id="美學映射" class="title-slide slide level1 center">
 <h1>美學映射</h1>
 
 </section>
-<section id="美學映射-1" class="slide level2">
-<h2>美學映射</h2>
-<p>以 <code>aes()</code> 定義的美學映射，描述變數如何映射到視覺屬性：</p>
+<section id="aes-在做什麼" class="slide level2">
+<h2><code>aes()</code> 在做什麼</h2>
+<p><code>aes()</code> 把一個視覺屬性和一個變數配成對。</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb8"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb8-1"><a href=""></a><span class="fu">aes</span>(<span class="at">x =</span> displ, <span class="at">y =</span> hwy, <span class="at">colour =</span> class)</span></code></pre></div><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="sourceCode cell-code" id="cb10"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb10-1"><a href=""></a><span class="fu">aes</span>(<span class="at">x =</span> displ, <span class="at">y =</span> hwy, <span class="at">colour =</span> class)</span></code><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></pre></div>
 </div>
-<p>前兩個引數預設為 <code>x</code> 與 <code>y</code>，因此 <code>aes(displ, hwy, colour = class)</code> 等價。幾項準則：</p>
+<p>前兩個引數預設就是 <code>x</code> 與 <code>y</code>，所以 <code>aes(displ, hwy, colour = class)</code> 講的是同一件事。有兩個習慣值得及早養成。</p>
 <ul>
-<li>在 <code>aes()</code> 中只做簡單運算；把複雜轉換移到明確的 <code>dplyr::mutate()</code>。</li>
-<li>在 <code>aes()</code> 內<strong>絕不要</strong>用 <code>$</code>（例如 <code>diamonds$carat</code>）來引用變數。這會破壞封裝，並在 ggplot2 重排列順序時（如分面時）出錯。</li>
+<li><p><code>aes()</code> 裡面的運算要保持簡單。<code>aes(log(carat), log(price))</code> 沒問題，再長一點就該搬進 <code>mutate()</code>，那裡你至少看得到運算結果。</p></li>
+<li><p>絕對不要在 <code>aes()</code> 裡寫 <code>diamonds$carat</code>。映射應該指的是一個欄位名稱，而 <code>$</code> 抽出來的是一個脫離資料框的向量。等到分面或統計轉換把列重新排過，那個向量就對不上了。</p></li>
 </ul>
 </section>
-<section class="slide level2">
-
-<h3 id="圖層-vs.-整圖的美學">圖層 vs.&nbsp;整圖的美學</h3>
-<p>映射可在 <code>ggplot()</code>、個別圖層、或兩者皆提供。下列各式產生相同的規格：</p>
+<section id="圖層級映射與圖層映射" class="slide level2">
+<h2>圖層級映射與圖層映射</h2>
+<p>映射可以寫在 <code>ggplot()</code> 裡、寫在某一層裡，或兩邊各寫一半。下面四種寫法建出同一份規格。</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb9"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb9-1"><a href=""></a><span class="fu">ggplot</span>(mpg, <span class="fu">aes</span>(displ, hwy, <span class="at">colour =</span> class)) <span class="sc">+</span> <span class="fu">geom_point</span>()</span>
-<span id="cb9-2"><a href=""></a><span class="fu">ggplot</span>(mpg, <span class="fu">aes</span>(displ, hwy)) <span class="sc">+</span> <span class="fu">geom_point</span>(<span class="fu">aes</span>(<span class="at">colour =</span> class))</span>
-<span id="cb9-3"><a href=""></a><span class="fu">ggplot</span>(mpg, <span class="fu">aes</span>(displ)) <span class="sc">+</span> <span class="fu">geom_point</span>(<span class="fu">aes</span>(<span class="at">y =</span> hwy, <span class="at">colour =</span> class))</span>
-<span id="cb9-4"><a href=""></a><span class="fu">ggplot</span>(mpg) <span class="sc">+</span> <span class="fu">geom_point</span>(<span class="fu">aes</span>(displ, hwy, <span class="at">colour =</span> class))</span></code></pre></div><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="sourceCode cell-code" id="cb11"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb11-1"><a href=""></a><span class="fu">ggplot</span>(mpg, <span class="fu">aes</span>(displ, hwy, <span class="at">colour =</span> class)) <span class="sc">+</span> <span class="fu">geom_point</span>()</span>
+<span id="cb11-2"><a href=""></a><span class="fu">ggplot</span>(mpg, <span class="fu">aes</span>(displ, hwy)) <span class="sc">+</span> <span class="fu">geom_point</span>(<span class="fu">aes</span>(<span class="at">colour =</span> class))</span>
+<span id="cb11-3"><a href=""></a><span class="fu">ggplot</span>(mpg, <span class="fu">aes</span>(displ)) <span class="sc">+</span> <span class="fu">geom_point</span>(<span class="fu">aes</span>(<span class="at">y =</span> hwy, <span class="at">colour =</span> class))</span>
+<span id="cb11-4"><a href=""></a><span class="fu">ggplot</span>(mpg) <span class="sc">+</span> <span class="fu">geom_point</span>(<span class="fu">aes</span>(displ, hwy, <span class="at">colour =</span> class))</span></code><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></pre></div>
 </div>
-<p>在圖層內，你可以<strong>新增</strong>、<strong>覆寫</strong>或<strong>移除</strong>映射：</p>
+<p>圖層裡的 <code>aes()</code> 不會取代圖層級的那一份，而是併進去，而且可以做三件事。</p>
 <table class="caption-top">
 <thead>
 <tr class="header">
 <th>操作</th>
-<th>圖層美學</th>
+<th>圖層的 aesthetics</th>
 <th>結果</th>
 </tr>
 </thead>
@@ -384,103 +429,172 @@
 </section>
 <section class="slide level2">
 
-<p>一旦加入多個圖層，這個區別就很重要。下面兩張圖都有效，但強調的重點不同——左圖把點<strong>與</strong>平滑線都依 class 上色，右圖只把點上色：</p>
+<p>只有一層時，寫在哪裡只是排版問題。有兩層時，它會改變這張圖，因為圖層級的映射傳得到每一層，圖層裡的不會。</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb10"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb10-1"><a href=""></a><span class="fu">library</span>(patchwork)</span>
-<span id="cb10-2"><a href=""></a>p1 <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(mpg, <span class="fu">aes</span>(displ, hwy, <span class="at">colour =</span> class)) <span class="sc">+</span></span>
-<span id="cb10-3"><a href=""></a>  <span class="fu">geom_point</span>() <span class="sc">+</span> <span class="fu">geom_smooth</span>(<span class="at">method =</span> <span class="st">"lm"</span>, <span class="at">se =</span> <span class="cn">FALSE</span>) <span class="sc">+</span></span>
-<span id="cb10-4"><a href=""></a>  <span class="fu">theme</span>(<span class="at">legend.position =</span> <span class="st">"none"</span>)</span>
-<span id="cb10-5"><a href=""></a>p2 <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(mpg, <span class="fu">aes</span>(displ, hwy)) <span class="sc">+</span></span>
-<span id="cb10-6"><a href=""></a>  <span class="fu">geom_point</span>(<span class="fu">aes</span>(<span class="at">colour =</span> class)) <span class="sc">+</span> <span class="fu">geom_smooth</span>(<span class="at">method =</span> <span class="st">"lm"</span>, <span class="at">se =</span> <span class="cn">FALSE</span>) <span class="sc">+</span></span>
-<span id="cb10-7"><a href=""></a>  <span class="fu">theme</span>(<span class="at">legend.position =</span> <span class="st">"none"</span>)</span>
-<span id="cb10-8"><a href=""></a>p1 <span class="sc">|</span> p2</span></code></pre></div><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="sourceCode cell-code" id="cb12"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb12-1"><a href=""></a>shared <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(mpg, <span class="fu">aes</span>(displ, hwy, <span class="at">colour =</span> class)) <span class="sc">+</span></span>
+<span id="cb12-2"><a href=""></a>  <span class="fu">geom_point</span>() <span class="sc">+</span> <span class="fu">geom_smooth</span>(<span class="at">method =</span> <span class="st">"lm"</span>, <span class="at">se =</span> <span class="cn">FALSE</span>)</span>
+<span id="cb12-3"><a href=""></a>points_only <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(mpg, <span class="fu">aes</span>(displ, hwy)) <span class="sc">+</span></span>
+<span id="cb12-4"><a href=""></a>  <span class="fu">geom_point</span>(<span class="fu">aes</span>(<span class="at">colour =</span> class)) <span class="sc">+</span> <span class="fu">geom_smooth</span>(<span class="at">method =</span> <span class="st">"lm"</span>, <span class="at">se =</span> <span class="cn">FALSE</span>)</span>
+<span id="cb12-5"><a href=""></a></span>
+<span id="cb12-6"><a href=""></a>(shared <span class="sc">|</span> points_only) <span class="sc">&amp;</span> <span class="fu">theme</span>(<span class="at">legend.position =</span> <span class="st">"none"</span>)</span></code><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch13-zh_files/figure-revealjs/unnamed-chunk-9-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:50.0%"></section>
+<img data-src="ch13-zh_files/figure-revealjs/unnamed-chunk-11-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
 <section class="slide level2">
 
-<h3 id="設定-vs.-映射">設定 vs.&nbsp;映射</h3>
-<p>除了把美學<strong>映射</strong>到變數，你也可以把它<strong>設定</strong>為單一常數值，作為圖層參數。規則是：</p>
+<p>左邊的 <code>colour = class</code> 也傳給了平滑層，所以資料被切成七組，配了七條線。右邊的平滑層根本看不到 <code>class</code>，所以它對全部 234 輛車配一條線。</p>
+<p>兩張都對，只是在回答不同問題。左邊問的是排氣量的代價會不會因車型而異。右邊問的是各車型離整體趨勢有多遠。</p>
+<p>這兩種都不是可以不加思索就接受的預設。只要圖裡有統計性質的圖層，就要檢查那一層看得到哪些映射。</p>
+</section>
+<section id="設定setting與映射mapping" class="slide level2">
+<h2>設定（setting）與映射（mapping）</h2>
+<p>你可以給美學屬性一個變數，也可以給它一個常數，而這兩者要寫在不同的地方。</p>
+<p>外觀要跟著資料走，就寫在 <code>aes()</code> <strong>裡面</strong>。只是想讓全部看起來是某個樣子，就當成普通的圖層引數寫在 <code>aes()</code> <strong>外面</strong>。</p>
+<div class="cell" data-layout-align="center">
+<div class="sourceCode cell-code" id="cb13"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb13-1"><a href=""></a>set_blue <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(mpg, <span class="fu">aes</span>(cty, hwy)) <span class="sc">+</span> <span class="fu">geom_point</span>(<span class="at">colour =</span> <span class="st">"darkblue"</span>)</span>
+<span id="cb13-2"><a href=""></a>mapped_blue <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(mpg, <span class="fu">aes</span>(cty, hwy)) <span class="sc">+</span> <span class="fu">geom_point</span>(<span class="fu">aes</span>(<span class="at">colour =</span> <span class="st">"darkblue"</span>))</span>
+<span id="cb13-3"><a href=""></a></span>
+<span id="cb13-4"><a href=""></a>set_blue <span class="sc">+</span> mapped_blue</span></code><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></pre></div>
+
+</div>
+<img data-src="ch13-zh_files/figure-revealjs/unnamed-chunk-12-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
+<section class="slide level2">
+
+<p>左邊是你要的。右邊不是。</p>
+<p>在 <code>aes()</code> 裡面，<code>"darkblue"</code> 不是一個顏色，而是資料，是一個每一格的值都等於字串 <code>"darkblue"</code> 的欄位。離散型的顏色尺度盡忠職守，把這唯一的水準配給調色盤的第一個顏色，再替一個毫無資訊的變數做出一個圖例。那個粉橘色是尺度給的答案，不是你給的。</p>
+<p>把它記成一條關於型別的規則：<strong><code>aes()</code> 裡面放欄位名稱，<code>aes()</code> 外面放值。</strong></p>
+</section>
+<section class="slide level2">
+
+<p><strong>刻意去映射一個值</strong></p>
+<p>還有第三條路：映射那個字串，然後叫尺度照字面用它。</p>
+<div class="cell" data-layout-align="center">
+<div class="sourceCode cell-code" id="cb14"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb14-1"><a href=""></a><span class="fu">ggplot</span>(mpg, <span class="fu">aes</span>(cty, hwy)) <span class="sc">+</span></span>
+<span id="cb14-2"><a href=""></a>  <span class="fu">geom_point</span>(<span class="fu">aes</span>(<span class="at">colour =</span> <span class="st">"darkblue"</span>)) <span class="sc">+</span></span>
+<span id="cb14-3"><a href=""></a>  <span class="fu">scale_colour_identity</span>()</span></code><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></pre></div>
+
+</div>
+<img data-src="ch13-zh_files/figure-revealjs/unnamed-chunk-13-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"><p><code>scale_colour_identity()</code> 會跳過調色盤，直接把資料值當成顏色用。當某個欄位本來就存著顏色名稱時，這是正確的工具；拿它來寫 <code>colour = "darkblue"</code> 則是繞遠路。</p>
+</section>
+<section class="slide level2">
+
+<p><strong>替圖層命名</strong></p>
+<p>圖層一多，映射到常數就真的有用了。給每一層一個名字，圖例就變成這些圖層的對照表。</p>
+<div class="cell" data-layout-align="center">
+<div class="sourceCode cell-code" id="cb15"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb15-1"><a href=""></a><span class="fu">ggplot</span>(mpg, <span class="fu">aes</span>(displ, hwy)) <span class="sc">+</span></span>
+<span id="cb15-2"><a href=""></a>  <span class="fu">geom_point</span>() <span class="sc">+</span></span>
+<span id="cb15-3"><a href=""></a>  <span class="fu">geom_smooth</span>(<span class="fu">aes</span>(<span class="at">colour =</span> <span class="st">"loess"</span>), <span class="at">method =</span> <span class="st">"loess"</span>, <span class="at">se =</span> <span class="cn">FALSE</span>) <span class="sc">+</span></span>
+<span id="cb15-4"><a href=""></a>  <span class="fu">geom_smooth</span>(<span class="fu">aes</span>(<span class="at">colour =</span> <span class="st">"lm"</span>), <span class="at">method =</span> <span class="st">"lm"</span>, <span class="at">se =</span> <span class="cn">FALSE</span>) <span class="sc">+</span></span>
+<span id="cb15-5"><a href=""></a>  <span class="fu">labs</span>(<span class="at">colour =</span> <span class="st">"方法"</span>)</span></code><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></pre></div>
+
+</div>
+<img data-src="ch13-zh_files/figure-revealjs/unnamed-chunk-14-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"><p>兩個只有一個水準的變數，合成一個有兩個水準的尺度，讀者不必看圖說也知道哪條線是哪條。</p>
+</section>
+<section id="練習-1" class="slide level2">
+<h2>練習</h2>
+<ol type="1">
+<li><p>在不改變結果的前提下簡化下面三段，並說明原本多餘的是什麼。</p>
 <ul>
-<li>要讓外觀由變數決定 → 放在 <code>aes()</code> <strong>內</strong>。</li>
-<li>要覆寫固定的顏色或大小 → 把值放在 <code>aes()</code> <strong>外</strong>。</li>
-</ul>
-<div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb11"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb11-1"><a href=""></a>s1 <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(mpg, <span class="fu">aes</span>(cty, hwy)) <span class="sc">+</span> <span class="fu">geom_point</span>(<span class="at">colour =</span> <span class="st">"darkblue"</span>)</span>
-<span id="cb11-2"><a href=""></a>s2 <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(mpg, <span class="fu">aes</span>(cty, hwy)) <span class="sc">+</span> <span class="fu">geom_point</span>(<span class="fu">aes</span>(<span class="at">colour =</span> <span class="st">"darkblue"</span>))</span>
-<span id="cb11-3"><a href=""></a>s1 <span class="sc">|</span> s2</span></code></pre></div><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></div>
-
-</div>
-<img data-src="ch13-zh_files/figure-revealjs/unnamed-chunk-10-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:48.0%"></section>
+<li><p><code>ggplot(mpg) + geom_point(aes(displ, hwy)) + geom_smooth(aes(displ, hwy))</code></p></li>
+<li><p><code>ggplot(mpg, aes(displ, hwy)) + geom_point(aes(displ, hwy), colour = "red")</code></p></li>
+<li><p><code>ggplot(mpg, aes(displ)) + geom_point(aes(y = hwy)) + geom_rug(aes(x = displ))</code></p></li>
+</ul></li>
+<li><p>用 <code>geom_point()</code> 與 <code>geom_smooth(method = "lm")</code> 畫 <code>hwy</code> 對 <code>displ</code>，先把 <code>colour = drv</code> 放進 <code>ggplot()</code>，再放進 <code>geom_point()</code>。數一數各自配了幾條線，用一句話解釋差別。</p></li>
+<li><p>從 <code>ggplot(mpg, aes(displ, hwy))</code> 出發，加上 <code>geom_bar(aes(y = NULL))</code>。這個「移除」替你換來了什麼？不寫它的話，長條圖層為什麼會失敗？</p></li>
+</ol>
+</section>
 <section class="slide level2">
 
-<p>上面第二張圖把顏色<strong>映射</strong>到字面字串 <code>"darkblue"</code>。這建立了一個只有一個水準的變數，預設離散尺度將它渲染成偏粉紅的色調——幾乎一定不是你想要的。</p>
-<p>不過，映射到常數對於<strong>為圖層命名</strong>、使其出現在圖例中，是真正有用的：</p>
-<div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb12"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb12-1"><a href=""></a><span class="fu">ggplot</span>(mpg, <span class="fu">aes</span>(displ, hwy)) <span class="sc">+</span></span>
-<span id="cb12-2"><a href=""></a>  <span class="fu">geom_point</span>() <span class="sc">+</span></span>
-<span id="cb12-3"><a href=""></a>  <span class="fu">geom_smooth</span>(<span class="fu">aes</span>(<span class="at">colour =</span> <span class="st">"loess"</span>), <span class="at">method =</span> <span class="st">"loess"</span>, <span class="at">se =</span> <span class="cn">FALSE</span>) <span class="sc">+</span></span>
-<span id="cb12-4"><a href=""></a>  <span class="fu">geom_smooth</span>(<span class="fu">aes</span>(<span class="at">colour =</span> <span class="st">"lm"</span>), <span class="at">method =</span> <span class="st">"lm"</span>, <span class="at">se =</span> <span class="cn">FALSE</span>) <span class="sc">+</span></span>
-<span id="cb12-5"><a href=""></a>  <span class="fu">labs</span>(<span class="at">colour =</span> <span class="st">"Method"</span>)</span></code></pre></div><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></div>
-
-</div>
-<img data-src="ch13-zh_files/figure-revealjs/unnamed-chunk-11-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:55.0%"></section></section>
+<ol start="4" type="1">
+<li><p><code>geom_point(size = cty)</code> 與 <code>geom_point(aes(size = cty))</code> 的行為差很多。兩個都跑，讀第一個的錯誤訊息，說出它正在執行的是哪一條規則。</p></li>
+<li><p>替 <code>mpg</code> 加一個 <code>shade</code> 欄位，四輪驅動的車填 <code>"firebrick"</code>，其餘填 <code>"grey40"</code>。畫出有 <code>scale_colour_identity()</code> 與沒有的兩張散佈圖，描述兩邊的圖例。</p></li>
+<li><p>在一層把 <code>class</code> 映射到 <code>x</code>，在另一層把 <code>displ</code> 映射到 <code>x</code>，然後把兩層的先後順序對調。<code>ggplot2</code> 會怎麼處理？順序有差嗎？</p></li>
+</ol>
+</section></section>
 <section>
 <section id="幾何物件" class="title-slide slide level1 center">
 <h1>幾何物件</h1>
 
 </section>
-<section id="幾何物件-1" class="slide level2">
-<h2>幾何物件</h2>
-<p>幾何物件（<strong>geom</strong>）負責圖層的實際渲染，並決定圖形的類型。點 geom 做出散佈圖；線 geom 做出折線圖。<code>ggplot2</code> 內建龐大的 geom 詞彙，依其所顯示的變數數目組織：</p>
-<ul>
-<li><strong>圖形基元</strong>：<code>geom_blank()</code>、<code>geom_point()</code>、<code>geom_path()</code>、<code>geom_ribbon()</code>、<code>geom_segment()</code>、<code>geom_rect()</code>、<code>geom_polygon()</code>、<code>geom_text()</code></li>
-<li><strong>單變數</strong>：<code>geom_bar()</code>、<code>geom_histogram()</code>、<code>geom_density()</code>、<code>geom_dotplot()</code>、<code>geom_freqpoly()</code></li>
-<li><strong>雙變數</strong>：<code>geom_point()</code>、<code>geom_smooth()</code>、<code>geom_boxplot()</code>、<code>geom_bin2d()</code>、<code>geom_hex()</code>、<code>geom_count()</code>、<code>geom_jitter()</code>、<code>geom_area()</code>、<code>geom_line()</code>、<code>geom_step()</code></li>
-<li><strong>三變數</strong>：<code>geom_contour()</code>、<code>geom_tile()</code>、<code>geom_raster()</code></li>
-</ul>
+<section id="geom-負責畫" class="slide level2">
+<h2>geom 負責畫</h2>
+<p>geom 是圖層裡決定「這是什麼圖」的部分。點就是散佈圖，線就是折線圖，圖層裡其他東西一個字都不必改。</p>
+<p><code>ggplot2</code> 內建的 geom 詞彙很大。比較好用的整理方式，是看它一次呈現幾個變數。</p>
+<p><strong>圖形基本元件。</strong> <code>geom_blank()</code>、<code>geom_point()</code>、<code>geom_path()</code>、<code>geom_ribbon()</code>、<code>geom_segment()</code>、<code>geom_rect()</code>、<code>geom_polygon()</code>、<code>geom_text()</code>。</p>
+<p><strong>一個變數。</strong> 離散變數用 <code>geom_bar()</code>。連續變數用 <code>geom_histogram()</code>、<code>geom_density()</code>、<code>geom_dotplot()</code>、<code>geom_freqpoly()</code>。</p>
 </section>
 <section class="slide level2">
 
-<p>每個 geom 都理解一組美學，其中有些是<strong>必需的</strong>。點需要 <code>x</code> 與 <code>y</code>，並理解 <code>colour</code>、<code>size</code>、<code>shape</code>；長條需要高度（<code>ymax</code>），並理解 <code>width</code>、邊框顏色與填色。</p>
-<p>有些 geom 的差別主要在於<strong>參數化方式</strong>。你可以用三種方式畫同一個方塊：</p>
+<p><strong>兩個變數。</strong></p>
+<ul>
+<li><p>兩個都連續：<code>geom_point()</code>、<code>geom_quantile()</code>、<code>geom_rug()</code>、<code>geom_smooth()</code>、<code>geom_text()</code>。</p></li>
+<li><p>呈現聯合分布：<code>geom_bin2d()</code>、<code>geom_density2d()</code>、<code>geom_hex()</code>。</p></li>
+<li><p>至少一個離散：<code>geom_count()</code>、<code>geom_jitter()</code>。</p></li>
+<li><p>一連續一離散：<code>geom_bar()</code>、<code>geom_boxplot()</code>、<code>geom_violin()</code>。</p></li>
+<li><p>其中一個是時間：<code>geom_area()</code>、<code>geom_line()</code>、<code>geom_step()</code>。</p></li>
+<li><p>不確定性：<code>geom_crossbar()</code>、<code>geom_errorbar()</code>、<code>geom_linerange()</code>、<code>geom_pointrange()</code>。</p></li>
+<li><p>空間資料：<code>geom_map()</code>。</p></li>
+</ul>
+<p><strong>三個變數。</strong> <code>geom_contour()</code>、<code>geom_tile()</code>、<code>geom_raster()</code>。</p>
+</section>
+<section class="slide level2">
+
+<p>每個 geom 都認得一組美學屬性，其中有些是必填的。點需要 <code>x</code> 與 <code>y</code>，並接受 <code>colour</code>、<code>size</code>、<code>shape</code> 與 <code>alpha</code>。誤差線還需要 <code>ymin</code> 與 <code>ymax</code>。geom 的說明頁會把兩組都列出來，而那份清單是查出「這一層為什麼畫不出來」最快的方法。</p>
+<p>有些 geom 其實是同一張圖，只是換了方向盤。一個長方形有三種指定法。</p>
 <table class="caption-top">
 <thead>
 <tr class="header">
 <th>Geom</th>
-<th>參數化</th>
+<th>你要提供</th>
 </tr>
 </thead>
 <tbody>
 <tr class="odd">
 <td><code>geom_tile()</code></td>
-<td>位置（<code>x</code>、<code>y</code>）+ 尺寸（<code>width</code>、<code>height</code>）</td>
+<td>中心點（<code>x</code>、<code>y</code>）加上 <code>width</code> 與 <code>height</code></td>
 </tr>
 <tr class="even">
 <td><code>geom_rect()</code></td>
-<td>四角（<code>xmin</code>、<code>xmax</code>、<code>ymin</code>、<code>ymax</code>）</td>
+<td>四個邊（<code>xmin</code>、<code>xmax</code>、<code>ymin</code>、<code>ymax</code>）</td>
 </tr>
 <tr class="odd">
 <td><code>geom_polygon()</code></td>
-<td>一個含四個角 <code>x</code>/<code>y</code> 位置的四列資料框</td>
+<td>四列角點座標</td>
 </tr>
 </tbody>
 </table>
-<p>挑選與你資料相符的參數化，通常能讓圖容易得多。</p>
+<p>挑那個符合你現有欄位的。當另一個 geom 本來就吃得下你的資料，為了遷就這一個而去重塑資料，是白做工。</p>
+</section>
+<section id="練習-2" class="slide level2">
+<h2>練習</h2>
+<ol type="1">
+<li><p>打開 <code>geom_segment()</code>、<code>geom_ribbon()</code> 與 <code>geom_rect()</code> 的說明，寫下各自的必填美學屬性，再說出這三者有什麼共同點是 <code>geom_point()</code> 沒有的。</p></li>
+<li><p>把 <code>x</code> 從 2 到 5、<code>y</code> 從 10 到 30 的長方形畫兩次，一次用 <code>geom_tile()</code>，一次用 <code>geom_rect()</code>。哪一個呼叫比較短？如果你手上的資料是一列一個長方形、記的是中心座標，答案還一樣嗎？</p></li>
+<li><p>下面四件事各建議一個 geom，並給理由而不只是名字。追蹤一個變數隨時間的變化。呈現一個分布的完整形狀。呈現五萬個點裡的趨勢。標出少數幾個指名的觀測值。</p></li>
+</ol>
+</section>
+<section class="slide level2">
+
+<ol start="4" type="1">
+<li><p><code>mpg</code> 有 234 列，<code>drv</code> 與 <code>trans</code> 交叉後格子很少。先用 <code>geom_point()</code> 畫這一對，再用 <code>geom_count()</code> 畫。第二張顯示了什麼是第一張毀掉的？</p></li>
+<li><p>把 <code>hwy</code> 對 <code>class</code> 那張圖的 <code>geom_boxplot()</code> 換成 <code>geom_violin()</code>，其他一個字都不改。用圖層五個零件的語言，解釋為什麼這個替換不需要動到別的地方。</p></li>
+<li><p>從上面的清單裡找一個你從來沒用過的 geom。讀它的說明頁，用 <code>mpg</code> 或 <code>diamonds</code> 畫一張圖，並用一句話說明你下次會在什麼情況再用它。</p></li>
+</ol>
 </section></section>
 <section>
 <section id="統計轉換" class="title-slide slide level1 center">
 <h1>統計轉換</h1>
 
 </section>
-<section id="統計轉換-1" class="slide level2">
-<h2>統計轉換</h2>
-<p>統計轉換（<strong>stat</strong>）會轉換資料——通常是加以摘要。許多熟悉的 geom 在幕後都由某個 stat 驅動：</p>
+<section id="stat-在畫之前先動手" class="slide level2">
+<h2>stat 在畫之前先動手</h2>
+<p>stat 拿走圖層的資料框，回傳另一個資料框，通常比較小。它在 geom 之前執行，所以 geom 畫出來的東西，常常不是你傳進去的東西。</p>
+<p>你一直都在用 stat。直方圖的資料裡沒有長條，盒鬚圖的資料裡也沒有中位數。</p>
 <table class="caption-top">
 <thead>
 <tr class="header">
 <th>Stat</th>
-<th>Geoms</th>
+<th>以它為基礎的 geom</th>
 </tr>
 </thead>
 <tbody>
@@ -489,140 +603,214 @@
 <td><code>geom_bar()</code>、<code>geom_freqpoly()</code>、<code>geom_histogram()</code></td>
 </tr>
 <tr class="even">
-<td><code>stat_bin2d()</code></td>
-<td><code>geom_bin2d()</code></td>
+<td><code>stat_bin2d()</code>、<code>stat_binhex()</code></td>
+<td><code>geom_bin2d()</code>、<code>geom_hex()</code></td>
 </tr>
 <tr class="odd">
 <td><code>stat_boxplot()</code></td>
 <td><code>geom_boxplot()</code></td>
 </tr>
 <tr class="even">
+<td><code>stat_contour()</code></td>
+<td><code>geom_contour()</code></td>
+</tr>
+<tr class="odd">
 <td><code>stat_smooth()</code></td>
 <td><code>geom_smooth()</code></td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td><code>stat_sum()</code></td>
 <td><code>geom_count()</code></td>
 </tr>
 </tbody>
 </table>
-<p>其他 stat 沒有 <code>geom_</code> 捷徑，如 <code>stat_ecdf()</code>、<code>stat_function()</code>、<code>stat_summary()</code>、<code>stat_qq()</code>、<code>stat_unique()</code>。</p>
 </section>
 <section class="slide level2">
 
-<p>你可以加一個 <code>stat_()</code> 並覆寫其 geom，或加一個 <code>geom_()</code> 並覆寫其 stat。兩者都產生相同的紅色平均值標記：</p>
+<p>有些 stat 沒有對應的 <code>geom_</code> 外殼，因為它們沒有一個理所當然的預設形狀。你最可能用得到的是 <code>stat_ecdf()</code>、<code>stat_function()</code>、<code>stat_summary()</code>、<code>stat_qq()</code> 與 <code>stat_unique()</code>。</p>
+<p>這種圖層可以從任一端組起來。加一個 <code>stat_</code> 然後覆寫它的 geom，或加一個 <code>geom_</code> 然後覆寫它的 stat。</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb13"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb13-1"><a href=""></a>m1 <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(mpg, <span class="fu">aes</span>(trans, cty)) <span class="sc">+</span></span>
-<span id="cb13-2"><a href=""></a>  <span class="fu">geom_point</span>() <span class="sc">+</span></span>
-<span id="cb13-3"><a href=""></a>  <span class="fu">stat_summary</span>(<span class="at">geom =</span> <span class="st">"point"</span>, <span class="at">fun =</span> <span class="st">"mean"</span>, <span class="at">colour =</span> <span class="st">"red"</span>, <span class="at">size =</span> <span class="dv">4</span>)</span>
-<span id="cb13-4"><a href=""></a>m2 <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(mpg, <span class="fu">aes</span>(trans, cty)) <span class="sc">+</span></span>
-<span id="cb13-5"><a href=""></a>  <span class="fu">geom_point</span>() <span class="sc">+</span></span>
-<span id="cb13-6"><a href=""></a>  <span class="fu">geom_point</span>(<span class="at">stat =</span> <span class="st">"summary"</span>, <span class="at">fun =</span> <span class="st">"mean"</span>, <span class="at">colour =</span> <span class="st">"red"</span>, <span class="at">size =</span> <span class="dv">4</span>)</span>
-<span id="cb13-7"><a href=""></a>m1 <span class="sc">|</span> m2</span></code></pre></div><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="sourceCode cell-code" id="cb16"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb16-1"><a href=""></a>from_stat <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(mpg, <span class="fu">aes</span>(trans, cty)) <span class="sc">+</span> <span class="fu">geom_point</span>() <span class="sc">+</span></span>
+<span id="cb16-2"><a href=""></a>  <span class="fu">stat_summary</span>(<span class="at">geom =</span> <span class="st">"point"</span>, <span class="at">fun =</span> <span class="st">"mean"</span>, <span class="at">colour =</span> <span class="st">"red"</span>, <span class="at">size =</span> <span class="dv">4</span>)</span>
+<span id="cb16-3"><a href=""></a>from_geom <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(mpg, <span class="fu">aes</span>(trans, cty)) <span class="sc">+</span> <span class="fu">geom_point</span>() <span class="sc">+</span></span>
+<span id="cb16-4"><a href=""></a>  <span class="fu">geom_point</span>(<span class="at">stat =</span> <span class="st">"summary"</span>, <span class="at">fun =</span> <span class="st">"mean"</span>, <span class="at">colour =</span> <span class="st">"red"</span>, <span class="at">size =</span> <span class="dv">4</span>)</span>
+<span id="cb16-5"><a href=""></a></span>
+<span id="cb16-6"><a href=""></a>from_stat <span class="sc">+</span> from_geom</span></code><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch13-zh_files/figure-revealjs/unnamed-chunk-12-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:48.0%"><p>第二種寫法較佳：它清楚表明你顯示的是<strong>摘要</strong>，而非原始資料。</p>
+<img data-src="ch13-zh_files/figure-revealjs/unnamed-chunk-15-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
+<section class="slide level2">
+
+<p>兩者完全相同。第二種寫法比較好，因為它先講形狀、後講運算，這正是讀的人腦中的順序。</p>
+<p>它也讓一件重要的事保持可見：那些紅點不是觀測值。任何 <code>stat</code> 不是 <code>"identity"</code> 的圖層，呈現的都是一個計算結果，而這件事應該寫在程式碼裡，不該讓人從圖上猜出來。</p>
+</section>
+<section id="stat-產生的變數" class="slide level2">
+<h2>stat 產生的變數</h2>
+<p>stat 通常會加上一些你資料裡本來沒有的欄位。<code>stat_bin()</code> 會回傳 <code>count</code>、<code>density</code> 與 <code>x</code>，一個組距一列，而你可以映射其中任何一個。</p>
+<p>要用它們，就把名字包在 <code>after_stat()</code> 裡。</p>
+<div class="cell" data-layout-align="center">
+<div class="sourceCode cell-code" id="cb17"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb17-1"><a href=""></a>counts <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(diamonds, <span class="fu">aes</span>(price)) <span class="sc">+</span> <span class="fu">geom_histogram</span>(<span class="at">binwidth =</span> <span class="dv">500</span>)</span>
+<span id="cb17-2"><a href=""></a>densities <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(diamonds, <span class="fu">aes</span>(price)) <span class="sc">+</span></span>
+<span id="cb17-3"><a href=""></a>  <span class="fu">geom_histogram</span>(<span class="fu">aes</span>(<span class="at">y =</span> <span class="fu">after_stat</span>(density)), <span class="at">binwidth =</span> <span class="dv">500</span>)</span>
+<span id="cb17-4"><a href=""></a></span>
+<span id="cb17-5"><a href=""></a>counts <span class="sc">+</span> densities</span></code><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></pre></div>
+
+</div>
+<img data-src="ch13-zh_files/figure-revealjs/unnamed-chunk-16-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
+<section class="slide level2">
+
+<p><code>after_stat()</code> 不是裝飾。它告訴 <code>ggplot2</code> 要在 stat 跑完之後才去查這個名字，而不是在那之前，這在你自己的資料剛好也有一欄叫 <code>count</code> 時很重要。它同時也告訴下一個讀程式的人：這個變數是算出來的，不是量出來的。</p>
+<p>上面兩張直方圖形狀一樣，因為除以一個常數不可能改變單一分布的形狀。<code>density</code> 的用處在於比較大小差很多的組。</p>
 </section>
 <section class="slide level2">
 
-<h3 id="生成變數">生成變數</h3>
-<p>stat 接受一個資料框、回傳一個資料框，往往會新增<strong>新變數</strong>讓你映射到美學。例如 <code>stat_bin()</code>（直方圖所用）會生成 <code>count</code>、<code>density</code>、<code>x</code>。要映射生成變數，把它的名稱包在 <code>after_stat()</code> 裡：</p>
+<p><code>diamonds</code> 裡有 21,551 顆 ideal 切工、1,610 顆 fair 切工。因此以計數為基礎的次數多邊形講的是組的大小，不是價格。</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb14"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb14-1"><a href=""></a>h1 <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(diamonds, <span class="fu">aes</span>(price)) <span class="sc">+</span> <span class="fu">geom_histogram</span>(<span class="at">binwidth =</span> <span class="dv">500</span>)</span>
-<span id="cb14-2"><a href=""></a>h2 <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(diamonds, <span class="fu">aes</span>(price)) <span class="sc">+</span></span>
-<span id="cb14-3"><a href=""></a>  <span class="fu">geom_histogram</span>(<span class="fu">aes</span>(<span class="at">y =</span> <span class="fu">after_stat</span>(density)), <span class="at">binwidth =</span> <span class="dv">500</span>)</span>
-<span id="cb14-4"><a href=""></a>h1 <span class="sc">|</span> h2</span></code></pre></div><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="sourceCode cell-code" id="cb18"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb18-1"><a href=""></a>by_count <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(diamonds, <span class="fu">aes</span>(price, <span class="at">colour =</span> cut)) <span class="sc">+</span></span>
+<span id="cb18-2"><a href=""></a>  <span class="fu">geom_freqpoly</span>(<span class="at">binwidth =</span> <span class="dv">500</span>)</span>
+<span id="cb18-3"><a href=""></a>by_density <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(diamonds, <span class="fu">aes</span>(price, <span class="at">colour =</span> cut)) <span class="sc">+</span></span>
+<span id="cb18-4"><a href=""></a>  <span class="fu">geom_freqpoly</span>(<span class="fu">aes</span>(<span class="at">y =</span> <span class="fu">after_stat</span>(density)), <span class="at">binwidth =</span> <span class="dv">500</span>)</span>
+<span id="cb18-5"><a href=""></a></span>
+<span id="cb18-6"><a href=""></a>(by_count <span class="sc">|</span> by_density) <span class="sc">&amp;</span> <span class="fu">theme</span>(<span class="at">legend.position =</span> <span class="st">"none"</span>)</span></code><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch13-zh_files/figure-revealjs/unnamed-chunk-13-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:48.0%"></section>
+<img data-src="ch13-zh_files/figure-revealjs/unnamed-chunk-17-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
 <section class="slide level2">
 
-<p><code>after_stat()</code> 可避免在原始資料已含同名變數時造成混淆，並向任何讀者表明該變數是由 stat 生成的。</p>
-<p>標準化為密度，對於比較大小差異懸殊的群組特別有用。比較 <code>cut</code> 內 <code>price</code> 的計數與密度：</p>
-<div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb15"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb15-1"><a href=""></a>f1 <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(diamonds, <span class="fu">aes</span>(price, <span class="at">colour =</span> cut)) <span class="sc">+</span></span>
-<span id="cb15-2"><a href=""></a>  <span class="fu">geom_freqpoly</span>(<span class="at">binwidth =</span> <span class="dv">500</span>) <span class="sc">+</span> <span class="fu">theme</span>(<span class="at">legend.position =</span> <span class="st">"none"</span>)</span>
-<span id="cb15-3"><a href=""></a>f2 <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(diamonds, <span class="fu">aes</span>(price, <span class="at">colour =</span> cut)) <span class="sc">+</span></span>
-<span id="cb15-4"><a href=""></a>  <span class="fu">geom_freqpoly</span>(<span class="fu">aes</span>(<span class="at">y =</span> <span class="fu">after_stat</span>(density)), <span class="at">binwidth =</span> <span class="dv">500</span>) <span class="sc">+</span></span>
-<span id="cb15-5"><a href=""></a>  <span class="fu">theme</span>(<span class="at">legend.position =</span> <span class="st">"none"</span>)</span>
-<span id="cb15-6"><a href=""></a>f1 <span class="sc">|</span> f2</span></code></pre></div><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></div>
+<p>左邊那張幾乎只說了「某些切工比較常見」。右邊把每一組放到同一個基準上，然後跑出一個不太舒服的結果。切工最差的 fair 鑽石，價格反而比 ideal 高。</p>
+<p>這不是標錯價。切工和大小是混淆的，大顆的原石通常是為了留住重量而切，不是為了把火光切到最亮。第 14 章會示範怎麼在控制 carat 之後，把你原本預期的效果找回來。</p>
+<p>注意這裡真正起作用的是什麼。資料沒變，geom 也沒變，只是換掉了一個 stat 產生的變數。</p>
+</section>
+<section id="練習-3" class="slide level2">
+<h2>練習</h2>
+<ol type="1">
+<li><p>把 <code>trans</code> 那張圖裡的平均換成中位數，再用 <code>fun.min</code> 與 <code>fun.max</code> 搭配 <code>geom = "pointrange"</code> 加上第一與第三四分位數。哪一種變速箱的分散程度最大？</p></li>
+<li><p>用 <code>aes(y = after_stat(prop), group = 1)</code> 畫 <code>class</code> 的 <code>geom_bar()</code>。讀 y 軸，並解釋 <code>group = 1</code> 非寫不可的理由。</p></li>
+<li><p>用 <code>geom_freqpoly()</code> 比較各 <code>cut</code> 的 <code>carat</code>，一次用計數，一次用 <code>after_stat(density)</code>。第二張圖是否支持前面對價格結果的解釋？</p></li>
+</ol>
+</section>
+<section class="slide level2">
 
-</div>
-<img data-src="ch13-zh_files/figure-revealjs/unnamed-chunk-14-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:48.0%"><p>密度視圖揭示了一個意外：低品質鑽石平均看起來<strong>更</strong>貴。</p>
+<ol start="4" type="1">
+<li><p>對 <code>hwy</code> 用 <code>stat_ecdf()</code> 並加上 <code>colour = drv</code>。說出一件經驗累積分布比次數多邊形更清楚呈現的事。</p></li>
+<li><p>建一個會回傳標準誤的 <code>loess</code> 配適（<code>hwy</code> 對 <code>displ</code>），再用 <code>geom_ribbon()</code> 與 <code>geom_line()</code> 重現 <code>geom_smooth()</code> 的預設樣子。<code>geom_smooth()</code> 替你做了哪些你現在得自己動手的事？</p></li>
+<li><p>讀 <code>?stat_sum</code>，然後用 <code>geom_count()</code> 呈現 <code>drv</code> 與 <code>trans</code> 每一種組合各佔多少比例。你映射了哪一個 stat 產生的變數？為什麼不是 <code>count</code>？</p></li>
+</ol>
 </section></section>
 <section>
 <section id="位置調整" class="title-slide slide level1 center">
 <h1>位置調整</h1>
 
 </section>
-<section id="位置調整-1" class="slide level2">
-<h2>位置調整</h2>
-<p>位置調整對圖層內元素的位置施加微調。三種主要用於<strong>長條</strong>：</p>
+<section id="把東西從彼此身上挪開" class="slide level2">
+<h2>把東西從彼此身上挪開</h2>
+<p>最後一個零件處理碰撞。stat 決定好東西該放哪裡之後，可能有好幾個都想佔同一格，位置調整決定誰要讓開。</p>
+<p>有三種主要用在長條上。</p>
 <ul>
-<li><code>position_stack()</code>——把重疊長條相疊（長條的預設）</li>
-<li><code>position_fill()</code>——相疊並重新縮放，使每根長條都達到 1</li>
-<li><code>position_dodge()</code>——把重疊長條並排</li>
+<li><p><code>position_stack()</code> 把重疊的長條往上疊。有 <code>fill</code> 映射的 <code>geom_bar()</code> 本來就預設用它。</p></li>
+<li><p><code>position_fill()</code> 先疊起來，再把每一根長條拉長到高度 1。</p></li>
+<li><p><code>position_dodge()</code> 改成並排。</p></li>
 </ul>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb16"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb16-1"><a href=""></a>dplot <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(diamonds, <span class="fu">aes</span>(color, <span class="at">fill =</span> cut)) <span class="sc">+</span></span>
-<span id="cb16-2"><a href=""></a>  <span class="fu">xlab</span>(<span class="cn">NULL</span>) <span class="sc">+</span> <span class="fu">ylab</span>(<span class="cn">NULL</span>) <span class="sc">+</span> <span class="fu">theme</span>(<span class="at">legend.position =</span> <span class="st">"none"</span>)</span>
-<span id="cb16-3"><a href=""></a>a <span class="ot">&lt;-</span> dplot <span class="sc">+</span> <span class="fu">geom_bar</span>()                        <span class="co"># 預設即為 stack</span></span>
-<span id="cb16-4"><a href=""></a>b <span class="ot">&lt;-</span> dplot <span class="sc">+</span> <span class="fu">geom_bar</span>(<span class="at">position =</span> <span class="st">"fill"</span>)</span>
-<span id="cb16-5"><a href=""></a>c <span class="ot">&lt;-</span> dplot <span class="sc">+</span> <span class="fu">geom_bar</span>(<span class="at">position =</span> <span class="st">"dodge"</span>)</span></code></pre></div><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="sourceCode cell-code" id="cb19"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb19-1"><a href=""></a>dplot <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(diamonds, <span class="fu">aes</span>(color, <span class="at">fill =</span> cut)) <span class="sc">+</span></span>
+<span id="cb19-2"><a href=""></a>  <span class="fu">labs</span>(<span class="at">x =</span> <span class="cn">NULL</span>, <span class="at">y =</span> <span class="cn">NULL</span>) <span class="sc">+</span> <span class="fu">theme</span>(<span class="at">legend.position =</span> <span class="st">"none"</span>)</span>
+<span id="cb19-3"><a href=""></a></span>
+<span id="cb19-4"><a href=""></a>dplot <span class="sc">+</span> <span class="fu">geom_bar</span>()</span></code><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></pre></div>
+
 </div>
-</section>
+<img data-src="ch13-zh_files/figure-revealjs/unnamed-chunk-18-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
 <section class="slide level2">
 
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb17"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb17-1"><a href=""></a>(a<span class="sc">|</span>b<span class="sc">|</span>c)</span></code></pre></div><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="sourceCode cell-code" id="cb20"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb20-1"><a href=""></a>filled <span class="ot">&lt;-</span> dplot <span class="sc">+</span> <span class="fu">geom_bar</span>(<span class="at">position =</span> <span class="st">"fill"</span>)</span>
+<span id="cb20-2"><a href=""></a>dodged <span class="ot">&lt;-</span> dplot <span class="sc">+</span> <span class="fu">geom_bar</span>(<span class="at">position =</span> <span class="st">"dodge"</span>)</span>
+<span id="cb20-3"><a href=""></a></span>
+<span id="cb20-4"><a href=""></a>filled <span class="sc">+</span> dodged</span></code><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch13-zh_files/figure-revealjs/unnamed-chunk-16-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:32.0%"></section>
+<img data-src="ch13-zh_files/figure-revealjs/unnamed-chunk-19-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
 <section class="slide level2">
 
-<p>還有一個什麼都不做的 <code>position_identity()</code>。它對長條無用（每根都遮住後面的），但對線等不需調整的 geom 沒問題。</p>
-<p>三種位置調整主要用於<strong>點</strong>：</p>
+<p>三者回答不同的問題。堆疊顯示每種顏色各有幾顆鑽石，代價是切工比例被埋在高度不一的長條裡。填滿顯示每種顏色內部的切工組成，代價是丟掉了這個顏色到底有多少顆。並排兩邊都讀得到，但很吃寬度。</p>
+<p>依你想讓人比較什麼來選：總量、比例，或是各組之間互相比。</p>
+</section>
+<section class="slide level2">
+
+<p><strong>什麼都不做</strong></p>
+<p><code>position_identity()</code> 讓所有東西留在原地。對長條來說這幾乎沒用，因為每一根都會擋住後面那根，就算填色半透明也只救得回一半。</p>
+<div class="cell" data-layout-align="center">
+<div class="sourceCode cell-code" id="cb21"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb21-1"><a href=""></a>overlapped <span class="ot">&lt;-</span> dplot <span class="sc">+</span> <span class="fu">geom_bar</span>(<span class="at">position =</span> <span class="st">"identity"</span>, <span class="at">alpha =</span> <span class="dv">1</span> <span class="sc">/</span> <span class="dv">2</span>, <span class="at">colour =</span> <span class="st">"grey50"</span>)</span>
+<span id="cb21-2"><a href=""></a>as_lines <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(diamonds, <span class="fu">aes</span>(color, <span class="at">colour =</span> cut)) <span class="sc">+</span></span>
+<span id="cb21-3"><a href=""></a>  <span class="fu">geom_line</span>(<span class="fu">aes</span>(<span class="at">group =</span> cut), <span class="at">stat =</span> <span class="st">"count"</span>) <span class="sc">+</span></span>
+<span id="cb21-4"><a href=""></a>  <span class="fu">labs</span>(<span class="at">x =</span> <span class="cn">NULL</span>, <span class="at">y =</span> <span class="cn">NULL</span>) <span class="sc">+</span> <span class="fu">theme</span>(<span class="at">legend.position =</span> <span class="st">"none"</span>)</span>
+<span id="cb21-5"><a href=""></a></span>
+<span id="cb21-6"><a href=""></a>overlapped <span class="sc">+</span> as_lines</span></code><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></pre></div>
+
+</div>
+<img data-src="ch13-zh_files/figure-revealjs/unnamed-chunk-20-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
+<section class="slide level2">
+
+<p>右邊那張才是同一個比較的誠實版本。線不會互相遮蔽，所以 <code>identity</code> 什麼代價都不用付，而且計數可以一組一組讀出來。</p>
+<p>這就是通則。只有會佔面積的 geom 才需要位置調整。換上一個不佔面積的 geom，問題是消失，而不是被管理。</p>
+</section>
+<section class="slide level2">
+
+<p><strong>給點用的調整</strong></p>
 <ul>
-<li><code>position_nudge()</code>——把點移動一個固定偏移量</li>
-<li><code>position_jitter()</code>——對每個位置加入隨機雜訊</li>
-<li><code>position_jitterdodge()</code>——在組內錯開，再加入雜訊</li>
+<li><p><code>position_nudge()</code> 把所有東西平移固定的量。用來把文字標籤推離它所描述的點很好用。</p></li>
+<li><p><code>position_jitter()</code> 替每個位置加上一點隨機雜訊。</p></li>
+<li><p><code>position_jitterdodge()</code> 先依組別並排，再在每組內部加雜訊。</p></li>
 </ul>
-</section>
-<section class="slide level2">
-
-<p>位置調整傳遞參數的方式與 stat、geom 不同：你建構一個位置物件，並把引數提供給它。</p>
+<p>位置調整接收引數的方式和 geom、stat 不一樣。你不能透過 <code>...</code> 傳進去，必須自己建一個位置物件。</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb18"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb18-1"><a href=""></a>j1 <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(mpg, <span class="fu">aes</span>(displ, hwy)) <span class="sc">+</span> <span class="fu">geom_point</span>(<span class="at">position =</span> <span class="st">"jitter"</span>)</span>
-<span id="cb18-2"><a href=""></a>j2 <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(mpg, <span class="fu">aes</span>(displ, hwy)) <span class="sc">+</span></span>
-<span id="cb18-3"><a href=""></a>  <span class="fu">geom_point</span>(<span class="at">position =</span> <span class="fu">position_jitter</span>(<span class="at">width =</span> <span class="fl">0.05</span>, <span class="at">height =</span> <span class="fl">0.5</span>))</span>
-<span id="cb18-4"><a href=""></a>j1 <span class="sc">|</span> j2</span></code></pre></div><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="sourceCode cell-code" id="cb22"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb22-1"><a href=""></a>default_noise <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(mpg, <span class="fu">aes</span>(displ, hwy)) <span class="sc">+</span> <span class="fu">geom_point</span>(<span class="at">position =</span> <span class="st">"jitter"</span>)</span>
+<span id="cb22-2"><a href=""></a>tuned_noise <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(mpg, <span class="fu">aes</span>(displ, hwy)) <span class="sc">+</span></span>
+<span id="cb22-3"><a href=""></a>  <span class="fu">geom_point</span>(<span class="at">position =</span> <span class="fu">position_jitter</span>(<span class="at">width =</span> <span class="fl">0.05</span>, <span class="at">height =</span> <span class="fl">0.5</span>))</span>
+<span id="cb22-4"><a href=""></a></span>
+<span id="cb22-5"><a href=""></a>default_noise <span class="sc">+</span> tuned_noise</span></code><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch13-zh_files/figure-revealjs/unnamed-chunk-17-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:48.0%"><p>冗長的寫法有捷徑：<code>geom_jitter(width = 0.05, height = 0.5)</code>。抖動對<strong>離散</strong>資料最有用，因為精確重疊很常見。</p>
+<img data-src="ch13-zh_files/figure-revealjs/unnamed-chunk-21-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
+<section class="slide level2">
+
+<p>第二種寫法有個簡寫：<code>geom_jitter(width = 0.05, height = 0.5)</code>。</p>
+<p>抖動的幅度要刻意挑。<code>displ</code> 記到小數點後一位，<code>hwy</code> 記到整數，所以寬度 0.05、高度 0.5 讓每個點移動的距離都小於它自己的量測精度。雜訊再大一點就會無中生有造出結構，再小一點就只是把重疊的點分開而已。</p>
+<p>抖動的價值在離散或被大幅四捨五入的資料上，因為那裡完全重疊很常見。真正連續的資料通常沒有東西需要分開。</p>
 </section>
-<section id="練習" class="slide level2">
+<section id="練習-4" class="slide level2">
 <h2>練習</h2>
 <ol type="1">
-<li><p><code>ggplot()</code> 的前兩個引數是 <code>data</code> 然後 <code>mapping</code>；而所有圖層函式的前兩個引數是 <code>mapping</code> 然後 <code>data</code>。為什麼順序不同？這告訴你最常設定的是什麼？</p></li>
-<li><p>用 <code>geom_line(data = grid)</code> 與 <code>geom_text(data = outlier)</code>，重現 §13.3 的增強版 <code>mpg</code> 散佈圖。然後改寫成在每個圖層各自指定資料、而非在 <code>ggplot()</code> 指定。</p></li>
-<li><p>解釋 <code>geom_point(colour = "darkblue")</code> 與 <code>geom_point(aes(colour = "darkblue"))</code> 的輸出差異。加上 <code>scale_colour_identity()</code> 如何改變後者？</p></li>
+<li><p>用 <code>geom_text()</code> 標出 <code>mpg</code> 裡最省油的五輛車，再加上 <code>position_nudge(y = 1)</code>。讀 <code>?position_nudge</code>，說明為什麼推移比直接改 <code>y</code> 映射好。</p></li>
+<li><p>以 <code>cut</code> 填色畫 <code>clarity</code> 三次，分別用 <code>stack</code>、<code>fill</code> 與 <code>dodge</code>。各寫出它最適合回答的那一個問題。</p></li>
+<li><p>在 <code>hwy</code> 對 <code>class</code> 的盒鬚圖上試 <code>position = "stack"</code>。用圖層的語言解釋：一個 geom 要提供什麼，堆疊才有意義？要提供什麼，並排才有意義？</p></li>
 </ol>
 </section>
 <section class="slide level2">
 
 <ol start="4" type="1">
-<li><p>預設直方圖把長條高度映射到 <code>count</code>。改寫成使用 <code>after_stat(density)</code>，並說明各自在何時適用。</p></li>
-<li><p>在 <code>cty</code> vs <code>trans</code> 的散佈圖上疊一個紅色「平均值」標記，一次用 <code>stat_summary(geom = "point", ...)</code>、一次用 <code>geom_point(stat = "summary", ...)</code>。哪種寫法更清楚地傳達意圖？</p></li>
-<li><p>用 <code>diamonds</code> 為 <code>color</code> 內的 <code>cut</code> 建立堆疊、填充、並排三種長條圖。各位置調整何時最有用？</p></li>
-<li><p>對過度重疊的離散資料，為什麼你可能用 <code>geom_jitter()</code> 而非 <code>geom_count()</code>？各有何取捨？</p></li>
+<li><p>以 <code>colour = drv</code> 畫 <code>hwy</code> 對 <code>class</code>，先用 <code>geom_jitter()</code>，再用 <code>position_jitterdodge()</code>。哪一個讓你能在同一個車型內部比較驅動方式？代價是什麼？</p></li>
+<li><p>用 <code>geom_jitter()</code> 呈現 <code>drv</code> 與 <code>class</code> 的組合，再用 <code>geom_count()</code> 呈現一次。各說出一件只有它做得到的事。</p></li>
+<li><p>用 <code>economics</code> 的 <code>unemploy</code> 做一張堆疊面積圖，跟單純的折線圖比較。什麼時候堆疊面積是好主意？它對你讀出「最底下那條以外的任何一條」的能力造成什麼影響？</p></li>
 </ol>
+</section>
+<section id="重點回顧" class="slide level2">
+<h2>重點回顧</h2>
+<ul>
+<li><p>一個圖層是資料、映射、geom、stat 與位置調整。<code>geom_</code> 函式把五個都填好，知道是哪五個，才拿得回控制權。</p></li>
+<li><p>圖層不共用資料。原始觀測值、配適曲線與一組標籤可以來自三個不同的資料框。</p></li>
+<li><p>寫在 <code>ggplot()</code> 裡的映射傳得到每一層，寫在圖層裡的留在原地。圖裡有平滑層時，這個選擇會改變被配適的模型。</p></li>
+<li><p><code>aes()</code> 裡面放欄位名稱，<code>aes()</code> 外面放值。刻意映射常數，是替圖層在圖例裡命名的方法。</p></li>
+<li><p>stat 算出來的任何東西都可以透過 <code>after_stat()</code> 取用。把 <code>count</code> 換成 <code>density</code>，一張圖的結論可能整個翻轉。</p></li>
+<li><p>位置調整決定形狀碰撞時誰要讓開。看總量用堆疊，看比例用填滿，比組別用並排，處理重疊用抖動。</p></li>
+</ul>
 </section>
 <section id="版權聲明" class="slide level2">
 <h2>版權聲明</h2>
 <ul>
-<li><p><strong>版權聲明。</strong> 本教材改編自 <a href="https://ggplot2-book.org/layers.html"><strong>ggplot2: Elegant Graphics for Data Analysis (3e)</strong></a>。所有權利均由原作者與出版者保留。</p></li>
-<li><p><strong>僅供非商業用途。</strong> 本教材嚴格限定用於教育目的，不得用於商業獲利。</p></li>
-<li><p><strong>適當標註出處。</strong> 任何對本教材的重製、散布或使用，都必須適當標註原始出處。</p></li>
+<li><p><strong>來源。</strong> 這份投影片依循 <a href="https://ggplot2-book.org/layers.html"><strong>ggplot2: Elegant Graphics for Data Analysis (3e)</strong></a>（Hadley Wickham、Danielle Navarro、Thomas Lin Pedersen 著）的架構與教學順序。其中的說明、範例與練習題皆為本課程重新撰寫，若有錯誤是我的責任，與原書無關。</p></li>
+<li><p><strong>著作權。</strong> 原書的一切權利由原作者與出版者保留。鼓勵同學直接閱讀原書，該書在網路上免費公開。</p></li>
+<li><p><strong>僅限非商業用途。</strong> 本教材僅供教學使用，不得用於營利。</p></li>
+<li><p><strong>出處標示。</strong> 任何重製或散布，都必須同時標明原書與本課程。</p></li>
 </ul>
 
 </section></section>
@@ -816,7 +1004,7 @@
         margin: 0.1,
 
         math: {
-          mathjax: 'https://cdn.jsdelivr.net/npm/mathjax@2.7.9/MathJax.js',
+          mathjax: 'https://cdnjs.cloudflare.com/ajax/libs/mathjax/2.7.9/MathJax.js',
           config: 'TeX-AMS_HTML-full',
           tex2jax: {
             inlineMath: [['\\(','\\)']],
@@ -928,14 +1116,13 @@
           e.clearSelection();
         }
         const getTextToCopy = function(trigger) {
-          const outerScaffold = trigger.parentElement.cloneNode(true);
-          const codeEl = outerScaffold.querySelector('code');
-          for (const childEl of codeEl.children) {
-            if (isCodeAnnotation(childEl)) {
-              childEl.remove();
+            const codeEl = trigger.previousElementSibling.cloneNode(true);
+            for (const childEl of codeEl.children) {
+              if (isCodeAnnotation(childEl)) {
+                childEl.remove();
+              }
             }
-          }
-          return codeEl.innerText;
+            return codeEl.innerText;
         }
         const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
           text: getTextToCopy

@@ -36,150 +36,204 @@ include-after-body:
     </script>
 ---
 
-```{r setup, include=FALSE}
+```{r}
+#| label: setup
+#| include: false
 library(ggplot2)
+library(patchwork)
 library(showtext)
 
-# 載入中文字型，讓圖內中文正常顯示
 font_add_google("Noto Sans TC", "noto")
 showtext_auto()
-theme_update(text = element_text(family = "noto"))
+theme_set(theme_grey(base_family = "noto"))
 
-knitr::opts_chunk$set(fig.align = "center")
+knitr::opts_chunk$set(
+  echo = TRUE,
+  message = FALSE,
+  warning = FALSE,
+  fig.align = "center",
+  fig.width = 9,
+  fig.height = 3.6,
+  out.width = "72%"
+)
 ```
 
 # 簡介
 
-## 簡介
+## 這一章要做什麼
 
-本章的目標是教你如何盡快用 `ggplot2` 產生有用的圖形。你將學會 `ggplot()` 的基礎，以及一些用來製作最重要圖形的實用「食譜」。`ggplot()` 讓你只用幾行程式碼就能製作出複雜的圖形，因為它建立在一套豐富的底層理論——圖形文法——之上。在這裡我們會跳過理論、專注於實作，而在後續章節中你將學會如何運用這套文法完整的表達能力。
+這一章的目的，是讓你盡快畫出有用的圖。
+
+`ggplot2` 建立在圖形文法之上。這套理論把一張圖拆成幾個彼此獨立的零件，好處是少數幾條規則就能組合出非常多種圖，代價是這些規則要花一點時間才吸收得進去。
+
+所以理論先放一邊。這裡只講 `ggplot()` 實際會用到的零件，以及一小組足以應付大部分情況的「食譜」。後面的章節會再回過頭來解釋這些食譜為什麼有效。
 
 ---
 
-在本章中你將學到：
+讀完這一章，你應該能夠：
 
--   關於 `ggplot2` 內附的 `mpg` 資料集，§2.2。
+-   說明 `mpg` 這筆資料在記什麼，並且知道拿到一筆陌生資料時要先看哪些東西；
 
--   每張圖都有的三個關鍵元件：資料、美學與 geoms，§2.3。
+-   說出每張圖都需要的三個零件，並把它們寫成一個 `ggplot()` 呼叫；
 
--   如何利用美學為圖加入額外的變數，§2.4。
+-   用顏色、形狀或大小把第三、第四個變數加進圖裡；
 
--   如何運用分面（faceting）所建立的小倍數圖，在圖中顯示額外的類別變數，§2.5。
+-   用 `facet_wrap()` 把一張圖拆成一組小圖；
 
--   各種你可以用來製作不同類型圖形的 geoms，§2.6。
+-   在散佈圖、分布圖、類別圖與時間序列之間，挑出合適的 geom；
 
--   如何修改座標軸，§2.7。
+-   修改座標軸的標籤與範圍；
 
--   除了顯示圖形物件之外你還能對它做的事，例如把它存到磁碟，§2.8。
+-   把圖存成物件，並列印、描述與輸出成檔案。
+
+## 怎麼用這份投影片
+
+投影片上的程式碼是拿來跑的，不是拿來讀的。
+
+請一邊開著 R 一邊看。每個例子都自己打一次，然後改掉其中一個參數，看看圖的哪個部分跟著動。這一章真正要學的，是「哪個旋鈕控制哪個部位」，而這件事用試的比用背的快得多。
+
+每一節最後都有練習。練習才是這一章的重點，投影片只是把場景架好而已。
 
 # 燃油經濟性資料
 
-## 燃油經濟性資料
+## `mpg` 資料
 
-在本章中，我們大多使用一個與 `ggplot2` 一起附帶的資料集：`mpg`。它包含 1999 年與 2008 年熱門車款的燃油經濟性資訊，由美國環境保護署收集，http://fueleconomy.gov。你可以透過載入 `ggplot2` 來存取這份資料：
+這一章的例子幾乎都用 `mpg`，這是 `ggplot2` 內建的一筆資料。它記錄了美國市場上熱門車款在 1999 年與 2008 年的燃油經濟性，資料來自美國環保署（<https://fueleconomy.gov>）。
 
-```{r,echo=TRUE}
+載入套件之後就可以直接使用：
+
+```{r}
 library(ggplot2)
 mpg
 ```
 
+## 變數說明
+
+| 變數 | 意義 |
+|------------------|------------------------------------------------------|
+| `manufacturer`、`model` | 製造商與車款名稱；共 38 款，每一款在 1999 與 2008 年都有銷售 |
+| `displ` | 引擎排氣量，單位為公升 |
+| `year` | 1999 或 2008 |
+| `cyl` | 汽缸數 |
+| `trans`、`drv` | 變速系統；驅動方式：前驅（`f`）、後驅（`r`）、四驅（`4`） |
+| `cty`、`hwy` | 市區與高速公路的每加侖英里數 |
+| `fl`、`class` | 燃料種類；車型（compact、SUV 等） |
+
+有兩件事值得先講清楚。燃油經濟性是「固定油量能跑多遠」，所以**數字愈大愈省油**。另外，這 38 款車之所以入選，正是因為它們整整十年都還在賣，因此這是一份經過篩選的樣本，不是隨機抽樣。
+
 ---
 
-**`mpg` 中的變數**
+**這筆資料可以回答的問題**
 
-這些變數大多不言自明：
+一筆資料要能拿來吵架才有意思。`mpg` 至少可以談這幾件事：
 
--   `cty` 與 `hwy` 分別記錄市區與高速公路駕駛的每加侖英里數（mpg）。
+-   引擎愈大，是不是一定愈耗油？
 
--   `displ` 是引擎排氣量，單位為公升。
+-   有沒有哪些製造商長期就是比較省油？
 
--   `drv` 是驅動系統：前輪（f）、後輪（r）或四輪（4）。
+-   1999 到 2008 年之間，有沒有任何改善？
 
--   `model` 是車款名稱。共有 38 個車款，之所以選入是因為它們在 1999 到 2008 年間每年都推出新版。
+-   把引擎大小考慮進去之後，驅動方式還有影響嗎？
 
--   `class` 是描述車輛「類型」的類別變數：雙座車、SUV、緊湊型等等。
-
-這份資料集引出了許多有趣的問題。引擎大小與燃油經濟性如何相關？某些製造商是否比其他製造商更在意燃油經濟性？過去十年間燃油經濟性是否有所改善？我們將試著回答其中一些問題，並在過程中學會如何用 ggplot2 製作一些基本的圖形。
+我們不會全部回答完。但我們會把「要回答這些問題，第一步該畫什麼圖」練起來。
 
 ## 練習
 
-1.  列出五個你可以用來取得 mpg 資料集更多資訊的函式。
+1.  用一行程式印出 `mpg` 的列數與行數，再用另一行印出每一欄的型態。另外再舉出三個函數，是你拿到一筆陌生資料時會先用的。
 
-2.  你要如何找出 `ggplot2` 還附帶了哪些其他資料集？
+2.  `class` 與 `drv` 都是類別變數。用 `table()` 做交叉列表。哪些組合完全沒有出現？這讓你意外嗎？
 
-3.  除了美國以外，大多數國家使用的是燃油消耗量（固定距離所消耗的燃油），而非燃油經濟性（固定油量所行駛的距離）。你要如何把 cty 與 hwy 換算成歐洲標準的 l/100km？
+3.  一加侖等於 3.785 公升，一英里等於 1.609 公里。請新增一欄 `hwy_l100km`，表示高速公路上每 100 公里的耗油量。`hwy` 最大的車，是不是也一定是 `hwy_l100km` 最小的車？說明為什麼必然如此。
 
-4.  在這份資料集中，哪一家製造商擁有最多車款？哪一個車款有最多變體？如果你把車款名稱中對驅動系統的冗餘標示（例如「pathfinder 4wd」、「a4 quattro」）移除，你的答案會改變嗎？
+4.  `trans` 有幾個相異的值？把它併成 `"auto"` 與 `"manual"` 兩類，並算出各有幾輛車。（用 `substr()` 或 `grepl()` 都可以。）
+
+5.  查出 `ggplot2` 還內建了哪些資料，挑一筆你之後可能會用到的。
 
 # 關鍵元件
 
-## 關鍵元件
+## 三個零件，一張圖
 
-每一張 `ggplot2` 圖形都有三個關鍵元件：
+每一張 `ggplot2` 的圖都由三樣東西組成：
 
-1.  **資料（data）**，
+1.  **資料**：一個 data frame。
 
-2.  一組介於資料變數與視覺屬性之間的**美學映射（aesthetic mappings）**，以及
+2.  **美學映射**：哪個變數由哪個視覺屬性來呈現（位置、顏色、大小、形狀）。
 
-3.  至少一個描述如何呈現每筆觀測值的圖層。圖層通常以 **geom** 函式建立。
+3.  **至少一個圖層**：每筆觀測值要怎麼畫出來。圖層來自 `geom_` 開頭的函數。
+
+少了任何一樣，就不成一張圖；三樣都齊了，再奇怪的組合也畫得出來。
 
 ---
 
-以下是一個簡單的例子：
+最小的可用例子長這樣：
 
-```{r,echo=T,message=FALSE,warning=FALSE,out.width = "80%",fig.align='center'}
+```{r}
 ggplot(mpg, aes(x = displ, y = hwy)) +
   geom_point()
 ```
 
 ---
 
-這會產生一張散佈圖，由以下要素定義：
+把這個呼叫對回三個零件：
 
-1.  資料：mpg。
+1.  資料：`mpg`。
 
-2.  美學映射：引擎大小映射到 x 位置，燃油經濟性映射到 y 位置。
+2.  映射：引擎排氣量對應水平位置，高速公路油耗對應垂直位置。
 
-3.  圖層：點。
+3.  圖層：每輛車一個點。
 
-請留意這個函式呼叫的結構：資料與美學映射在 `ggplot()` 中提供，接著用 `+` 加上圖層。這是一個重要的模式，隨著你對 `ggplot2` 了解得更多，你將藉由加上更多種類的元件來建構越來越精巧的圖形。
+程式碼的**形狀**和內容一樣重要。資料與映射寫在 `ggplot()` 裡面，圖層用 `+` 接在後面。這門課之後所有的圖，都是同一副骨架再多掛幾塊零件而已。
 
 ---
 
-幾乎每張圖都會把一個變數映射到 `x`、另一個到 `y`，因此每次都為這些美學命名很繁瑣，所以傳給 `aes()` 的前兩個未命名引數會被映射到 `x` 與 `y`。這代表以下程式碼與上面的例子完全相同：
+`aes()` 的前兩個未命名參數就是 `x` 與 `y`，所以名字可以省略：
 
-```{r,echo=T,message=FALSE,warning=FALSE,out.width = "80%",fig.align='center'}
+```{r}
 ggplot(mpg, aes(displ, hwy)) +
   geom_point()
 ```
 
+之後都用這種簡寫。另外注意每個指令各占一行。你自己寫的時候也請這樣寫：圖層垂直排開的時候，整張圖的規格一眼就掃得完。
+
 ---
 
-我們全書都會沿用這種風格，所以別忘了 `aes()` 的前兩個引數是 `x` 與 `y`。請注意我們把每個指令各放在一行。我們建議你在自己的程式碼中也這樣做，這樣比較容易掃視一份繪圖規格、看清楚裡面究竟有什麼。在本章中，我們有時每張圖只用一行，因為這樣比較容易看出各種圖形變體之間的差異。
+**這張圖說了什麼**
 
-這張圖顯示出很強的相關性：隨著引擎變大，燃油經濟性變差。也有一些有趣的離群值：有些大引擎的車反而比平均值有更高的燃油經濟性。你覺得那是什麼樣的車？
+關係很強，而且是負的。引擎愈大愈耗油，排氣量差兩公升大約就差十英里每加侖。
+
+有意思的是不聽話的那一群。四公升以上有一小撮車明顯高於點雲，油耗表現比它們的引擎大小該有的好上許多。先把這件事記著，下一節就會把它們揪出來。
 
 ## 練習
 
-1.  你會如何描述 cty 與 hwy 之間的關係？對於從那張圖得出結論，你有任何疑慮嗎？
+1.  把 `cty` 對 `cyl` 畫成散佈圖。`cyl` 和 `displ` 量的其實是同一件事，為什麼這張圖比 `cty` 對 `displ` 難讀？
 
-2.  `ggplot(mpg, aes(model, manufacturer)) + geom_point()` 顯示了什麼？它有用嗎？你可以如何修改資料，讓它提供更多資訊？
+2.  下面三個呼叫中，有兩個畫出同一張圖，一個會失敗。先預測哪一個會失敗再執行，然後說明失敗的原因。
 
-3.  描述以下每張圖所用的資料、美學映射與圖層。你需要稍微猜測一下，因為你還沒看過所有的資料集與函式，但運用你的常識！看看你能不能在執行程式碼之前先預測圖會長什麼樣子。
+    -   `ggplot(mpg, aes(displ, hwy)) + geom_point()`
 
--   `ggplot(mpg, aes(cty, hwy)) + geom_point()`
+    -   `ggplot(mpg) + aes(displ, hwy) + geom_point()`
 
--   `ggplot(diamonds, aes(carat, price)) + geom_point()`
+    -   `ggplot(mpg, aes(displ, hwy)) + geom_point`
 
--   `ggplot(economics, aes(date, unemploy)) + geom_line()`
+---
 
--   `ggplot(mpg, aes(cty)) + geom_histogram()`
+3.  針對下列每個呼叫，說出它的資料、映射與圖層，並且在執行之前先在紙上把圖畫出來。
+
+    -   `ggplot(mpg, aes(cty, displ)) + geom_point()`
+
+    -   `ggplot(diamonds, aes(carat, depth)) + geom_point()`
+
+    -   `ggplot(economics, aes(date, psavert)) + geom_line()`
+
+    -   `ggplot(mpg, aes(class)) + geom_bar()`
+
+4.  `ggplot(mpg, aes(model, manufacturer)) + geom_point()` 技術上跑得動。它為什麼沒有用？要讓這兩個變數的圖有資訊量，資料本身得先做什麼處理？
 
 # 顏色、大小、形狀與其他美學屬性
 
-## 顏色、大小、形狀與其他美學屬性
+## 不只是 x 和 y
 
-要為圖加入額外的變數，我們可以使用其他美學，例如顏色（colour）、形狀（shape）與大小（size）（註：本書全程使用英式拼法，但 `ggplot2` 也接受美式拼法）。它們的運作方式與 `x`、`y` 美學相同，都加進對 `aes()` 的呼叫中：
+位置只是最明顯的美學屬性。顏色、形狀、大小、透明度與填色的用法完全一樣：在 `aes()` 裡面指定一個變數，`ggplot2` 就會替每一筆觀測值找到對應的視覺值。
 
 -   `aes(displ, hwy, colour = class)`
 
@@ -187,151 +241,166 @@ ggplot(mpg, aes(displ, hwy)) +
 
 -   `aes(displ, hwy, size = cyl)`
 
----
-
-`ggplot2` 會透過尺度（scale）處理將資料（例如「f」、「r」、「4」）轉換成美學（例如「紅」、「黃」、「綠」）的細節。圖中每一個美學映射都對應一個尺度。尺度也負責建立指引（guide），即座標軸或圖例，讓你能夠判讀圖形，將美學的值轉換回資料的值。目前我們先沿用 `ggplot2` 提供的預設尺度。你將在第 11 章學到如何覆寫它們。
+把資料值翻譯成視覺值的，是**尺度**（scale），每個美學屬性各有一個。尺度同時也產生**指引**（guide）——也就是座標軸或圖例——讓讀者可以把翻譯反向做回去。現在先用預設值就好，第 11 章再談怎麼接手。
 
 ---
 
-**把 class 變數映射到顏色**
+**把例外找出來**
 
-為了更了解先前散佈圖中那些離群的變數，我們可以把 class 變數映射到顏色：
+大排氣量那一群表現超乎預期的車，值得給它一個顏色：
 
-```{r,echo=T,message=FALSE,warning=FALSE,out.width = "80%",fig.align='center'}
+```{r}
 ggplot(mpg, aes(displ, hwy, colour = class)) +
   geom_point()
 ```
 
-這會依各點的 class 給予獨特的顏色。圖例讓我們能從顏色讀回資料值，告訴我們那群相對於引擎大小有著異常高燃油經濟性的車是雙座車：引擎大、但車體輕的車。
+---
+
+圖例把問題回答了：那些是雙座跑車，大引擎裝在很輕的車身上。它們省下來的油是**車重**的效果，不是引擎的效果。這正是單一散佈圖藏得住、而一個顏色就掀得開的混淆。
+
+也注意這件事有多省力。一個參數就把兩變數的圖變成三變數的圖，而且圖例是自己長出來的。
 
 ---
 
-如果你想把某個美學設為固定值、而不經過尺度轉換，請在個別圖層中、`aes()` 之外設定它。比較以下兩張圖：
+**映射 vs. 設定**
 
-```{r,echo=T,eval=FALSE}
-ggplot(mpg, aes(displ, hwy)) + geom_point(aes(colour = "blue"))
-ggplot(mpg, aes(displ, hwy)) + geom_point(colour = "blue")
+給點上色有兩種寫法，而它們做的是不同的事。寫在 `aes()` 裡面是把一個變數**映射**過去；寫在圖層裡、`aes()` 外面，則是**設定**一個固定值。
+
+```{r}
+mapped <- ggplot(mpg, aes(displ, hwy)) + geom_point(aes(colour = "blue"))
+set_directly <- ggplot(mpg, aes(displ, hwy)) + geom_point(colour = "blue")
+
+mapped + set_directly
 ```
-
-```{r,echo=F,message=FALSE,warning=FALSE,out.width = "80%",fig.align='center'}
-library(gridExtra)
-p1 <- ggplot(mpg, aes(displ, hwy)) + geom_point(aes(colour = "blue"))
-p2 <- ggplot(mpg, aes(displ, hwy)) + geom_point(colour = "blue")
-grid.arrange(p1, p2, ncol = 2)
-```
-
-在第一張圖中，「blue」這個值被尺度轉換成了偏粉紅的顏色，並加上了圖例。在第二張圖中，點被賦予 R 的藍色。這是一個重要的技巧，你將在 §13.4.2 學到更多。關於顏色與其他美學所需的值，請參見 `vignette("ggplot2-specs")`。
 
 ---
 
-不同類型的美學屬性，適合搭配不同類型的變數。例如，顏色與形狀適合搭配類別變數，而大小適合搭配連續變數。資料量也會造成差異：如果資料很多，就很難區分不同的群組。另一種替代方案是使用分面，詳見下節。
+左邊的 `"blue"` 被當成資料：一個只有單一值的變數，尺度把它對到調色盤的第一個顏色，順便附送一個沒人想要的圖例。右邊的 `"blue"` 被當成指令，點就真的是藍色。
 
-在圖中使用美學時，通常「少即是多」。同時觀察顏色、形狀與大小之間的關係很困難，所以使用美學時要有所節制。與其試圖做出一張同時呈現一切、極度複雜的圖，不如看看你能否做出一系列簡單的圖來講述一個故事，引導讀者從無知走向理解。
+規則很短：**`aes()` 裡面放變數名稱，`aes()` 外面放值。** 第 13 章會再回來談這件事，而 `vignette("ggplot2-specs")` 列出了顏色、形狀與線型可以填哪些值。
+
+---
+
+**怎麼挑美學屬性**
+
+不同的屬性適合不同的變數：
+
+-   **顏色與形狀**適合類別變數，而且一次不能太多類。超過七種顏色之後，讀者就放棄對圖例了。
+
+-   **大小**適合連續變數，但人對面積的判讀很差，所以只能讀成「大概比較大」，不能讀成「剛好兩倍」。
+
+-   **透明度**（`alpha`）處理的是點太擠，而不是某個變數。
+
+克制是有回報的。顏色、形狀、大小一起上，畫出來的圖很壯觀但沒人看得懂。一連串各自只講一件事的簡單圖，會比一張什麼都講、結果什麼都沒講的圖，讓讀者學到更多。
 
 ## 練習
 
-1.  實驗 colour、shape 與 size 這些美學。當你把它們映射到連續值時會發生什麼？映射到類別值呢？當你在一張圖中使用多於一個美學時又會如何？
+1.  先把 `cyl` 映射到顏色，再把 `factor(cyl)` 映射到顏色。描述圖例與調色盤有什麼不同，並說明報告裡你會用哪一種。
 
-2.  如果你把連續變數映射到 shape 會發生什麼？為什麼？如果你把 trans 映射到 shape 會發生什麼？為什麼？
+2.  比較 `aes(displ, hwy, size = cty)` 與 `geom_point(size = 3)`。兩者都改變了點的大小，為什麼只有一個會產生圖例？
 
-3.  驅動系統與燃油經濟性有何關係？驅動系統與引擎大小、class 又有何關係？
+3.  在同一張圖裡把 `drv` 映射到形狀、`year` 映射到顏色。結果讀得下去嗎？如果只能留一個，你會留哪個？留下來的代價是什麼？
+
+4.  如果把連續變數 `cty` 映射到 `shape` 會怎樣？讀一下錯誤訊息，用自己的話說明它在抗議什麼。
+
+5.  用顏色搭配 `alpha`，呈現驅動方式與引擎大小、燃油經濟性之間的關係。用一句話寫下這張圖告訴你四驅車的什麼事。
 
 # 分面
 
-## 分面
+## 一組小圖
 
-另一種在圖中顯示額外類別變數的技巧是分面（faceting）。分面藉由把資料切分成子集、並為每個子集顯示同一張圖，來建立圖形的表格。你將在第 16 章學到更多關於分面的內容，但它實在是太有用了，你現在就需要知道它。
+分面（faceting）是加入類別變數的另一條路。它不把所有組別擠在同一格裡，而是把資料切成子集，用共同的座標軸替每個子集畫同一張圖。
 
-分面有兩種類型：grid（網格）與 wrapped（環繞）。wrapped 最為實用，所以我們在這裡討論它，至於 grid 分面你可以稍後再學。要為一張圖做分面，你只要用 `facet_wrap()` 加上一個分面規格，它接受一個前面加上 `~` 的變數名稱。
+`facet_wrap()` 接受一個前面加 `~` 的變數，把小圖排成一長條，排滿一行就折到下一行。另外還有 `facet_grid()` 可以交叉兩個變數，第 16 章會講。
 
 ---
 
-```{r,echo=T,message=FALSE,warning=FALSE,out.width = "80%",fig.align='center'}
+```{r}
 ggplot(mpg, aes(displ, hwy)) +
   geom_point() +
   facet_wrap(~class)
 ```
 
-你可能會想，何時該用分面、何時該用美學。你將在 §16.5 學到兩者各自的相對優缺點。
+---
+
+**該用分面還是顏色？**
+
+兩者都在呈現類別變數，差別在於你想讓哪一種比較變容易。
+
+-   **顏色**把所有東西留在同一格裡，重疊的組別可以一個點一個點地比。組別很多或點太擠的時候就失效。
+
+-   **分面**給每一組自己的空間，組內的形狀會很清楚。代價是失去直接比較，因為眼睛必須在小圖之間來回跑。
+
+一個好用的預設：要**比較**組別時用顏色，要**描述**組別時用分面。
 
 ## 練習
 
-1.  如果你嘗試用像 `hwy` 這種連續變數來分面會發生什麼？用 `cyl` 呢？關鍵差異是什麼？
+1.  把 `displ`–`hwy` 散佈圖依 `drv` 分面，再依 `cyl` 分面，最後依 `cty` 分面。當分面變數有很多個相異數值時，`facet_wrap()` 會怎麼做？為什麼這通常不是你要的？
 
-2.  用分面來探討燃油經濟性、引擎大小與汽缸數之間的三向關係。依汽缸數分面，如何改變你對引擎大小與燃油經濟性之間關係的評估？
+2.  依 `class` 分面，分別設 `nrow = 2` 與 `ncol = 2`。七個類別的情況下哪一種比較好讀？說出你判斷的依據。
 
-3.  閱讀 `facet_wrap()` 的說明文件。你可以用哪些引數來控制輸出中出現的列數與欄數？
+3.  在依 `drv` 分面的圖上加 `scales = "free_y"`。什麼變得更容易看見？你又放棄了哪一種比較？
 
-4.  `facet_wrap()` 的 scales 引數有什麼作用？你可能在什麼時候會用到它？
+4.  把同一個三變數關係畫兩次：一次把 `cyl` 當顏色，一次把 `cyl` 當分面。如果你要主張「在同樣的汽缸數之內，引擎大小仍然有影響」，你會用哪一張？
+
+5.  讀 `?facet_wrap`，找出控制小圖標籤要放在上方還是右側的參數。
 
 # 繪圖 geoms
 
-## 繪圖 geoms
+## 換掉圖層
 
-你或許會猜，把 `geom_point()` 換成不同的 geom 函式，就會得到不同類型的圖。猜得很好！在以下各節中，你將學到 `ggplot2` 所提供的一些其他重要 geoms。這不是一份詳盡的清單，但應已涵蓋最常用的圖形類型。你將在第 3 章與第 4 章學到更多。
+三個零件的骨架不變，換掉 geom 就換掉一張圖。現階段值得先認識這幾個：
 
--   `geom_smooth()` 為資料配適一條平滑曲線，並顯示該平滑曲線及其標準誤。
+-   `geom_smooth()` 畫出配適曲線與信賴帶。
 
--   `geom_boxplot()` 產生盒鬚圖，用來摘要一組點的分布。
+-   `geom_jitter()`、`geom_boxplot()`、`geom_violin()` 呈現連續變數在類別變數各層級上的樣子。
 
--   `geom_histogram()` 與 `geom_freqpoly()` 顯示連續變數的分布。
+-   `geom_histogram()`、`geom_freqpoly()`、`geom_density()` 呈現連續變數的分布。
 
--   `geom_bar()` 顯示類別變數的分布。
+-   `geom_bar()` 與 `geom_col()` 呈現跨類別的個數或摘要值。
 
--   `geom_path()` 與 `geom_line()` 在資料點之間畫線。折線圖（line plot）被限制只能畫出由左至右的線，而路徑圖（path）則可往任何方向。折線通常用來探討事物隨時間如何變化。
+-   `geom_line()` 與 `geom_path()` 把觀測值連起來；line 由左到右，path 則照資料列的順序走。
 
-## 為圖加上平滑曲線
+第 3、4 章會把整份清單走過一遍。
 
-如果你的散佈圖雜訊很多，可能很難看出主要的型態。在這種情況下，用 `geom_smooth()` 為圖加上一條平滑線會很有用：
+## 加上平滑曲線
 
-```{r,echo=T,warning=FALSE,out.width = "80%",fig.align='center'}
+散得太開的散佈圖會把自己的趨勢藏起來。`geom_smooth()` 把趨勢畫出來，順便告訴你這條趨勢有多站得住腳：
+
+```{r}
 ggplot(mpg, aes(displ, hwy)) +
   geom_point() +
   geom_smooth()
 ```
 
-這會在散佈圖上覆蓋一條平滑曲線，並以灰色顯示逐點信賴區間（point-wise confidence intervals）形式的不確定性評估。如果你對信賴區間不感興趣，可以用 `geom_smooth(se = FALSE)` 把它關掉。
+灰色帶是逐點的信賴區間。如果它造成的干擾大於提供的資訊，用 `geom_smooth(se = FALSE)` 關掉。
 
 ---
 
-`geom_smooth()` 的一個重要引數是 method，它讓你選擇要用哪種模型來配適平滑曲線：
+**局部迴歸（`loess`）**
 
-**局部估計散佈圖平滑（`loess`）**
+小樣本時的預設方法。它在一個個重疊的視窗裡配適許多條小迴歸，`span` 決定每個視窗多寬：接近 0 時曲線會去追每一個點，接近 1 時幾乎是一條直線。
 
--   `method = "loess"` 是小 n 時的預設值，使用平滑的局部迴歸（如 `?loess` 所述）。線條的彎曲程度由 `span` 參數控制，其範圍從 0（極度彎曲）到 1（不太彎曲）。
+```{r}
+wiggly <- ggplot(mpg, aes(displ, hwy)) + geom_point() + geom_smooth(span = 0.2)
+smooth <- ggplot(mpg, aes(displ, hwy)) + geom_point() + geom_smooth(span = 1)
 
----
-
-```{r,echo=T,eval=FALSE}
-ggplot(mpg, aes(displ, hwy)) +
-  geom_point() +
-  geom_smooth(span = 0.2)
-
-ggplot(mpg, aes(displ, hwy)) +
-  geom_point() +
-  geom_smooth(span = 1)
+wiggly + smooth
 ```
 
-```{r,echo=F,message=FALSE,warning=FALSE,out.width = "80%",fig.align='center'}
-library(gridExtra)
-p1 <- ggplot(mpg, aes(displ, hwy)) +
-  geom_point() +
-  geom_smooth(span = 0.2)
-p2 <- ggplot(mpg, aes(displ, hwy)) +
-  geom_point() +
-  geom_smooth(span = 1)
-grid.arrange(p1, p2, ncol = 2)
-```
+---
 
-Loess 對大型資料集表現不佳（它在記憶體上是 $O(n^2)$），所以當 $n$ 大於 $1,000$ 時會改用另一種平滑演算法。
+兩個極端都不誠實。`span = 0.2` 把抽樣雜訊變成了特徵；`span = 1` 則把小排氣量那一段真實的彎曲給壓平了。多試幾個再決定要相信哪一條。
+
+`loess` 的記憶體用量是 $O(n^2)$，所以 $n$ 超過 $1{,}000$ 時 `geom_smooth()` 會自動換方法。
 
 ---
 
-**廣義加性模型（`gam`）**
+**廣義加法模型（`gam`）**
 
--   `method = "gam"` 配適由 `mgcv` 套件提供的廣義加性模型。你需要先載入 `mgcv`，再使用像 formula = `y ~ s(x)` 或 `y ~ s(x, bs = "cs")`（用於大型資料）這樣的公式。當點數超過 1,000 時，`ggplot2` 用的就是這個。
+大樣本時自動接手的方法，由 `mgcv` 套件提供。公式 `y ~ s(x)` 表示對 `x` 放一個平滑項；資料很大時用 `y ~ s(x, bs = "cs")`。
 
-```{r,echo=T,message=FALSE,warning=FALSE,out.width = "80%",fig.align='center'}
+```{r}
 library(mgcv)
 ggplot(mpg, aes(displ, hwy)) +
   geom_point() +
@@ -342,365 +411,338 @@ ggplot(mpg, aes(displ, hwy)) +
 
 **線性模型（`lm`）**
 
--   `method = "lm"` 配適線性模型，給出最佳配適線。
+用最小平方法配適的一條直線。當你想報告一個斜率時就用它，但先看散佈圖，確認「用一個斜率總結」這件事是公道的。
 
-```{r,echo=T,warning=FALSE,out.width = "80%",fig.align='center'}
+```{r}
 ggplot(mpg, aes(displ, hwy)) +
   geom_point() +
   geom_smooth(method = "lm")
 ```
 
+把它和前面的 loess 曲線比一比。直線在範圍的兩端都低估了燃油經濟性，這暗示排氣量進入模型的方式不是線性的。
+
 ## 盒鬚圖與抖動點
 
-當一組資料同時包含一個類別變數與一個或多個連續變數時，你大概會想知道連續變數的值如何隨類別變數的各個水準而變化。假設我們想看看在驅動系統相同的車當中，燃油經濟性如何變化。我們可能會從這樣的散佈圖開始：
+假設我們想看不同驅動方式的燃油經濟性。最直覺的畫法會讓人失望：
 
-```{r,echo=T,warning=FALSE,out.width = "80%",fig.align='center'}
+```{r}
 ggplot(mpg, aes(drv, hwy)) +
   geom_point()
 ```
 
 ---
 
-由於 `drv` 與 `hwy` 的相異值都很少，因此有大量的重疊繪製（overplotting）。許多點被畫在同一個位置，使得分布難以辨認。有三種有用的技巧能幫助緩解這個問題：
+兩個變數的相異值都很少，所以 234 輛車落在幾十個位置上，其餘的全被壓在底下。有三個 geom 用不同的方式處理這件事：
 
--   抖動（jittering），`geom_jitter()`，為資料加上少許隨機雜訊，有助於避免重疊繪製。
+-   `geom_jitter()` 給每個點加一點隨機位移，讓重疊的觀測值現形。每一筆觀測值都還在圖上。
 
--   盒鬚圖，`geom_boxplot()`，用少數幾個摘要統計量來摘要分布的形狀。
+-   `geom_boxplot()` 用五個摘要數字加上離群值取代原本的點。
 
--   小提琴圖，`geom_violin()`，呈現分布「密度」的精簡表示，凸顯出較多點所在的區域。
+-   `geom_violin()` 畫出密度估計並左右鏡射，形狀的寬度就代表該處有多少觀測值。
 
 ---
 
-下面加以示範：
+```{r}
+by_drv <- ggplot(mpg, aes(drv, hwy))
 
-```{r,echo=T,eval=FALSE}
-ggplot(mpg, aes(drv, hwy)) + geom_jitter()
-ggplot(mpg, aes(drv, hwy)) + geom_boxplot()
-ggplot(mpg, aes(drv, hwy)) + geom_violin()
-```
-
-```{r,echo=F,warning=FALSE,out.width = "80%",fig.align='center'}
-library(gridExtra)
-p1 <- ggplot(mpg, aes(drv, hwy)) + geom_jitter()
-p2 <- ggplot(mpg, aes(drv, hwy)) + geom_boxplot()
-p3 <- ggplot(mpg, aes(drv, hwy)) + geom_violin()
-grid.arrange(p1, p2, p3, ncol = 3)
+by_drv + geom_jitter(width = 0.2) |
+  by_drv + geom_boxplot() |
+  by_drv + geom_violin()
 ```
 
 ---
 
-每種方法各有優缺點。盒鬚圖只用五個數字就摘要了分布的主體，而抖動圖顯示每一個點、但只適用於相對小型的資料集。小提琴圖提供最豐富的呈現，但仰賴密度估計的計算，而密度估計可能不易詮釋。
+每一種都有失效的時候。抖動點很誠實，但樣本一大就糊成一團。盒鬚圖很精簡，但它會很樂意替一個雙峰分布報出一組漂亮的五數摘要。小提琴圖呈現的資訊最多，代價是那個密度估計的平滑程度是你挑的，不是量出來的。
 
-對於抖動點，`geom_jitter()` 提供與 `geom_point()` 相同的美學控制：大小、顏色與形狀。對於 `geom_boxplot()` 與 `geom_violin()`，你可以控制外框顏色或內部填色。
+不過這三張圖的結論一致：前驅車明顯最省油，四驅車最耗油。
+
+`geom_jitter()` 可用的美學屬性和 `geom_point()` 一樣。盒鬚圖與小提琴圖則用 `colour` 控制外框、`fill` 控制內部填色。
 
 ## 直方圖與次數多邊形
 
-直方圖與次數多邊形（frequency polygon）的運作方式相同：它們把資料分組（bin），然後計算每一組內的觀測值數目。唯一的差別在於呈現方式：直方圖用長條，次數多邊形用線。
+兩者都把連續變數分箱，再數每個箱子裡有幾筆觀測值。差別只在畫法：直方圖用長條，次數多邊形用折線。
 
-你可以用 `binwidth` 引數控制組距（如果你不想要等距的組，可以改用 `breaks` 引數）。實驗組距是**非常重要**的。預設只是把你的資料切成 30 組，這不太可能是最佳選擇。你應該總是嘗試多種組距，而且你可能會發現需要用多個組距才能講出資料的完整故事。
+你沒指定時 `ggplot2` 會分 30 箱，而且會跳訊息提醒你，因為 30 只是個佔位數字，不是建議值。
 
----
+```{r}
+default_hist <- ggplot(mpg, aes(hwy)) + geom_histogram()
+default_poly <- ggplot(mpg, aes(hwy)) + geom_freqpoly()
 
-```{r,echo=T,eval=FALSE}
-ggplot(mpg, aes(hwy)) +
-  geom_freqpoly(binwidth = 2.5)
-ggplot(mpg, aes(hwy)) +
-  geom_freqpoly(binwidth = 1)
-```
-
-```{r,echo=F,warning=FALSE,out.width = "80%",fig.align='center'}
-library(gridExtra)
-p1 <- ggplot(mpg, aes(hwy)) +
-  geom_freqpoly(binwidth = 2.5)
-p2 <- ggplot(mpg, aes(hwy)) +
-  geom_freqpoly(binwidth = 1)
-grid.arrange(p1, p2, ncol = 2)
+default_hist + default_poly
 ```
 
 ---
 
-**密度圖**
+**組距是一個選擇，不是一個細節**
 
-次數多邊形的一個替代選擇是密度圖（density plot），`geom_density()`。如果你使用密度圖需要稍加小心：相較於次數多邊形，它們較難詮釋，因為底層的計算更為複雜。它們也做了一些並非對所有資料都成立的假設，亦即底層分布是連續、無界且平滑的。
+用 `binwidth` 設定（或用 `breaks` 直接指定切點）。不同的組距講的是不同的故事，所以先看過好幾種，再決定哪一個才是故事。
+
+```{r}
+fine <- ggplot(mpg, aes(hwy)) + geom_freqpoly(binwidth = 1)
+coarse <- ggplot(mpg, aes(hwy)) + geom_freqpoly(binwidth = 5)
+
+fine + coarse
+```
 
 ---
 
-**不同子群組的分布**
+組距為 1 時資料看起來很尖，因為高速公路油耗是以整數記錄的，某些數值就是比較常出現。組距為 5 時，40 mpg 附近的第二個峰被隔壁的箱子吸收掉了。真相在兩者之間，而你只能靠試才找得到。
 
-要比較不同子群組的分布，你可以把一個類別變數映射到 fill（用於 `geom_histogram()`）或 colour（用於 `geom_freqpoly()`）。用次數多邊形來比較分布比較容易，因為背後的知覺任務較簡單。你也可以使用分面：這會讓比較稍微困難一些，但比較容易看清每一組的分布。
+`geom_density()` 提供一個平滑的替代做法，但它假設底層變數是連續、無界且平滑的。燃油經濟性下界是零，所以密度圖會把機率放到根本不存在車的地方去。
 
-```{r,echo=T,eval=FALSE}
-ggplot(mpg, aes(displ, colour = drv)) +
+---
+
+**比較子群體**
+
+次數多邊形把分組變數映射到 `colour`；直方圖則映射到 `fill` 再加上分面。
+
+```{r}
+overlaid <- ggplot(mpg, aes(displ, colour = drv)) +
   geom_freqpoly(binwidth = 0.5)
-ggplot(mpg, aes(displ, fill = drv)) +
+faceted <- ggplot(mpg, aes(displ, fill = drv)) +
   geom_histogram(binwidth = 0.5) +
   facet_wrap(~drv, ncol = 1)
+
+overlaid + faceted
 ```
 
-```{r,echo=F,warning=FALSE,out.width = "80%",fig.align='center'}
-library(gridExtra)
-p1 <- ggplot(mpg, aes(displ, colour = drv)) +
-  geom_freqpoly(binwidth = 0.5)
-p2 <- ggplot(mpg, aes(displ, fill = drv)) +
-  geom_histogram(binwidth = 0.5) +
-  facet_wrap(~drv, ncol = 1)
-grid.arrange(p1, p2, ncol = 2)
-```
+疊在一起的折線容易互相比較，但各自的形狀不好讀；分面圖剛好相反。
 
 ## 長條圖
 
-直方圖的離散對應物是長條圖，`geom_bar()`。它很容易使用：
+`geom_bar()` 是直方圖的類別版：它數的是列數。
 
-```{r,echo=T,warning=FALSE,out.width = "80%",fig.align='center'}
+```{r}
 ggplot(mpg, aes(manufacturer)) +
   geom_bar()
 ```
 
-（你將在 §17.4.2 學到如何修正標籤。）
+---
+
+標籤擠在一起了。最快的修法是把類別變數放到 `y` 軸，順便替長的名稱騰出空間：
+
+```{r}
+ggplot(mpg, aes(y = manufacturer)) +
+  geom_bar()
+```
+
+另一條路是透過主題把文字轉向，第 17 章會講。
 
 ---
 
-長條圖可能令人困惑，因為有兩種頗為不同的圖都常被稱作長條圖。上面這種形式預期你擁有未經摘要的資料，每筆觀測值都對各長條的高度貢獻一個單位。另一種形式的長條圖則用於已預先摘要的資料。例如，你可能有三種藥物及其平均療效：
+**數個數 vs. 畫已經算好的數字**
 
-```{r,echo=T}
-drugs <- data.frame(
-  drug = c("a", "b", "c"),
-  effect = c(4.2, 9.7, 6.1)
-)
+有兩種不同的圖都叫「長條圖」。上面那種是在數原始觀測值，另一種則是把已經算好的值畫出來：
+
+```{r}
+hwy_by_class <- aggregate(hwy ~ class, data = mpg, FUN = mean)
+hwy_by_class
 ```
 
 ---
 
-要顯示這類資料，你需要告訴 `geom_bar()` 不要執行預設的、會把資料分組並計數的 stat。不過，我們認為用 `geom_point()` 甚至更好，因為點比長條占用更少空間，而且不要求 y 軸包含 0。
+已經摘要過的資料要用 `geom_col()`，它就照著值畫。`geom_bar(stat = "identity")` 做的是同一件事，你在舊程式碼裡會看到它。
 
-```{r,echo=T,eval=FALSE}
-ggplot(drugs, aes(drug, effect)) + geom_bar(stat = "identity")
-ggplot(drugs, aes(drug, effect)) + geom_point()
+很多時候 `geom_point()` 是更好的選擇：點用的墨水比長條少，而且不強迫你把座標軸從零開始。
+
+```{r}
+bars <- ggplot(hwy_by_class, aes(hwy, class)) + geom_col()
+dots <- ggplot(hwy_by_class, aes(hwy, class)) + geom_point()
+
+bars + dots
 ```
 
-```{r,echo=F,warning=FALSE,out.width = "80%",fig.align='center'}
-library(gridExtra)
-p1 <- ggplot(drugs, aes(drug, effect)) + geom_bar(stat = "identity")
-p2 <- ggplot(drugs, aes(drug, effect)) + geom_point()
-grid.arrange(p1, p2, ncol = 2)
-```
+## 時間序列：折線圖與路徑圖
 
-## 折線圖與路徑圖呈現時間序列
+`geom_line()` 由左到右把觀測值連起來，`geom_path()` 則照資料列出現的順序連。所以折線圖就是「先照 `x` 排序過的路徑圖」。
 
-折線圖與路徑圖通常用於時間序列資料。折線圖由左至右把點連起來，而路徑圖則依資料集中點出現的順序把它們連起來（換言之，折線圖就是把資料依 x 值排序後的路徑圖）。折線圖通常把時間放在 x 軸上，顯示單一變數如何隨時間變化。路徑圖則顯示兩個變數如何隨時間同時變化，時間被編碼在觀測值連接的方式中。
+要追一個變數隨時間怎麼走，用 line；要同時追兩個變數，把時間藏在路線裡而不是放在座標軸上，用 path。
+
+`mpg` 只有兩個年份，所以這裡改用 `economics`，一筆美國經濟的月資料。
 
 ---
 
-**時間序列**
+```{r}
+rate <- ggplot(economics, aes(date, unemploy / pop)) + geom_line()
+duration <- ggplot(economics, aes(date, uempmed)) + geom_line()
 
-由於 `mpg` 資料集中的 year 變數只有兩個值，我們將用 `economics` 資料集來展示一些時間序列圖，該資料集包含過去 40 年間量測的美國經濟資料。下圖顯示兩張失業隨時間變化的圖，皆以 `geom_line()` 產生。第一張顯示失業率，第二張顯示失業週數中位數。我們已經能看出這兩個變數之間的一些差異，特別是在最後一個高峰處，失業百分比比先前幾個高峰來得低，但失業的長度卻很高。
-
----
-
-```{r,echo=T,eval=FALSE}
-ggplot(economics, aes(date, unemploy / pop)) +
-  geom_line()
-ggplot(economics, aes(date, uempmed)) +
-  geom_line()
+rate + duration
 ```
 
-```{r,echo=F,warning=FALSE,out.width = "80%",fig.align='center'}
-library(gridExtra)
-p1 <- ggplot(economics, aes(date, unemploy / pop)) +
-  geom_line()
-p2 <- ggplot(economics, aes(date, uempmed)) +
-  geom_line()
-grid.arrange(p1, p2, ncol = 2)
-```
+兩條序列在大部分期間同進同退，卻在最後一個高峰分道揚鑣：失業人口占總人口的比例低於先前幾次衰退，但失業的人卻待在失業狀態裡久得多。
 
 ---
 
-**路徑圖**
+**把兩者畫在同一張圖上**
 
-為了更詳細地檢視這個關係，我們會想把兩條時間序列畫在同一張圖上。我們可以畫一張失業率對失業長度的散佈圖，但這樣就再也看不到隨時間的演變了。解法是用線段把時間上相鄰的點連起來，形成一張*路徑*圖。
+畫成散佈圖可以看到關係，但會失去時間順序。把相鄰月份用路徑連起來，兩者都能保住。
 
-下面我們畫出失業率對失業長度，並用路徑把個別觀測值連起來。由於有許多線條交叉，在第一張圖中不容易看出時間流動的方向。在第二張圖中，我們為點上色，讓時間方向更容易看清。
-
----
-
-```{r,echo=T,eval=FALSE}
-ggplot(economics, aes(unemploy / pop, uempmed)) +
+```{r}
+plain <- ggplot(economics, aes(unemploy / pop, uempmed)) +
   geom_path() +
   geom_point()
-
-year <- function(x) as.POSIXlt(x)$year + 1900
-ggplot(economics, aes(unemploy / pop, uempmed)) +
+timed <- ggplot(economics, aes(unemploy / pop, uempmed)) +
   geom_path(colour = "grey50") +
-  geom_point(aes(colour = year(date)))
-```
+  geom_point(aes(colour = date))
 
-```{r,echo=F,warning=FALSE,out.width = "80%",fig.align='center'}
-library(gridExtra)
-p1 <- ggplot(economics, aes(unemploy / pop, uempmed)) +
-  geom_path() +
-  geom_point()
-year <- function(x) as.POSIXlt(x)$year + 1900
-p2 <- ggplot(economics, aes(unemploy / pop, uempmed)) +
-  geom_path(colour = "grey50") +
-  geom_point(aes(colour = year(date)))
-grid.arrange(p1, p2, ncol = 2)
+plain + timed
 ```
 
 ---
 
-我們可以看出失業率與失業長度高度相關，但近年來相較於失業率，失業的長度一直在增加。
+第一張圖是一團亂線：路徑自己交叉太多次，你看不出時間往哪個方向流。把點依 `date` 著色就解決了，而且色條同時充當一份對照表。
 
-對於縱貫性（longitudinal）資料，你常會想在每張圖中顯示多條時間序列，每條序列代表一個個體。要做到這點，你需要把 group 美學映射到一個編碼各觀測值所屬群組的變數。這在第 4 章中有更深入的說明。
+第二張圖請從深色讀到淺色。那些圈圈是景氣循環，而它們一直在往上漂移：同樣的失業率，現在對應的失業期間比 1970 年代長得多。
+
+當每一列屬於好幾個被長期追蹤的個體之一時，要把 `group` 映射到個體的識別碼，線才不會串在一起。第 4 章會正式處理分組資料。
 
 ## 練習
 
-1.  `ggplot(mpg, aes(cty, hwy)) + geom_point()` 所建立的圖有什麼問題？上面描述的 geoms 中，哪一個最能有效補救這個問題？
+1.  `ggplot(mpg, aes(cty, hwy)) + geom_point()` 看不出每一組數值上壓了幾輛車。請用兩種方式修正：一次用 `alpha`，一次用 `geom_jitter()`。對這筆資料你會選哪一種？為什麼？
 
-2.  `ggplot(mpg, aes(class, hwy)) + geom_boxplot()` 的一個挑戰是 `class` 的排序是按字母順序，這不太有用。你要如何改變因子的水準，讓它提供更多資訊？
+2.  `hwy` 依 `class` 畫的盒鬚圖是照字母順序排的，這個順序不帶任何資訊。改用 `reorder(class, hwy)` 重畫，並說明 `reorder()` 回傳的是什麼。
 
--   與其手動重新排序因子，你可以根據資料自動完成：`ggplot(mpg, aes(reorder(class, hwy), hwy)) + geom_boxplot()`。`reorder()` 有什麼作用？閱讀說明文件。
+3.  把 `hwy` 畫成組距 1、2、5 的直方圖。你會把哪一張放上投影片？指出最窄的那張看得到、而最寬的那張看不到的一個特徵。
 
-3.  探討 `diamonds` 資料集中 carat 變數的分布。哪個組距能揭示最有趣的型態？
+4.  比較四驅車與另外兩種驅動方式的 `hwy` 分布，先用 `geom_freqpoly()` 加顏色，再用 `geom_histogram()` 加分面。各說出一件它讓你比較容易看出來的事。
 
 ---
 
-4.  探討 `diamonds` 資料中 price 變數的分布。這個分布如何隨 cut 而變化？
+5.  讀 `?geom_bar`，找出 `weight` 這個美學屬性。用它畫出高度為各 `class` 的 `cty` 總和（而不是個數）的長條圖。加權後的圖回答了什麼個數圖回答不了的問題？
 
-5.  你現在（至少）知道三種比較子群組分布的方法：`geom_violin()`、`geom_freqpoly()` 加上 colour 美學，或是 `geom_histogram()` 加上分面。每種方法的優缺點各是什麼？你還能嘗試哪些其他方法？
+6.  用 `economics`，先把 `psavert` 對 `date` 用 `geom_line()` 畫出來，再把 `psavert` 對 `uempmed` 用 `geom_path()` 畫出來。路徑圖呈現了什麼是兩條分開的序列看不到的？
 
-6.  閱讀 `geom_bar()` 的說明文件。`weight` 美學有什麼作用？
-
-7.  運用本章已討論過的技巧，想出三種把二維類別分布視覺化的方法。試著用它們來把 `model` 與 `manufacturer`、`trans` 與 `class`，以及 `cyl` 與 `trans` 的分布視覺化。
+7.  `drv` 與 `class` 都是類別變數。只用這一章出現過的 geom，畫出三種不同的聯合分布圖，並說明你會先秀哪一張。
 
 # 修改座標軸
 
-## 修改座標軸
+## 標籤
 
-你將在後續章節學到所有可用的選項，但有兩組有用的輔助函式能讓你進行最常見的修改。`xlab()` 與 `ylab()` 修改 x 軸與 y 軸的標籤：
+完整的尺度設定留到後面的章節，常見的情況有兩組輔助函數就夠了。
 
----
+`xlab()` 與 `ylab()` 換掉座標軸標籤，填 `NULL` 則是移除。讀者需要看到的，通常不是變數名稱。
 
-```{r,echo=T,eval=FALSE}
-ggplot(mpg, aes(cty, hwy)) +
+```{r}
+raw <- ggplot(mpg, aes(cty, hwy)) +
   geom_point(alpha = 1 / 3)
-
-ggplot(mpg, aes(cty, hwy)) +
-  geom_point(alpha = 1 / 3) +
+labelled <- raw +
   xlab("市區駕駛（mpg）") +
   ylab("高速公路駕駛（mpg）")
-
-# 用 NULL 移除座標軸標籤
-ggplot(mpg, aes(cty, hwy)) +
-  geom_point(alpha = 1 / 3) +
+bare <- raw +
   xlab(NULL) +
   ylab(NULL)
-```
 
-```{r,echo=F,warning=FALSE,out.width = "80%",fig.align='center'}
-library(gridExtra)
-p1 <- ggplot(mpg, aes(cty, hwy)) +
-  geom_point(alpha = 1 / 3)
-p2 <- ggplot(mpg, aes(cty, hwy)) +
-  geom_point(alpha = 1 / 3) +
-  xlab("市區駕駛（mpg）") +
-  ylab("高速公路駕駛（mpg）")
-p3 <- ggplot(mpg, aes(cty, hwy)) +
-  geom_point(alpha = 1 / 3) +
-  xlab(NULL) +
-  ylab(NULL)
-grid.arrange(p1, p2, p3, ncol = 3)
+raw + labelled + bare
 ```
 
 ---
 
-`xlim()` 與 `ylim()` 修改座標軸的範圍：
+這段程式碼有兩件事值得注意。`alpha = 1 / 3` 讓每個點只有三分之一不透明，重疊的觀測值就會變成比較深的斑點——這正是這組變數重疊過度的解法。
 
-```{r,echo=T,eval=FALSE}
-ggplot(mpg, aes(drv, hwy)) +
+另外，圖物件 `raw` 被重複使用了三次，而不是重打三遍。`ggplot` 物件就是一個普通的 R 值：建一次，之後往上加就好。
+
+## 範圍
+
+`xlim()` 與 `ylim()` 限制座標軸範圍。離散軸列出要保留的層級；連續軸給兩個數字，想用預設值的那一端填 `NA`。
+
+```{r}
+full <- ggplot(mpg, aes(drv, hwy)) +
   geom_jitter(width = 0.25)
-
-ggplot(mpg, aes(drv, hwy)) +
-  geom_jitter(width = 0.25) +
+both_limits <- ggplot(mpg, aes(drv, hwy)) +
+  geom_jitter(width = 0.25, na.rm = TRUE) +
   xlim("f", "r") +
   ylim(20, 30)
-#> Warning: Removed 138 rows containing missing values or values outside the scale range
-#> (`geom_point()`).
-
-# 對於連續尺度，用 NA 只設定其中一個範圍界限
-ggplot(mpg, aes(drv, hwy)) +
+upper_only <- ggplot(mpg, aes(drv, hwy)) +
   geom_jitter(width = 0.25, na.rm = TRUE) +
   ylim(NA, 30)
-```
 
-```{r,echo=F,warning=FALSE,out.width = "80%",fig.align='center'}
-library(gridExtra)
-p1 <- ggplot(mpg, aes(drv, hwy)) +
-  geom_jitter(width = 0.25)
-p2 <- ggplot(mpg, aes(drv, hwy)) +
-  geom_jitter(width = 0.25) +
-  xlim("f", "r") +
-  ylim(20, 30)
-p3 <- ggplot(mpg, aes(drv, hwy)) +
-  geom_jitter(width = 0.25, na.rm = TRUE) +
-  ylim(NA, 30)
-grid.arrange(p1, p2, p3, ncol = 3)
+full + both_limits + upper_only
 ```
 
 ---
 
-改變座標軸範圍會把範圍外的值設為 `NA`。你可以用 `na.rm = TRUE` 抑制相關的警告，但要小心。如果你的圖計算了摘要統計量（例如樣本平均），這個轉成 `NA` 的動作會在計算摘要統計量之前發生，在某些情況下可能導致不理想的結果。
+**一個該讀的警告**
+
+設定範圍不是縮放。它把範圍外的每一筆觀測值轉成 `NA` 再丟掉，這就是為什麼 `ggplot2` 會印訊息告訴你少了幾列。`na.rm = TRUE` 只是把訊息關掉，資料並沒有留下來。
+
+只要圖層有計算，這個差別就很要緊。在 `ylim()` 之後配適的盒鬚圖或平滑曲線，是用倖存的子集算出來的，所以你讀到的中位數是「剛好落在視窗內那些車」的中位數。想要只縮放、不丟資料，請改用 `coord_cartesian()`，第 15 章會解釋兩者為什麼不同。
+
+## 練習
+
+1.  把 `cty` 對 `hwy` 畫出來，一次加 `ylim(20, 40)`，一次加 `coord_cartesian(ylim = c(20, 40))`，兩張都再加上 `geom_smooth()`。兩條曲線在哪裡不一樣？為什麼？
+
+2.  把這一節其中一張圖改用 `labs()` 重寫，取代 `xlab()` 與 `ylab()`。`labs()` 還能設定哪些舊的輔助函數設不了的東西？
+
+3.  先建一張基礎圖並存成物件，再由它衍生出三張不同圖層的圖。確認做完之後，原本存起來的物件沒有被改到。
 
 # 輸出
 
-## 輸出
+## 圖是一個物件
 
-大多數時候你會建立一個圖形物件並立即把它畫出來，但你也可以把圖存到一個變數中並加以操作：
+平常我們打一張圖出來就直接看它。但 `ggplot()` 和其他函數一樣會回傳一個值，你可以把它留著：
 
-```{r,echo=TRUE}
+```{r}
 p <- ggplot(mpg, aes(displ, hwy, colour = factor(cyl))) +
   geom_point()
 ```
 
+這行什麼都沒畫出來。物件裡裝的是食譜，真正動筆是在它被列印的時候。
+
 ---
 
-一旦你有了圖形物件，你可以對它做幾件事：
+**列印**
 
-**在螢幕上呈現**
+在主控台裡列印是自動的。在迴圈、函數或 `if` 區塊裡面就不是了，而這通常就是「腳本跑完卻一張圖也沒有」的原因。
 
--   用 `print()` 把它呈現在螢幕上。在互動式執行時這會自動發生，但在迴圈或函式內部，你需要自己 `print()` 它。
-
-```{r,echo=T,warning=FALSE,out.width = "80%",fig.align='center'}
+```{r}
 print(p)
 ```
 
 ---
 
-**存到磁碟**
+**存檔**
 
--   用 `ggsave()` 把它存到磁碟，詳見 §17.5。
+`ggsave()` 把最後一張圖（或指定的某一張）寫成檔案。格式由副檔名決定，解析度由你指定的尺寸決定。
 
-```{r,eval=FALSE,echo=TRUE}
-# 把 png 存到磁碟
-ggsave("plot.png", p, width = 5, height = 5)
+```{r}
+#| eval: false
+ggsave("fuel-economy.png", p, width = 5, height = 5)
 ```
+
+請用 `width` 與 `height`（單位是英吋）把尺寸一次設好，不要事後再縮放圖片：事後縮放會連文字一起縮，圖表的座標軸標籤就是這樣變得看不清楚的。第 17 章有更完整的說明。
 
 ---
 
-**簡要描述**
+**檢視**
 
--   用 `summary()` 簡要描述它的結構。
+`summary()` 會報出資料、映射與圖層，要快速確認一張接手來的圖到底在做什麼，用它最快。
 
-```{r,echo=TRUE}
+```{r}
 summary(p)
 ```
 
-你將在第 18 章學到更多關於如何操作這些物件的內容。
+第 18 章會走得更遠，把圖物件當成程式可以建構與修改的對象。
+
+## 重點回顧
+
+-   資料、映射、至少一個圖層。每一張圖，每一次都是。
+
+-   `aes()` 裡面放變數名稱，`aes()` 外面放值。
+
+-   多出來的類別變數用顏色、形狀或分面加進去。要比較組別用顏色，要描述組別用分面。
+
+-   散佈圖、盒鬚圖與直方圖之間，唯一換掉的是 geom。骨架學一次，剩下的都是單字。
+
+-   組距、平滑幅度與座標軸範圍都是你做的選擇，而每一個都可能製造出資料裡並不存在的樣態。
+
+-   圖是一個 R 物件。建一次、重複使用，再用 `ggsave()` 存起來。
 
 ## 版權聲明
 
--   **版權聲明。** 本教材改編自 [**ggplot2: Elegant Graphics for Data Analysis (3e)**](https://ggplot2-book.org/getting-started.html)。所有權利均由原作者與出版者保留。
+-   **來源。** 這份投影片依循 [**ggplot2: Elegant Graphics for Data Analysis (3e)**](https://ggplot2-book.org/getting-started.html)（Hadley Wickham、Danielle Navarro、Thomas Lin Pedersen 著）的架構與教學順序。其中的說明、範例與練習題皆為本課程重新撰寫，若有錯誤是我的責任，與原書無關。
 
--   **僅供非商業用途。** 本教材嚴格限定用於教育目的，不得用於商業獲利。
+-   **著作權。** 原書的一切權利由原作者與出版者保留。鼓勵同學直接閱讀原書，該書在網路上免費公開。
 
--   **適當標註出處。** 任何對本教材的重製、散布或使用，都必須適當標註原始出處。
+-   **僅限非商業用途。** 本教材僅供教學使用，不得用於營利。
 
+-   **出處標示。** 任何重製或散布，都必須同時標明原書與本課程。

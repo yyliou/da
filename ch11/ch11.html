@@ -10,7 +10,7 @@
   <meta name="generator" content="quarto-1.9.38">
 
   <meta name="author" content="Yu-You Liou">
-  <meta name="dcterms.date" content="2026-08-03">
+  <meta name="dcterms.date" content="2026-09-20">
   <title>Data Analysis</title>
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -211,807 +211,700 @@ Yu-You Liou
     </div>
 </div>
 
-  <p class="date">2026-08-03</p>
+  <p class="date">2026-09-20</p>
 </section>
 <section>
 <section id="colour-scales-and-legends" class="title-slide slide level1 center">
 <h1>Colour Scales and Legends</h1>
 
 </section>
-<section id="overview" class="slide level2">
-<h2>Overview</h2>
-<p>After position, <strong>colour</strong> is the most frequently used aesthetic in data visualisation. <code>ggplot2</code> offers an extensive toolkit for mapping data values to colours, and the chapter is organised to cover the full range of scenarios:</p>
-<ul>
-<li><strong>§11.1</strong> — Foundational colour theory and colour-blindness considerations</li>
-<li><strong>§11.2</strong> — Continuous colour scales: palettes, gradients, missing values, limits/breaks/labels, and colour-bar legends</li>
-<li><strong>§11.3</strong> — Discrete colour scales: Brewer, hue, grey, paletteer, and manual palettes, plus legend customisation</li>
-</ul>
+<section id="what-colour-is-for" class="slide level2">
+<h2>What colour is for</h2>
+<p>Position carries most of the information in a plot. Colour is the next most useful channel, and it is the one that goes wrong most often.</p>
+<p>The reason is that colour is a perceptual quantity, not a numeric one. Two colours the same numeric distance apart can look almost identical in one part of the colour space and obviously different in another. A palette that ignores this will hide structure that is really in your data, or invent structure that is not.</p>
+<p>So Chapter 11 starts with a little theory. Everything after it follows from that theory.</p>
 </section>
 <section class="slide level2">
 
-<ul>
-<li><strong>§11.4</strong> — Binned colour scales: stepped gradients and step-legend guides</li>
-<li><strong>§11.5</strong> — Date-time colour scales</li>
-<li><strong>§11.6</strong> — Alpha (transparency) scales</li>
-<li><strong>§11.7</strong> — Legend position and layout</li>
-</ul>
-<p>Throughout this chapter, <code>scale_fill_*()</code> functions are used in most code examples, but every concept applies equally to <code>scale_colour_*()</code> (or <code>scale_color_*()</code> in US spelling).</p>
-</section></section>
-<section>
-<section id="a-little-colour-theory" class="title-slide slide level1 center">
-<h1>A Little Colour Theory</h1>
-
-</section>
-<section id="a-little-colour-theory-1" class="slide level2">
-<h2>A Little Colour Theory</h2>
-<p>Colour is physically produced by a mixture of light wavelengths. Although a complete characterisation of a colour requires the full wavelength spectrum, the human visual system possesses only <strong>three types of cone receptor</strong>, so any perceived colour can be encoded with just three numbers.</p>
-<p>The familiar <strong>RGB</strong> colour space encodes colours as red, green, and blue intensities. A key drawback of RGB is that it is <strong>not perceptually uniform</strong>: two pairs of colours separated by the same numeric distance may look very similar or very different, depending on where they fall in the space.</p>
-<p>A more principled alternative is the <strong>HCL colour space</strong>, defined by three perceptually meaningful dimensions:</p>
+<p><code>ggplot2</code> gives you three families of colour scale, one for each kind of variable.</p>
 <table class="caption-top">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
 <thead>
 <tr class="header">
-<th>Dimension</th>
-<th>Range</th>
-<th>Perceptual meaning</th>
+<th>Variable</th>
+<th>Scale family</th>
+<th>Default legend</th>
 </tr>
 </thead>
 <tbody>
 <tr class="odd">
-<td><strong>H</strong>ue</td>
-<td>0–360°</td>
-<td>The “colour” of the colour (red, blue, green, …)</td>
+<td>Continuous</td>
+<td><code>scale_*_continuous()</code>, <code>scale_*_gradient()</code></td>
+<td>Colour bar</td>
 </tr>
 <tr class="even">
-<td><strong>C</strong>hroma</td>
-<td>0–max</td>
-<td>Colour purity: 0 = grey, max = vivid</td>
+<td>Discrete</td>
+<td><code>scale_*_discrete()</code>, <code>scale_*_brewer()</code></td>
+<td>Key table</td>
 </tr>
 <tr class="odd">
-<td><strong>L</strong>uminance</td>
-<td>0–1</td>
-<td>Lightness: 0 = black, 1 = white</td>
+<td>Binned</td>
+<td><code>scale_*_binned()</code>, <code>scale_*_steps()</code></td>
+<td>Colour steps</td>
 </tr>
 </tbody>
 </table>
+<p>Most examples on these slides map a variable to <code>fill</code>. Every one of them works the same way for <code>colour</code>. Replace <code>scale_fill_</code> with <code>scale_colour_</code> and change nothing else. The American spelling <code>scale_color_</code> is accepted everywhere.</p>
+</section></section>
+<section>
+<section id="a-little-colour-theory" class="title-slide slide level1 center">
+<h1>A little colour theory</h1>
+
+</section>
+<section id="three-numbers-are-enough" class="slide level2">
+<h2>Three numbers are enough</h2>
+<p>A colour is physically a whole spectrum of wavelengths. Your eye does not measure the spectrum. It has three kinds of cone cell, so it compresses whatever arrives into three numbers. That is why three numbers are enough to name any colour you can see.</p>
+<p>The usual three are red, green and blue intensity. RGB is how screens are built, so it is convenient, but it describes hardware rather than perception. Step a fixed distance through RGB and the colour sometimes jumps and sometimes barely moves.</p>
+<p>A better choice is the HCL space, whose three axes were chosen to match what people actually see.</p>
+</section>
+<section id="the-hcl-axes" class="slide level2">
+<h2>The HCL axes</h2>
+<table class="caption-top">
+<thead>
+<tr class="header">
+<th>Axis</th>
+<th>Range</th>
+<th>What it controls</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Hue</td>
+<td>0–360°</td>
+<td>Which colour it is: red, blue, green</td>
+</tr>
+<tr class="even">
+<td>Chroma</td>
+<td>0 to a maximum</td>
+<td>How pure it is: 0 is grey, high is vivid</td>
+</tr>
+<tr class="odd">
+<td>Luminance</td>
+<td>0–1</td>
+<td>How light it is: 0 is black, 1 is white</td>
+</tr>
+</tbody>
+</table>
+<p>The maximum chroma depends on hue and luminance, so the space is not a cube. Very light yellows can be extremely vivid. Very light blues cannot.</p>
 </section>
 <section class="slide level2">
 
-<p>Key perceptual properties of the HCL dimensions:</p>
+<p>Hue is not perceived as ordered. Nobody looking at a chart reads green as larger than red. Chroma and luminance are perceived as ordered. Lighter reads as more, darker reads as less, and readers do this without being told.</p>
+<p>Three palette families follow directly:</p>
 <ul>
-<li><strong>Hue</strong> is <em>not</em> perceived as ordered — green is not “greater than” red.</li>
-<li><strong>Chroma</strong> and <strong>Luminance</strong> <em>are</em> perceived as ordered — more saturated or lighter colours appear systematically different from desaturated or darker ones.</li>
-</ul>
-<p>This distinction has direct consequences for palette design:</p>
-<ul>
-<li><strong>Sequential</strong> palettes (for ordered data) vary chroma and/or luminance while keeping hue constant.</li>
-<li><strong>Diverging</strong> palettes (for data with a meaningful midpoint) use two hues that diverge from a neutral centre.</li>
-<li><strong>Qualitative</strong> palettes (for unordered categories) vary hue while keeping chroma and luminance roughly constant.</li>
+<li><p><strong>Sequential</strong> palettes hold hue fixed and move through chroma and luminance. Use them for data that runs from low to high.</p></li>
+<li><p><strong>Diverging</strong> palettes run from one hue through a neutral middle to a second hue. Use them when a particular value, usually zero, is the reference point.</p></li>
+<li><p><strong>Qualitative</strong> palettes vary hue and hold chroma and luminance roughly constant. Use them for unordered categories.</p></li>
 </ul>
 </section>
-<section class="slide level2">
-
-<h3 id="colour-blindness">Colour Blindness</h3>
-<p>A meaningful proportion of the population has reduced colour discrimination due to atypical colour-receptor complements. The most common form affects the ability to distinguish red from green. Practical guidelines:</p>
-<ul>
-<li>Avoid relying solely on <strong>red–green contrasts</strong>.</li>
-<li>Verify your palette using simulation tools (e.g., <a href="https://www.vischeck.com/" class="uri">https://www.vischeck.com/</a>) or R packages such as <code>dichromat</code> or <code>colorBlindness</code>.</li>
-</ul>
+<section id="colour-blindness" class="slide level2">
+<h2>Colour blindness</h2>
+<p>Around one man in twelve has reduced colour discrimination, most commonly between red and green. If your only cue is a red-to-green contrast, that part of your audience gets nothing.</p>
+<p>Two habits fix most of this. Do not build a palette whose whole message is red versus green. Give colour a backup whenever you can, so that shape, line type or a direct label says the same thing colour is saying.</p>
+<p>You can also check a palette instead of guessing. <code>dichromat::dichromat()</code> takes a vector of colours and returns how they appear to a colour-blind reader. The <code>colorBlindness</code> package does the same job with ready-made display functions.</p>
 </section>
-<section class="slide level2">
-
-<p>The <code>colorBlindness::displayAllColors()</code> function approximates how a palette appears under different forms of colour blindness. For example, <code>rainbow()</code> colours are problematic:</p>
-<div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb1-1"><a href=""></a>colorBlindness<span class="sc">::</span><span class="fu">displayAllColors</span>(<span class="fu">rainbow</span>(<span class="dv">6</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<section id="checking-a-palette" class="slide level2">
+<h2>Checking a palette</h2>
+<p>Build both palettes and their simulated versions as one data frame of colour strings.</p>
+<div class="cell" data-layout-align="center">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb1-1"><a href=""></a>shown <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="fu">rainbow</span>(<span class="dv">6</span>), viridis<span class="sc">::</span><span class="fu">viridis</span>(<span class="dv">6</span>))</span>
+<span id="cb1-2"><a href=""></a></span>
+<span id="cb1-3"><a href=""></a>palettes <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(</span>
+<span id="cb1-4"><a href=""></a>  <span class="at">colour =</span> <span class="fu">c</span>(shown, dichromat<span class="sc">::</span><span class="fu">dichromat</span>(shown)),</span>
+<span id="cb1-5"><a href=""></a>  <span class="at">family =</span> <span class="fu">rep</span>(<span class="fu">rep</span>(<span class="fu">c</span>(<span class="st">"rainbow"</span>, <span class="st">"viridis"</span>), <span class="at">each =</span> <span class="dv">6</span>), <span class="at">times =</span> <span class="dv">2</span>),</span>
+<span id="cb1-6"><a href=""></a>  <span class="at">vision =</span> <span class="fu">rep</span>(<span class="fu">c</span>(<span class="st">"normal"</span>, <span class="st">"deuteranopia"</span>), <span class="at">each =</span> <span class="dv">12</span>),</span>
+<span id="cb1-7"><a href=""></a>  <span class="at">key =</span> <span class="dv">1</span><span class="sc">:</span><span class="dv">6</span></span>
+<span id="cb1-8"><a href=""></a>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p>By contrast, <code>viridis</code> palettes are designed to be discriminable under the most prevalent forms of colour blindness <strong>and</strong> to reproduce well in greyscale:</p>
-<div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb2"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb2-1"><a href=""></a>colorBlindness<span class="sc">::</span><span class="fu">displayAllColors</span>(viridis<span class="sc">::</span><span class="fu">viridis</span>(<span class="dv">6</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</section>
+<section class="slide level2">
+
+<p><code>scale_fill_identity()</code> tells <code>ggplot2</code> that the column already holds colours and must not be mapped again.</p>
+<div class="cell" data-layout-align="center">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb2"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb2-1"><a href=""></a><span class="fu">ggplot</span>(palettes, <span class="fu">aes</span>(key, vision, <span class="at">fill =</span> colour)) <span class="sc">+</span></span>
+<span id="cb2-2"><a href=""></a>  <span class="fu">geom_tile</span>() <span class="sc">+</span></span>
+<span id="cb2-3"><a href=""></a>  <span class="fu">facet_wrap</span>(<span class="sc">~</span>family, <span class="at">ncol =</span> <span class="dv">1</span>) <span class="sc">+</span></span>
+<span id="cb2-4"><a href=""></a>  <span class="fu">scale_fill_identity</span>() <span class="sc">+</span></span>
+<span id="cb2-5"><a href=""></a>  <span class="fu">labs</span>(<span class="at">x =</span> <span class="cn">NULL</span>, <span class="at">y =</span> <span class="cn">NULL</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+
 </div>
-<p>Where possible, supplement colour with a <strong>redundant aesthetic</strong> (shape, line type, or size) to assist colour-blind readers.</p>
+<img data-src="ch11_files/figure-revealjs/cb-plot-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
+<section class="slide level2">
+
+<p>The rainbow palette loses its middle entirely. Two pairs of keys collapse onto almost the same colour, so a reader with deuteranopia cannot tell those categories apart.</p>
+<p>The viridis palette keeps its order. It was built by varying luminance monotonically, which is exactly the property that survives both colour blindness and a black and white printer.</p>
+</section>
+<section id="exercises" class="slide level2">
+<h2>Exercises</h2>
+<ol type="1">
+<li><p>Run the check above on <code>RColorBrewer::brewer.pal(6, "Set1")</code> and on <code>RColorBrewer::brewer.pal(6, "Dark2")</code>. Which of the two would you trust in a printed report, and which two keys are the risky pair?</p></li>
+<li><p>Convert <code>viridis::viridis(6)</code> to greyscale with <code>grDevices::col2rgb()</code> and average the three rows. Do the same for <code>rainbow(6)</code>. Report the two sets of numbers and say which palette survives a photocopier.</p></li>
+<li><p><code>scale_fill_hue()</code> holds chroma and luminance fixed. Using the previous exercise, explain in one sentence what that guarantees about its greyscale behaviour.</p></li>
+<li><p>Pick a plot you have made in an earlier chapter that relies on colour alone. Describe one redundant cue you could add, and say what it would cost the reader.</p></li>
+</ol>
 </section></section>
 <section>
 <section id="continuous-colour-scales" class="title-slide slide level1 center">
-<h1>Continuous Colour Scales</h1>
+<h1>Continuous colour scales</h1>
 
 </section>
-<section id="continuous-colour-scales-1" class="slide level2">
-<h2>Continuous Colour Scales</h2>
-<p>A 2D density surface of the <code>faithful</code> dataset—recording the waiting time between and duration of eruptions of Old Faithful—serves as the running example throughout this section. The <code>erupt</code> base plot hides the legend and removes axis expansion to focus on palette appearance:</p>
+<section id="a-surface-to-colour" class="slide level2">
+<h2>A surface to colour</h2>
+<p><code>faithfuld</code> holds a two-dimensional density estimate for the Old Faithful eruption data. It is a good test object because a density surface makes any flaw in a palette visible at once.</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb3"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb3-1"><a href=""></a><span class="fu">library</span>(ggplot2)</span>
-<span id="cb3-2"><a href=""></a></span>
-<span id="cb3-3"><a href=""></a>erupt <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(faithfuld, <span class="fu">aes</span>(waiting, eruptions, <span class="at">fill =</span> density)) <span class="sc">+</span></span>
-<span id="cb3-4"><a href=""></a>  <span class="fu">geom_raster</span>() <span class="sc">+</span></span>
-<span id="cb3-5"><a href=""></a>  <span class="fu">scale_x_continuous</span>(<span class="cn">NULL</span>, <span class="at">expand =</span> <span class="fu">c</span>(<span class="dv">0</span>, <span class="dv">0</span>)) <span class="sc">+</span></span>
-<span id="cb3-6"><a href=""></a>  <span class="fu">scale_y_continuous</span>(<span class="cn">NULL</span>, <span class="at">expand =</span> <span class="fu">c</span>(<span class="dv">0</span>, <span class="dv">0</span>)) <span class="sc">+</span></span>
-<span id="cb3-7"><a href=""></a>  <span class="fu">theme</span>(<span class="at">legend.position =</span> <span class="st">"none"</span>)</span>
-<span id="cb3-8"><a href=""></a></span>
-<span id="cb3-9"><a href=""></a>erupt</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb3"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb3-1"><a href=""></a>erupt <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(faithfuld, <span class="fu">aes</span>(waiting, eruptions, <span class="at">fill =</span> density)) <span class="sc">+</span></span>
+<span id="cb3-2"><a href=""></a>  <span class="fu">geom_raster</span>() <span class="sc">+</span></span>
+<span id="cb3-3"><a href=""></a>  <span class="fu">scale_x_continuous</span>(<span class="cn">NULL</span>, <span class="at">expand =</span> <span class="fu">c</span>(<span class="dv">0</span>, <span class="dv">0</span>)) <span class="sc">+</span></span>
+<span id="cb3-4"><a href=""></a>  <span class="fu">scale_y_continuous</span>(<span class="cn">NULL</span>, <span class="at">expand =</span> <span class="fu">c</span>(<span class="dv">0</span>, <span class="dv">0</span>)) <span class="sc">+</span></span>
+<span id="cb3-5"><a href=""></a>  <span class="fu">theme</span>(<span class="at">legend.position =</span> <span class="st">"none"</span>)</span>
+<span id="cb3-6"><a href=""></a></span>
+<span id="cb3-7"><a href=""></a>erupt</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 
 </div>
-<img data-src="ch11_files/figure-revealjs/unnamed-chunk-3-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:55.0%"></section>
+<img data-src="ch11_files/figure-revealjs/erupt-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
+<section id="viridis" class="slide level2">
+<h2>Viridis</h2>
+<p>The viridis palettes are the safe default. They are perceptually uniform, they work under colour blindness, and they survive greyscale printing.</p>
+<div class="cell" data-layout-align="center">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb4"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb4-1"><a href=""></a>viridis <span class="ot">&lt;-</span> erupt <span class="sc">+</span> <span class="fu">scale_fill_viridis_c</span>()</span>
+<span id="cb4-2"><a href=""></a>magma <span class="ot">&lt;-</span> erupt <span class="sc">+</span> <span class="fu">scale_fill_viridis_c</span>(<span class="at">option =</span> <span class="st">"magma"</span>)</span>
+<span id="cb4-3"><a href=""></a>plasma <span class="ot">&lt;-</span> erupt <span class="sc">+</span> <span class="fu">scale_fill_viridis_c</span>(<span class="at">option =</span> <span class="st">"plasma"</span>)</span>
+<span id="cb4-4"><a href=""></a></span>
+<span id="cb4-5"><a href=""></a>viridis <span class="sc">|</span> magma <span class="sc">|</span> plasma</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+
+</div>
+<img data-src="ch11_files/figure-revealjs/viridis-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
+<section id="colorbrewer-for-continuous-data" class="slide level2">
+<h2>ColorBrewer for continuous data</h2>
+<p>The ColorBrewer palettes were designed for maps, where large blocks of colour sit next to each other. <code>scale_fill_distiller()</code> interpolates one of them into a smooth gradient.</p>
+<div class="cell" data-layout-align="center">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb5"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb5-1"><a href=""></a>default <span class="ot">&lt;-</span> erupt <span class="sc">+</span> <span class="fu">scale_fill_distiller</span>()</span>
+<span id="cb5-2"><a href=""></a>purple <span class="ot">&lt;-</span> erupt <span class="sc">+</span> <span class="fu">scale_fill_distiller</span>(<span class="at">palette =</span> <span class="st">"RdPu"</span>)</span>
+<span id="cb5-3"><a href=""></a>brown <span class="ot">&lt;-</span> erupt <span class="sc">+</span> <span class="fu">scale_fill_distiller</span>(<span class="at">palette =</span> <span class="st">"YlOrBr"</span>)</span>
+<span id="cb5-4"><a href=""></a></span>
+<span id="cb5-5"><a href=""></a>default <span class="sc">|</span> purple <span class="sc">|</span> brown</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+
+</div>
+<img data-src="ch11_files/figure-revealjs/distiller-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
 <section class="slide level2">
 
-<h3 id="particular-palettes">Particular Palettes</h3>
-<p><code>ggplot2</code> bundles two families of pre-specified continuous colour palettes.</p>
-<p><strong>Viridis scales</strong> (<code>scale_fill_viridis_c()</code>) are perceptually uniform under both full colour vision and greyscale reproduction, and are safe for common forms of colour blindness. Several named options are available:</p>
-<div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb4"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb4-1"><a href=""></a><span class="fu">library</span>(patchwork)</span>
-<span id="cb4-2"><a href=""></a>p1 <span class="ot">&lt;-</span> erupt <span class="sc">+</span> <span class="fu">scale_fill_viridis_c</span>()</span>
-<span id="cb4-3"><a href=""></a>p2 <span class="ot">&lt;-</span> erupt <span class="sc">+</span> <span class="fu">scale_fill_viridis_c</span>(<span class="at">option =</span> <span class="st">"magma"</span>)</span>
-<span id="cb4-4"><a href=""></a>p3 <span class="ot">&lt;-</span> erupt <span class="sc">+</span> <span class="fu">scale_fill_viridis_c</span>(<span class="at">option =</span> <span class="st">"plasma"</span>)</span>
-<span id="cb4-5"><a href=""></a>p1 <span class="sc">|</span> p2 <span class="sc">|</span> p3</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-
-</div>
-<img data-src="ch11_files/figure-revealjs/unnamed-chunk-4-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:55.0%"></section>
-<section class="slide level2">
-
-<p><strong>ColorBrewer</strong> scales are also available for continuous data via <code>scale_fill_distiller()</code>, which interpolates between hand-selected sequential or diverging Brewer palettes:</p>
-<div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb5"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb5-1"><a href=""></a>p4 <span class="ot">&lt;-</span> erupt <span class="sc">+</span> <span class="fu">scale_fill_distiller</span>()</span>
-<span id="cb5-2"><a href=""></a>p5 <span class="ot">&lt;-</span> erupt <span class="sc">+</span> <span class="fu">scale_fill_distiller</span>(<span class="at">palette =</span> <span class="st">"RdPu"</span>)</span>
-<span id="cb5-3"><a href=""></a>p6 <span class="ot">&lt;-</span> erupt <span class="sc">+</span> <span class="fu">scale_fill_distiller</span>(<span class="at">palette =</span> <span class="st">"YlOrBr"</span>)</span>
-<span id="cb5-4"><a href=""></a>p4 <span class="sc">|</span> p5 <span class="sc">|</span> p6</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-
-</div>
-<img data-src="ch11_files/figure-revealjs/unnamed-chunk-5-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:55.0%"></section>
-<section class="slide level2">
-
-<p>The <code>paletteer</code> package provides a unified interface to a very large collection of palettes from numerous R packages. The <code>_c</code> suffix indicates continuous palettes:</p>
-<div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb6"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb6-1"><a href=""></a><span class="fu">library</span>(paletteer)</span>
-<span id="cb6-2"><a href=""></a>erupt <span class="sc">+</span> paletteer<span class="sc">::</span><span class="fu">scale_fill_paletteer_c</span>(<span class="st">"viridis::plasma"</span>)</span>
-<span id="cb6-3"><a href=""></a>erupt <span class="sc">+</span> paletteer<span class="sc">::</span><span class="fu">scale_fill_paletteer_c</span>(<span class="st">"scico::tokyo"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-</div>
-<p>The <code>scico</code> package offers additional perceptually uniform, scientific palettes:</p>
-<div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb7"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb7-1"><a href=""></a>erupt <span class="sc">+</span> scico<span class="sc">::</span><span class="fu">scale_fill_scico</span>(<span class="at">palette =</span> <span class="st">"bilbao"</span>)</span>
-<span id="cb7-2"><a href=""></a>erupt <span class="sc">+</span> scico<span class="sc">::</span><span class="fu">scale_fill_scico</span>(<span class="at">palette =</span> <span class="st">"vik"</span>)</span>
-<span id="cb7-3"><a href=""></a>erupt <span class="sc">+</span> scico<span class="sc">::</span><span class="fu">scale_fill_scico</span>(<span class="at">palette =</span> <span class="st">"lajolla"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-</div>
+<p>Use <code>RColorBrewer::display.brewer.all()</code> once, at the console, to see the whole catalogue. Do not put it in a report.</p>
+<p>The catalogue is split into the three families from the theory section. Sequential palettes such as <code>"YlOrBr"</code> fit ordered data. Diverging palettes such as <code>"RdBu"</code> fit data with a meaningful centre. Qualitative palettes such as <code>"Set1"</code> are for categories and should never be used for a continuous variable.</p>
 </section>
-<section class="slide level2">
+<section id="palettes-from-other-packages" class="slide level2">
+<h2>Palettes from other packages</h2>
+<p><code>paletteer</code> collects several hundred palettes from dozens of packages behind one naming convention, <code>"package::palette"</code>. The <code>_c</code> suffix means continuous.</p>
+<div class="cell" data-layout-align="center">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb6"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb6-1"><a href=""></a>erupt <span class="sc">+</span> paletteer<span class="sc">::</span><span class="fu">scale_fill_paletteer_c</span>(<span class="st">"scico::tokyo"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 
-<h3 id="robust-recipes">Robust Recipes</h3>
-<p>The default continuous fill scale is <code>scale_fill_continuous()</code>, which itself defaults to <code>scale_fill_gradient()</code>. These three calls are therefore identical:</p>
-<div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb8"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb8-1"><a href=""></a>erupt</span>
-<span id="cb8-2"><a href=""></a>erupt <span class="sc">+</span> <span class="fu">scale_fill_continuous</span>()</span>
-<span id="cb8-3"><a href=""></a>erupt <span class="sc">+</span> <span class="fu">scale_fill_gradient</span>()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p>Gradient scales interpolate linearly between two or more reference colours. Three functions cover different use cases:</p>
+<img data-src="ch11_files/figure-revealjs/paletteer-c-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"><p>The <code>scico</code> package is worth knowing on its own. Its palettes were built for scientific publication and are perceptually uniform by construction.</p>
+</section>
+<section id="building-a-gradient-by-hand" class="slide level2">
+<h2>Building a gradient by hand</h2>
+<p>When no ready-made palette fits, interpolate between colours you choose.</p>
 <table class="caption-top">
-<colgroup>
-<col style="width: 50%">
-<col style="width: 50%">
-</colgroup>
 <thead>
 <tr class="header">
 <th>Function</th>
-<th>Description</th>
+<th>What you supply</th>
 </tr>
 </thead>
 <tbody>
 <tr class="odd">
 <td><code>scale_fill_gradient()</code></td>
-<td>Two-colour gradient (<code>low</code> → <code>high</code>)</td>
+<td><code>low</code> and <code>high</code></td>
 </tr>
 <tr class="even">
 <td><code>scale_fill_gradient2()</code></td>
-<td>Three-colour gradient with a user-defined <code>midpoint</code> colour</td>
+<td><code>low</code>, <code>mid</code>, <code>high</code> and a <code>midpoint</code></td>
 </tr>
 <tr class="odd">
 <td><code>scale_fill_gradientn()</code></td>
-<td>n-colour gradient from a vector of reference colours</td>
+<td>a vector of <code>colours</code></td>
 </tr>
 </tbody>
 </table>
+<p>The default continuous fill scale is <code>scale_fill_continuous()</code>, which is itself <code>scale_fill_gradient()</code>. So the plain <code>erupt</code> plot is already a two-colour gradient.</p>
 </section>
 <section class="slide level2">
 
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb9"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb9-1"><a href=""></a>p_2c <span class="ot">&lt;-</span> erupt <span class="sc">+</span> <span class="fu">scale_fill_gradient</span>(<span class="at">low =</span> <span class="st">"grey"</span>, <span class="at">high =</span> <span class="st">"brown"</span>)</span>
-<span id="cb9-2"><a href=""></a>p_3c <span class="ot">&lt;-</span> erupt <span class="sc">+</span></span>
-<span id="cb9-3"><a href=""></a>  <span class="fu">scale_fill_gradient2</span>(</span>
-<span id="cb9-4"><a href=""></a>    <span class="at">low =</span> <span class="st">"grey"</span>, <span class="at">mid =</span> <span class="st">"white"</span>, <span class="at">high =</span> <span class="st">"brown"</span>,</span>
-<span id="cb9-5"><a href=""></a>    <span class="at">midpoint =</span> .<span class="dv">02</span></span>
-<span id="cb9-6"><a href=""></a>  )</span>
-<span id="cb9-7"><a href=""></a>p_nc <span class="ot">&lt;-</span> erupt <span class="sc">+</span> <span class="fu">scale_fill_gradientn</span>(<span class="at">colours =</span> <span class="fu">terrain.colors</span>(<span class="dv">7</span>))</span>
-<span id="cb9-8"><a href=""></a>p_2c <span class="sc">|</span> p_3c <span class="sc">|</span> p_nc</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb7"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb7-1"><a href=""></a>two <span class="ot">&lt;-</span> erupt <span class="sc">+</span> <span class="fu">scale_fill_gradient</span>(<span class="at">low =</span> <span class="st">"grey"</span>, <span class="at">high =</span> <span class="st">"brown"</span>)</span>
+<span id="cb7-2"><a href=""></a>three <span class="ot">&lt;-</span> erupt <span class="sc">+</span> <span class="fu">scale_fill_gradient2</span>(</span>
+<span id="cb7-3"><a href=""></a>  <span class="at">low =</span> <span class="st">"grey"</span>, <span class="at">mid =</span> <span class="st">"white"</span>, <span class="at">high =</span> <span class="st">"brown"</span>, <span class="at">midpoint =</span> <span class="fl">0.02</span></span>
+<span id="cb7-4"><a href=""></a>)</span>
+<span id="cb7-5"><a href=""></a>many <span class="ot">&lt;-</span> erupt <span class="sc">+</span> <span class="fu">scale_fill_gradientn</span>(<span class="at">colours =</span> <span class="fu">terrain.colors</span>(<span class="dv">7</span>))</span>
+<span id="cb7-6"><a href=""></a></span>
+<span id="cb7-7"><a href=""></a>two <span class="sc">|</span> three <span class="sc">|</span> many</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 
 </div>
-<img data-src="ch11_files/figure-revealjs/unnamed-chunk-9-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:55.0%"></section>
+<img data-src="ch11_files/figure-revealjs/gradients-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
 <section class="slide level2">
 
-<p><strong>Designing sequential palettes with Munsell</strong></p>
-<p>For a perceptually clean sequential scale, hold hue constant and vary chroma and luminance. The <code>munsell</code> package provides colour specification by HCL-like components:</p>
-<div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb10"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb10-1"><a href=""></a><span class="co"># Inspect a hue slice to choose end-point colours</span></span>
-<span id="cb10-2"><a href=""></a>munsell<span class="sc">::</span><span class="fu">hue_slice</span>(<span class="st">"5P"</span>)</span>
-<span id="cb10-3"><a href=""></a></span>
-<span id="cb10-4"><a href=""></a><span class="co"># Build the scale from chosen Munsell colours</span></span>
-<span id="cb10-5"><a href=""></a>erupt <span class="sc">+</span> <span class="fu">scale_fill_gradient</span>(</span>
-<span id="cb10-6"><a href=""></a>  <span class="at">low  =</span> munsell<span class="sc">::</span><span class="fu">mnsl</span>(<span class="st">"5P 2/12"</span>),</span>
-<span id="cb10-7"><a href=""></a>  <span class="at">high =</span> munsell<span class="sc">::</span><span class="fu">mnsl</span>(<span class="st">"5P 7/12"</span>)</span>
-<span id="cb10-8"><a href=""></a>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p>The three-colour version needs a <code>midpoint</code> in data units, and it is your job to pick one that means something. Here <code>0.02</code> is roughly the middle of the density range, so the scale reads as low, typical and high.</p>
+<p>The <code>terrain.colors()</code> version shows the trap in <code>gradientn()</code>. The palette has bands of similar luminance, so the surface gains contour lines that are not in the data. Every colour you add is another chance to invent an edge.</p>
+</section>
+<section id="choosing-endpoints-that-work" class="slide level2">
+<h2>Choosing endpoints that work</h2>
+<p>A clean sequential gradient keeps hue fixed and moves luminance. The Munsell system makes that easy because its notation separates the three axes. <code>"5P 2/12"</code> means hue <code>5P</code>, value <code>2</code> and chroma <code>12</code>.</p>
+<div class="cell" data-layout-align="center">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb8"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb8-1"><a href=""></a>munsell<span class="sc">::</span><span class="fu">hue_slice</span>(<span class="st">"5P"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+
 </div>
-<p>The Munsell notation <code>"5P 2/12"</code> means: hue 5P, value (luminance) 2, chroma 12. Keeping hue and chroma constant while varying value produces a clean sequential gradient.</p>
+<img data-src="ch11_files/figure-revealjs/munsell-slice-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
+<section class="slide level2">
+
+<p>Read the endpoints off the slice, then hand them to <code>scale_fill_gradient()</code>.</p>
+<div class="cell" data-layout-align="center">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb9"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb9-1"><a href=""></a>erupt <span class="sc">+</span> <span class="fu">scale_fill_gradient</span>(</span>
+<span id="cb9-2"><a href=""></a>  <span class="at">low =</span> munsell<span class="sc">::</span><span class="fu">mnsl</span>(<span class="st">"5P 2/12"</span>),</span>
+<span id="cb9-3"><a href=""></a>  <span class="at">high =</span> munsell<span class="sc">::</span><span class="fu">mnsl</span>(<span class="st">"5P 7/12"</span>)</span>
+<span id="cb9-4"><a href=""></a>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+
+</div>
+<img data-src="ch11_files/figure-revealjs/munsell-gradient-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
+<section id="diverging-by-hand" class="slide level2">
+<h2>Diverging by hand</h2>
+<p>For a diverging scale, pick two hues at the same value and chroma and a neutral grey for the middle. Matching value and chroma is what keeps either side from shouting louder than the other.</p>
+<div class="cell" data-layout-align="center">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb10"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb10-1"><a href=""></a>munsell_div <span class="ot">&lt;-</span> erupt <span class="sc">+</span> <span class="fu">scale_fill_gradient2</span>(</span>
+<span id="cb10-2"><a href=""></a>  <span class="at">low =</span> munsell<span class="sc">::</span><span class="fu">mnsl</span>(<span class="st">"5B 7/8"</span>),</span>
+<span id="cb10-3"><a href=""></a>  <span class="at">mid =</span> munsell<span class="sc">::</span><span class="fu">mnsl</span>(<span class="st">"N 7/0"</span>),</span>
+<span id="cb10-4"><a href=""></a>  <span class="at">high =</span> munsell<span class="sc">::</span><span class="fu">mnsl</span>(<span class="st">"5Y 7/8"</span>),</span>
+<span id="cb10-5"><a href=""></a>  <span class="at">midpoint =</span> <span class="fl">0.02</span></span>
+<span id="cb10-6"><a href=""></a>)</span>
+<span id="cb10-7"><a href=""></a>hcl_div <span class="ot">&lt;-</span> erupt <span class="sc">+</span> <span class="fu">scale_fill_gradientn</span>(<span class="at">colours =</span> colorspace<span class="sc">::</span><span class="fu">diverge_hcl</span>(<span class="dv">7</span>))</span>
+<span id="cb10-8"><a href=""></a></span>
+<span id="cb10-9"><a href=""></a>munsell_div <span class="sc">|</span> hcl_div</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+
+</div>
+<img data-src="ch11_files/figure-revealjs/munsell-diverging-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
+<section id="missing-values" class="slide level2">
+<h2>Missing values</h2>
+<p>Every continuous colour scale has an <code>na.value</code> argument. It colours genuine <code>NA</code> values and also anything that falls outside the scale limits, which is a common source of surprise.</p>
+<div class="cell" data-layout-align="center">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb11"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb11-1"><a href=""></a>gaps <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(<span class="at">x =</span> <span class="dv">1</span>, <span class="at">y =</span> <span class="dv">1</span><span class="sc">:</span><span class="dv">5</span>, <span class="at">z =</span> <span class="fu">c</span>(<span class="dv">1</span>, <span class="dv">3</span>, <span class="dv">2</span>, <span class="cn">NA</span>, <span class="dv">5</span>))</span>
+<span id="cb11-2"><a href=""></a>tiles <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(gaps, <span class="fu">aes</span>(x, y)) <span class="sc">+</span></span>
+<span id="cb11-3"><a href=""></a>  <span class="fu">geom_tile</span>(<span class="fu">aes</span>(<span class="at">fill =</span> z), <span class="at">linewidth =</span> <span class="dv">5</span>) <span class="sc">+</span></span>
+<span id="cb11-4"><a href=""></a>  <span class="fu">labs</span>(<span class="at">x =</span> <span class="cn">NULL</span>, <span class="at">y =</span> <span class="cn">NULL</span>) <span class="sc">+</span></span>
+<span id="cb11-5"><a href=""></a>  <span class="fu">scale_x_continuous</span>(<span class="at">labels =</span> <span class="cn">NULL</span>)</span>
+<span id="cb11-6"><a href=""></a></span>
+<span id="cb11-7"><a href=""></a>tiles <span class="sc">|</span> tiles <span class="sc">+</span> <span class="fu">scale_fill_gradient</span>(<span class="at">na.value =</span> <span class="cn">NA</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+
+</div>
+<img data-src="ch11_files/figure-revealjs/na-value-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
+<section class="slide level2">
+
+<p>The default grey is deliberate. It says “no value here” without competing with the palette, and it makes the gap countable.</p>
+<p>Setting <code>na.value = NA</code> deletes the tile instead. That is the right choice when the background already means “no data”, such as sea around a coastline. It is the wrong choice when the reader needs to know that a measurement was attempted and failed.</p>
+</section>
+<section id="limits-breaks-and-labels" class="slide level2">
+<h2>Limits, breaks and labels</h2>
+<p>These behave exactly as they do for position scales in Chapter 10. <code>limits</code> sets the span of the scale, <code>breaks</code> picks the values that get a label, and <code>labels</code> controls how those values are printed.</p>
+<div class="cell" data-layout-align="center">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb12"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb12-1"><a href=""></a>money <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(<span class="at">x =</span> <span class="dv">1</span><span class="sc">:</span><span class="dv">4</span>, <span class="at">y =</span> <span class="dv">1</span>, <span class="at">cost =</span> (<span class="dv">1</span><span class="sc">:</span><span class="dv">4</span>) <span class="sc">*</span> <span class="dv">1000</span>)</span>
+<span id="cb12-2"><a href=""></a>bill <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(money, <span class="fu">aes</span>(x, y, <span class="at">fill =</span> cost)) <span class="sc">+</span></span>
+<span id="cb12-3"><a href=""></a>  <span class="fu">geom_tile</span>() <span class="sc">+</span></span>
+<span id="cb12-4"><a href=""></a>  <span class="fu">labs</span>(<span class="at">x =</span> <span class="cn">NULL</span>, <span class="at">y =</span> <span class="cn">NULL</span>)</span>
+<span id="cb12-5"><a href=""></a></span>
+<span id="cb12-6"><a href=""></a>bill <span class="sc">+</span> <span class="fu">scale_fill_continuous</span>(<span class="at">limits =</span> <span class="fu">c</span>(<span class="dv">0</span>, <span class="dv">10000</span>)) <span class="sc">|</span></span>
+<span id="cb12-7"><a href=""></a>  bill <span class="sc">+</span> <span class="fu">scale_fill_continuous</span>(<span class="at">labels =</span> scales<span class="sc">::</span><span class="fu">label_dollar</span>())</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+
+</div>
+<img data-src="ch11_files/figure-revealjs/continuous-lbl-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
+<section class="slide level2">
+
+<p>Widening the limits to <code>c(0, 10000)</code> compresses all four tiles into the bottom of the palette. The values did not change but the picture now says they are all small. Limits are a claim about what range matters, so set them on purpose.</p>
+<p><code>breaks = NULL</code> removes the keys and their labels but keeps the colour mapping. That is useful when the colours are decoration and the numbers are given elsewhere.</p>
+</section>
+<section id="colour-bar-legends" class="slide level2">
+<h2>Colour bar legends</h2>
+<p>A continuous scale gets a colour bar, drawn by <code>guide_colourbar()</code>. Pass it through <code>guides()</code>.</p>
+<div class="cell" data-layout-align="center">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb13"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb13-1"><a href=""></a>engines <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(mpg, <span class="fu">aes</span>(cyl, displ, <span class="at">colour =</span> hwy)) <span class="sc">+</span></span>
+<span id="cb13-2"><a href=""></a>  <span class="fu">geom_point</span>(<span class="at">size =</span> <span class="dv">2</span>)</span>
+<span id="cb13-3"><a href=""></a></span>
+<span id="cb13-4"><a href=""></a>engines <span class="sc">+</span> <span class="fu">guides</span>(<span class="at">colour =</span> <span class="fu">guide_colourbar</span>(<span class="at">reverse =</span> <span class="cn">TRUE</span>)) <span class="sc">|</span></span>
+<span id="cb13-5"><a href=""></a>  engines <span class="sc">+</span> <span class="fu">guides</span>(<span class="at">colour =</span> <span class="fu">guide_colourbar</span>(<span class="at">direction =</span> <span class="st">"horizontal"</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+
+</div>
+<img data-src="ch11_files/figure-revealjs/colourbar-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
+<section class="slide level2">
+
+<p><code>barwidth</code> and <code>barheight</code> resize the bar, in grid units. A taller bar makes small differences readable, which matters when the reader has to estimate a value rather than just rank two points.</p>
+<div class="cell" data-layout-align="center">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb14"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb14-1"><a href=""></a>engines <span class="sc">+</span> <span class="fu">guides</span>(<span class="at">colour =</span> <span class="fu">guide_colourbar</span>(<span class="at">barheight =</span> <span class="fu">unit</span>(<span class="dv">4</span>, <span class="st">"cm"</span>)))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+
+</div>
+<img data-src="ch11_files/figure-revealjs/colourbar-size-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
+<section class="slide level2">
+
+<p>There are two routes to the same guide and they are equivalent. Use <code>guides()</code> when you are adjusting the legend and the scale is otherwise fine. Use the <code>guide</code> argument when you are already writing out the scale.</p>
+<div class="cell" data-layout-align="center">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb15"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb15-1"><a href=""></a>engines <span class="sc">+</span> <span class="fu">guides</span>(<span class="at">colour =</span> <span class="fu">guide_colourbar</span>(<span class="at">ticks =</span> <span class="cn">FALSE</span>))</span>
+<span id="cb15-2"><a href=""></a>engines <span class="sc">+</span> <span class="fu">scale_colour_continuous</span>(<span class="at">guide =</span> <span class="fu">guide_colourbar</span>(<span class="at">ticks =</span> <span class="cn">FALSE</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+</section>
+<section id="exercises-1" class="slide level2">
+<h2>Exercises</h2>
+<ol type="1">
+<li><p>Draw <code>erupt</code> with <code>scale_fill_viridis_c()</code> and with <code>scale_fill_gradientn(colours = rainbow(7))</code>. Describe one feature of the density surface that the rainbow version appears to show and the viridis version does not.</p></li>
+<li><p>Map <code>cty</code> to colour in a scatterplot of <code>displ</code> against <code>hwy</code>. Set <code>limits = c(20, 30)</code> and look at what happens to the cars outside that range. Change <code>na.value</code> to <code>"red"</code> and say what the plot now tells you.</p></li>
+<li><p>Use <code>munsell::hue_slice("5R")</code> to choose a light and a dark red, then build a sequential gradient from them for <code>faithfuld</code>. Compare it with <code>scale_fill_distiller(palette = "Reds")</code> and say which you would ship.</p></li>
+</ol>
 </section>
 <section class="slide level2">
 
-<p><strong>Designing diverging and n-colour palettes</strong></p>
-<p>For a diverging scale (one with a meaningful midpoint, such as zero), two distinct hues radiate outward from a neutral centre. The <code>colorspace</code> package provides perceptually grounded multi-hue palettes:</p>
-<div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb11"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb11-1"><a href=""></a>p_div  <span class="ot">&lt;-</span> erupt <span class="sc">+</span></span>
-<span id="cb11-2"><a href=""></a>  <span class="fu">scale_fill_gradient2</span>(</span>
-<span id="cb11-3"><a href=""></a>    <span class="at">low      =</span> munsell<span class="sc">::</span><span class="fu">mnsl</span>(<span class="st">"5B 7/8"</span>),</span>
-<span id="cb11-4"><a href=""></a>    <span class="at">high     =</span> munsell<span class="sc">::</span><span class="fu">mnsl</span>(<span class="st">"5Y 7/8"</span>),</span>
-<span id="cb11-5"><a href=""></a>    <span class="at">mid      =</span> munsell<span class="sc">::</span><span class="fu">mnsl</span>(<span class="st">"N 7/0"</span>),</span>
-<span id="cb11-6"><a href=""></a>    <span class="at">midpoint =</span> .<span class="dv">02</span></span>
-<span id="cb11-7"><a href=""></a>  )</span>
-<span id="cb11-8"><a href=""></a>p_heat <span class="ot">&lt;-</span> erupt <span class="sc">+</span></span>
-<span id="cb11-9"><a href=""></a>  <span class="fu">scale_fill_gradientn</span>(<span class="at">colours =</span> colorspace<span class="sc">::</span><span class="fu">heat_hcl</span>(<span class="dv">7</span>))</span>
-<span id="cb11-10"><a href=""></a>p_div2 <span class="ot">&lt;-</span> erupt <span class="sc">+</span></span>
-<span id="cb11-11"><a href=""></a>  <span class="fu">scale_fill_gradientn</span>(<span class="at">colours =</span> colorspace<span class="sc">::</span><span class="fu">diverge_hcl</span>(<span class="dv">7</span>))</span>
-<span id="cb11-12"><a href=""></a>p_div <span class="sc">|</span> p_heat <span class="sc">|</span> p_div2</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-
-</div>
-<img data-src="ch11_files/figure-revealjs/unnamed-chunk-11-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:55.0%"></section>
-<section class="slide level2">
-
-<h3 id="missing-values">Missing Values</h3>
-<p>All continuous colour scales accept an <code>na.value</code> argument that determines the colour rendered for <code>NA</code> observations and for values that fall outside the declared scale limits. The default is grey; set it to <code>NA</code> to render missing values as transparent, or supply any valid colour string:</p>
-</section>
-<section class="slide level2">
-
-<div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb12"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb12-1"><a href=""></a>df <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(<span class="at">x =</span> <span class="dv">1</span>, <span class="at">y =</span> <span class="dv">1</span><span class="sc">:</span><span class="dv">5</span>, <span class="at">z =</span> <span class="fu">c</span>(<span class="dv">1</span>, <span class="dv">3</span>, <span class="dv">2</span>, <span class="cn">NA</span>, <span class="dv">5</span>))</span>
-<span id="cb12-2"><a href=""></a>base_na <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(df, <span class="fu">aes</span>(x, y)) <span class="sc">+</span></span>
-<span id="cb12-3"><a href=""></a>  <span class="fu">geom_tile</span>(<span class="fu">aes</span>(<span class="at">fill =</span> z), <span class="at">linewidth =</span> <span class="dv">5</span>) <span class="sc">+</span></span>
-<span id="cb12-4"><a href=""></a>  <span class="fu">labs</span>(<span class="at">x =</span> <span class="cn">NULL</span>, <span class="at">y =</span> <span class="cn">NULL</span>) <span class="sc">+</span></span>
-<span id="cb12-5"><a href=""></a>  <span class="fu">scale_x_continuous</span>(<span class="at">labels =</span> <span class="cn">NULL</span>)</span>
-<span id="cb12-6"><a href=""></a></span>
-<span id="cb12-7"><a href=""></a>p_def <span class="ot">&lt;-</span> base_na</span>
-<span id="cb12-8"><a href=""></a>p_inv <span class="ot">&lt;-</span> base_na <span class="sc">+</span> <span class="fu">scale_fill_gradient</span>(<span class="at">na.value =</span> <span class="cn">NA</span>)</span>
-<span id="cb12-9"><a href=""></a>p_yel <span class="ot">&lt;-</span> base_na <span class="sc">+</span> <span class="fu">scale_fill_gradient</span>(<span class="at">na.value =</span> <span class="st">"yellow"</span>)</span>
-<span id="cb12-10"><a href=""></a>p_def <span class="sc">|</span> p_inv <span class="sc">|</span> p_yel</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-
-</div>
-<img data-src="ch11_files/figure-revealjs/unnamed-chunk-12-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:55.0%"></section>
-<section class="slide level2">
-
-<h3 id="limits-breaks-and-labels">Limits, Breaks, and Labels</h3>
-<p>Colour scales support the same <code>limits</code>, <code>breaks</code>, and <code>labels</code> arguments as position scales (§10.1). Extending the toy dataset example from §10.1.4:</p>
-</section>
-<section class="slide level2">
-
-<div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb13"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb13-1"><a href=""></a>toy <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(</span>
-<span id="cb13-2"><a href=""></a>  <span class="at">const =</span> <span class="dv">1</span>, <span class="at">up =</span> <span class="dv">1</span><span class="sc">:</span><span class="dv">4</span>, <span class="at">txt =</span> letters[<span class="dv">1</span><span class="sc">:</span><span class="dv">4</span>],</span>
-<span id="cb13-3"><a href=""></a>  <span class="at">big =</span> (<span class="dv">1</span><span class="sc">:</span><span class="dv">4</span>) <span class="sc">*</span> <span class="dv">1000</span>, <span class="at">log =</span> <span class="fu">c</span>(<span class="dv">2</span>, <span class="dv">5</span>, <span class="dv">10</span>, <span class="dv">2000</span>)</span>
-<span id="cb13-4"><a href=""></a>)</span>
-<span id="cb13-5"><a href=""></a></span>
-<span id="cb13-6"><a href=""></a>base_c <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(toy, <span class="fu">aes</span>(up, up, <span class="at">fill =</span> big)) <span class="sc">+</span></span>
-<span id="cb13-7"><a href=""></a>  <span class="fu">geom_tile</span>() <span class="sc">+</span> <span class="fu">labs</span>(<span class="at">x =</span> <span class="cn">NULL</span>, <span class="at">y =</span> <span class="cn">NULL</span>)</span>
-<span id="cb13-8"><a href=""></a></span>
-<span id="cb13-9"><a href=""></a>p_def   <span class="ot">&lt;-</span> base_c</span>
-<span id="cb13-10"><a href=""></a>p_lim   <span class="ot">&lt;-</span> base_c <span class="sc">+</span> <span class="fu">scale_fill_continuous</span>(<span class="at">limits =</span> <span class="fu">c</span>(<span class="dv">0</span>, <span class="dv">10000</span>))</span>
-<span id="cb13-11"><a href=""></a>p_brk   <span class="ot">&lt;-</span> base_c <span class="sc">+</span> <span class="fu">scale_fill_continuous</span>(<span class="at">breaks =</span> <span class="fu">c</span>(<span class="dv">1000</span>, <span class="dv">2000</span>, <span class="dv">4000</span>))</span>
-<span id="cb13-12"><a href=""></a>p_lbl   <span class="ot">&lt;-</span> base_c <span class="sc">+</span> <span class="fu">scale_fill_continuous</span>(<span class="at">labels =</span> scales<span class="sc">::</span><span class="fu">label_dollar</span>())</span>
-<span id="cb13-13"><a href=""></a>(p_def <span class="sc">|</span> p_lim) <span class="sc">/</span> (p_brk <span class="sc">|</span> p_lbl)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-
-</div>
-<img data-src="ch11_files/figure-revealjs/unnamed-chunk-13-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:55.0%"><p>Setting <code>breaks = NULL</code> removes the legend keys and labels entirely.</p>
-</section>
-<section class="slide level2">
-
-<h3 id="legends">Legends</h3>
-<p>For continuous colour scales, the default legend takes the form of a <strong>colour bar</strong> — a smooth gradient strip. Its appearance is controlled by <code>guide_colourbar()</code>, passed either through <code>guides()</code> or through the <code>guide</code> argument of the scale function directly.</p>
-<div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb14"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb14-1"><a href=""></a>base_pt <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(mpg, <span class="fu">aes</span>(cyl, displ, <span class="at">colour =</span> hwy)) <span class="sc">+</span></span>
-<span id="cb14-2"><a href=""></a>  <span class="fu">geom_point</span>(<span class="at">size =</span> <span class="dv">2</span>)</span>
-<span id="cb14-3"><a href=""></a>base_pt</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-
-</div>
-<img data-src="ch11_files/figure-revealjs/unnamed-chunk-14-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:65.0%"></section>
-<section class="slide level2">
-
-<p>Key arguments of <code>guide_colourbar()</code>:</p>
-<table class="caption-top">
-<thead>
-<tr class="header">
-<th>Argument</th>
-<th>Effect</th>
-</tr>
-</thead>
-<tbody>
-<tr class="odd">
-<td><code>reverse</code></td>
-<td>Flip the bar (lowest values at the top)</td>
-</tr>
-<tr class="even">
-<td><code>barwidth</code> / <code>barheight</code></td>
-<td>Resize the bar using grid units</td>
-</tr>
-<tr class="odd">
-<td><code>direction</code></td>
-<td><code>"horizontal"</code> or <code>"vertical"</code></td>
-</tr>
-</tbody>
-</table>
-</section>
-<section class="slide level2">
-
-<div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb15"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb15-1"><a href=""></a>p_rev  <span class="ot">&lt;-</span> base_pt <span class="sc">+</span> <span class="fu">guides</span>(<span class="at">colour =</span> <span class="fu">guide_colourbar</span>(<span class="at">reverse =</span> <span class="cn">TRUE</span>))</span>
-<span id="cb15-2"><a href=""></a>p_ht   <span class="ot">&lt;-</span> base_pt <span class="sc">+</span> <span class="fu">guides</span>(<span class="at">colour =</span> <span class="fu">guide_colourbar</span>(<span class="at">barheight =</span> <span class="fu">unit</span>(<span class="dv">2</span>, <span class="st">"cm"</span>)))</span>
-<span id="cb15-3"><a href=""></a>p_horiz <span class="ot">&lt;-</span> base_pt <span class="sc">+</span> <span class="fu">guides</span>(<span class="at">colour =</span> <span class="fu">guide_colourbar</span>(<span class="at">direction =</span> <span class="st">"horizontal"</span>))</span>
-<span id="cb15-4"><a href=""></a>p_rev <span class="sc">|</span> p_ht <span class="sc">|</span> p_horiz</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-
-</div>
-<img data-src="ch11_files/figure-revealjs/unnamed-chunk-15-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:55.0%"></section>
-<section class="slide level2">
-
-<p>The <code>guides()</code> function and the <code>guide</code> argument to the scale function are fully equivalent:</p>
-<div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb16"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb16-1"><a href=""></a><span class="co"># These two are identical</span></span>
-<span id="cb16-2"><a href=""></a>a <span class="ot">&lt;-</span> base_pt <span class="sc">+</span> <span class="fu">guides</span>(<span class="at">colour =</span> <span class="fu">guide_colourbar</span>(<span class="at">reverse =</span> <span class="cn">TRUE</span>))</span>
-<span id="cb16-3"><a href=""></a>b <span class="ot">&lt;-</span> base_pt <span class="sc">+</span> <span class="fu">scale_colour_continuous</span>(<span class="at">guide =</span> <span class="fu">guide_colourbar</span>(<span class="at">reverse =</span> <span class="cn">TRUE</span>))</span>
-<span id="cb16-4"><a href=""></a>a <span class="sc">|</span> b</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-
-</div>
-<img data-src="ch11_files/figure-revealjs/unnamed-chunk-16-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:55.0%"></section></section>
+<ol start="4" type="1">
+<li><p>Build a diverging fill scale for <code>faithfuld</code> with <code>midpoint</code> set to the median density, then to the mean. Which one splits the surface more evenly, and why does the choice of midpoint matter more here than the choice of colours?</p></li>
+<li><p>Take the <code>engines</code> plot and give the colour bar a horizontal direction and a <code>barwidth</code> of 6 cm. Where does the bar end up, and what does that tell you about how legends are allocated space?</p></li>
+<li><p><code>scale_fill_continuous()</code> and <code>scale_fill_gradient()</code> produce the same plot. Explain what the first one is actually doing, and name one situation where writing the second is clearer.</p></li>
+</ol>
+</section></section>
 <section>
 <section id="discrete-colour-scales" class="title-slide slide level1 center">
-<h1>Discrete Colour Scales</h1>
+<h1>Discrete colour scales</h1>
 
 </section>
-<section id="discrete-colour-scales-1" class="slide level2">
-<h2>Discrete Colour Scales</h2>
-<p>Discrete colour and fill scales are used whenever a categorical variable is mapped to colour. A bar chart that encodes both position and fill to the same variable serves as the running example:</p>
+<section id="four-bars" class="slide level2">
+<h2>Four bars</h2>
+<p>For categorical data, map the variable to <code>fill</code> and let a discrete scale pick the colours. A bar chart with four categories is enough to judge a palette.</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb17"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb17-1"><a href=""></a>df_bar <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(<span class="at">x =</span> <span class="fu">c</span>(<span class="st">"a"</span>, <span class="st">"b"</span>, <span class="st">"c"</span>, <span class="st">"d"</span>), <span class="at">y =</span> <span class="fu">c</span>(<span class="dv">3</span>, <span class="dv">4</span>, <span class="dv">1</span>, <span class="dv">2</span>))</span>
-<span id="cb17-2"><a href=""></a>bars <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(df_bar, <span class="fu">aes</span>(x, y, <span class="at">fill =</span> x)) <span class="sc">+</span></span>
-<span id="cb17-3"><a href=""></a>  <span class="fu">geom_bar</span>(<span class="at">stat =</span> <span class="st">"identity"</span>) <span class="sc">+</span></span>
-<span id="cb17-4"><a href=""></a>  <span class="fu">labs</span>(<span class="at">x =</span> <span class="cn">NULL</span>, <span class="at">y =</span> <span class="cn">NULL</span>) <span class="sc">+</span></span>
-<span id="cb17-5"><a href=""></a>  <span class="fu">theme</span>(<span class="at">legend.position =</span> <span class="st">"none"</span>)</span>
-<span id="cb17-6"><a href=""></a>bars</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb16"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb16-1"><a href=""></a>counts <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(<span class="at">x =</span> <span class="fu">c</span>(<span class="st">"a"</span>, <span class="st">"b"</span>, <span class="st">"c"</span>, <span class="st">"d"</span>), <span class="at">y =</span> <span class="fu">c</span>(<span class="dv">3</span>, <span class="dv">4</span>, <span class="dv">1</span>, <span class="dv">2</span>))</span>
+<span id="cb16-2"><a href=""></a>bars <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(counts, <span class="fu">aes</span>(x, y, <span class="at">fill =</span> x)) <span class="sc">+</span></span>
+<span id="cb16-3"><a href=""></a>  <span class="fu">geom_col</span>() <span class="sc">+</span></span>
+<span id="cb16-4"><a href=""></a>  <span class="fu">labs</span>(<span class="at">x =</span> <span class="cn">NULL</span>, <span class="at">y =</span> <span class="cn">NULL</span>) <span class="sc">+</span></span>
+<span id="cb16-5"><a href=""></a>  <span class="fu">theme</span>(<span class="at">legend.position =</span> <span class="st">"none"</span>)</span>
+<span id="cb16-6"><a href=""></a></span>
+<span id="cb16-7"><a href=""></a>bars</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 
 </div>
-<img data-src="ch11_files/figure-revealjs/unnamed-chunk-17-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:55.0%"><p>The default scale is <code>scale_fill_discrete()</code>, which delegates to <code>scale_fill_hue()</code>. These three calls produce identical output.</p>
+<img data-src="ch11_files/figure-revealjs/bars-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"><p>The default is <code>scale_fill_discrete()</code>, which is <code>scale_fill_hue()</code>.</p>
 </section>
+<section id="brewer-palettes" class="slide level2">
+<h2>Brewer palettes</h2>
+<p><code>scale_fill_brewer()</code> gives you the ColorBrewer catalogue for categories. These palettes were chosen by hand rather than generated, which is why they usually look better than anything you will mix yourself.</p>
+<div class="cell" data-layout-align="center">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb17"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb17-1"><a href=""></a>set1 <span class="ot">&lt;-</span> bars <span class="sc">+</span> <span class="fu">scale_fill_brewer</span>(<span class="at">palette =</span> <span class="st">"Set1"</span>)</span>
+<span id="cb17-2"><a href=""></a>set2 <span class="ot">&lt;-</span> bars <span class="sc">+</span> <span class="fu">scale_fill_brewer</span>(<span class="at">palette =</span> <span class="st">"Set2"</span>)</span>
+<span id="cb17-3"><a href=""></a>accent <span class="ot">&lt;-</span> bars <span class="sc">+</span> <span class="fu">scale_fill_brewer</span>(<span class="at">palette =</span> <span class="st">"Accent"</span>)</span>
+<span id="cb17-4"><a href=""></a></span>
+<span id="cb17-5"><a href=""></a>set1 <span class="sc">|</span> set2 <span class="sc">|</span> accent</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+
+</div>
+<img data-src="ch11_files/figure-revealjs/brewer-bars-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
+<section id="match-the-palette-to-the-geom" class="slide level2">
+<h2>Match the palette to the geom</h2>
+<p>How much area the colour covers should decide how vivid it is. Points are small, so they need strong colours to be told apart. Bars and polygons are large, so strong colours become noise.</p>
+<div class="cell" data-layout-align="center">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb18"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb18-1"><a href=""></a>dots <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(mpg, <span class="fu">aes</span>(displ, hwy, <span class="at">colour =</span> drv)) <span class="sc">+</span></span>
+<span id="cb18-2"><a href=""></a>  <span class="fu">geom_point</span>() <span class="sc">+</span></span>
+<span id="cb18-3"><a href=""></a>  <span class="fu">theme</span>(<span class="at">legend.position =</span> <span class="st">"none"</span>)</span>
+<span id="cb18-4"><a href=""></a></span>
+<span id="cb18-5"><a href=""></a>dots <span class="sc">+</span> <span class="fu">scale_colour_brewer</span>(<span class="at">palette =</span> <span class="st">"Set1"</span>) <span class="sc">|</span></span>
+<span id="cb18-6"><a href=""></a>  dots <span class="sc">+</span> <span class="fu">scale_colour_brewer</span>(<span class="at">palette =</span> <span class="st">"Pastel1"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+
+</div>
+<img data-src="ch11_files/figure-revealjs/geom-match-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
 <section class="slide level2">
 
-<h3 id="brewer-scales">Brewer Scales</h3>
-<p><code>scale_fill_brewer()</code> accesses the <strong>ColorBrewer</strong> palettes from <a href="https://colorbrewer2.org/" class="uri">https://colorbrewer2.org/</a> — a collection of hand-crafted palettes designed for maps but widely applicable in other contexts. The full palette catalogue can be viewed with:</p>
-<div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb18"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb18-1"><a href=""></a>RColorBrewer<span class="sc">::</span><span class="fu">display.brewer.all</span>()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-</div>
-<p>Three palette families are available:</p>
-<ul>
-<li><strong>Sequential</strong> — for ordered discrete data (also available via <code>scale_fill_distiller()</code> for continuous data)</li>
-<li><strong>Diverging</strong> — for data with a meaningful midpoint</li>
-<li><strong>Qualitative</strong> — for unordered categories; <code>"Set1"</code>, <code>"Dark2"</code> suit points; <code>"Set2"</code>, <code>"Pastel1"</code>, <code>"Pastel2"</code>, <code>"Accent"</code> suit filled areas</li>
-</ul>
+<p><code>"Set1"</code> and <code>"Dark2"</code> are the usual choices for points and lines. <code>"Set2"</code>, <code>"Pastel1"</code> and <code>"Accent"</code> suit filled areas.</p>
+<p>The same rule applied to the bars is the reverse of the scatterplot. Look back at the previous comparison and the vivid <code>"Set1"</code> bars are the ones that are hard to read for any length of time.</p>
 </section>
-<section class="slide level2">
-
+<section id="hue-scales" class="slide level2">
+<h2>Hue scales</h2>
+<p>The default scale spaces hues evenly around the colour wheel and holds chroma and luminance fixed. <code>h</code> restricts the range of hues, <code>c</code> sets the chroma and <code>l</code> the luminance.</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb19"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb19-1"><a href=""></a>p_s1 <span class="ot">&lt;-</span> bars <span class="sc">+</span> <span class="fu">scale_fill_brewer</span>(<span class="at">palette =</span> <span class="st">"Set1"</span>)</span>
-<span id="cb19-2"><a href=""></a>p_s2 <span class="ot">&lt;-</span> bars <span class="sc">+</span> <span class="fu">scale_fill_brewer</span>(<span class="at">palette =</span> <span class="st">"Set2"</span>)</span>
-<span id="cb19-3"><a href=""></a>p_ac <span class="ot">&lt;-</span> bars <span class="sc">+</span> <span class="fu">scale_fill_brewer</span>(<span class="at">palette =</span> <span class="st">"Accent"</span>)</span>
-<span id="cb19-4"><a href=""></a>p_s1 <span class="sc">|</span> p_s2 <span class="sc">|</span> p_ac</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb19"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb19-1"><a href=""></a>default <span class="ot">&lt;-</span> bars</span>
+<span id="cb19-2"><a href=""></a>muted <span class="ot">&lt;-</span> bars <span class="sc">+</span> <span class="fu">scale_fill_hue</span>(<span class="at">c =</span> <span class="dv">40</span>)</span>
+<span id="cb19-3"><a href=""></a>narrow <span class="ot">&lt;-</span> bars <span class="sc">+</span> <span class="fu">scale_fill_hue</span>(<span class="at">h =</span> <span class="fu">c</span>(<span class="dv">180</span>, <span class="dv">300</span>))</span>
+<span id="cb19-4"><a href=""></a></span>
+<span id="cb19-5"><a href=""></a>default <span class="sc">|</span> muted <span class="sc">|</span> narrow</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 
 </div>
-<img data-src="ch11_files/figure-revealjs/unnamed-chunk-19-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:55.0%"></section>
+<img data-src="ch11_files/figure-revealjs/hue-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
 <section class="slide level2">
 
-<p>Palette choice should match the geometry. <strong>Scatter plots</strong> use small markers, so vivid colours improve discriminability:</p>
-<div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb20"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb20-1"><a href=""></a>df_pt <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(</span>
-<span id="cb20-2"><a href=""></a>  <span class="at">x =</span> <span class="dv">1</span><span class="sc">:</span><span class="dv">3</span> <span class="sc">+</span> <span class="fu">runif</span>(<span class="dv">30</span>), <span class="at">y =</span> <span class="fu">runif</span>(<span class="dv">30</span>), <span class="at">z =</span> <span class="fu">c</span>(<span class="st">"a"</span>, <span class="st">"b"</span>, <span class="st">"c"</span>)</span>
-<span id="cb20-3"><a href=""></a>)</span>
-<span id="cb20-4"><a href=""></a>point <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(df_pt, <span class="fu">aes</span>(x, y)) <span class="sc">+</span></span>
-<span id="cb20-5"><a href=""></a>  <span class="fu">geom_point</span>(<span class="fu">aes</span>(<span class="at">colour =</span> z)) <span class="sc">+</span></span>
-<span id="cb20-6"><a href=""></a>  <span class="fu">theme</span>(<span class="at">legend.position =</span> <span class="st">"none"</span>) <span class="sc">+</span> <span class="fu">labs</span>(<span class="at">x =</span> <span class="cn">NULL</span>, <span class="at">y =</span> <span class="cn">NULL</span>)</span>
-<span id="cb20-7"><a href=""></a></span>
-<span id="cb20-8"><a href=""></a>point <span class="sc">+</span> <span class="fu">scale_colour_brewer</span>(<span class="at">palette =</span> <span class="st">"Set1"</span>) <span class="sc">|</span></span>
-<span id="cb20-9"><a href=""></a>point <span class="sc">+</span> <span class="fu">scale_colour_brewer</span>(<span class="at">palette =</span> <span class="st">"Set2"</span>) <span class="sc">|</span></span>
-<span id="cb20-10"><a href=""></a>point <span class="sc">+</span> <span class="fu">scale_colour_brewer</span>(<span class="at">palette =</span> <span class="st">"Pastel1"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-
-</div>
-<img data-src="ch11_files/figure-revealjs/unnamed-chunk-20-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:55.0%"></section>
-<section class="slide level2">
-
-<p><strong>Bar charts</strong> cover large colour areas, so subtle, muted palettes tend to look cleaner:</p>
-<div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb21"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb21-1"><a href=""></a>df_area <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(<span class="at">x =</span> <span class="dv">1</span><span class="sc">:</span><span class="dv">3</span>, <span class="at">y =</span> <span class="dv">3</span><span class="sc">:</span><span class="dv">1</span>, <span class="at">z =</span> <span class="fu">c</span>(<span class="st">"a"</span>, <span class="st">"b"</span>, <span class="st">"c"</span>))</span>
-<span id="cb21-2"><a href=""></a>area <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(df_area, <span class="fu">aes</span>(x, y)) <span class="sc">+</span></span>
-<span id="cb21-3"><a href=""></a>  <span class="fu">geom_bar</span>(<span class="fu">aes</span>(<span class="at">fill =</span> z), <span class="at">stat =</span> <span class="st">"identity"</span>) <span class="sc">+</span></span>
-<span id="cb21-4"><a href=""></a>  <span class="fu">theme</span>(<span class="at">legend.position =</span> <span class="st">"none"</span>) <span class="sc">+</span> <span class="fu">labs</span>(<span class="at">x =</span> <span class="cn">NULL</span>, <span class="at">y =</span> <span class="cn">NULL</span>)</span>
-<span id="cb21-5"><a href=""></a></span>
-<span id="cb21-6"><a href=""></a>area <span class="sc">+</span> <span class="fu">scale_fill_brewer</span>(<span class="at">palette =</span> <span class="st">"Set1"</span>) <span class="sc">|</span></span>
-<span id="cb21-7"><a href=""></a>area <span class="sc">+</span> <span class="fu">scale_fill_brewer</span>(<span class="at">palette =</span> <span class="st">"Set2"</span>) <span class="sc">|</span></span>
-<span id="cb21-8"><a href=""></a>area <span class="sc">+</span> <span class="fu">scale_fill_brewer</span>(<span class="at">palette =</span> <span class="st">"Pastel1"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-
-</div>
-<img data-src="ch11_files/figure-revealjs/unnamed-chunk-21-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:55.0%"></section>
-<section class="slide level2">
-
-<h3 id="hue-and-grey-scales">Hue and Grey Scales</h3>
-<p>The default <code>scale_fill_hue()</code> distributes colours at equal angular intervals around the HCL hue wheel, holding chroma and luminance constant. This works reliably for up to about eight categories. Three arguments allow customisation:</p>
-<ul>
-<li><code>h</code> — range of hues (a numeric vector of length 2, angles 0–360)</li>
-<li><code>c</code> — chroma level (colour saturation)</li>
-<li><code>l</code> — luminance level (lightness)</li>
-</ul>
+<p>Even hue spacing keeps working up to about eight categories. Past that the colours are too close together to name, and you should be using facets or a different encoding instead.</p>
+<p>The hue scale has two known failures, and both come from holding luminance fixed. Print it in black and white and every bar becomes the same grey. Show it to a red-green colour-blind reader and some pairs merge. Neither problem is a bug. It is the price of a palette whose only ordered axis is switched off.</p>
 </section>
-<section class="slide level2">
-
+<section id="grey-scales" class="slide level2">
+<h2>Grey scales</h2>
+<p>When the output really will be printed in black and white, say so with <code>scale_fill_grey()</code>. <code>start</code> and <code>end</code> set the two ends of the range, from 0 for black to 1 for white.</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb22"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb22-1"><a href=""></a>p_def <span class="ot">&lt;-</span> bars</span>
-<span id="cb22-2"><a href=""></a>p_lc  <span class="ot">&lt;-</span> bars <span class="sc">+</span> <span class="fu">scale_fill_hue</span>(<span class="at">c =</span> <span class="dv">40</span>)</span>
-<span id="cb22-3"><a href=""></a>p_rng <span class="ot">&lt;-</span> bars <span class="sc">+</span> <span class="fu">scale_fill_hue</span>(<span class="at">h =</span> <span class="fu">c</span>(<span class="dv">180</span>, <span class="dv">300</span>))</span>
-<span id="cb22-4"><a href=""></a>p_def <span class="sc">|</span> p_lc <span class="sc">|</span> p_rng</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb20"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb20-1"><a href=""></a>full <span class="ot">&lt;-</span> bars <span class="sc">+</span> <span class="fu">scale_fill_grey</span>()</span>
+<span id="cb20-2"><a href=""></a>light <span class="ot">&lt;-</span> bars <span class="sc">+</span> <span class="fu">scale_fill_grey</span>(<span class="at">start =</span> <span class="fl">0.5</span>, <span class="at">end =</span> <span class="dv">1</span>)</span>
+<span id="cb20-3"><a href=""></a>dark <span class="ot">&lt;-</span> bars <span class="sc">+</span> <span class="fu">scale_fill_grey</span>(<span class="at">start =</span> <span class="dv">0</span>, <span class="at">end =</span> <span class="fl">0.5</span>)</span>
+<span id="cb20-4"><a href=""></a></span>
+<span id="cb20-5"><a href=""></a>full <span class="sc">|</span> light <span class="sc">|</span> dark</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 
 </div>
-<img data-src="ch11_files/figure-revealjs/unnamed-chunk-22-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:55.0%"></section>
-<section class="slide level2">
-
-<p>Two limitations of <code>scale_fill_hue()</code> are worth noting:</p>
-<ol type="1">
-<li>Because all colours share the same luminance and chroma, they <strong>collapse to identical greys</strong> when printed in black and white.</li>
-<li>The palette is <strong>not colour-blind safe</strong>.</li>
-</ol>
-<p>When black-and-white reproduction is required, use <code>scale_fill_grey()</code>, which maps categories to a range of grey tones from light to dark:</p>
-</section>
-<section class="slide level2">
-
+<img data-src="ch11_files/figure-revealjs/grey-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
+<section id="paletteer-palettes" class="slide level2">
+<h2>Paletteer palettes</h2>
+<p>The discrete half of <code>paletteer</code> works the same way as the continuous half, with a <code>_d</code> suffix. It is the fastest way to try a palette you saw somewhere and liked.</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb23"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb23-1"><a href=""></a>p_g1 <span class="ot">&lt;-</span> bars <span class="sc">+</span> <span class="fu">scale_fill_grey</span>()</span>
-<span id="cb23-2"><a href=""></a>p_g2 <span class="ot">&lt;-</span> bars <span class="sc">+</span> <span class="fu">scale_fill_grey</span>(<span class="at">start =</span> <span class="fl">0.5</span>, <span class="at">end =</span> <span class="dv">1</span>)</span>
-<span id="cb23-3"><a href=""></a>p_g3 <span class="ot">&lt;-</span> bars <span class="sc">+</span> <span class="fu">scale_fill_grey</span>(<span class="at">start =</span> <span class="dv">0</span>, <span class="at">end =</span> <span class="fl">0.5</span>)</span>
-<span id="cb23-4"><a href=""></a>p_g1 <span class="sc">|</span> p_g2 <span class="sc">|</span> p_g3</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb21"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb21-1"><a href=""></a>bars <span class="sc">+</span> paletteer<span class="sc">::</span><span class="fu">scale_fill_paletteer_d</span>(<span class="st">"colorBlindness::paletteMartin"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 
 </div>
-<img data-src="ch11_files/figure-revealjs/unnamed-chunk-23-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:55.0%"><p>The <code>start</code> and <code>end</code> arguments (range 0–1) define the grey range, where 0 is black and 1 is white.</p>
+<img data-src="ch11_files/figure-revealjs/paletteer-d-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"><p>Browse the catalogue at <a href="https://pmassicotte.github.io/paletteer_gallery/" class="uri">https://pmassicotte.github.io/paletteer_gallery/</a>. Check any palette you pick from it, because most were designed to look pleasant rather than to be read.</p>
 </section>
-<section class="slide level2">
-
-<h3 id="paletteer-scales">Paletteer Scales</h3>
-<p>The <code>paletteer</code> package aggregates palettes from dozens of R packages into a single consistent interface. For discrete scales, use <code>scale_fill_paletteer_d()</code> (the <code>_d</code> suffix denotes discrete):</p>
-<div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb24"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb24-1"><a href=""></a><span class="fu">library</span>(paletteer)</span>
-<span id="cb24-2"><a href=""></a>bars <span class="sc">+</span> paletteer<span class="sc">::</span><span class="fu">scale_fill_paletteer_d</span>(<span class="st">"rtist::vangogh"</span>)</span>
-<span id="cb24-3"><a href=""></a>bars <span class="sc">+</span> paletteer<span class="sc">::</span><span class="fu">scale_fill_paletteer_d</span>(<span class="st">"colorBlindness::paletteMartin"</span>)</span>
-<span id="cb24-4"><a href=""></a>bars <span class="sc">+</span> paletteer<span class="sc">::</span><span class="fu">scale_fill_paletteer_d</span>(<span class="st">"wesanderson::FantasticFox1"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-</div>
-<p>Palette identifiers follow the <code>"package::palette_name"</code> convention. The full catalogue is searchable at <a href="https://pmassicotte.github.io/paletteer_gallery/" class="uri">https://pmassicotte.github.io/paletteer_gallery/</a>.</p>
-</section>
-<section class="slide level2">
-
-<h3 id="manual-scales">Manual Scales</h3>
-<p>When none of the pre-built palettes meets your requirements—or when specific colour choices carry semantic meaning—use <code>scale_fill_manual()</code> to assign colours by hand.</p>
+<section id="manual-scales" class="slide level2">
+<h2>Manual scales</h2>
+<p>When the colours carry meaning of their own, set them yourself with <code>scale_fill_manual()</code>. The <code>values</code> vector is matched to the levels in order.</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb25"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb25-1"><a href=""></a>p_m1 <span class="ot">&lt;-</span> bars <span class="sc">+</span></span>
-<span id="cb25-2"><a href=""></a>  <span class="fu">scale_fill_manual</span>(<span class="at">values =</span> <span class="fu">c</span>(<span class="st">"sienna1"</span>, <span class="st">"sienna4"</span>, <span class="st">"hotpink1"</span>, <span class="st">"hotpink4"</span>))</span>
-<span id="cb25-3"><a href=""></a>p_m2 <span class="ot">&lt;-</span> bars <span class="sc">+</span></span>
-<span id="cb25-4"><a href=""></a>  <span class="fu">scale_fill_manual</span>(<span class="at">values =</span> <span class="fu">c</span>(<span class="st">"tomato1"</span>, <span class="st">"tomato2"</span>, <span class="st">"tomato3"</span>, <span class="st">"tomato4"</span>))</span>
-<span id="cb25-5"><a href=""></a>p_m3 <span class="ot">&lt;-</span> bars <span class="sc">+</span></span>
-<span id="cb25-6"><a href=""></a>  <span class="fu">scale_fill_manual</span>(<span class="at">values =</span> <span class="fu">c</span>(<span class="st">"grey"</span>, <span class="st">"black"</span>, <span class="st">"grey"</span>, <span class="st">"grey"</span>))</span>
-<span id="cb25-7"><a href=""></a>p_m1 <span class="sc">|</span> p_m2 <span class="sc">|</span> p_m3</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb22"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb22-1"><a href=""></a>paired <span class="ot">&lt;-</span> bars <span class="sc">+</span> <span class="fu">scale_fill_manual</span>(</span>
+<span id="cb22-2"><a href=""></a>  <span class="at">values =</span> <span class="fu">c</span>(<span class="st">"sienna1"</span>, <span class="st">"sienna4"</span>, <span class="st">"hotpink1"</span>, <span class="st">"hotpink4"</span>)</span>
+<span id="cb22-3"><a href=""></a>)</span>
+<span id="cb22-4"><a href=""></a>shaded <span class="ot">&lt;-</span> bars <span class="sc">+</span> <span class="fu">scale_fill_manual</span>(</span>
+<span id="cb22-5"><a href=""></a>  <span class="at">values =</span> <span class="fu">c</span>(<span class="st">"tomato1"</span>, <span class="st">"tomato2"</span>, <span class="st">"tomato3"</span>, <span class="st">"tomato4"</span>)</span>
+<span id="cb22-6"><a href=""></a>)</span>
+<span id="cb22-7"><a href=""></a></span>
+<span id="cb22-8"><a href=""></a>paired <span class="sc">|</span> shaded</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 
 </div>
-<img data-src="ch11_files/figure-revealjs/unnamed-chunk-25-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:55.0%"></section>
+<img data-src="ch11_files/figure-revealjs/manual-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
 <section class="slide level2">
 
-<p>A <strong>named vector</strong> allows you to decouple the ordering of colour assignments from the order of factor levels. Only the category whose name matches <code>"b"</code> receives black:</p>
-<div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb26"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb26-1"><a href=""></a>bars <span class="sc">+</span></span>
-<span id="cb26-2"><a href=""></a>  <span class="fu">scale_fill_manual</span>(</span>
-<span id="cb26-3"><a href=""></a>    <span class="at">values =</span> <span class="fu">c</span>(<span class="at">d =</span> <span class="st">"grey"</span>, <span class="at">c =</span> <span class="st">"grey"</span>, <span class="at">b =</span> <span class="st">"black"</span>, <span class="at">a =</span> <span class="st">"grey"</span>)</span>
-<span id="cb26-4"><a href=""></a>  )</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-
-</div>
-<img data-src="ch11_files/figure-revealjs/unnamed-chunk-26-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:55.0%"><p>Named vectors are particularly useful when a specific group needs to be highlighted, or when the colours must remain stable across plots that show different subsets of the data.</p>
+<p>The first palette says the four categories are two pairs. The second says they are one ordered run. Neither claim is in the data, and both are what a reader will take away. That is the power and the danger of a manual scale.</p>
 </section>
-<section class="slide level2">
+<section id="highlighting-one-category" class="slide level2">
+<h2>Highlighting one category</h2>
+<p>Name the entries of <code>values</code> and the order stops mattering. This is the standard way to push one group forward and let the rest recede.</p>
+<div class="cell" data-layout-align="center">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb23"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb23-1"><a href=""></a>bars <span class="sc">+</span> <span class="fu">scale_fill_manual</span>(</span>
+<span id="cb23-2"><a href=""></a>  <span class="at">values =</span> <span class="fu">c</span>(<span class="at">a =</span> <span class="st">"grey70"</span>, <span class="at">b =</span> <span class="st">"black"</span>, <span class="at">c =</span> <span class="st">"grey70"</span>, <span class="at">d =</span> <span class="st">"grey70"</span>)</span>
+<span id="cb23-3"><a href=""></a>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 
-<h3 id="limits-breaks-and-labels-1">Limits, Breaks, and Labels</h3>
-<p>When the same categorical variable is plotted across multiple panels or plots, it is essential that colours are mapped consistently. The <code>lims()</code> helper function accepts discrete aesthetic limits as a character vector specifying <strong>all allowable values in display order</strong>:</p>
+</div>
+<img data-src="ch11_files/figure-revealjs/highlight-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"><p>A named vector also keeps colours stable when a plot is redrawn on a subset that happens to be missing a level.</p>
+</section>
+<section id="keeping-colours-stable-across-plots" class="slide level2">
+<h2>Keeping colours stable across plots</h2>
+<p>Two plots of different subsets will assign different colours to the same category, because each scale only sees the levels present in its own data. Fix it by declaring the full set of levels with <code>lims()</code>.</p>
+<div class="cell" data-layout-align="center">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb24"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb24-1"><a href=""></a>mpg_99 <span class="ot">&lt;-</span> mpg <span class="sc">|&gt;</span> <span class="fu">filter</span>(year <span class="sc">==</span> <span class="dv">1999</span>)</span>
+<span id="cb24-2"><a href=""></a>mpg_08 <span class="ot">&lt;-</span> mpg <span class="sc">|&gt;</span> <span class="fu">filter</span>(year <span class="sc">==</span> <span class="dv">2008</span>)</span>
+<span id="cb24-3"><a href=""></a></span>
+<span id="cb24-4"><a href=""></a>fuel_99 <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(mpg_99, <span class="fu">aes</span>(displ, hwy, <span class="at">colour =</span> fl)) <span class="sc">+</span> <span class="fu">geom_point</span>()</span>
+<span id="cb24-5"><a href=""></a>fuel_08 <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(mpg_08, <span class="fu">aes</span>(displ, hwy, <span class="at">colour =</span> fl)) <span class="sc">+</span> <span class="fu">geom_point</span>()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
 </section>
 <section class="slide level2">
 
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb27"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb27-1"><a href=""></a><span class="fu">library</span>(dplyr)</span>
-<span id="cb27-2"><a href=""></a>mpg_99 <span class="ot">&lt;-</span> mpg <span class="sc">|&gt;</span> <span class="fu">filter</span>(year <span class="sc">==</span> <span class="dv">1999</span>)</span>
-<span id="cb27-3"><a href=""></a>mpg_08 <span class="ot">&lt;-</span> mpg <span class="sc">|&gt;</span> <span class="fu">filter</span>(year <span class="sc">==</span> <span class="dv">2008</span>)</span>
-<span id="cb27-4"><a href=""></a></span>
-<span id="cb27-5"><a href=""></a>base_99c <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(mpg_99, <span class="fu">aes</span>(displ, hwy, <span class="at">colour =</span> fl)) <span class="sc">+</span> <span class="fu">geom_point</span>()</span>
-<span id="cb27-6"><a href=""></a>base_08c <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(mpg_08, <span class="fu">aes</span>(displ, hwy, <span class="at">colour =</span> fl)) <span class="sc">+</span> <span class="fu">geom_point</span>()</span>
-<span id="cb27-7"><a href=""></a></span>
-<span id="cb27-8"><a href=""></a>base_99c <span class="sc">+</span> <span class="fu">lims</span>(<span class="at">colour =</span> <span class="fu">c</span>(<span class="st">"c"</span>, <span class="st">"d"</span>, <span class="st">"e"</span>, <span class="st">"p"</span>, <span class="st">"r"</span>)) <span class="sc">|</span></span>
-<span id="cb27-9"><a href=""></a>base_08c <span class="sc">+</span> <span class="fu">lims</span>(<span class="at">colour =</span> <span class="fu">c</span>(<span class="st">"c"</span>, <span class="st">"d"</span>, <span class="st">"e"</span>, <span class="st">"p"</span>, <span class="st">"r"</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb25"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb25-1"><a href=""></a>fuel_99 <span class="sc">+</span> <span class="fu">lims</span>(<span class="at">colour =</span> <span class="fu">c</span>(<span class="st">"c"</span>, <span class="st">"d"</span>, <span class="st">"e"</span>, <span class="st">"p"</span>, <span class="st">"r"</span>)) <span class="sc">|</span></span>
+<span id="cb25-2"><a href=""></a>  fuel_08 <span class="sc">+</span> <span class="fu">lims</span>(<span class="at">colour =</span> <span class="fu">c</span>(<span class="st">"c"</span>, <span class="st">"d"</span>, <span class="st">"e"</span>, <span class="st">"p"</span>, <span class="st">"r"</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 
 </div>
-<img data-src="ch11_files/figure-revealjs/unnamed-chunk-27-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:55.0%"></section>
+<img data-src="ch11_files/figure-revealjs/lims-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"><p><code>lims()</code> sets limits for several aesthetics at once, so <code>lims(x = c(1, 7), y = c(10, 45), colour = ...)</code> locks all three and makes the two panels genuinely comparable.</p>
+</section>
+<section id="limits-breaks-and-labels-1" class="slide level2">
+<h2>Limits, breaks and labels</h2>
+<p><code>limits</code> decides which levels get a colour. <code>breaks</code> decides which of them appear in the legend. <code>labels</code> decides what those entries are called.</p>
+<div class="cell" data-layout-align="center">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb26"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb26-1"><a href=""></a>fuel_99 <span class="sc">+</span> <span class="fu">scale_colour_discrete</span>(</span>
+<span id="cb26-2"><a href=""></a>  <span class="at">limits =</span> <span class="fu">c</span>(<span class="st">"c"</span>, <span class="st">"d"</span>, <span class="st">"e"</span>, <span class="st">"p"</span>, <span class="st">"r"</span>),</span>
+<span id="cb26-3"><a href=""></a>  <span class="at">breaks =</span> <span class="fu">c</span>(<span class="st">"d"</span>, <span class="st">"p"</span>, <span class="st">"r"</span>),</span>
+<span id="cb26-4"><a href=""></a>  <span class="at">labels =</span> <span class="fu">c</span>(<span class="st">"diesel"</span>, <span class="st">"premium"</span>, <span class="st">"regular"</span>)</span>
+<span id="cb26-5"><a href=""></a>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+
+</div>
+<img data-src="ch11_files/figure-revealjs/discrete-lbl-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
 <section class="slide level2">
 
-<p><code>lims()</code> can synchronise multiple aesthetics in a single call:</p>
+<p>Splitting the three arguments is what makes a shared palette readable. <code>limits</code> is shared across every plot in the report so the colours never move. <code>breaks</code> is set per plot so each legend lists only the fuel types that plot actually contains. <code>labels</code> turns codes into words for the reader.</p>
+<p>Note that <code>labels</code> lines up with <code>breaks</code>, not with <code>limits</code>. Get that wrong and you will silently mislabel a category.</p>
+</section>
+<section id="legend-layout" class="slide level2">
+<h2>Legend layout</h2>
+<p>A discrete legend is a table of keys, laid out by <code>guide_legend()</code>. <code>nrow</code> and <code>ncol</code> set its shape, <code>byrow</code> fills across instead of down, and <code>reverse</code> flips the order.</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb28"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb28-1"><a href=""></a>shared_lims <span class="ot">&lt;-</span> <span class="fu">list</span>(<span class="at">x =</span> <span class="fu">c</span>(<span class="dv">1</span>, <span class="dv">7</span>), <span class="at">y =</span> <span class="fu">c</span>(<span class="dv">10</span>, <span class="dv">45</span>),</span>
-<span id="cb28-2"><a href=""></a>                    <span class="at">colour =</span> <span class="fu">c</span>(<span class="st">"c"</span>, <span class="st">"d"</span>, <span class="st">"e"</span>, <span class="st">"p"</span>, <span class="st">"r"</span>))</span>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb27"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb27-1"><a href=""></a>cylinders <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(mpg, <span class="fu">aes</span>(drv, <span class="at">fill =</span> <span class="fu">factor</span>(cyl))) <span class="sc">+</span> <span class="fu">geom_bar</span>()</span>
+<span id="cb27-2"><a href=""></a></span>
+<span id="cb27-3"><a href=""></a>cylinders <span class="sc">+</span> <span class="fu">guides</span>(<span class="at">fill =</span> <span class="fu">guide_legend</span>(<span class="at">ncol =</span> <span class="dv">2</span>)) <span class="sc">|</span></span>
+<span id="cb27-4"><a href=""></a>  cylinders <span class="sc">+</span> <span class="fu">guides</span>(<span class="at">fill =</span> <span class="fu">guide_legend</span>(<span class="at">reverse =</span> <span class="cn">TRUE</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+
+</div>
+<img data-src="ch11_files/figure-revealjs/guide-legend-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
+<section id="overriding-the-legend-keys" class="slide level2">
+<h2>Overriding the legend keys</h2>
+<p>Settings that make the plot readable often make the legend unreadable. Transparency is the usual culprit. <code>override.aes</code> changes the keys without touching the layer.</p>
+<div class="cell" data-layout-align="center">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb28"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb28-1"><a href=""></a>faded <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(mpg, <span class="fu">aes</span>(displ, hwy, <span class="at">colour =</span> drv)) <span class="sc">+</span></span>
+<span id="cb28-2"><a href=""></a>  <span class="fu">geom_point</span>(<span class="at">size =</span> <span class="dv">4</span>, <span class="at">alpha =</span> <span class="fl">0.2</span>, <span class="at">stroke =</span> <span class="dv">0</span>)</span>
 <span id="cb28-3"><a href=""></a></span>
-<span id="cb28-4"><a href=""></a>p99_all <span class="ot">&lt;-</span> base_99c <span class="sc">+</span> <span class="fu">lims</span>(<span class="at">x =</span> shared_lims<span class="sc">$</span>x, <span class="at">y =</span> shared_lims<span class="sc">$</span>y,</span>
-<span id="cb28-5"><a href=""></a>                            <span class="at">colour =</span> shared_lims<span class="sc">$</span>colour)</span>
-<span id="cb28-6"><a href=""></a>p08_all <span class="ot">&lt;-</span> base_08c <span class="sc">+</span> <span class="fu">lims</span>(<span class="at">x =</span> shared_lims<span class="sc">$</span>x, <span class="at">y =</span> shared_lims<span class="sc">$</span>y,</span>
-<span id="cb28-7"><a href=""></a>                            <span class="at">colour =</span> shared_lims<span class="sc">$</span>colour)</span>
-<span id="cb28-8"><a href=""></a>p99_all <span class="sc">|</span> p08_all</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb28-4"><a href=""></a>faded <span class="sc">|</span> faded <span class="sc">+</span> <span class="fu">guides</span>(<span class="at">colour =</span> <span class="fu">guide_legend</span>(<span class="at">override.aes =</span> <span class="fu">list</span>(<span class="at">alpha =</span> <span class="dv">1</span>)))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 
 </div>
-<img data-src="ch11_files/figure-revealjs/unnamed-chunk-28-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:55.0%"></section>
+<img data-src="ch11_files/figure-revealjs/override-aes-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
 <section class="slide level2">
 
-<p>When finer control is needed—for example, showing labels only for the fuel types present in a particular year’s data—use <code>scale_colour_discrete()</code> directly:</p>
-<div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb29"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb29-1"><a href=""></a>base_99c <span class="sc">+</span></span>
-<span id="cb29-2"><a href=""></a>  <span class="fu">lims</span>(<span class="at">x =</span> <span class="fu">c</span>(<span class="dv">1</span>, <span class="dv">7</span>), <span class="at">y =</span> <span class="fu">c</span>(<span class="dv">10</span>, <span class="dv">45</span>)) <span class="sc">+</span></span>
-<span id="cb29-3"><a href=""></a>  <span class="fu">scale_color_discrete</span>(</span>
-<span id="cb29-4"><a href=""></a>    <span class="at">limits =</span> <span class="fu">c</span>(<span class="st">"c"</span>, <span class="st">"d"</span>, <span class="st">"e"</span>, <span class="st">"p"</span>, <span class="st">"r"</span>),</span>
-<span id="cb29-5"><a href=""></a>    <span class="at">breaks =</span> <span class="fu">c</span>(<span class="st">"d"</span>, <span class="st">"p"</span>, <span class="st">"r"</span>),</span>
-<span id="cb29-6"><a href=""></a>    <span class="at">labels =</span> <span class="fu">c</span>(<span class="st">"diesel"</span>, <span class="st">"premium"</span>, <span class="st">"regular"</span>)</span>
-<span id="cb29-7"><a href=""></a>  )</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-
-</div>
-<img data-src="ch11_files/figure-revealjs/unnamed-chunk-29-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:60.0%"><p>The <code>limits</code> argument controls which values receive a colour mapping; <code>breaks</code> controls which values appear in the legend; <code>labels</code> customises the display text for each break.</p>
+<p>In the left panel the keys inherit <code>alpha = 0.2</code> from the layer, so the reader is asked to identify three washed-out dots. In the right panel the keys are opaque and the plot is unchanged.</p>
+<p><code>keywidth</code> and <code>keyheight</code> do the same kind of job for size. Use them when a line type or a small point needs more room than the default key allows.</p>
+</section>
+<section id="exercises-2" class="slide level2">
+<h2>Exercises</h2>
+<ol type="1">
+<li><p>Draw <code>mpg</code> as a scatterplot of <code>displ</code> against <code>hwy</code> coloured by <code>class</code>, once with <code>scale_colour_brewer(palette = "Set1")</code> and once with the default. <code>class</code> has seven levels. Which categories become hard to separate, and in which version?</p></li>
+<li><p>Build the same plot as a filled bar chart of <code>class</code> by <code>drv</code> and try <code>"Set1"</code> and <code>"Pastel1"</code> on it. State the rule you would give a colleague about picking between them.</p></li>
+<li><p>Using <code>scale_fill_manual()</code> with a named vector, colour only the <code>"suv"</code> class and grey out the rest. Then do the same for <code>"2seater"</code>. What does the second plot show that the first one hides?</p></li>
+</ol>
 </section>
 <section class="slide level2">
 
-<div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb30"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb30-1"><a href=""></a>base_08c <span class="sc">+</span></span>
-<span id="cb30-2"><a href=""></a>  <span class="fu">lims</span>(<span class="at">x =</span> <span class="fu">c</span>(<span class="dv">1</span>, <span class="dv">7</span>), <span class="at">y =</span> <span class="fu">c</span>(<span class="dv">10</span>, <span class="dv">45</span>)) <span class="sc">+</span></span>
-<span id="cb30-3"><a href=""></a>  <span class="fu">scale_color_discrete</span>(</span>
-<span id="cb30-4"><a href=""></a>    <span class="at">limits =</span> <span class="fu">c</span>(<span class="st">"c"</span>, <span class="st">"d"</span>, <span class="st">"e"</span>, <span class="st">"p"</span>, <span class="st">"r"</span>),</span>
-<span id="cb30-5"><a href=""></a>    <span class="at">labels =</span> <span class="fu">c</span>(<span class="st">"compressed"</span>, <span class="st">"diesel"</span>, <span class="st">"ethanol"</span>, <span class="st">"premium"</span>, <span class="st">"regular"</span>)</span>
-<span id="cb30-6"><a href=""></a>  )</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-
-</div>
-<img data-src="ch11_files/figure-revealjs/unnamed-chunk-30-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:60.0%"></section>
-<section class="slide level2">
-
-<h3 id="legends-1">Legends</h3>
-<p>Discrete colour legends are customised with <code>guide_legend()</code>. The most useful arguments are:</p>
-<table class="caption-top">
-<thead>
-<tr class="header">
-<th>Argument</th>
-<th>Effect</th>
-</tr>
-</thead>
-<tbody>
-<tr class="odd">
-<td><code>nrow</code> / <code>ncol</code></td>
-<td>Set legend table dimensions</td>
-</tr>
-<tr class="even">
-<td><code>byrow</code></td>
-<td>Fill legend by row (<code>TRUE</code>) or column (<code>FALSE</code>, default)</td>
-</tr>
-<tr class="odd">
-<td><code>reverse</code></td>
-<td>Reverse the key order</td>
-</tr>
-<tr class="even">
-<td><code>override.aes</code></td>
-<td>Override geom aesthetics within the legend only</td>
-</tr>
-<tr class="odd">
-<td><code>keywidth</code> / <code>keyheight</code></td>
-<td>Resize legend keys (grid units)</td>
-</tr>
-</tbody>
-</table>
-</section>
-<section class="slide level2">
-
-<div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb31"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb31-1"><a href=""></a>base_bar <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(mpg, <span class="fu">aes</span>(drv, <span class="at">fill =</span> <span class="fu">factor</span>(cyl))) <span class="sc">+</span> <span class="fu">geom_bar</span>()</span>
-<span id="cb31-2"><a href=""></a>p_ncol <span class="ot">&lt;-</span> base_bar <span class="sc">+</span> <span class="fu">guides</span>(<span class="at">fill =</span> <span class="fu">guide_legend</span>(<span class="at">ncol =</span> <span class="dv">2</span>))</span>
-<span id="cb31-3"><a href=""></a>p_byrow <span class="ot">&lt;-</span> base_bar <span class="sc">+</span> <span class="fu">guides</span>(<span class="at">fill =</span> <span class="fu">guide_legend</span>(<span class="at">ncol =</span> <span class="dv">2</span>, <span class="at">byrow =</span> <span class="cn">TRUE</span>))</span>
-<span id="cb31-4"><a href=""></a>p_rev   <span class="ot">&lt;-</span> base_bar <span class="sc">+</span> <span class="fu">guides</span>(<span class="at">fill =</span> <span class="fu">guide_legend</span>(<span class="at">reverse =</span> <span class="cn">TRUE</span>))</span>
-<span id="cb31-5"><a href=""></a>(p_ncol <span class="sc">|</span> p_byrow) <span class="sc">/</span> p_rev</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-
-</div>
-<img data-src="ch11_files/figure-revealjs/unnamed-chunk-31-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:55.0%"></section>
-<section class="slide level2">
-
-<p><code>override.aes</code> is particularly important when the plot uses transparency or small sizes that make legend keys hard to see:</p>
-<div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb32"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb32-1"><a href=""></a>base_alpha <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(mpg, <span class="fu">aes</span>(displ, hwy, <span class="at">colour =</span> drv)) <span class="sc">+</span></span>
-<span id="cb32-2"><a href=""></a>  <span class="fu">geom_point</span>(<span class="at">size =</span> <span class="dv">4</span>, <span class="at">alpha =</span> .<span class="dv">2</span>, <span class="at">stroke =</span> <span class="dv">0</span>)</span>
-<span id="cb32-3"><a href=""></a></span>
-<span id="cb32-4"><a href=""></a>p_noo <span class="ot">&lt;-</span> base_alpha <span class="sc">+</span> <span class="fu">guides</span>(<span class="at">colour =</span> <span class="fu">guide_legend</span>())</span>
-<span id="cb32-5"><a href=""></a>p_oo  <span class="ot">&lt;-</span> base_alpha <span class="sc">+</span> <span class="fu">guides</span>(<span class="at">colour =</span> <span class="fu">guide_legend</span>(<span class="at">override.aes =</span> <span class="fu">list</span>(<span class="at">alpha =</span> <span class="dv">1</span>)))</span>
-<span id="cb32-6"><a href=""></a>p_noo <span class="sc">|</span> p_oo</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-
-</div>
-<img data-src="ch11_files/figure-revealjs/unnamed-chunk-32-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:60.0%"><p>The right panel sets <code>alpha = 1</code> in the legend keys only, making them fully opaque and clearly readable even though the plot points are semi-transparent.</p>
+<ol start="4" type="1">
+<li><p>Filter <code>mpg</code> to <code>drv == "f"</code> and to <code>drv == "4"</code>, then draw both coloured by <code>class</code>. Without <code>lims()</code>, name a class that gets a different colour in the two plots, and explain why.</p></li>
+<li><p>Take the legend from exercise 1 and arrange it in two columns with the keys filled by row. Then reverse the key order. Which of the three versions would you use for a slide, and which for a printed page?</p></li>
+<li><p><code>scale_fill_grey()</code> and <code>scale_fill_hue(c = 0)</code> both produce grey bars. Draw both and say what the difference is.</p></li>
+</ol>
 </section></section>
 <section>
 <section id="binned-colour-scales" class="title-slide slide level1 center">
-<h1>Binned Colour Scales</h1>
+<h1>Binned colour scales</h1>
 
 </section>
-<section id="binned-colour-scales-1" class="slide level2">
-<h2>Binned Colour Scales</h2>
-<p>Binned colour scales discretise a continuous variable into a fixed number of colour steps. This can improve perception of gradients, because the human visual system detects sharp colour boundaries (edges) more readily than smooth gradients.</p>
-<p>The default binned scale is <code>scale_fill_binned()</code>, which delegates to <code>scale_fill_steps()</code>. The <code>n.breaks</code> argument controls the number of colour steps:</p>
+<section id="cutting-a-gradient-into-steps" class="slide level2">
+<h2>Cutting a gradient into steps</h2>
+<p>A binned scale takes a continuous variable, cuts it into intervals, and gives each interval one colour. It sounds like a loss of information, and it often reads better than the gradient it replaces.</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb33"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb33-1"><a href=""></a>p_b1 <span class="ot">&lt;-</span> erupt <span class="sc">+</span> <span class="fu">scale_fill_binned</span>()</span>
-<span id="cb33-2"><a href=""></a>p_b2 <span class="ot">&lt;-</span> erupt <span class="sc">+</span> <span class="fu">scale_fill_steps</span>()</span>
-<span id="cb33-3"><a href=""></a>p_b3 <span class="ot">&lt;-</span> erupt <span class="sc">+</span> <span class="fu">scale_fill_steps</span>(<span class="at">n.breaks =</span> <span class="dv">8</span>)</span>
-<span id="cb33-4"><a href=""></a>p_b1 <span class="sc">|</span> p_b2 <span class="sc">|</span> p_b3</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb29"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb29-1"><a href=""></a>smooth <span class="ot">&lt;-</span> erupt</span>
+<span id="cb29-2"><a href=""></a>stepped <span class="ot">&lt;-</span> erupt <span class="sc">+</span> <span class="fu">scale_fill_binned</span>()</span>
+<span id="cb29-3"><a href=""></a></span>
+<span id="cb29-4"><a href=""></a>smooth <span class="sc">|</span> stepped</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 
 </div>
-<img data-src="ch11_files/figure-revealjs/unnamed-chunk-33-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:55.0%"></section>
+<img data-src="ch11_files/figure-revealjs/binned-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
 <section class="slide level2">
 
-<p><code>scale_fill_steps()</code> mirrors the API of <code>scale_fill_gradient()</code>. Two-colour, three-colour, and n-colour variants are available:</p>
-<div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb34"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb34-1"><a href=""></a>p_2s <span class="ot">&lt;-</span> erupt <span class="sc">+</span> <span class="fu">scale_fill_steps</span>(<span class="at">low =</span> <span class="st">"grey"</span>, <span class="at">high =</span> <span class="st">"brown"</span>)</span>
-<span id="cb34-2"><a href=""></a>p_3s <span class="ot">&lt;-</span> erupt <span class="sc">+</span></span>
-<span id="cb34-3"><a href=""></a>  <span class="fu">scale_fill_steps2</span>(</span>
-<span id="cb34-4"><a href=""></a>    <span class="at">low =</span> <span class="st">"grey"</span>, <span class="at">mid =</span> <span class="st">"white"</span>, <span class="at">high =</span> <span class="st">"brown"</span>,</span>
-<span id="cb34-5"><a href=""></a>    <span class="at">midpoint =</span> .<span class="dv">02</span></span>
-<span id="cb34-6"><a href=""></a>  )</span>
-<span id="cb34-7"><a href=""></a>p_ns <span class="ot">&lt;-</span> erupt <span class="sc">+</span> <span class="fu">scale_fill_stepsn</span>(<span class="at">n.breaks =</span> <span class="dv">12</span>, <span class="at">colours =</span> <span class="fu">terrain.colors</span>(<span class="dv">12</span>))</span>
-<span id="cb34-8"><a href=""></a>p_2s <span class="sc">|</span> p_3s <span class="sc">|</span> p_ns</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-
-</div>
-<img data-src="ch11_files/figure-revealjs/unnamed-chunk-34-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:55.0%"></section>
-<section class="slide level2">
-
-<p>Viridis palettes can be applied to binned scales by passing the palette-generating function directly to the <code>colours</code> argument of <code>scale_fill_stepsn()</code>:</p>
-<div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb35"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb35-1"><a href=""></a>p_v1 <span class="ot">&lt;-</span> erupt <span class="sc">+</span> <span class="fu">scale_fill_stepsn</span>(<span class="at">n.breaks =</span> <span class="dv">9</span>, <span class="at">colours =</span> viridis<span class="sc">::</span><span class="fu">viridis</span>(<span class="dv">9</span>))</span>
-<span id="cb35-2"><a href=""></a>p_v2 <span class="ot">&lt;-</span> erupt <span class="sc">+</span> <span class="fu">scale_fill_stepsn</span>(<span class="at">n.breaks =</span> <span class="dv">9</span>, <span class="at">colours =</span> viridis<span class="sc">::</span><span class="fu">magma</span>(<span class="dv">9</span>))</span>
-<span id="cb35-3"><a href=""></a>p_v3 <span class="ot">&lt;-</span> erupt <span class="sc">+</span> <span class="fu">scale_fill_stepsn</span>(<span class="at">n.breaks =</span> <span class="dv">9</span>, <span class="at">colours =</span> viridis<span class="sc">::</span><span class="fu">inferno</span>(<span class="dv">9</span>))</span>
-<span id="cb35-4"><a href=""></a>p_v1 <span class="sc">|</span> p_v2 <span class="sc">|</span> p_v3</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-
-</div>
-<img data-src="ch11_files/figure-revealjs/unnamed-chunk-35-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:55.0%"></section>
-<section class="slide level2">
-
-<p><code>scale_fill_fermenter()</code> is the binned counterpart of the Brewer family:</p>
-<div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb36"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb36-1"><a href=""></a>p_f1 <span class="ot">&lt;-</span> erupt <span class="sc">+</span> <span class="fu">scale_fill_fermenter</span>(<span class="at">n.breaks =</span> <span class="dv">9</span>)</span>
-<span id="cb36-2"><a href=""></a>p_f2 <span class="ot">&lt;-</span> erupt <span class="sc">+</span> <span class="fu">scale_fill_fermenter</span>(<span class="at">n.breaks =</span> <span class="dv">9</span>, <span class="at">palette =</span> <span class="st">"Oranges"</span>)</span>
-<span id="cb36-3"><a href=""></a>p_f3 <span class="ot">&lt;-</span> erupt <span class="sc">+</span> <span class="fu">scale_fill_fermenter</span>(<span class="at">n.breaks =</span> <span class="dv">9</span>, <span class="at">palette =</span> <span class="st">"PuOr"</span>)</span>
-<span id="cb36-4"><a href=""></a>p_f1 <span class="sc">|</span> p_f2 <span class="sc">|</span> p_f3</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-
-</div>
-<img data-src="ch11_files/figure-revealjs/unnamed-chunk-36-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:55.0%"><p><strong>Note:</strong> unlike <code>scale_fill_distiller()</code>, <code>scale_fill_fermenter()</code> does not interpolate between Brewer colours. If <code>n.breaks</code> exceeds the number of colours in the palette, a warning is issued and some steps will be suppressed.</p>
+<p>The reason is that eyes are good at edges and poor at slow gradients. In the stepped version you can trace a single band and see where the density level goes. In the smooth version you cannot, because there is no boundary to follow.</p>
+<p>The cost is that the boundaries are arbitrary. A reader will treat them as real thresholds, so either choose the breaks to mean something or accept that you are making the picture easier at the cost of a small fiction.</p>
 </section>
-<section class="slide level2">
-
-<h3 id="limits-breaks-and-labels-2">Limits, Breaks, and Labels</h3>
-<p>Setting limits, breaks, and labels for binned scales follows the same conventions as for continuous scales (§11.2.4). The important difference is that the <code>breaks</code> argument defines the <strong>edges of bins</strong>, not just tick-mark positions. Since the breaks are the interior boundaries between bins, the number of bins equals the number of breaks plus one.</p>
-<p>Both the <code>limits</code> and <code>breaks</code> arguments accept functions in addition to fixed vectors, as described in §10.1.</p>
-</section>
-<section class="slide level2">
-
-<h3 id="legends-2">Legends</h3>
-<p>Binned colour scales use a <strong>colour step legend</strong> by default, rendered as a series of discrete colour blocks. This is customised through <code>guide_coloursteps()</code>, which extends the arguments of <code>guide_colourbar()</code> with binned-specific options:</p>
-<table class="caption-top">
-<colgroup>
-<col style="width: 50%">
-<col style="width: 50%">
-</colgroup>
-<thead>
-<tr class="header">
-<th>Argument</th>
-<th>Effect</th>
-</tr>
-</thead>
-<tbody>
-<tr class="odd">
-<td><code>show.limits</code></td>
-<td>Show values at the extremes of the colour bar</td>
-</tr>
-<tr class="even">
-<td><code>ticks</code></td>
-<td>Show/hide tick marks adjacent to labels</td>
-</tr>
-<tr class="odd">
-<td><code>even.steps</code></td>
-<td>Whether bins are displayed at equal widths (<code>TRUE</code>) or at widths proportional to the span of each bin in data space (<code>FALSE</code>)</td>
-</tr>
-</tbody>
-</table>
-</section>
-<section class="slide level2">
-
+<section id="the-stepped-family" class="slide level2">
+<h2>The stepped family</h2>
+<p>Each gradient function has a stepped twin with the same arguments. <code>n.breaks</code> asks for a number of steps, and the scale picks nearby round numbers.</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb37"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb37-1"><a href=""></a>base_bin <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(mpg, <span class="fu">aes</span>(cyl, displ, <span class="at">colour =</span> hwy)) <span class="sc">+</span></span>
-<span id="cb37-2"><a href=""></a>  <span class="fu">geom_point</span>(<span class="at">size =</span> <span class="dv">2</span>) <span class="sc">+</span> <span class="fu">scale_color_binned</span>()</span>
-<span id="cb37-3"><a href=""></a></span>
-<span id="cb37-4"><a href=""></a>base_bin <span class="sc">|</span></span>
-<span id="cb37-5"><a href=""></a>base_bin <span class="sc">+</span> <span class="fu">guides</span>(<span class="at">colour =</span> <span class="fu">guide_coloursteps</span>(<span class="at">show.limits =</span> <span class="cn">TRUE</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb30"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb30-1"><a href=""></a>eight <span class="ot">&lt;-</span> erupt <span class="sc">+</span> <span class="fu">scale_fill_steps</span>(<span class="at">n.breaks =</span> <span class="dv">8</span>)</span>
+<span id="cb30-2"><a href=""></a>two <span class="ot">&lt;-</span> erupt <span class="sc">+</span> <span class="fu">scale_fill_steps</span>(<span class="at">low =</span> <span class="st">"grey"</span>, <span class="at">high =</span> <span class="st">"brown"</span>)</span>
+<span id="cb30-3"><a href=""></a>many <span class="ot">&lt;-</span> erupt <span class="sc">+</span> <span class="fu">scale_fill_stepsn</span>(<span class="at">n.breaks =</span> <span class="dv">9</span>, <span class="at">colours =</span> viridis<span class="sc">::</span><span class="fu">viridis</span>(<span class="dv">9</span>))</span>
+<span id="cb30-4"><a href=""></a></span>
+<span id="cb30-5"><a href=""></a>eight <span class="sc">|</span> two <span class="sc">|</span> many</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 
 </div>
-<img data-src="ch11_files/figure-revealjs/unnamed-chunk-37-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:60.0%"></section></section>
+<img data-src="ch11_files/figure-revealjs/steps-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
+<section id="brewer-steps" class="slide level2">
+<h2>Brewer steps</h2>
+<p><code>scale_fill_fermenter()</code> is the binned member of the Brewer family, alongside <code>scale_fill_brewer()</code> for categories and <code>scale_fill_distiller()</code> for gradients.</p>
+<div class="cell" data-layout-align="center">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb31"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb31-1"><a href=""></a>orange <span class="ot">&lt;-</span> erupt <span class="sc">+</span> <span class="fu">scale_fill_fermenter</span>(<span class="at">n.breaks =</span> <span class="dv">9</span>, <span class="at">palette =</span> <span class="st">"Oranges"</span>)</span>
+<span id="cb31-2"><a href=""></a>purple <span class="ot">&lt;-</span> erupt <span class="sc">+</span> <span class="fu">scale_fill_fermenter</span>(<span class="at">n.breaks =</span> <span class="dv">9</span>, <span class="at">palette =</span> <span class="st">"PuOr"</span>)</span>
+<span id="cb31-3"><a href=""></a></span>
+<span id="cb31-4"><a href=""></a>orange <span class="sc">|</span> purple</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+
+</div>
+<img data-src="ch11_files/figure-revealjs/fermenter-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"><p><code>fermenter()</code> does not interpolate. Ask for more breaks than the palette has colours and you get a warning and missing steps.</p>
+</section>
+<section id="limits-breaks-and-labels-2" class="slide level2">
+<h2>Limits, breaks and labels</h2>
+<p><code>limits</code> works as it does for a continuous scale, a pair of numbers marking the ends.</p>
+<p><code>breaks</code> is different and this is the thing to remember. For a binned scale the breaks are the boundaries between bins, not tick positions. Give it three breaks and you get four bins.</p>
+<p>All three arguments also accept a function, which is how you make a scale that adapts to whatever data it is handed. Chapter 10 covers that pattern.</p>
+</section>
+<section id="colour-step-legends" class="slide level2">
+<h2>Colour step legends</h2>
+<p>A binned scale is drawn with <code>guide_coloursteps()</code>. By default the endpoints of the scale are not labelled, which hides the range. <code>show.limits = TRUE</code> puts them back.</p>
+<div class="cell" data-layout-align="center">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb32"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb32-1"><a href=""></a>binned_pts <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(mpg, <span class="fu">aes</span>(cyl, displ, <span class="at">colour =</span> hwy)) <span class="sc">+</span></span>
+<span id="cb32-2"><a href=""></a>  <span class="fu">geom_point</span>(<span class="at">size =</span> <span class="dv">2</span>) <span class="sc">+</span></span>
+<span id="cb32-3"><a href=""></a>  <span class="fu">scale_colour_binned</span>()</span>
+<span id="cb32-4"><a href=""></a></span>
+<span id="cb32-5"><a href=""></a>binned_pts <span class="sc">|</span> binned_pts <span class="sc">+</span> <span class="fu">guides</span>(<span class="at">colour =</span> <span class="fu">guide_coloursteps</span>(<span class="at">show.limits =</span> <span class="cn">TRUE</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+
+</div>
+<img data-src="ch11_files/figure-revealjs/coloursteps-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
+<section class="slide level2">
+
+<p>Two more arguments are worth knowing. <code>ticks</code> draws tick marks beside the labels, which helps when the bins are narrow.</p>
+<p><code>even.steps</code> decides whether the blocks in the legend are drawn at equal size or in proportion to the data range each one covers. The default is equal size, which is easier to read. Set it to <code>FALSE</code> when the widths themselves are part of the message.</p>
+</section></section>
 <section>
-<section id="date-time-alpha-scales" class="title-slide slide level1 center">
-<h1>Date-Time &amp; Alpha Scales</h1>
+<section id="date-time-and-alpha-scales" class="title-slide slide level1 center">
+<h1>Date-time and alpha scales</h1>
 
 </section>
-<section id="date-time-colour-scales" class="slide level2">
-<h2>Date-Time Colour Scales</h2>
-<p>When a date or date-time variable is mapped to <code>colour</code> or <code>fill</code>, <code>ggplot2</code> automatically selects <code>scale_colour_date()</code> or <code>scale_colour_datetime()</code>. These scales mirror the behaviour of date-time position scales (§10.2) and expose <code>date_breaks</code> and <code>date_labels</code> arguments for human-friendly control:</p>
-</section>
-<section class="slide level2">
-
+<section id="dates-mapped-to-colour" class="slide level2">
+<h2>Dates mapped to colour</h2>
+<p>Map a date to <code>colour</code> and <code>ggplot2</code> reaches for <code>scale_colour_date()</code>. The date-time version is <code>scale_colour_datetime()</code>. Both take <code>date_breaks</code> and <code>date_labels</code>, just like the position scales in Chapter 10.</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb38"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb38-1"><a href=""></a>base_dt <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(economics, <span class="fu">aes</span>(psavert, uempmed, <span class="at">colour =</span> date)) <span class="sc">+</span></span>
-<span id="cb38-2"><a href=""></a>  <span class="fu">geom_point</span>()</span>
-<span id="cb38-3"><a href=""></a></span>
-<span id="cb38-4"><a href=""></a>p_auto <span class="ot">&lt;-</span> base_dt</span>
-<span id="cb38-5"><a href=""></a>p_fmt  <span class="ot">&lt;-</span> base_dt <span class="sc">+</span></span>
-<span id="cb38-6"><a href=""></a>  <span class="fu">scale_colour_date</span>(</span>
-<span id="cb38-7"><a href=""></a>    <span class="at">date_breaks =</span> <span class="st">"142 months"</span>,</span>
-<span id="cb38-8"><a href=""></a>    <span class="at">date_labels =</span> <span class="st">"%b %Y"</span></span>
-<span id="cb38-9"><a href=""></a>  )</span>
-<span id="cb38-10"><a href=""></a>p_auto <span class="sc">|</span> p_fmt</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb33"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb33-1"><a href=""></a>savings <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(economics, <span class="fu">aes</span>(psavert, uempmed, <span class="at">colour =</span> date)) <span class="sc">+</span></span>
+<span id="cb33-2"><a href=""></a>  <span class="fu">geom_point</span>()</span>
+<span id="cb33-3"><a href=""></a></span>
+<span id="cb33-4"><a href=""></a>savings <span class="sc">|</span> savings <span class="sc">+</span> <span class="fu">scale_colour_date</span>(</span>
+<span id="cb33-5"><a href=""></a>  <span class="at">date_breaks =</span> <span class="st">"20 years"</span>, <span class="at">date_labels =</span> <span class="st">"%Y"</span></span>
+<span id="cb33-6"><a href=""></a>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 
 </div>
-<img data-src="ch11_files/figure-revealjs/unnamed-chunk-38-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:60.0%"><p>The <code>date_labels</code> argument accepts <code>strptime</code>-style format strings (see §10.2.3 for the full table).</p>
+<img data-src="ch11_files/figure-revealjs/date-colour-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
+<section class="slide level2">
+
+<p>The default legend labels a date scale with full dates, which are long and force the legend wider. <code>date_labels</code> takes the same format codes as <code>strptime()</code>, so <code>"%Y"</code> gives you bare years and <code>"%b %Y"</code> gives month and year.</p>
+<p>Colour is a weak channel for time. It is worth using when time is a secondary variable and the two axes are already spoken for, as here. When time is the point of the plot, put it on an axis.</p>
 </section>
 <section id="alpha-scales" class="slide level2">
-<h2>Alpha Scales</h2>
-<p>The <code>alpha</code> aesthetic controls the <strong>transparency</strong> of rendered elements, where 0 is fully transparent and 1 is fully opaque. Mapping alpha to a data variable creates a visual down-weighting effect, drawing the eye towards high-alpha (more opaque) observations.</p>
-<p><code>scale_alpha()</code> is an alias for <code>scale_alpha_continuous()</code>, saving a few keystrokes in the most common use case:</p>
-</section>
-<section class="slide level2">
-
+<h2>Alpha scales</h2>
+<p><code>scale_alpha()</code> maps a variable to transparency. It is a weak encoding and a poor first choice, but it is good at pushing observations into the background.</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb39"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb39-1"><a href=""></a><span class="fu">ggplot</span>(faithfuld, <span class="fu">aes</span>(waiting, eruptions, <span class="at">alpha =</span> density)) <span class="sc">+</span></span>
-<span id="cb39-2"><a href=""></a>  <span class="fu">geom_raster</span>(<span class="at">fill =</span> <span class="st">"maroon"</span>) <span class="sc">+</span></span>
-<span id="cb39-3"><a href=""></a>  <span class="fu">scale_x_continuous</span>(<span class="at">expand =</span> <span class="fu">c</span>(<span class="dv">0</span>, <span class="dv">0</span>)) <span class="sc">+</span></span>
-<span id="cb39-4"><a href=""></a>  <span class="fu">scale_y_continuous</span>(<span class="at">expand =</span> <span class="fu">c</span>(<span class="dv">0</span>, <span class="dv">0</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb34"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb34-1"><a href=""></a><span class="fu">ggplot</span>(faithfuld, <span class="fu">aes</span>(waiting, eruptions, <span class="at">alpha =</span> density)) <span class="sc">+</span></span>
+<span id="cb34-2"><a href=""></a>  <span class="fu">geom_raster</span>(<span class="at">fill =</span> <span class="st">"maroon"</span>) <span class="sc">+</span></span>
+<span id="cb34-3"><a href=""></a>  <span class="fu">scale_x_continuous</span>(<span class="at">expand =</span> <span class="fu">c</span>(<span class="dv">0</span>, <span class="dv">0</span>)) <span class="sc">+</span></span>
+<span id="cb34-4"><a href=""></a>  <span class="fu">scale_y_continuous</span>(<span class="at">expand =</span> <span class="fu">c</span>(<span class="dv">0</span>, <span class="dv">0</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 
 </div>
-<img data-src="ch11_files/figure-revealjs/unnamed-chunk-39-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:60.0%"><p>Regions of high density are rendered fully opaque in dark maroon, while low-density regions fade towards transparency. Alpha scales are most effective when paired with a visually distinctive fill colour.</p>
+<img data-src="ch11_files/figure-revealjs/alpha-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
+<section class="slide level2">
+
+<p>Alpha only reads against a known background. On white, a transparent maroon looks pink, and the reader has no way to separate “pale colour” from “see-through colour”. Overlap two transparent layers and the problem doubles.</p>
+<p>Use it for one job. Map alpha to a measure of confidence or weight so that uncertain observations recede, and carry the real variable on colour or position.</p>
 </section></section>
 <section>
 <section id="legend-position" class="title-slide slide level1 center">
-<h1>Legend Position</h1>
+<h1>Legend position</h1>
 
 </section>
-<section id="legend-position-1" class="slide level2">
-<h2>Legend Position</h2>
-<p>The overall placement of the legend is controlled through the <strong>theme system</strong> via the <code>legend.position</code> setting. Accepted values are the strings <code>"right"</code> (default), <code>"left"</code>, <code>"top"</code>, <code>"bottom"</code>, and <code>"none"</code> (suppresses all legends):</p>
-</section>
-<section class="slide level2">
-
+<section id="moving-the-legend" class="slide level2">
+<h2>Moving the legend</h2>
+<p>Legend placement is a theme setting, not a scale setting. <code>legend.position</code> takes <code>"right"</code> (the default), <code>"left"</code>, <code>"top"</code>, <code>"bottom"</code> or <code>"none"</code>.</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb40"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb40-1"><a href=""></a>toy <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(</span>
-<span id="cb40-2"><a href=""></a>  <span class="at">const =</span> <span class="dv">1</span>, <span class="at">up =</span> <span class="dv">1</span><span class="sc">:</span><span class="dv">4</span>, <span class="at">txt =</span> letters[<span class="dv">1</span><span class="sc">:</span><span class="dv">4</span>],</span>
-<span id="cb40-3"><a href=""></a>  <span class="at">big =</span> (<span class="dv">1</span><span class="sc">:</span><span class="dv">4</span>) <span class="sc">*</span> <span class="dv">1000</span>, <span class="at">log =</span> <span class="fu">c</span>(<span class="dv">2</span>, <span class="dv">5</span>, <span class="dv">10</span>, <span class="dv">2000</span>)</span>
-<span id="cb40-4"><a href=""></a>)</span>
-<span id="cb40-5"><a href=""></a>base_lg <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(toy, <span class="fu">aes</span>(up, up)) <span class="sc">+</span></span>
-<span id="cb40-6"><a href=""></a>  <span class="fu">geom_point</span>(<span class="fu">aes</span>(<span class="at">colour =</span> txt), <span class="at">size =</span> <span class="dv">3</span>) <span class="sc">+</span> <span class="fu">xlab</span>(<span class="cn">NULL</span>) <span class="sc">+</span> <span class="fu">ylab</span>(<span class="cn">NULL</span>)</span>
-<span id="cb40-7"><a href=""></a></span>
-<span id="cb40-8"><a href=""></a>p_l <span class="ot">&lt;-</span> base_lg <span class="sc">+</span> <span class="fu">theme</span>(<span class="at">legend.position =</span> <span class="st">"left"</span>)</span>
-<span id="cb40-9"><a href=""></a>p_r <span class="ot">&lt;-</span> base_lg <span class="sc">+</span> <span class="fu">theme</span>(<span class="at">legend.position =</span> <span class="st">"right"</span>)</span>
-<span id="cb40-10"><a href=""></a>p_b <span class="ot">&lt;-</span> base_lg <span class="sc">+</span> <span class="fu">theme</span>(<span class="at">legend.position =</span> <span class="st">"bottom"</span>)</span>
-<span id="cb40-11"><a href=""></a>p_n <span class="ot">&lt;-</span> base_lg <span class="sc">+</span> <span class="fu">theme</span>(<span class="at">legend.position =</span> <span class="st">"none"</span>)</span>
-<span id="cb40-12"><a href=""></a>(p_l <span class="sc">|</span> p_r) <span class="sc">/</span> (p_b <span class="sc">|</span> p_n)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb35"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb35-1"><a href=""></a>drives <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(mpg, <span class="fu">aes</span>(displ, hwy, <span class="at">colour =</span> drv)) <span class="sc">+</span> <span class="fu">geom_point</span>()</span>
+<span id="cb35-2"><a href=""></a></span>
+<span id="cb35-3"><a href=""></a>drives <span class="sc">+</span> <span class="fu">theme</span>(<span class="at">legend.position =</span> <span class="st">"bottom"</span>) <span class="sc">|</span></span>
+<span id="cb35-4"><a href=""></a>  drives <span class="sc">+</span> <span class="fu">theme</span>(<span class="at">legend.position =</span> <span class="st">"none"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 
 </div>
-<img data-src="ch11_files/figure-revealjs/unnamed-chunk-40-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:55.0%"></section>
+<img data-src="ch11_files/figure-revealjs/legend-position-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
 <section class="slide level2">
 
-<p>Three additional theme settings provide finer control over legend layout when multiple legends are present:</p>
+<p><code>"bottom"</code> and <code>"top"</code> are worth reaching for more often than people do. A legend on the right steals width from the panel, and width is usually the scarce direction in a slide or a journal column.</p>
+<p><code>"none"</code> is not a way to hide a mistake. Use it when the colour is already explained by a facet strip or by a label in the plot, so the legend would only repeat it.</p>
+</section>
+<section id="several-legends-at-once" class="slide level2">
+<h2>Several legends at once</h2>
+<p>Three more theme settings control layout when a plot has more than one legend.</p>
 <table class="caption-top">
 <colgroup>
 <col style="width: 33%">
@@ -1028,66 +921,70 @@ Yu-You Liou
 <tbody>
 <tr class="odd">
 <td><code>legend.direction</code></td>
-<td><code>"horizontal"</code> / <code>"vertical"</code></td>
-<td>Direction of key layout within each legend</td>
+<td><code>"horizontal"</code>, <code>"vertical"</code></td>
+<td>How keys run inside one legend</td>
 </tr>
 <tr class="even">
 <td><code>legend.box</code></td>
-<td><code>"horizontal"</code> / <code>"vertical"</code></td>
-<td>How multiple legends are stacked relative to each other</td>
+<td><code>"horizontal"</code>, <code>"vertical"</code></td>
+<td>How the legends stack against each other</td>
 </tr>
 <tr class="odd">
 <td><code>legend.box.just</code></td>
-<td><code>"top"</code>, <code>"bottom"</code>, <code>"left"</code>, <code>"right"</code></td>
-<td>Justification of each legend within the overall legend box</td>
+<td><code>"top"</code>, <code>"left"</code>, …</td>
+<td>How the legends line up with each other</td>
 </tr>
 </tbody>
 </table>
+<p><code>legend.margin = unit(0, "mm")</code> removes the padding around the legend box, which is sometimes the only way to fit everything into a fixed-size figure.</p>
 </section>
-<section class="slide level2">
-
-<p><strong>Placing the legend inside the panel</strong></p>
-<p>When the plot has substantial blank space, positioning the legend <em>within</em> the panel area can be more compact. Provide <code>legend.position</code> as a numeric vector of length 2, where <code>c(0, 0)</code> is the bottom-left corner and <code>c(1, 1)</code> is the top-right corner. The <code>legend.justification</code> setting controls which corner of the legend box is anchored to the specified position:</p>
-</section>
-<section class="slide level2">
-
+<section id="putting-the-legend-inside-the-panel" class="slide level2">
+<h2>Putting the legend inside the panel</h2>
+<p>Give <code>legend.position</code> two numbers between 0 and 1 and the legend moves inside the panel. <code>c(0, 0)</code> is the bottom left corner and <code>c(1, 1)</code> the top right.</p>
+<p><code>legend.justification</code> says which corner of the legend box is pinned to that point. Setting the two to the same value is what keeps the legend from hanging off the edge.</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb41"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb41-1"><a href=""></a>base_lg2 <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(toy, <span class="fu">aes</span>(up, up)) <span class="sc">+</span></span>
-<span id="cb41-2"><a href=""></a>  <span class="fu">geom_point</span>(<span class="fu">aes</span>(<span class="at">colour =</span> txt), <span class="at">size =</span> <span class="dv">3</span>)</span>
-<span id="cb41-3"><a href=""></a></span>
-<span id="cb41-4"><a href=""></a>p_tl <span class="ot">&lt;-</span> base_lg2 <span class="sc">+</span></span>
-<span id="cb41-5"><a href=""></a>  <span class="fu">theme</span>(<span class="at">legend.position =</span> <span class="fu">c</span>(<span class="dv">0</span>, <span class="dv">1</span>), <span class="at">legend.justification =</span> <span class="fu">c</span>(<span class="dv">0</span>, <span class="dv">1</span>))</span>
-<span id="cb41-6"><a href=""></a>p_cc <span class="ot">&lt;-</span> base_lg2 <span class="sc">+</span></span>
-<span id="cb41-7"><a href=""></a>  <span class="fu">theme</span>(<span class="at">legend.position =</span> <span class="fu">c</span>(<span class="fl">0.5</span>, <span class="fl">0.5</span>), <span class="at">legend.justification =</span> <span class="fu">c</span>(<span class="fl">0.5</span>, <span class="fl">0.5</span>))</span>
-<span id="cb41-8"><a href=""></a>p_br <span class="ot">&lt;-</span> base_lg2 <span class="sc">+</span></span>
-<span id="cb41-9"><a href=""></a>  <span class="fu">theme</span>(<span class="at">legend.position =</span> <span class="fu">c</span>(<span class="dv">1</span>, <span class="dv">0</span>), <span class="at">legend.justification =</span> <span class="fu">c</span>(<span class="dv">1</span>, <span class="dv">0</span>))</span>
-<span id="cb41-10"><a href=""></a>p_tl <span class="sc">|</span> p_cc <span class="sc">|</span> p_br</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb36"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb36-1"><a href=""></a>drives <span class="sc">+</span> <span class="fu">theme</span>(<span class="at">legend.position =</span> <span class="fu">c</span>(<span class="dv">1</span>, <span class="dv">1</span>), <span class="at">legend.justification =</span> <span class="fu">c</span>(<span class="dv">1</span>, <span class="dv">1</span>)) <span class="sc">|</span></span>
+<span id="cb36-2"><a href=""></a>  drives <span class="sc">+</span> <span class="fu">theme</span>(<span class="at">legend.position =</span> <span class="fu">c</span>(<span class="dv">0</span>, <span class="dv">0</span>), <span class="at">legend.justification =</span> <span class="fu">c</span>(<span class="dv">0</span>, <span class="dv">0</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 
 </div>
-<img data-src="ch11_files/figure-revealjs/unnamed-chunk-41-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:55.0%"><p>Use <code>legend.margin = unit(0, "mm")</code> to remove the padding around the legend box if needed.</p>
+<img data-src="ch11_files/figure-revealjs/legend-inside-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
+<section class="slide level2">
+
+<p>An inside legend only works when the data leaves a corner empty. Check that it does before you move it, and check again after you change the data, because the empty corner is a property of this particular data set and not of the plot.</p>
 </section>
-<section id="exercises" class="slide level2">
+<section id="exercises-3" class="slide level2">
 <h2>Exercises</h2>
 <ol type="1">
-<li><p>Using <code>faithfuld</code>, apply three different viridis palette options (<code>"viridis"</code>, <code>"magma"</code>, <code>"inferno"</code>) to the <code>erupt</code> base plot and compare how well each communicates the density surface.</p></li>
-<li><p>Build a scatterplot of <code>mpg</code> with <code>colour = drv</code>. Apply (a) <code>scale_colour_brewer(palette = "Set1")</code>, (b) <code>scale_colour_grey()</code>, and (c) a manual palette of your choice. Which works best for a colour-blind reader and why?</p></li>
-<li><p>Demonstrate the difference between <code>scale_fill_gradient()</code>, <code>scale_fill_gradient2()</code>, and <code>scale_fill_gradientn()</code> using the <code>faithfuld</code> dataset. Choose colour endpoints that would be appropriate for a scientific publication.</p></li>
+<li><p>Draw <code>mpg</code> coloured by <code>class</code> and put the legend at the bottom. Compare the width of the panel with the default version and say which you would use on a slide.</p></li>
+<li><p>Move the same legend inside the panel at the top right, with matching <code>legend.justification</code>. Then try it at the top left. One of the two covers data. Which, and why could you not have predicted it without drawing the plot?</p></li>
+<li><p>Add <code>size = cty</code> to that plot so it has two legends. Set <code>legend.box = "horizontal"</code> and then <code>"vertical"</code>, and say which reads faster.</p></li>
 </ol>
 </section>
 <section class="slide level2">
 
 <ol start="4" type="1">
-<li><p>Using <code>ggplot(mpg, aes(displ, hwy, colour = cty)) + geom_point()</code>, compare <code>scale_colour_continuous()</code> with <code>scale_colour_binned(n.breaks = 6)</code>. Under what conditions does the binned version give a clearer picture of the data?</p></li>
-<li><p>For the discrete colour example with fuel type (<code>fl</code>), explain why setting <code>limits</code> alone is insufficient for ensuring a clean legend in the 1999 subset, and show how combining <code>limits</code>, <code>breaks</code>, and <code>labels</code> arguments resolves the issue.</p></li>
-<li><p>Place the legend for <code>ggplot(mpg, aes(displ, hwy, colour = class)) + geom_point()</code> inside the plot panel at the top-right corner. Use <code>guide_legend(ncol = 2)</code> to arrange the keys in two columns.</p></li>
+<li><p>Combine <code>guide_legend(ncol = 2)</code> with an inside legend position for the <code>class</code> plot. Does the two-column shape make the legend fit better, or just differently?</p></li>
+<li><p>Take any plot from this chapter, set <code>legend.position = "none"</code>, and add the information back with a facet or a direct text label. Describe what you gained and what you lost.</p></li>
 </ol>
+</section>
+<section id="recap" class="slide level2">
+<h2>Recap</h2>
+<ul>
+<li><p>Hue is unordered, luminance and chroma are ordered. Almost every palette rule in this chapter follows from that one fact.</p></li>
+<li><p>Viridis is the safe default for continuous data. It survives colour blindness and a black and white printer, and nothing you mix by hand is likely to beat it.</p></li>
+<li><p>Continuous, discrete and binned data each get their own scale family and their own legend guide. Pick the family from the variable, not from the look you want.</p></li>
+<li><p><code>limits</code>, <code>breaks</code> and <code>labels</code> do three different jobs. Use <code>limits</code> to fix the colours across plots, <code>breaks</code> to choose what the legend lists, <code>labels</code> to write it in words.</p></li>
+<li><p>Binning a gradient is a real improvement in readability, paid for with boundaries the reader will believe. Choose the breaks deliberately.</p></li>
+<li><p>Legends are a theme matter. Move them, shrink them, override their keys, or drop them when a facet already says the same thing.</p></li>
+</ul>
 </section>
 <section id="acknowledgement" class="slide level2">
 <h2>Acknowledgement</h2>
 <ul>
-<li><p><strong>Copyright notice.</strong> These teaching materials have been adapted from <a href="https://ggplot2-book.org/scales-colour.html"><strong>ggplot2: Elegant Graphics for Data Analysis (3e)</strong></a>. All rights are reserved by the original authors and publishers.</p></li>
-<li><p><strong>Non-commercial use only.</strong> These materials are strictly intended for educational purposes and must not be used for commercial gain or profit.</p></li>
-<li><p><strong>Proper attribution.</strong> Any reproduction, distribution, or use of these materials must provide proper attribution to the original source.</p></li>
+<li><p><strong>Source.</strong> These slides follow the structure and the teaching sequence of <a href="https://ggplot2-book.org/scales-colour.html"><strong>ggplot2: Elegant Graphics for Data Analysis (3e)</strong></a> by Hadley Wickham, Danielle Navarro and Thomas Lin Pedersen. The explanations, examples and exercises here have been rewritten for this course; any errors in them are mine and not the book’s.</p></li>
+<li><p><strong>Copyright.</strong> All rights in the original work are reserved by its authors and publishers. Students are encouraged to read the book itself, which is freely available online.</p></li>
+<li><p><strong>Non-commercial use only.</strong> These materials are for teaching and must not be used for commercial gain.</p></li>
+<li><p><strong>Attribution.</strong> Any reuse or redistribution must credit both the original book and this course.</p></li>
 </ul>
 
 </section></section>

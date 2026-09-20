@@ -36,366 +36,599 @@ include-after-body:
     </script>
 ---
 
-```{r setup, include=FALSE}
+```{r}
+#| label: setup
+#| include: false
 library(ggplot2)
+library(patchwork)
 library(showtext)
 
-# 載入中文字型，讓圖內中文正常顯示
 font_add_google("Noto Sans TC", "noto")
 showtext_auto()
-theme_update(text = element_text(family = "noto"))
+theme_set(theme_grey(base_family = "noto"))
 
-knitr::opts_chunk$set(fig.align = "center")
+knitr::opts_chunk$set(
+  echo = TRUE,
+  message = FALSE,
+  warning = FALSE,
+  fig.align = "center",
+  fig.width = 9,
+  fig.height = 3.6,
+  out.width = "72%"
+)
 ```
 
 # 排列圖形
 
-## 排列圖形
+## 文法到此為止
 
-ggplot2 背後的文法是圍繞著建構**單一張圖**而設計的。分面提供了一種把多個子視圖嵌入單一視覺化中的機制，但所有分面面板都共享相同的資料、圖層與尺度。在實務上，許多分析敘事需要把全然獨立的圖並排或堆疊放置，以講述一個連貫的故事。
+到目前為止談的都是「一張圖」。圖形文法描述的是一組資料、一組映射，以及疊在一起的一些圖層。
 
-雖然圖總是可以在版面應用程式中手動拼裝，但這樣做既不可重現也沒有效率。數個 R 套件解決這個需求；本章聚焦於 **patchwork** 套件，它提供了最具表達力、且與 ggplot2 一致的 API。提供重疊功能的相關套件包括 `cowplot`、`gridExtra` 與 `ggpubr`。
+分面看起來像例外，其實不是。每一個分面面板都來自同一份資料、同一組圖層、同一組尺度。分面是把一張圖拆開，不是把兩張不同的圖放在一起。
 
----
-
-**本章路線圖**
-
-- **§9.1**——把圖並排排列：`+`、`|` 與 `/` 運算子；`plot_layout()`；修改已拼裝的圖；以及 `plot_annotation()`。
-- **§9.2**——用 `inset_element()` 把圖疊加成嵌入圖。
-- **§9.3**——總結與進一步資源。
+真實的分析需要後面那件事。一張分布圖旁邊放它所配適的模型，一張地圖旁邊放它所摘要的時間序列，一張概覽圖上面壓一張局部放大圖。這些都不可能寫成單一個 `ggplot()` 呼叫。
 
 ---
 
-**準備範例圖**
+你當然可以把每張圖輸出成檔案，再到排版軟體裡拼起來。不要這樣做。資料一改，整個拼裝就得重做一次，而這張圖也就不再可重現了。
 
-本章全程將使用四張 `mpg` 資料集的圖：
+`patchwork` 套件改在 R 裡面做同一件事。它接收已經做好的 ggplot 物件並加以組合，而且腳本重跑一次仍然有效。
 
-```{r,echo=T,warning=FALSE,message=FALSE,out.width="80%",fig.align='center'}
-library(ggplot2)
-library(patchwork)
+還有別的套件處理同樣問題的一部分。`cowplot`、`gridExtra` 與 `ggpubr` 都能排列圖形。這份投影片選用 `patchwork`，因為它的介面最接近 `ggplot2` 本身的手感。
 
-p1 <- ggplot(mpg) +
-  geom_point(aes(x = displ, y = hwy))
+## 這一章包含什麼
 
-p2 <- ggplot(mpg) +
-  geom_bar(aes(x = as.character(year), fill = drv), position = "dodge") +
+-   **並排。** 用 `+`、`|` 與 `/` 組合圖，再用 `plot_layout()` 掌控結果。
+
+-   **修改拼裝。** 伸手進去改單一面板，或把一個改動廣播到全部面板。
+
+-   **標註。** 屬於整張圖而非單一面板的標題與圖說，以及自動的面板標籤。
+
+-   **嵌入圖。** 用 `inset_element()` 把一張圖疊到另一張圖上面。
+
+套件只在最前面的設定區塊載入一次，和 `ggplot2` 放在一起。
+
+## 四張備用的圖
+
+底下每個例子都重複使用同樣這四張 `mpg` 的圖，好讓每張投影片上的程式碼只談排列，不談別的。
+
+```{r}
+#| label: base-plots
+economy <- ggplot(mpg, aes(displ, hwy)) +
+  geom_point()
+
+counts <- ggplot(mpg, aes(as.character(year), fill = drv)) +
+  geom_bar(position = "dodge") +
   labs(x = "年份")
 
-p3 <- ggplot(mpg) +
-  geom_density(aes(x = hwy, fill = drv), colour = NA) +
+densities <- ggplot(mpg, aes(hwy, fill = drv)) +
+  geom_density(colour = NA) +
   facet_grid(rows = vars(drv))
 
-p4 <- ggplot(mpg) +
-  stat_summary(aes(x = drv, y = hwy, fill = drv),
-               geom = "col", fun.data = mean_se) +
-  stat_summary(aes(x = drv, y = hwy),
-               geom = "errorbar", fun.data = mean_se, width = 0.5)
-```
-
-# 把圖並排排列
-
-## 把圖並排排列
-
-在其核心，patchwork 多載了 `+` 運算子來組合 ggplot 物件。把兩張圖放在 `+` 的兩側，便把它們拼裝成一個聯合的呈現：
-
-```{r,echo=T,warning=FALSE,out.width="75%",fig.align='center'}
-p1 + p2
+means <- ggplot(mpg, aes(drv, hwy)) +
+  stat_summary(aes(fill = drv), geom = "col", fun.data = mean_se) +
+  stat_summary(geom = "errorbar", fun.data = mean_se, width = 0.5)
 ```
 
 ---
 
-當沒有明確指定布局時，patchwork 套用與 `facet_wrap()` 相同的啟發式來決定列數與欄數。加入三張圖會產生 1 × 3 的格網；四張圖則產生 2 × 2 的格網：
+這四張圖的差異在後面會派上用場。
 
-```{r,echo=T,warning=FALSE,out.width="80%",fig.align='center'}
-p1 + p2 + p3 + p4
+-   `economy` 是單純的散佈圖，沒有圖例。
+
+-   `counts` 與 `means` 各自帶著一個 `drv` 圖例。
+
+-   `densities` 既帶圖例**又**有分面，所以右緣還有一排分面標籤。
+
+「建一次、重複用」這個習慣本身也值得學。`ggplot` 物件就是一個普通的值，而拼裝是由值組出來的。
+
+# 把圖並排
+
+## 兩張圖，一個運算子
+
+`patchwork` 給 `+` 加了第二層意思。把一張圖加到另一張圖上，得到的是一個拼裝，而不是一個錯誤訊息。
+
+```{r}
+#| label: two-plots
+economy + counts
 ```
 
 ---
 
-**自動對齊**
+兩張圖本身都沒有改變。各自仍有自己的座標軸、自己的尺度、自己的圖例。改變的是兩者現在成了一個物件，會以一張圖的形式印出，也能用一次 `ggsave()` 存起來。
 
-patchwork 把所有拼裝面板的繪圖區域加以對齊。在上面 2 × 2 的例子中，請注意：
+整個想法就是這樣。先把每張圖單獨做到正確，然後再組合。
 
-- 四個繪圖面板共享對齊的左右邊緣。
-- 兩個左側面板的 y 軸標題在垂直方向上對齊，即使 `p3` 的軸刻度標籤比 `p1` 的更寬。
-- 分面圖（例如 `p3`）被正確處理，無須任何手動調整。
+## 超過兩張
 
-這種自動對齊是 patchwork 相較於手動版面方法的關鍵優勢之一。
+繼續加下去。如果沒有進一步指示，`patchwork` 會替你決定格網，用的是 `facet_wrap()` 決定列數與欄數的同一套規則。
 
-## 掌控布局
-
-**`plot_layout()`——明確的格網規格**
-
-覆寫預設布局最直接的方式，是把 `plot_layout()` 附加到拼裝好的圖上。它的 `ncol` 與 `nrow` 引數分別設定欄數與列數：
-
-```{r,echo=T,warning=FALSE,out.width="75%",fig.align='center'}
-p1 + p2 + p3 + plot_layout(ncol = 2)
+```{r}
+#| label: four-plots
+#| fig.height: 5
+#| out.width: 58%
+economy + counts + densities + means
 ```
 
 ---
 
-**`|` 與 `/` 運算子——單列與單欄的捷徑**
+三張圖會排成一列三格，四張圖則排成二乘二。規則是盡量接近正方形。
 
-兩個專用運算子使常見的排列更易讀：
+請看邊緣，不要只看圖。左邊兩個面板的水平起點完全一致，即使 `densities` 的刻度標籤比 `economy` 的寬。上面兩個面板高度相同，即使其中只有一個有圖例。
 
-- `p1 | p2`——強制單一**列**（所有圖水平放置）。
-- `p1 / p2`——強制單一**欄**（所有圖垂直堆疊）。
+## 對齊才是重點
 
-```{r,echo=T,warning=FALSE,out.width="70%",fig.align='center'}
-p1 / p2
+要靠手工做到這件事很煩，而且資料一動就散掉。`patchwork` 每畫一次就重算一次。
+
+-   同一欄的面板共用左右邊界。
+
+-   同一列的面板共用上下邊界。
+
+-   軸標題彼此對齊，而不是各自遷就刻度標籤所需要的寬度。
+
+-   分面圖與圖例會被自然地吸收進格網，不需要特別處理。
+
+你買到的主要是對齊，運算子只是提出要求的方式。
+
+## 指定列數與欄數
+
+自動格網只是一個猜測。`plot_layout()` 可以取代它。把它加到拼裝上，然後設定 `ncol` 或 `nrow`。
+
+```{r}
+#| label: plot-layout
+#| fig.height: 5
+#| out.width: 58%
+economy + counts + densities + plot_layout(ncol = 2)
 ```
 
 ---
 
-```{r,echo=T,warning=FALSE,out.width="75%",fig.align='center'}
-p3 | p4
+三張圖放進兩欄，最後一格就空著。`patchwork` 仍然把空間分給三個面板，而不是硬把其中一張拉長去填那個洞。
+
+`plot_layout()` 用 `+` 加上去，和任何 ggplot 元件一樣。它附著在整個拼裝上，而不是附著在它前面那張圖上。
+
+## 強制一列或一欄
+
+另外兩個運算子處理最常見的情況。`|` 把所有圖排成一列，`/` 把所有圖疊成一欄。
+
+```{r}
+#| label: stack
+#| fig.height: 4.8
+#| out.width: 45%
+economy / counts
 ```
 
-在底層，`|` 與 `/` 分別是 `plot_layout(nrow = 1)` 與 `plot_layout(ncol = 1)` 的語法糖，但使用它們能讓人在閱讀程式碼時立即看清布局的預期結構。
-
 ---
 
-**巢狀布局**
-
-`|` 與 `/` 運算子可巢狀在括號內，以建構複雜、非均勻的布局：
-
-```{r,echo=T,warning=FALSE,out.width="80%",fig.align='center'}
-p3 | (p2 / (p1 | p4))
+```{r}
+#| label: row
+densities | means
 ```
 
-由左至右閱讀這個表達式：`p3` 占據圖的左半；右半在垂直方向被切分為上方的 `p2` 與下方 `p1` 與 `p4` 的並排排列。
+---
+
+`|` 與 `/` 做的事不多於 `plot_layout(nrow = 1)` 與 `plot_layout(ncol = 1)`，但還是請用它們。讀的人可以從運算式的形狀直接看出圖的形狀，而藏在引數裡的布局做不到這件事。
+
+還要注意 `/` 的運算優先序高於 `|`，就像除法的優先序高於那條直線看起來的樣子。不確定的時候就加括號。
+
+## 相對大小
+
+沒有特別指定時，各面板平分空間。`widths` 與 `heights` 接受一組相對大小。
+
+```{r}
+#| label: widths
+economy + means + plot_layout(widths = c(2, 1))
+```
 
 ---
 
-**`design`——自由形式的布局規格**
+這些數字是比例，不是單位。`c(2, 1)` 的意思是第一欄的寬度是第二欄的兩倍，不論整張圖最後多大。
 
-對於無法以巢狀的列與欄描述的布局，`plot_layout()` 接受一個 `design` 引數——一個多行的字元字串，其中每個字母識別一張圖，而 `#` 標記一個空白儲存格：
+當一個面板才是真正的重點、另一個只是佐證時，這就是解法。把空間給論點，讀者自然會跟著看過去。
+
+## 把運算子疊起來
+
+`|` 與 `/` 可以互相組合。用括號把子拼裝括起來，它在上一層就會像一張圖一樣運作。
+
+```{r}
+#| label: nested
+#| fig.height: 4.5
+#| out.width: 62%
+densities | (counts / (economy | means))
+```
 
 ---
 
-```{r,echo=T,warning=FALSE,out.width="80%",fig.align='center'}
+由外往內讀。最外層是兩樣東西並排，右邊那樣是兩樣東西上下疊，下面那樣又是兩樣東西並排。
+
+這種寫法足以應付大多數不均勻的布局。它處理不了的是「某一面板橫跨三列格網中的兩列」，那要靠下一張投影片的做法。
+
+## 自由格式的布局
+
+`plot_layout()` 還接受一個 `design` 引數。把格網直接寫成一段文字，一行一列，一個字元一格。
+
+每個不同的字母代表一張圖，`#` 表示這一格留白。同一個字母重複出現在好幾格，該圖就橫跨那幾格。
+
+字母是依照各圖被加入的順序指派的，所以 `A` 是運算式中的第一張圖，`B` 是第二張，依此類推。
+
+---
+
+```{r}
+#| label: design
+#| fig.height: 4.8
+#| out.width: 52%
 layout <- "
 AAB
 C#B
 CDD
 "
 
-p1 + p2 + p3 + p4 + plot_layout(design = layout)
-```
-
-每個字母依各圖以 `+` 加入的順序對應到一張圖。在這裡：`p1` 橫跨左上的兩個儲存格，`p2` 占據右欄橫跨第 1 與第 2 列，`p3` 橫跨第 2 與第 3 列的左欄，而 `p4` 橫跨右下的兩個儲存格。
-
----
-
-**收集圖例——`guides = "collect"`**
-
-當多個面板共享相同的美學映射時，它們的圖例完全相同，全部顯示出來會浪費空間。在 `plot_layout()` 中設定 `guides = "collect"`，會把所有指引收集到單一位置，移除完全重複者，並依全域主題定位它們：
-
-```{r,echo=T,warning=FALSE,out.width="80%",fig.align='center'}
-p1 + p2 + p3 + plot_layout(ncol = 2, guides = "collect")
+economy + counts + densities + means + plot_layout(design = layout)
 ```
 
 ---
 
-**`guide_area()`——把收集到的指引放進空白處**
+於是 `economy` 佔住第一列左邊兩格，`counts` 沿著右欄跨過前兩列，`densities` 沿著左欄跨過後兩列，`means` 佔住右下角兩格。
 
-如果布局包含一個空白儲存格（design 字串中的 `#`），那個空間可被用來容納收集到的指引，而非把它們放在圖的邊界之外。`guide_area()` 專為此保留一個圖大小的位置：
+那段文字就是這張圖的縮影。這正是它比在腦中數列數與欄數更值得用的理由。
 
-```{r,echo=T,warning=FALSE,out.width="80%",fig.align='center'}
-p1 + p2 + p3 + guide_area() + plot_layout(ncol = 2, guides = "collect")
-```
+## 收集圖例
 
-2 × 2 格網中的第四個位置如今被收集到的圖例占據，而非空白的留白。
+四張圖裡有三張把 `drv` 映射到 `fill`，所以三張都會畫出同一個圖例。同一個圖例印三份既浪費空間，也會誘導讀者去找一個根本不存在的差異。
 
-## 修改子圖
+`guides = "collect"` 把圖例從各面板裡拉出來，只放一次。
 
-**用 `[[]]` 索引個別面板**
-
-由於拼裝好的圖在被呈現之前仍是標準的 ggplot 物件，個別的子圖可用 `[[]]` 雙中括號索引擷取、修改並重新插入。索引對應到該圖在拼裝中的位置（由左至右、由上至下）：
-
-```{r,echo=T,warning=FALSE,out.width="75%",fig.align='center'}
-p12 <- p1 + p2
-p12[[2]] <- p12[[2]] + theme_light()
-p12
-```
-
-`p12[[2]]` 取得第二張圖（`p2`），套用 `theme_light()`，並把修改後的版本存回位置 2。
-
----
-
-**`&` 運算子——把修改套用到所有子圖**
-
-逐一修改每個子圖很冗長。`&` 運算子把任何 ggplot2 的添加——主題、尺度、座標系統——同時廣播到拼裝中的**每一個子圖**：
-
-```{r,echo=T,warning=FALSE,out.width="75%",fig.align='center'}
-p1 + p4 & theme_minimal()
+```{r}
+#| label: collect
+#| fig.height: 4.8
+#| out.width: 55%
+counts + densities + means + plot_layout(ncol = 2, guides = "collect")
 ```
 
 ---
 
-**用 `&` 同步座標軸**
+關於收集的運作方式，有兩點值得知道。
 
-`&` 在強制讓顯示相同變數的面板共享同一軸範圍時特別有用。把相同的 `scale_y_continuous()` 套用到所有圖，可確保 y 軸能直接比較：
+`patchwork` 比較的是畫出來的圖例，不是背後的尺度。兩個長得一模一樣的圖例會被併成一個，即使它們來自不同圖的不同尺度。只要外觀上有任何差異，兩個都會保留。
 
-```{r,echo=T,warning=FALSE,out.width="75%",fig.align='center'}
-p1 + p4 & scale_y_continuous(limits = c(0, 45))
+收集到的圖例依整個拼裝的全域主題定位。加上 `& theme(legend.position = "bottom")` 它就會移動，而面板的位置不受影響。
+
+## 讓圖例有地方住
+
+布局留下空格時，圖例可以放進那一格，不必擠到圖的外面。`guide_area()` 就是用來佔住那一格的。
+
+```{r}
+#| label: guide-area
+#| fig.height: 4.8
+#| out.width: 55%
+counts + densities + means + guide_area() +
+  plot_layout(ncol = 2, guides = "collect")
 ```
 
-## 加上標註
+---
 
-**`plot_annotation()`——整個拼裝的標題與圖說**
+`guide_area()` 像一張圖那樣佔住布局中的一個位置，所以也可以用 `design` 來安排它。沒有 `guides = "collect"` 時它什麼也不做，因為沒有東西可以放進去。
 
-一旦多張圖被組合，它們便作為單一個視覺單元運作。描述這個複合圖——而非任何個別面板——的標題、副標題與圖說，應該用 `plot_annotation()` 附加到拼裝上：
+三張圖排成二乘二時，這通常是那個空格最好的用途。面板變寬了，圖例也不再和面板搶版面。
 
-```{r,echo=T,warning=FALSE,out.width="75%",fig.align='center'}
-p34 <- p3 + p4 + plot_annotation(
-  title   = "細看驅動系統對車輛的影響",
-  caption = "來源：ggplot2 中的 mpg 資料集"
+## 收集座標軸
+
+重複的座標軸是另一種浪費。面板共用同一個尺度時，標籤只需要出現一次。
+
+```{r}
+#| label: axis-titles
+economy + means + plot_layout(axis_titles = "collect")
+```
+
+兩個面板的縱軸都是 `hwy`，所以一個標題就夠了。`axes = "collect"` 走得更遠，連重複的刻度標籤也一併拿掉，但只有在尺度真的相同時這樣做才誠實。
+
+## 練習
+
+1.  分別建出 `economy | counts` 與 `economy + counts` 並印出來。用一句話說明為什麼在這裡兩者看起來一樣，並舉出一個兩者會不一樣的情況。
+
+2.  把四張圖用 `plot_layout(nrow = 2, byrow = FALSE)` 拼起來。說出每張圖各自落在哪裡，以及 `byrow` 控制的是什麼。
+
+3.  把 `economy + densities` 畫兩次，一次用 `widths = c(1, 2)`，一次用 `widths = c(3, 1)`。哪一個版本讓密度面板讀得出東西？為此你放棄了什麼？
+
+---
+
+4.  寫一個 `design` 字串，讓 `means` 橫跨整個最下列，而 `economy`、`counts` 與 `densities` 並排在它上方。畫出來驗證你的答案。
+
+5.  把三張帶有 `drv` 圖例的圖用 `guides = "collect"` 組合起來。接著把其中一張改成用 `colour` 而非 `fill`，再組合一次。收集後還是只剩一個圖例嗎？為什麼？
+
+6.  在二乘二布局的空格放上 `guide_area()`，然後把 `guides = "collect"` 拿掉。描述發生了什麼，並說明這告訴你這兩個引數的生效順序為何。
+
+## 伸手改一個面板
+
+拼裝在被畫出來之前，裡面裝的仍然是一張張圖。雙中括號依加入順序索引它們。
+
+```{r}
+#| label: index
+pair <- economy + means
+pair[[2]] <- pair[[2]] + theme_light()
+pair
+```
+
+---
+
+這行程式讀起來就是一般的 R 取代語法。取出第二個元素，加點東西上去，再放回去。位置二上的圖換成了另一張圖，拼裝的其他部分毫髮無傷。
+
+當某一個面板真的需要不同待遇時就用它。地圖要換主題，唯一有圖例的那一格要換圖例位置，或某個註解只屬於某一格。
+
+## 一次改掉每個面板
+
+一格一格改會寫得很長。`&` 運算子把同一樣東西加到拼裝裡的每一張圖上。
+
+```{r}
+#| label: amp-theme
+economy + means & theme_minimal()
+```
+
+---
+
+`+` 與 `&` 的差別值得背起來，因為很容易弄錯，而且弄錯的結果是一張「差一點就對」的圖。
+
+-   `+` 加到拼裝裡的**最後一張圖**，只有那一格會變。
+
+-   `&` 加到**每一張圖**，也加到拼裝自己的主題上。
+
+試試 `economy + means + theme_minimal()` 再比較看看。散佈圖維持灰底而長條圖不是，這幾乎不會是任何人想要的結果。
+
+## 讓尺度可以比較
+
+最值得廣播的東西是尺度。共用同一個變數的面板應該共用它的範圍，否則兩根一樣高的長條代表的是兩個不同的數字。
+
+```{r}
+#| label: amp-scale
+economy + means & scale_y_continuous(limits = c(0, 45))
+```
+
+---
+
+現在兩個縱軸都從 0 到 45，面板可以直接互相比較。
+
+第二章的那個警告在這裡同樣適用。`limits` 是把範圍外的觀測值丟掉，不是拉近視角，所以圖層計算出來的東西都是用剩下的資料算的。面板裡有平滑曲線或摘要統計時，請改廣播 `coord_cartesian()`。
+
+## 屬於整張圖的標題
+
+圖一旦被拼起來，就會被當成一張圖來讀，所以標題屬於整個拼裝，而不屬於任何一個面板。`plot_annotation()` 負責把它掛上去。
+
+```{r}
+#| label: annotation
+annotated <- densities + means + plot_annotation(
+  title = "驅動方式與高速公路燃油經濟性",
+  caption = "資料來源：ggplot2 內建的 mpg"
 )
-p34
+annotated
 ```
 
 ---
 
-**為標註文字套用主題**
+`plot_annotation()` 接受 `title`、`subtitle` 與 `caption`，它們的行為就像高一層的 `labs()`。標題在所有東西之上，圖說在所有東西之下，兩者都不綁定任何面板。
 
-`plot_annotation()` 的 `theme` 引數控制複合層級之標題、副標題與圖說的字體樣式，獨立於子圖的主題之外：
+仍然需要自己標題的面板可以保留它。兩個層級並存，而這正是正式出版的圖常見的標示方式。
 
-```{r,echo=T,warning=FALSE,out.width="75%",fig.align='center'}
-p34 + plot_annotation(theme = theme_gray(base_family = "mono"))
+## 替標註設定樣式
+
+`plot_annotation()` 的 `theme` 引數只控制拼裝自己的文字，其餘一概不動。
+
+```{r}
+#| label: annotation-theme
+annotated + plot_annotation(
+  theme = theme(plot.title = element_text(face = "bold", hjust = 0.5))
+)
+```
+
+面板完全沒變，只有那個總標題移了位置、換了字重。
+
+---
+
+要連面板一起改，就用 `&` 廣播。它會同時打到每一張圖與拼裝的主題。
+
+```{r}
+#| label: annotation-amp
+annotated & theme(text = element_text(face = "bold"))
+```
+
+標題變粗是因為拼裝的主題變了，軸標籤變粗是因為每一張圖的主題也變了。
+
+## 替面板加標籤
+
+正式出版的多面板圖都會替面板編號，好讓圖說可以指名其中一格。`tag_levels` 會依照各圖被加入的順序，自動完成編號。
+
+```{r}
+#| label: tags
+#| fig.height: 4.5
+#| out.width: 62%
+tagged <- economy | (densities / means)
+tagged + plot_annotation(tag_levels = "I")
 ```
 
 ---
 
-要一步把相同的主題同時套用到標註文字與所有子圖面板，請用 `&` 搭配一個主題物件。這會同時修改全域主題（它支配標註的字體）與每個子圖的主題：
+`"I"` 給的是大寫羅馬數字，其他選項是 `"A"`、`"a"` 與 `"1"`。
 
-```{r,echo=T,warning=FALSE,out.width="75%",fig.align='center'}
-p34 & theme_gray(base_family = "mono")
+`tag_prefix`、`tag_suffix` 與 `tag_sep` 可以加上裝飾，例如 `tag_prefix = "Fig. "` 會得到 `Fig. I` 與 `Fig. II`。
+
+自動標籤的價值在於它禁得起修改。搬動一個面板、重跑一次，編號就自己更新。手打的標籤做不到。
+
+## 兩層標籤
+
+巢狀的拼裝可以標兩層。用 `plot_layout(tag_level = "new")` 標記內層拼裝，再給 `tag_levels` 每一層各一個方案。
+
+```{r}
+#| label: nested-tags
+#| fig.height: 4.5
+#| out.width: 62%
+tagged[[2]] <- tagged[[2]] + plot_layout(tag_level = "new")
+tagged + plot_annotation(tag_levels = c("I", "a"))
 ```
 
 ---
 
-**`tag_levels`——自動的子圖標籤**
+外層用羅馬數字數，內層用字母數，所以上下疊的那兩格變成 `IIa` 與 `IIb`。
 
-在科學出版品中，多面板圖慣以字母或數字（A、B、C…… 或 I、II、III……）標示，使圖說能指涉特定面板。patchwork 用 `plot_annotation()` 的 `tag_levels` 引數把這自動化：
+一張圖底下帶著一組相關的子面板時，期刊圖說要的就是這種寫法。用兩個引數換到它，比小心翼翼地手打划算得多。
 
-```{r,echo=T,warning=FALSE,out.width="75%",fig.align='center'}
-p123 <- p1 | (p2 / p3)
-p123 + plot_annotation(tag_levels = "I")   # 大寫羅馬數字
+## 練習
+
+1.  建出 `economy + counts + densities`，然後只用雙中括號索引，把中間那一格的圖例改成水平擺放。說明為什麼這裡用 `&` 是錯的工具。
+
+2.  對同一個拼裝套用 `theme_minimal()` 兩次，一次用 `+`，一次用 `&`。用一句話描述差別，再寫出你選擇兩者的規則。
+
+3.  把 `economy` 與 `means` 組合起來，廣播 `coord_cartesian(ylim = c(10, 45))`，然後改成廣播 `scale_y_continuous(limits = c(10, 45))`。哪一個面板的訊息改變了？為什麼？
+
+---
+
+4.  用 `plot_annotation()` 給拼裝一個標題，再用 `labs()` 給其中一個面板另一個標題。畫出來，並描述讀者要如何分辨這兩者。
+
+5.  把一個四面板的拼裝依序用 `"1"`、`"A"`，以及 `tag_levels = "a"` 搭配 `tag_prefix = "("` 與 `tag_suffix = ")"` 標籤。你會把哪一版放進報告？理由是什麼？
+
+6.  不動 `plot_annotation()` 的呼叫，把拼裝裡各圖的順序調換。確認標籤跟著新順序走，並說明這暗示標籤是在什麼時候算出來的。
+
+# 把圖疊在一起
+
+## 嵌入圖
+
+並排布局讓每張圖各有各的地盤，嵌入圖剛好相反。它把一張小圖放在一張大圖上面，落在大圖自己的範圍之內。
+
+當那張小圖是背景資訊而不是另一個結果時，嵌入圖才划得來。局部圖旁邊的全域地圖、放大軸旁邊的完整範圍、估計值旁邊的樣本數，都屬於這一類。
+
+`inset_element()` 把一張圖標記成「緊鄰前一張圖的嵌入圖」，四個位置引數則說明它放在哪裡。
+
+---
+
+```{r}
+#| label: inset
+economy + inset_element(means, left = 0.5, bottom = 0.45, right = 0.98, top = 0.98)
 ```
 
-其他可接受的值有 `"A"`（大寫拉丁字母）、`"a"`（小寫拉丁字母）與 `"1"`（阿拉伯數字）。
+---
+
+**這些數字是什麼**
+
+預設情況下，這四個數字是背景圖**面板**的比例，也就是座標軸之內那塊灰色矩形。0 是左緣或下緣，1 是右緣或上緣。
+
+設 `align_to = "full"` 就改以整張圖為基準，把軸標籤與軸標題也算進去。當嵌入圖該貼在整張圖的角落、而不是資料區的角落時，就用它。
+
+比例也可以換成任何 `grid::unit()`，這樣就能讓嵌入圖不論圖多大，都固定離邊緣一段距離。
 
 ---
 
-**巢狀的標籤層級**
-
-對於包含巢狀 patchwork 的拼裝，可用 `plot_layout(tag_level = "new")` 在內層拼裝上啟用第二個標示層級。`plot_annotation()` 的 `tag_levels` 引數於是接受一個向量，指定每一層級的標示方案：
-
-```{r,echo=T,warning=FALSE,out.width="75%",fig.align='center'}
-p123[[2]] <- p123[[2]] + plot_layout(tag_level = "new")
-p123 + plot_annotation(tag_levels = c("I", "a"))
-```
-
-外層使用大寫羅馬數字（I、II、……），內層使用小寫拉丁字母（a、b、……），為兩個巢狀面板產生諸如「IIa」與「IIb」的標籤。
-
-# 把圖疊在彼此之上
-
-## 把圖疊在彼此之上
-
-並排布局把圖放在頁面互不重疊的區域。一個截然不同的使用情境是**嵌入圖（insets）**——放置*在*較大背景圖*之上*的小型輔助圖。patchwork 透過 `inset_element()` 函式處理這點。
-
-`inset_element()` 把一張圖標記為要疊加在拼裝中**緊接在前**那張圖上的嵌入圖。它的四個必要引數指定嵌入圖的邊界：
-
----
-
-```{r,echo=T,warning=FALSE,out.width="75%",fig.align='center'}
-p1 + inset_element(p2, left = 0.5, bottom = 0.4, right = 0.9, top = 0.95)
-```
-
----
-
-**位置單位與 `align_to` 引數**
-
-預設情況下，`left`、`right`、`top` 與 `bottom` 以 `npc`（標準化父座標，Normalised Parent Coordinates）表示，它們在背景圖的**面板區域**上從 0 跑到 1。要把嵌入圖相對於**完整繪圖區域**（包括軸標題與標籤）定位，請設定 `align_to = "full"`。
-
-任何 `grid::unit()` 類型都被接受，使精確的度量定位成為可能。下面的例子把嵌入圖恰好放在完整圖右上角 15 公釐處：
-
----
-
-```{r,echo=T,warning=FALSE,out.width="75%",fig.align='center'}
-p1 +
+```{r}
+#| label: inset-units
+economy +
   inset_element(
-    p2,
-    left   = 0.4,
-    bottom = 0.4,
-    right  = unit(1, "npc") - unit(15, "mm"),
-    top    = unit(1, "npc") - unit(15, "mm"),
+    means,
+    left = 0.45,
+    bottom = 0.45,
+    right = unit(1, "npc") - unit(10, "mm"),
+    top = unit(1, "npc") - unit(10, "mm"),
     align_to = "full"
   )
 ```
 
----
+## 嵌入圖也可以是拼裝
 
-**嵌入圖不限於單一 ggplot**
+嵌入的不一定要是單一張圖。任何 `wrap_elements()` 接受的東西都可以，包括一個 `patchwork` 拼裝。
 
-任何 `wrap_elements()` 能處理的圖形物件——包括一個巢狀的 patchwork 拼裝——都可作為嵌入圖。下面的例子把一個堆疊的雙面板 patchwork（`p2 / p4`）嵌入到 `p1` 上：
+```{r}
+#| label: inset-patchwork
+stacked <- counts / means + plot_layout(guides = "collect")
 
-```{r,echo=T,warning=FALSE,out.width="75%",fig.align='center'}
-p24 <- p2 / p4 + plot_layout(guides = "collect")
-p1 + inset_element(p24, left = 0.5, bottom = 0.05, right = 0.95, top = 0.9)
+economy + inset_element(stacked, left = 0.45, bottom = 0.05, right = 0.98, top = 0.95)
 ```
 
 ---
 
-**拼裝後修改嵌入圖**
+這裡疊了兩層排列。嵌入圖本身是一個兩格的直欄，還帶著自己收集好的圖例，而整個那東西又壓在散佈圖上面。
 
-嵌入圖在呈現之前都仍是活的 patchwork 子圖，因此 `&` 運算子會同時把修改套用到背景圖與嵌入圖：
+這招要小心用。巢狀很好做，也很容易做過頭，而一個需要自己圖例的嵌入圖，通常是一張值得獨立成格的圖。
 
-```{r,echo=T,warning=FALSE,out.width="75%",fig.align='center'}
-p12 <- p1 + inset_element(p2, left = 0.5, bottom = 0.5, right = 0.9, top = 0.95)
-p12 & theme_bw()
+## 嵌入圖仍然是活的
+
+在圖被畫出來之前，嵌入圖和其他子圖沒有兩樣，所以 `&` 也碰得到它。
+
+```{r}
+#| label: inset-theme
+with_inset <- economy +
+  inset_element(means, left = 0.5, bottom = 0.5, right = 0.98, top = 0.98)
+
+with_inset & theme_bw()
 ```
+
+背景與嵌入圖一起變，這正是讓兩者看起來像同一張圖的關鍵。
 
 ---
 
-**自動標示也適用於嵌入圖**
+標籤同樣碰得到嵌入圖。
 
-透過 `plot_annotation(tag_levels = ...)` 指派的子圖標籤，套用到嵌入圖的方式與套用到一般並排面板的方式相同：
-
-```{r,echo=T,warning=FALSE,out.width="75%",fig.align='center'}
-p12 + plot_annotation(tag_levels = "A")
+```{r}
+#| label: inset-tags
+with_inset + plot_annotation(tag_levels = "A")
 ```
 
-背景圖與嵌入圖都得到一個標籤，使它們能在圖說中被個別指涉。
+背景圖與嵌入圖各拿到一個標籤，圖說於是可以直接談 `B`，不必描述它在版面上的位置。嵌入圖只是裝飾、不該被計入時，在 `inset_element()` 裡加上 `ignore_tag = TRUE`。
+
+## 練習
+
+1.  把 `densities` 以 `left = 0.5, bottom = 0.5, right = 1, top = 1` 嵌進 `economy`，一次用預設的 `align_to`，一次用 `align_to = "full"`。量一下差多少，並說明差異從何而來。
+
+2.  用 `unit()` 把嵌入圖放在 `economy` 右上角往內 5 公釐處。用兩種不同的 `fig.width` 各畫一次，說出什麼東西沒有跟著變。
+
+3.  用 `theme(plot.background = element_rect(fill = "white"))` 給嵌入圖一個白色底。為什麼嵌入圖通常需要這個，而並排的面板不需要？
+
+---
+
+4.  建出 `economy + inset_element(means, ...)`，然後用 `&` 廣播 `scale_y_continuous(limits = c(0, 45))`。結果還讀得懂嗎？這件事告訴你把尺度廣播到嵌入圖上要注意什麼？
+
+5.  隨便挑一張嵌入圖，先用 `tag_levels = "A"` 標籤，再在 `inset_element()` 裡加上 `ignore_tag = TRUE`。描述兩種結果，並舉出一個你會想要後者的例子。
+
+6.  替這份投影片裡的某一張嵌入圖寫一段反對意見。把它改畫成並排的拼裝，並說出你會拿哪一版去發表。
 
 # 收尾
 
-## 收尾
+## 工具一覽
 
-本章介紹了 `patchwork` 套件為組合多面板圖所提供的主要工具：
-
-| 運算子／函式 | 用途 |
+| 你寫的 | 它做的事 |
 |---|---|
-| `p1 + p2` | 把圖放在一起（自動布局） |
-| `p1 \| p2` | 強制單一列 |
-| `p1 / p2` | 強制單一欄 |
-| `plot_layout()` | 控制 `ncol`、`nrow`、`design`、`guides` |
-| `guide_area()` | 為收集到的指引保留一個儲存格 |
-| `p[[i]]` | 擷取／替換個別子圖 |
-| `&` | 把修改廣播到所有子圖 |
-| `plot_annotation()` | 加上標題、圖說與自動標籤 |
-| `inset_element()` | 把圖疊加成嵌入圖 |
+| `a + b` | 組合，布局自動決定 |
+| `a \| b`、`a / b` | 強制一列、強制一欄 |
+| `plot_layout()` | `ncol`、`nrow`、`widths`、`heights`、`design`、`guides`、`axes` |
+| `guide_area()` | 替收集到的圖例保留一格 |
+| `x[[i]] <- ...` | 換掉其中一個面板 |
+| `&` | 加到每一個面板與整個拼裝 |
+| `plot_annotation()` | 標題、圖說與自動標籤 |
+| `inset_element()` | 把一張圖疊到另一張上面 |
 
----
+## 還有什麼
 
-patchwork 另外透過 `wrap_elements()` 支援非 ggplot 的圖形物件（基礎 R 圖形、grid grob），並提供一個替代的布局建構子 `area()`，用於以程式化方式產生複雜的設計。所有這些功能的完整文件與完整範例可見於 <https://patchwork.data-imaginist.com>。
+`patchwork` 並不限於 ggplot 物件。`wrap_elements()` 接受基礎 R 圖形與 grid grob，圖例、表格或一張示意圖都能藉此進到同一個對齊好的格網裡。
+
+複雜的設計也可以用 `area()` 取代那段文字來建構，當布局是由程式產生而不是手打時，這件事就有意義了。
+
+其餘的都在 <https://patchwork.data-imaginist.com>，包括這一章略過的那些角落。
+
+## 重點回顧
+
+-   分面是把一張圖拆開，`patchwork` 是把好幾張圖接起來。兩者解決不同的問題。
+
+-   `+` 用猜的決定布局，`|` 與 `/` 直接指定，`plot_layout()` 做細部控制，`design` 則把布局畫出來。
+
+-   跨面板的對齊是最難的部分，而這部分是免費奉送的。
+
+-   `+` 改最後一個面板，`&` 改全部。幾乎所有令人意外的結果都來自搞混這兩者。
+
+-   收集圖例與軸標題，讓版面盡量花在資料上。
+
+-   `plot_annotation()` 標示整張圖，`inset_element()` 把一張圖放進另一張圖裡。
 
 ## 版權聲明
 
--   **版權聲明。** 本教材改編自 [**ggplot2: Elegant Graphics for Data Analysis (3e)**](https://ggplot2-book.org/arranging-plots.html)。所有權利均由原作者與出版者保留。
+-   **來源。** 這份投影片依循 [**ggplot2: Elegant Graphics for Data Analysis (3e)**](https://ggplot2-book.org/arranging-plots.html)（Hadley Wickham、Danielle Navarro、Thomas Lin Pedersen 著）的架構與教學順序。其中的說明、範例與練習題皆為本課程重新撰寫，若有錯誤是我的責任，與原書無關。
 
--   **僅供非商業用途。** 本教材嚴格限定用於教育目的，不得用於商業獲利。
+-   **著作權。** 原書的一切權利由原作者與出版者保留。鼓勵同學直接閱讀原書，該書在網路上免費公開。
 
--   **適當標註出處。** 任何對本教材的重製、散布或使用，都必須適當標註原始出處。
+-   **僅限非商業用途。** 本教材僅供教學使用，不得用於營利。
 
+-   **出處標示。** 任何重製或散布，都必須同時標明原書與本課程。

@@ -6,11 +6,11 @@
 <script src="ch10-zh_files/libs/quarto-html/tippy.umd.min.js"></script>
 <link href="ch10-zh_files/libs/quarto-html/tippy.css" rel="stylesheet">
 <link href="ch10-zh_files/libs/quarto-html/light-border.css" rel="stylesheet">
-<link href="ch10-zh_files/libs/quarto-html/quarto-syntax-highlighting-15634bcf2e68342d4ad2dfa704d543f6.css" rel="stylesheet" id="quarto-text-highlighting-styles"><meta charset="utf-8">
-  <meta name="generator" content="quarto-1.9.38">
+<link href="ch10-zh_files/libs/quarto-html/quarto-syntax-highlighting-37eea08aefeeee20ff55810ff984fec1.css" rel="stylesheet" id="quarto-text-highlighting-styles"><meta charset="utf-8">
+  <meta name="generator" content="quarto-1.7.32">
 
   <meta name="author" content="劉昱佑">
-  <meta name="dcterms.date" content="2026-08-03">
+  <meta name="dcterms.date" content="2026-09-20">
   <title>資料分析</title>
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -18,9 +18,6 @@
   <link rel="stylesheet" href="ch10-zh_files/libs/revealjs/dist/reset.css">
   <link rel="stylesheet" href="ch10-zh_files/libs/revealjs/dist/reveal.css">
   <style>
-    /* Default styles provided by pandoc.
-    ** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
-    */
     code{white-space: pre-wrap;}
     span.smallcaps{font-variant: small-caps;}
     div.columns{display: flex; gap: min(4vw, 1.5em);}
@@ -99,7 +96,7 @@
     code span.vs { color: #20794d; } /* VerbatimString */
     code span.wa { color: #5e5e5e; font-style: italic; } /* Warning */
   </style>
-  <link rel="stylesheet" href="ch10-zh_files/libs/revealjs/dist/theme/quarto-2abc1c5b7b5c7eecd6137558e106e4c3.css">
+  <link rel="stylesheet" href="ch10-zh_files/libs/revealjs/dist/theme/quarto-816793a8a4a837d14f6ea458e2f1c5cb.css">
   <link href="ch10-zh_files/libs/revealjs/plugin/quarto-line-highlight/line-highlight.css" rel="stylesheet">
   <link href="ch10-zh_files/libs/revealjs/plugin/reveal-menu/menu.css" rel="stylesheet">
   <link href="ch10-zh_files/libs/revealjs/plugin/reveal-menu/quarto-menu.css" rel="stylesheet">
@@ -211,862 +208,783 @@
     </div>
 </div>
 
-  <p class="date">2026-08-03</p>
+  <p class="date">2026-09-20</p>
 </section>
 <section>
 <section id="位置尺度與座標軸" class="title-slide slide level1 center">
 <h1>位置尺度與座標軸</h1>
 
 </section>
-<section id="概覽" class="slide level2">
-<h2>概覽</h2>
-<p><code>ggplot2</code> 產生的每一張圖都仰賴<strong>位置尺度（position scales）</strong>，把資料值映射到繪圖表面上的實際位置。x 與 y 美學各自都有一個相關聯的位置尺度，即使使用者沒有明確宣告它們。</p>
-<p>考慮這個最簡的直方圖規格：</p>
+<section id="每張圖都有" class="slide level2">
+<h2>每張圖都有</h2>
+<p>尺度（scale）就是把資料值換成看得見的東西的那條規則。對 <code>x</code> 與 <code>y</code> 這兩個 aesthetic 來說，看得見的東西就是點在畫布上的位置。</p>
+<p>到目前為止你畫的每一張圖都用到位置尺度，只是你不需要把它寫出來而已。</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb1-1"><a href=""></a><span class="fu">ggplot</span>(mpg, <span class="fu">aes</span>(<span class="at">x =</span> displ)) <span class="sc">+</span> <span class="fu">geom_histogram</span>()</span></code></pre></div><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="sourceCode cell-code" id="cb1"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb1-1"><a href=""></a><span class="fu">ggplot</span>(mpg, <span class="fu">aes</span>(displ)) <span class="sc">+</span></span>
+<span id="cb1-2"><a href=""></a>  <span class="fu">geom_histogram</span>(<span class="at">bins =</span> <span class="dv">20</span>)</span></code><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></pre></div>
+
 </div>
-<p>y 美學從未被提及，但圖仍正確呈現，因為 <code>geom_histogram()</code> 在內部計算了一個 <code>count</code> 變數並把它映射到 y。完全明確的等價寫法是：</p>
-<div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb2"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb2-1"><a href=""></a><span class="fu">ggplot</span>(mpg, <span class="fu">aes</span>(<span class="at">x =</span> displ, <span class="at">y =</span> <span class="fu">after_stat</span>(count))) <span class="sc">+</span> <span class="fu">geom_histogram</span>()</span></code></pre></div><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></div>
-</div>
-</section>
+<img data-src="ch10-zh_files/figure-revealjs/unnamed-chunk-2-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
 <section class="slide level2">
 
-<p>由於位置尺度出現在<strong>每一張</strong>圖中，透徹理解它們的運作方式——以及如何被客製化——對於有效的資料視覺化至關重要。</p>
-<p>本章組織成四個主要章節：</p>
+<p>程式裡只映射了 <code>x</code>，圖上卻有 <code>y</code> 軸。這是因為 <code>geom_histogram()</code> 先算出每一組的個數， 再替你把這個個數映射到 <code>y</code>。把它寫出來，結果完全一樣：</p>
+<div class="cell" data-layout-align="center">
+<div class="sourceCode cell-code" id="cb2"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb2-1"><a href=""></a><span class="fu">ggplot</span>(mpg, <span class="fu">aes</span>(displ, <span class="fu">after_stat</span>(count))) <span class="sc">+</span></span>
+<span id="cb2-2"><a href=""></a>  <span class="fu">geom_histogram</span>(<span class="at">bins =</span> <span class="dv">20</span>)</span></code><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></pre></div>
+
+</div>
+<img data-src="ch10-zh_files/figure-revealjs/unnamed-chunk-3-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"><p>位置尺度躲不掉，所以學會怎麼指揮它，在你以後畫的每一張圖上都用得到。</p>
+</section>
+<section id="這一章的範圍" class="slide level2">
+<h2>這一章的範圍</h2>
+<p>會被放上座標軸的變數有四種，每一種都有自己的一組尺度函數。</p>
 <ul>
-<li><strong>§10.1</strong>——數值（連續）位置尺度：範圍界限、縮放、擴展、刻度、次刻度、標籤與轉換</li>
-<li><strong>§10.2</strong>——日期時間位置尺度：專門的刻度與標籤格式</li>
-<li><strong>§10.3</strong>——離散位置尺度：重新排序、自訂標籤與軸指引</li>
-<li><strong>§10.4</strong>——分箱位置尺度：把連續變數切成離散的箱</li>
+<li><p><strong>數值型。</strong> <code>scale_x_continuous()</code> 這一家，佔了這一章大半篇幅。</p></li>
+<li><p><strong>日期與時間。</strong> <code>scale_x_date()</code>、<code>scale_x_datetime()</code>、<code>scale_x_time()</code>。</p></li>
+<li><p><strong>離散型。</strong> <code>scale_x_discrete()</code>，給 factor 與字串向量用。</p></li>
+<li><p><strong>分箱型。</strong> <code>scale_x_binned()</code>，把數值變數切成一段一段。</p></li>
 </ul>
+<p><code>x</code> 這邊有的，<code>y</code> 那邊都有一個對應的函數，參數也完全相同。學會一軸就等於學會兩軸。</p>
 </section></section>
 <section>
 <section id="數值位置尺度" class="title-slide slide level1 center">
 <h1>數值位置尺度</h1>
 
 </section>
-<section id="數值位置尺度-1" class="slide level2">
-<h2>數值位置尺度</h2>
-<p>預設的連續位置尺度 <code>scale_x_continuous()</code> 與 <code>scale_y_continuous()</code>，建立了一個從原始資料值到繪圖面板上像素座標的<strong>線性映射</strong>。</p>
-<p>一族便利包裝函式——<code>scale_x_log10()</code>、<code>scale_x_reverse()</code>、<code>scale_x_sqrt()</code> 及其 y 軸對應——提供對最常需要之轉換的快速存取（在 §10.1.7 完整說明）。</p>
-<p>所有連續位置尺度的基本行為都由六個關鍵引數支配：</p>
-</section>
-<section class="slide level2">
-
+<section id="六個參數" class="slide level2">
+<h2>六個參數</h2>
+<p><code>scale_x_continuous()</code> 與 <code>scale_y_continuous()</code> 用一條直線把資料對應到畫布上。這條 對應長什麼樣子，由六個參數決定。</p>
 <table class="caption-top">
 <thead>
 <tr class="header">
-<th>引數</th>
-<th>用途</th>
+<th>參數</th>
+<th>作用</th>
 </tr>
 </thead>
 <tbody>
 <tr class="odd">
 <td><code>limits</code></td>
-<td>定義尺度的範圍</td>
+<td>尺度所涵蓋的範圍</td>
 </tr>
 <tr class="even">
 <td><code>expand</code></td>
-<td>在資料之外加上填補</td>
+<td>在這個範圍之外多留的空白</td>
 </tr>
 <tr class="odd">
 <td><code>breaks</code></td>
-<td>設定主刻度的位置</td>
+<td>有標籤的刻度與主要格線的位置</td>
 </tr>
 <tr class="even">
 <td><code>minor_breaks</code></td>
-<td>設定次刻度的位置</td>
+<td>沒有標籤的淡色格線的位置</td>
 </tr>
 <tr class="odd">
 <td><code>labels</code></td>
-<td>控制刻度標籤文字</td>
+<td>刻度上寫什麼</td>
 </tr>
 <tr class="even">
 <td><code>trans</code></td>
-<td>套用一個數學轉換</td>
+<td>繪圖前先套用的數學轉換</td>
 </tr>
 </tbody>
 </table>
+<p><code>scale_x_log10()</code>、<code>scale_x_reverse()</code> 這類函數，只是把 <code>trans</code> 設成某個值的簡寫。</p>
 </section>
-<section class="slide level2">
-
-<h3 id="範圍界限">範圍界限</h3>
-<p><code>limits</code> 引數控制連續尺度被定義的範圍。預設情況下，ggplot2 自動從資料範圍推導出界限，但在跨多張圖比較時，往往需要手動指定。</p>
+<section id="limits" class="slide level2">
+<h2>limits</h2>
+<p>預設的尺度剛好蓋住資料，不多也不少。這在單獨看一張圖時很方便，但只要你想比較兩張圖， 麻煩就來了，因為兩張圖各自挑了各自的範圍。</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb3"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb3-1"><a href=""></a><span class="fu">library</span>(ggplot2)</span>
-<span id="cb3-2"><a href=""></a><span class="fu">library</span>(dplyr)</span>
+<div class="sourceCode cell-code" id="cb3"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb3-1"><a href=""></a>older <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(<span class="fu">subset</span>(mpg, year <span class="sc">==</span> <span class="dv">1999</span>), <span class="fu">aes</span>(displ, hwy)) <span class="sc">+</span> <span class="fu">geom_point</span>()</span>
+<span id="cb3-2"><a href=""></a>newer <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(<span class="fu">subset</span>(mpg, year <span class="sc">==</span> <span class="dv">2008</span>), <span class="fu">aes</span>(displ, hwy)) <span class="sc">+</span> <span class="fu">geom_point</span>()</span>
 <span id="cb3-3"><a href=""></a></span>
-<span id="cb3-4"><a href=""></a><span class="co"># mpg 的兩個子集，它們會有不同的自然軸範圍</span></span>
-<span id="cb3-5"><a href=""></a>mpg_99 <span class="ot">&lt;-</span> mpg <span class="sc">|&gt;</span> <span class="fu">filter</span>(year <span class="sc">==</span> <span class="dv">1999</span>)</span>
-<span id="cb3-6"><a href=""></a>mpg_08 <span class="ot">&lt;-</span> mpg <span class="sc">|&gt;</span> <span class="fu">filter</span>(year <span class="sc">==</span> <span class="dv">2008</span>)</span>
-<span id="cb3-7"><a href=""></a></span>
-<span id="cb3-8"><a href=""></a>base_99 <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(mpg_99, <span class="fu">aes</span>(displ, hwy)) <span class="sc">+</span> <span class="fu">geom_point</span>()</span>
-<span id="cb3-9"><a href=""></a>base_08 <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(mpg_08, <span class="fu">aes</span>(displ, hwy)) <span class="sc">+</span> <span class="fu">geom_point</span>()</span></code></pre></div><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb3-4"><a href=""></a>older <span class="sc">+</span> newer</span></code><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></pre></div>
+
 </div>
-<p>沒有明確的界限，每張圖都使用自己的自然資料範圍，使並排比較不可靠。</p>
-</section>
+<img data-src="ch10-zh_files/figure-revealjs/unnamed-chunk-4-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
 <section class="slide level2">
 
-<p>要同步座標軸，在每個尺度中傳一個長度為 2 的數值向量給 <code>limits</code>。如果你只想限制一端，用 <code>NA</code> 作為佔位：</p>
+<p>右邊那張圖的兩個軸都拉得比較長。你以為看到的 1999 與 2008 的差別，有一部分是畫法造成的 假象。</p>
+<p>把兩張圖的 <code>limits</code> 設成一樣，比較才算公平：</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb4"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb4-1"><a href=""></a><span class="fu">library</span>(patchwork)</span>
-<span id="cb4-2"><a href=""></a>p99 <span class="ot">&lt;-</span> base_99 <span class="sc">+</span></span>
-<span id="cb4-3"><a href=""></a>  <span class="fu">scale_x_continuous</span>(<span class="at">limits =</span> <span class="fu">c</span>(<span class="dv">1</span>, <span class="dv">7</span>)) <span class="sc">+</span></span>
-<span id="cb4-4"><a href=""></a>  <span class="fu">scale_y_continuous</span>(<span class="at">limits =</span> <span class="fu">c</span>(<span class="dv">10</span>, <span class="dv">45</span>))</span>
-<span id="cb4-5"><a href=""></a>p08 <span class="ot">&lt;-</span> base_08 <span class="sc">+</span></span>
-<span id="cb4-6"><a href=""></a>  <span class="fu">scale_x_continuous</span>(<span class="at">limits =</span> <span class="fu">c</span>(<span class="dv">1</span>, <span class="dv">7</span>)) <span class="sc">+</span></span>
-<span id="cb4-7"><a href=""></a>  <span class="fu">scale_y_continuous</span>(<span class="at">limits =</span> <span class="fu">c</span>(<span class="dv">10</span>, <span class="dv">45</span>))</span>
-<span id="cb4-8"><a href=""></a>p99 <span class="sc">|</span> p08</span></code></pre></div><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="sourceCode cell-code" id="cb4"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb4-1"><a href=""></a>same_axes <span class="ot">&lt;-</span> <span class="fu">lims</span>(<span class="at">x =</span> <span class="fu">c</span>(<span class="dv">1</span>, <span class="dv">7</span>), <span class="at">y =</span> <span class="fu">c</span>(<span class="dv">10</span>, <span class="dv">45</span>))</span>
+<span id="cb4-2"><a href=""></a></span>
+<span id="cb4-3"><a href=""></a>(older <span class="sc">+</span> same_axes) <span class="sc">+</span> (newer <span class="sc">+</span> same_axes)</span></code><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch10-zh_files/figure-revealjs/unnamed-chunk-4-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:60.0%"></section>
+<img data-src="ch10-zh_files/figure-revealjs/unnamed-chunk-5-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
 <section class="slide level2">
 
-<p><code>lims()</code> 便利函式在同時為多個美學設定界限時減少冗長：</p>
-<div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb5"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb5-1"><a href=""></a>p99b <span class="ot">&lt;-</span> base_99 <span class="sc">+</span> <span class="fu">lims</span>(<span class="at">x =</span> <span class="fu">c</span>(<span class="dv">1</span>, <span class="dv">7</span>), <span class="at">y =</span> <span class="fu">c</span>(<span class="dv">10</span>, <span class="dv">45</span>))</span>
-<span id="cb5-2"><a href=""></a>p08b <span class="ot">&lt;-</span> base_08 <span class="sc">+</span> <span class="fu">lims</span>(<span class="at">x =</span> <span class="fu">c</span>(<span class="dv">1</span>, <span class="dv">7</span>), <span class="at">y =</span> <span class="fu">c</span>(<span class="dv">10</span>, <span class="dv">45</span>))</span>
-<span id="cb5-3"><a href=""></a>p99b <span class="sc">|</span> p08b</span></code></pre></div><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></div>
-
-</div>
-<img data-src="ch10-zh_files/figure-revealjs/unnamed-chunk-5-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:60.0%"><p><code>lims()</code> 遵循與 <code>labs()</code> 相同的名稱–值語法：引數名稱指定美學，而值指定其界限。單軸的輔助函式 <code>xlim()</code> 與 <code>ylim()</code> 也可用於快速調整。</p>
-</section>
-<section class="slide level2">
-
-<h3 id="放大">放大</h3>
-<p>縮窄尺度的 <code>limits</code> <strong>並不</strong>等同於視覺上的放大。當一個資料值落在連續尺度所宣告的界限之外時，ggplot2 會在計算統計摘要<strong>之前</strong>把它轉換成 <code>NA</code>。這可能無聲地扭曲諸如 <code>stat_boxplot</code> 等 stats 的輸出。</p>
-<div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb6"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb6-1"><a href=""></a>base <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(mpg, <span class="fu">aes</span>(drv, hwy)) <span class="sc">+</span></span>
-<span id="cb6-2"><a href=""></a>  <span class="fu">geom_hline</span>(<span class="at">yintercept =</span> <span class="dv">28</span>, <span class="at">colour =</span> <span class="st">"red"</span>) <span class="sc">+</span></span>
-<span id="cb6-3"><a href=""></a>  <span class="fu">geom_boxplot</span>()</span>
-<span id="cb6-4"><a href=""></a>base</span></code></pre></div><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></div>
-
-</div>
-<img data-src="ch10-zh_files/figure-revealjs/unnamed-chunk-6-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:55.0%"></section>
-<section class="slide level2">
-
-<p>比較限制可見範圍的兩種方法：</p>
-<div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb7"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb7-1"><a href=""></a><span class="co"># 正確：放大而不捨棄資料</span></span>
-<span id="cb7-2"><a href=""></a>p_zoom <span class="ot">&lt;-</span> base <span class="sc">+</span> <span class="fu">coord_cartesian</span>(<span class="at">ylim =</span> <span class="fu">c</span>(<span class="dv">10</span>, <span class="dv">35</span>))</span>
-<span id="cb7-3"><a href=""></a></span>
-<span id="cb7-4"><a href=""></a><span class="co"># 錯誤：在計算 stat 之前捨棄了資料</span></span>
-<span id="cb7-5"><a href=""></a>p_lim  <span class="ot">&lt;-</span> base <span class="sc">+</span> <span class="fu">ylim</span>(<span class="dv">10</span>, <span class="dv">35</span>)   <span class="co"># 警告：列被移除</span></span>
-<span id="cb7-6"><a href=""></a></span>
-<span id="cb7-7"><a href=""></a>p_zoom <span class="sc">|</span> p_lim</span></code></pre></div><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></div>
-
-</div>
-<img data-src="ch10-zh_files/figure-revealjs/unnamed-chunk-7-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:60.0%"><p>左圖安全地放大。右圖則在被截斷的樣本上無聲地重新計算了盒鬚圖，把中位數往下移。<strong>當意圖純粹是視覺上的放大時，務必使用 <code>coord_cartesian()</code>。</strong></p>
-</section>
-<section class="slide level2">
-
-<h3 id="視覺範圍擴展">視覺範圍擴展</h3>
-<p>預設情況下，ggplot2 會在資料界限之外加上一個小緩衝，使所繪物件不會與軸線相撞。這個緩衝透過 <code>expand</code> 引數控制，它接受一個 <code>expansion()</code> 呼叫。</p>
-<div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb8"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb8-1"><a href=""></a>base_raster <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(faithfuld, <span class="fu">aes</span>(waiting, eruptions)) <span class="sc">+</span></span>
-<span id="cb8-2"><a href=""></a>  <span class="fu">geom_raster</span>(<span class="fu">aes</span>(<span class="at">fill =</span> density)) <span class="sc">+</span></span>
-<span id="cb8-3"><a href=""></a>  <span class="fu">theme</span>(<span class="at">legend.position =</span> <span class="st">"none"</span>) <span class="sc">+</span></span>
-<span id="cb8-4"><a href=""></a>  <span class="fu">labs</span>(<span class="at">x =</span> <span class="cn">NULL</span>, <span class="at">y =</span> <span class="cn">NULL</span>)</span>
-<span id="cb8-5"><a href=""></a></span>
-<span id="cb8-6"><a href=""></a><span class="co"># 移除所有填補（對光柵／影像圖很有用）</span></span>
-<span id="cb8-7"><a href=""></a>base_raster <span class="sc">+</span></span>
-<span id="cb8-8"><a href=""></a>  <span class="fu">scale_x_continuous</span>(<span class="at">expand =</span> <span class="fu">expansion</span>(<span class="dv">0</span>)) <span class="sc">+</span></span>
-<span id="cb8-9"><a href=""></a>  <span class="fu">scale_y_continuous</span>(<span class="at">expand =</span> <span class="fu">expansion</span>(<span class="dv">0</span>))</span></code></pre></div><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></div>
-
-</div>
-<img data-src="ch10-zh_files/figure-revealjs/unnamed-chunk-8-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:60.0%"></section>
-<section class="slide level2">
-
-<p><code>expansion()</code> 接受兩個引數：</p>
+<p><code>lims()</code> 的用法和 <code>labs()</code> 一樣。參數名稱是 aesthetic，參數的值是你要的範圍。只調一個軸 的話，<code>xlim()</code> 與 <code>ylim()</code> 更短。</p>
+<p>兩個細節值得記住：</p>
 <ul>
-<li><code>add</code>——以資料單位表示的固定空間量（與變數同尺度）</li>
-<li><code>mult</code>——相對於完整軸範圍的比例量</li>
+<li><p>用 <code>NA</code> 可以只鎖一端。<code>ylim(0, NA)</code> 會把軸壓到從零開始，上界則交給資料決定。</p></li>
+<li><p>手動設定範圍，等於你保證這個範圍夠寬。落在範圍外的觀測值會被丟掉，這正是下一張投影片 要講的事。</p></li>
 </ul>
-<p>兩者都可為長度 1（對稱）或長度 2（不對稱：下、上）。</p>
+</section>
+<section id="縮放與裁切" class="slide level2">
+<h2>縮放與裁切</h2>
+<p>縮小 <code>limits</code> 不等於放大畫面。落在範圍外的值會在<strong>任何統計量算出來之前</strong>變成 <code>NA</code>，所以 你最後看到的摘要，是倖存者的摘要。</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb9"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb9-1"><a href=""></a>base_raster <span class="sc">+</span></span>
-<span id="cb9-2"><a href=""></a>  <span class="fu">scale_x_continuous</span>(<span class="at">expand =</span> <span class="fu">expansion</span>(<span class="at">add =</span> <span class="dv">3</span>)) <span class="sc">+</span></span>
-<span id="cb9-3"><a href=""></a>  <span class="fu">scale_y_continuous</span>(<span class="at">expand =</span> <span class="fu">expansion</span>(<span class="at">add =</span> <span class="dv">3</span>))</span></code></pre></div><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="sourceCode cell-code" id="cb5"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb5-1"><a href=""></a>drv_box <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(mpg, <span class="fu">aes</span>(drv, hwy)) <span class="sc">+</span></span>
+<span id="cb5-2"><a href=""></a>  <span class="fu">geom_hline</span>(<span class="at">yintercept =</span> <span class="dv">28</span>, <span class="at">colour =</span> <span class="st">"red"</span>) <span class="sc">+</span></span>
+<span id="cb5-3"><a href=""></a>  <span class="fu">geom_boxplot</span>()</span>
+<span id="cb5-4"><a href=""></a></span>
+<span id="cb5-5"><a href=""></a>(drv_box <span class="sc">+</span> <span class="fu">coord_cartesian</span>(<span class="at">ylim =</span> <span class="fu">c</span>(<span class="dv">10</span>, <span class="dv">35</span>))) <span class="sc">+</span> (drv_box <span class="sc">+</span> <span class="fu">ylim</span>(<span class="dv">10</span>, <span class="dv">35</span>))</span></code><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch10-zh_files/figure-revealjs/unnamed-chunk-9-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:55.0%"></section>
+<img data-src="ch10-zh_files/figure-revealjs/unnamed-chunk-6-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
 <section class="slide level2">
 
+<p>紅線固定畫在 28 mpg，可以當作參考點。</p>
+<p>左邊的 <code>coord_cartesian()</code> 只換了視窗，其他都沒動，盒子還在原來的位置。右邊的 <code>ylim()</code> 先把 35 mpg 以上的車全部刪掉，再拿剩下的資料畫盒鬚圖，三條中位數有兩條跑掉了。</p>
+<p><code>ggplot2</code> 其實會警告你刪掉了幾列。這種警告很容易被捲過去，代價卻不小。</p>
+<p><strong>規則。</strong> 想看少一點，用 <code>coord_cartesian()</code>。只有在你真的要排除資料時，才動 <code>limits</code>。</p>
+</section>
+<section id="視覺範圍的擴張" class="slide level2">
+<h2>視覺範圍的擴張</h2>
+<p><code>ggplot2</code> 會在 <code>limits</code> 之外多留一點空白，免得點和長條貼在軸線上。這段空白由 <code>expand</code> 控制。</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb10"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb10-1"><a href=""></a><span class="co"># 四邊各 20% 的乘法填補</span></span>
-<span id="cb10-2"><a href=""></a>base_raster <span class="sc">+</span></span>
-<span id="cb10-3"><a href=""></a>  <span class="fu">scale_x_continuous</span>(<span class="at">expand =</span> <span class="fu">expansion</span>(<span class="at">mult =</span> .<span class="dv">2</span>)) <span class="sc">+</span></span>
-<span id="cb10-4"><a href=""></a>  <span class="fu">scale_y_continuous</span>(<span class="at">expand =</span> <span class="fu">expansion</span>(<span class="at">mult =</span> .<span class="dv">2</span>))</span></code></pre></div><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="sourceCode cell-code" id="cb6"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb6-1"><a href=""></a>heat <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(faithfuld, <span class="fu">aes</span>(waiting, eruptions)) <span class="sc">+</span></span>
+<span id="cb6-2"><a href=""></a>  <span class="fu">geom_raster</span>(<span class="fu">aes</span>(<span class="at">fill =</span> density)) <span class="sc">+</span></span>
+<span id="cb6-3"><a href=""></a>  <span class="fu">labs</span>(<span class="at">x =</span> <span class="cn">NULL</span>, <span class="at">y =</span> <span class="cn">NULL</span>) <span class="sc">+</span></span>
+<span id="cb6-4"><a href=""></a>  <span class="fu">theme</span>(<span class="at">legend.position =</span> <span class="st">"none"</span>)</span>
+<span id="cb6-5"><a href=""></a></span>
+<span id="cb6-6"><a href=""></a>heat</span></code><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch10-zh_files/figure-revealjs/unnamed-chunk-10-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:55.0%"></section>
+<img data-src="ch10-zh_files/figure-revealjs/unnamed-chunk-7-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
 <section class="slide level2">
 
+<p>畫影像時，預設的空白是錯的。那圈灰邊不是資料，圖應該直接鋪滿整個面板。</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb11"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb11-1"><a href=""></a><span class="co"># 不對稱：低端 5%，高端 20%</span></span>
-<span id="cb11-2"><a href=""></a>base_raster <span class="sc">+</span></span>
-<span id="cb11-3"><a href=""></a>  <span class="fu">scale_x_continuous</span>(<span class="at">expand =</span> <span class="fu">expansion</span>(<span class="at">mult =</span> <span class="fu">c</span>(.<span class="dv">05</span>, .<span class="dv">2</span>))) <span class="sc">+</span></span>
-<span id="cb11-4"><a href=""></a>  <span class="fu">scale_y_continuous</span>(<span class="at">expand =</span> <span class="fu">c</span>(.<span class="dv">05</span>, <span class="dv">0</span>, .<span class="dv">2</span>, <span class="dv">0</span>))</span></code></pre></div><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="sourceCode cell-code" id="cb7"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb7-1"><a href=""></a>heat <span class="sc">+</span></span>
+<span id="cb7-2"><a href=""></a>  <span class="fu">scale_x_continuous</span>(<span class="at">expand =</span> <span class="fu">expansion</span>(<span class="dv">0</span>)) <span class="sc">+</span></span>
+<span id="cb7-3"><a href=""></a>  <span class="fu">scale_y_continuous</span>(<span class="at">expand =</span> <span class="fu">expansion</span>(<span class="dv">0</span>))</span></code><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch10-zh_files/figure-revealjs/unnamed-chunk-11-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:55.0%"></section>
+<img data-src="ch10-zh_files/figure-revealjs/unnamed-chunk-8-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
 <section class="slide level2">
 
-<h3 id="刻度">刻度</h3>
-<p>ggplot2 中的軸刻度標記是<strong>尺度刻度（scale breaks）</strong>的一個特例。它們的位置透過相關尺度函式的 <code>breaks</code> 引數設定。</p>
+<p><code>expansion()</code> 接受兩種空白。<code>add</code> 是固定的量，單位和變數一樣。<code>mult</code> 是整個軸長的比例。</p>
+<div class="cell" data-layout-align="center">
+<div class="sourceCode cell-code" id="cb8"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb8-1"><a href=""></a>constant <span class="ot">&lt;-</span> heat <span class="sc">+</span> <span class="fu">scale_x_continuous</span>(<span class="at">expand =</span> <span class="fu">expansion</span>(<span class="at">add =</span> <span class="dv">3</span>))</span>
+<span id="cb8-2"><a href=""></a>relative <span class="ot">&lt;-</span> heat <span class="sc">+</span> <span class="fu">scale_x_continuous</span>(<span class="at">expand =</span> <span class="fu">expansion</span>(<span class="at">mult =</span> <span class="fl">0.2</span>))</span>
+<span id="cb8-3"><a href=""></a></span>
+<span id="cb8-4"><a href=""></a>constant <span class="sc">+</span> relative</span></code><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></pre></div>
+
+</div>
+<img data-src="ch10-zh_files/figure-revealjs/unnamed-chunk-9-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
+<section class="slide level2">
+
+<p>兩個參數都可以給兩個數字，讓兩端留不一樣多的空白，小的那端寫在前面。 <code>expansion(mult = c(0.05, 0.2))</code> 在底部只留一條細縫，在頂端留出空間，正好適合要把標籤 寫在最高那根長條上方的情況。</p>
+<p>空白要有資料上的意義時用 <code>add</code>，要隨資料大小等比例調整時用 <code>mult</code>。</p>
+</section>
+<section id="breaks" class="slide level2">
+<h2>breaks</h2>
+<p>對 <code>ggplot2</code> 來說，刻度、刻度標籤與主要格線是同一件事，統稱尺度的 breaks。下面的例子用 一張小小的價格表。</p>
+<div class="cell" data-layout-align="center">
+<div class="sourceCode cell-code" id="cb9"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb9-1"><a href=""></a>ticks <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(</span>
+<span id="cb9-2"><a href=""></a>  <span class="at">row =</span> <span class="dv">1</span>,</span>
+<span id="cb9-3"><a href=""></a>  <span class="at">money =</span> <span class="fu">c</span>(<span class="dv">1500</span>, <span class="dv">2750</span>, <span class="dv">3200</span>, <span class="dv">4800</span>),</span>
+<span id="cb9-4"><a href=""></a>  <span class="at">spread =</span> <span class="fu">c</span>(<span class="dv">3</span>, <span class="dv">8</span>, <span class="dv">40</span>, <span class="dv">5000</span>),</span>
+<span id="cb9-5"><a href=""></a>  <span class="at">grade =</span> <span class="fu">c</span>(<span class="st">"low"</span>, <span class="st">"mid"</span>, <span class="st">"high"</span>, <span class="st">"top"</span>)</span>
+<span id="cb9-6"><a href=""></a>)</span></code><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</div>
+<div class="cell" data-layout-align="center">
+<div class="sourceCode cell-code" id="cb10"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb10-1"><a href=""></a>money_base <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(ticks, <span class="fu">aes</span>(money, row)) <span class="sc">+</span></span>
+<span id="cb10-2"><a href=""></a>  <span class="fu">geom_point</span>() <span class="sc">+</span></span>
+<span id="cb10-3"><a href=""></a>  <span class="fu">scale_y_continuous</span>(<span class="at">breaks =</span> <span class="cn">NULL</span>) <span class="sc">+</span></span>
+<span id="cb10-4"><a href=""></a>  <span class="fu">labs</span>(<span class="at">x =</span> <span class="cn">NULL</span>, <span class="at">y =</span> <span class="cn">NULL</span>)</span></code><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</div>
 </section>
 <section class="slide level2">
 
+<p>上面那個 <code>y</code> 尺度的 <code>breaks = NULL</code>，就是垂直軸消失的原因。它會連刻度帶格線一起拿掉。</p>
+<p>給 <code>breaks</code> 一個數值向量，刻度的位置就由你決定。次要格線會跟著跑，因為它們是畫在相鄰兩條 主要格線的中間。</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb12"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb12-1"><a href=""></a><span class="co"># 本節全程使用的玩具資料集</span></span>
-<span id="cb12-2"><a href=""></a>toy <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(</span>
-<span id="cb12-3"><a href=""></a>  <span class="at">const =</span> <span class="dv">1</span>,</span>
-<span id="cb12-4"><a href=""></a>  <span class="at">up    =</span> <span class="dv">1</span><span class="sc">:</span><span class="dv">4</span>,</span>
-<span id="cb12-5"><a href=""></a>  <span class="at">txt   =</span> letters[<span class="dv">1</span><span class="sc">:</span><span class="dv">4</span>],</span>
-<span id="cb12-6"><a href=""></a>  <span class="at">big   =</span> (<span class="dv">1</span><span class="sc">:</span><span class="dv">4</span>) <span class="sc">*</span> <span class="dv">1000</span>,</span>
-<span id="cb12-7"><a href=""></a>  <span class="at">log   =</span> <span class="fu">c</span>(<span class="dv">2</span>, <span class="dv">5</span>, <span class="dv">10</span>, <span class="dv">2000</span>)</span>
-<span id="cb12-8"><a href=""></a>)</span>
-<span id="cb12-9"><a href=""></a></span>
-<span id="cb12-10"><a href=""></a>base <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(toy, <span class="fu">aes</span>(big, const)) <span class="sc">+</span></span>
-<span id="cb12-11"><a href=""></a>  <span class="fu">geom_point</span>() <span class="sc">+</span></span>
-<span id="cb12-12"><a href=""></a>  <span class="fu">labs</span>(<span class="at">x =</span> <span class="cn">NULL</span>, <span class="at">y =</span> <span class="cn">NULL</span>) <span class="sc">+</span></span>
-<span id="cb12-13"><a href=""></a>  <span class="fu">scale_y_continuous</span>(<span class="at">breaks =</span> <span class="cn">NULL</span>)   <span class="co"># 抑制 y 軸刻度</span></span>
-<span id="cb12-14"><a href=""></a>base</span></code></pre></div><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="sourceCode cell-code" id="cb11"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb11-1"><a href=""></a>few <span class="ot">&lt;-</span> money_base <span class="sc">+</span> <span class="fu">scale_x_continuous</span>(<span class="at">breaks =</span> <span class="fu">c</span>(<span class="dv">2000</span>, <span class="dv">4000</span>))</span>
+<span id="cb11-2"><a href=""></a>many <span class="ot">&lt;-</span> money_base <span class="sc">+</span> <span class="fu">scale_x_continuous</span>(<span class="at">breaks =</span> <span class="fu">seq</span>(<span class="dv">1500</span>, <span class="dv">4500</span>, <span class="at">by =</span> <span class="dv">750</span>))</span>
+<span id="cb11-3"><a href=""></a></span>
+<span id="cb11-4"><a href=""></a>few <span class="sc">+</span> many</span></code><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch10-zh_files/figure-revealjs/unnamed-chunk-12-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:70.0%"><p>設定 <code>breaks = NULL</code> 會移除刻度標記<strong>以及</strong>相關的主格線。</p>
-</section>
+<img data-src="ch10-zh_files/figure-revealjs/unnamed-chunk-12-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
 <section class="slide level2">
 
-<p>手動指定一個刻度位置的向量，會同時移動主格線與位於它們之間的次格線：</p>
-<div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb13"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb13-1"><a href=""></a>p1 <span class="ot">&lt;-</span> base <span class="sc">+</span> <span class="fu">scale_x_continuous</span>(<span class="at">breaks =</span> <span class="fu">c</span>(<span class="dv">1000</span>, <span class="dv">2000</span>, <span class="dv">4000</span>))</span>
-<span id="cb13-2"><a href=""></a>p2 <span class="ot">&lt;-</span> base <span class="sc">+</span> <span class="fu">scale_x_continuous</span>(<span class="at">breaks =</span> <span class="fu">c</span>(<span class="dv">1000</span>, <span class="dv">1500</span>, <span class="dv">2000</span>, <span class="dv">4000</span>))</span>
-<span id="cb13-3"><a href=""></a>p1 <span class="sc">/</span> p2</span></code></pre></div><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></div>
-
-</div>
-<img data-src="ch10-zh_files/figure-revealjs/unnamed-chunk-13-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:60.0%"></section>
-<section class="slide level2">
-
-<p><code>breaks</code> 引數也接受一個<strong>函式</strong>，它接收尺度的界限並回傳刻度位置。<code>scales</code> 套件提供數個現成的刻度函式：</p>
+<p><code>breaks</code> 也接受函數。這個函數會收到尺度的範圍，回傳刻度的位置。好用的都在 <code>scales</code> 套件裡。</p>
 <table class="caption-top">
 <thead>
 <tr class="header">
-<th>函式</th>
-<th>說明</th>
+<th>函數</th>
+<th>給你什麼</th>
 </tr>
 </thead>
 <tbody>
 <tr class="odd">
 <td><code>scales::breaks_extended()</code></td>
-<td>自動的「漂亮」刻度（ggplot2 預設）</td>
+<td>自動選出的整數位置，也就是預設值</td>
 </tr>
 <tr class="even">
-<td><code>scales::breaks_log()</code></td>
-<td>適合對數轉換軸的刻度</td>
+<td><code>scales::breaks_pretty()</code></td>
+<td>整數位置，用的是 base R 比較舊的演算法</td>
 </tr>
 <tr class="odd">
-<td><code>scales::breaks_pretty()</code></td>
-<td>為日期時間設計的美觀刻度</td>
+<td><code>scales::breaks_log()</code></td>
+<td>適合對數軸的間距</td>
 </tr>
 <tr class="even">
 <td><code>scales::breaks_width()</code></td>
-<td>以固定寬度等距的刻度</td>
+<td>由你指定的固定間隔</td>
 </tr>
 </tbody>
 </table>
 </section>
 <section class="slide level2">
 
+<p>當你想用同一條規則去管好幾張資料範圍不同的圖時，多打這幾個字是划算的。</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb14"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb14-1"><a href=""></a>p_def <span class="ot">&lt;-</span> base</span>
-<span id="cb14-2"><a href=""></a>p_ext <span class="ot">&lt;-</span> base <span class="sc">+</span> <span class="fu">scale_x_continuous</span>(<span class="at">breaks =</span> scales<span class="sc">::</span><span class="fu">breaks_extended</span>())</span>
-<span id="cb14-3"><a href=""></a>p_few <span class="ot">&lt;-</span> base <span class="sc">+</span> <span class="fu">scale_x_continuous</span>(<span class="at">breaks =</span> scales<span class="sc">::</span><span class="fu">breaks_extended</span>(<span class="at">n =</span> <span class="dv">2</span>))</span>
-<span id="cb14-4"><a href=""></a>p_def <span class="sc">|</span> p_ext <span class="sc">|</span> p_few</span></code></pre></div><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="sourceCode cell-code" id="cb12"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb12-1"><a href=""></a>sparse <span class="ot">&lt;-</span> money_base <span class="sc">+</span> <span class="fu">scale_x_continuous</span>(<span class="at">breaks =</span> scales<span class="sc">::</span><span class="fu">breaks_extended</span>(<span class="at">n =</span> <span class="dv">2</span>))</span>
+<span id="cb12-2"><a href=""></a>fixed <span class="ot">&lt;-</span> money_base <span class="sc">+</span> <span class="fu">scale_x_continuous</span>(<span class="at">breaks =</span> scales<span class="sc">::</span><span class="fu">breaks_width</span>(<span class="dv">1000</span>))</span>
+<span id="cb12-3"><a href=""></a></span>
+<span id="cb12-4"><a href=""></a>sparse <span class="sc">+</span> fixed</span></code><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch10-zh_files/figure-revealjs/unnamed-chunk-14-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:55.0%"></section>
+<img data-src="ch10-zh_files/figure-revealjs/unnamed-chunk-13-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
 <section class="slide level2">
 
-<p><code>breaks_width()</code> 以固定間隔放置刻度。一個選用的 <code>offset</code> 把所有刻度移動一個固定量：</p>
+<p><code>n</code> 是請求，不是命令。<code>breaks_extended()</code> 寧可多給幾條，也不願意把刻度放在難看的數字上。</p>
+<p><code>breaks_width()</code> 有一個 <code>offset</code> 參數，可以把每一條 break 平移固定的距離。要讓刻度落在 每月一號與十五號，或落在發薪日，就是靠它。</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb15"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb15-1"><a href=""></a>p_w1 <span class="ot">&lt;-</span> base <span class="sc">+</span> <span class="fu">scale_x_continuous</span>(<span class="at">breaks =</span> scales<span class="sc">::</span><span class="fu">breaks_width</span>(<span class="dv">800</span>))</span>
-<span id="cb15-2"><a href=""></a>p_w2 <span class="ot">&lt;-</span> base <span class="sc">+</span> <span class="fu">scale_x_continuous</span>(<span class="at">breaks =</span> scales<span class="sc">::</span><span class="fu">breaks_width</span>(<span class="dv">800</span>, <span class="at">offset =</span>  <span class="dv">200</span>))</span>
-<span id="cb15-3"><a href=""></a>p_w3 <span class="ot">&lt;-</span> base <span class="sc">+</span> <span class="fu">scale_x_continuous</span>(<span class="at">breaks =</span> scales<span class="sc">::</span><span class="fu">breaks_width</span>(<span class="dv">800</span>, <span class="at">offset =</span> <span class="sc">-</span><span class="dv">200</span>))</span>
-<span id="cb15-4"><a href=""></a>p_w1 <span class="sc">|</span> p_w2 <span class="sc">|</span> p_w3</span></code></pre></div><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="sourceCode cell-code" id="cb13"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb13-1"><a href=""></a>plain <span class="ot">&lt;-</span> money_base <span class="sc">+</span> <span class="fu">scale_x_continuous</span>(<span class="at">breaks =</span> scales<span class="sc">::</span><span class="fu">breaks_width</span>(<span class="dv">1000</span>))</span>
+<span id="cb13-2"><a href=""></a>shifted <span class="ot">&lt;-</span> money_base <span class="sc">+</span> <span class="fu">scale_x_continuous</span>(<span class="at">breaks =</span> scales<span class="sc">::</span><span class="fu">breaks_width</span>(<span class="dv">1000</span>, <span class="at">offset =</span> <span class="dv">250</span>))</span>
+<span id="cb13-3"><a href=""></a></span>
+<span id="cb13-4"><a href=""></a>plain <span class="sc">+</span> shifted</span></code><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch10-zh_files/figure-revealjs/unnamed-chunk-15-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:55.0%"><p>請注意，正的 offset 把所有刻度位置往上移，而負的 offset 把它們往下移。</p>
+<img data-src="ch10-zh_files/figure-revealjs/unnamed-chunk-14-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
+<section id="minor_breaks" class="slide level2">
+<h2>minor_breaks</h2>
+<p>次要格線是夾在有標籤的格線之間的那些淡色線。在線性軸上，預設是一格一條，通常沒有理由去動它。</p>
+<p>到了對數軸，它就有價值了。它讓讀者一眼看出間距不是線性的，而這件事光看標籤是看不出來的。</p>
+<div class="cell" data-layout-align="center">
+<div class="sourceCode cell-code" id="cb14"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb14-1"><a href=""></a>spread_base <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(ticks, <span class="fu">aes</span>(spread, row)) <span class="sc">+</span></span>
+<span id="cb14-2"><a href=""></a>  <span class="fu">geom_point</span>() <span class="sc">+</span></span>
+<span id="cb14-3"><a href=""></a>  <span class="fu">scale_y_continuous</span>(<span class="at">breaks =</span> <span class="cn">NULL</span>) <span class="sc">+</span></span>
+<span id="cb14-4"><a href=""></a>  <span class="fu">labs</span>(<span class="at">x =</span> <span class="cn">NULL</span>, <span class="at">y =</span> <span class="cn">NULL</span>)</span></code><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</div>
 </section>
 <section class="slide level2">
 
-<h3 id="次刻度">次刻度</h3>
-<p>次刻度是出現在有標籤主刻度之間、淡淡的、無標籤的格線。它們透過 <code>minor_breaks</code> 引數設定，該引數同樣接受一個數值向量或函式。</p>
-<p>次刻度在<strong>對數轉換軸</strong>上特別有資訊性，因為它們提供了間距非線性的清楚視覺提示：</p>
-</section>
-<section class="slide level2">
-
+<p>下面這個向量，在 1 到 10000 之間每一個十的次方的每一倍數上都放一條線。</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb16"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb16-1"><a href=""></a><span class="co"># 跨越數個十進位級距建構一組密集的次刻度位置</span></span>
-<span id="cb16-2"><a href=""></a>mb <span class="ot">&lt;-</span> <span class="fu">unique</span>(<span class="fu">as.numeric</span>(<span class="dv">1</span><span class="sc">:</span><span class="dv">10</span> <span class="sc">%o%</span> <span class="dv">10</span><span class="sc">^</span>(<span class="dv">0</span><span class="sc">:</span><span class="dv">3</span>)))</span>
-<span id="cb16-3"><a href=""></a></span>
-<span id="cb16-4"><a href=""></a>base_log <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(toy, <span class="fu">aes</span>(log, const)) <span class="sc">+</span></span>
-<span id="cb16-5"><a href=""></a>  <span class="fu">geom_point</span>() <span class="sc">+</span></span>
-<span id="cb16-6"><a href=""></a>  <span class="fu">labs</span>(<span class="at">x =</span> <span class="cn">NULL</span>, <span class="at">y =</span> <span class="cn">NULL</span>) <span class="sc">+</span></span>
-<span id="cb16-7"><a href=""></a>  <span class="fu">scale_y_continuous</span>(<span class="at">breaks =</span> <span class="cn">NULL</span>)</span>
-<span id="cb16-8"><a href=""></a></span>
-<span id="cb16-9"><a href=""></a>p_no_mb <span class="ot">&lt;-</span> base_log <span class="sc">+</span> <span class="fu">scale_x_log10</span>()</span>
-<span id="cb16-10"><a href=""></a>p_mb    <span class="ot">&lt;-</span> base_log <span class="sc">+</span> <span class="fu">scale_x_log10</span>(<span class="at">minor_breaks =</span> mb)</span>
-<span id="cb16-11"><a href=""></a>p_no_mb <span class="sc">|</span> p_mb</span></code></pre></div><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="sourceCode cell-code" id="cb15"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb15-1"><a href=""></a>decades <span class="ot">&lt;-</span> <span class="fu">unique</span>(<span class="fu">as.numeric</span>(<span class="dv">1</span><span class="sc">:</span><span class="dv">10</span> <span class="sc">%o%</span> <span class="dv">10</span><span class="sc">^</span>(<span class="dv">0</span><span class="sc">:</span><span class="dv">4</span>)))</span>
+<span id="cb15-2"><a href=""></a></span>
+<span id="cb15-3"><a href=""></a>bare <span class="ot">&lt;-</span> spread_base <span class="sc">+</span> <span class="fu">scale_x_log10</span>()</span>
+<span id="cb15-4"><a href=""></a>ruled <span class="ot">&lt;-</span> spread_base <span class="sc">+</span> <span class="fu">scale_x_log10</span>(<span class="at">minor_breaks =</span> decades)</span>
+<span id="cb15-5"><a href=""></a></span>
+<span id="cb15-6"><a href=""></a>bare <span class="sc">+</span> ruled</span></code><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch10-zh_files/figure-revealjs/unnamed-chunk-16-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:60.0%"><p><code>scales</code> 套件也提供 <code>scales::minor_breaks_n()</code> 與 <code>scales::minor_breaks_width()</code> 作為以函式為基礎的替代。</p>
-</section>
+<img data-src="ch10-zh_files/figure-revealjs/unnamed-chunk-16-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
 <section class="slide level2">
 
-<h3 id="標籤">標籤</h3>
-<p>每一個刻度都有一個相關聯的文字標籤。標籤由 <code>labels</code> 引數控制，它接受一個字元向量（每刻度一個標籤）或一個標示函式。</p>
+<p>右邊那張圖讀起來就像對數座標紙。線在每一個數量級的上緣擠在一起，而這個擠，正是要傳達的訊息。</p>
+<p><code>minor_breaks</code> 同樣接受函數。<code>scales::minor_breaks_n()</code> 指定每一格要幾條， <code>scales::minor_breaks_width()</code> 指定固定的間距。</p>
+</section>
+<section id="labels" class="slide level2">
+<h2>labels</h2>
+<p>每一條 break 都帶著一個標籤。給 <code>labels</code> 一個字串向量，你就自己寫標籤，一條 break 配一個； 給它一個函數，所有標籤就用同一種格式。</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb17"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb17-1"><a href=""></a>base_lbl <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(toy, <span class="fu">aes</span>(big, const)) <span class="sc">+</span></span>
-<span id="cb17-2"><a href=""></a>  <span class="fu">geom_point</span>() <span class="sc">+</span></span>
-<span id="cb17-3"><a href=""></a>  <span class="fu">labs</span>(<span class="at">x =</span> <span class="cn">NULL</span>, <span class="at">y =</span> <span class="cn">NULL</span>) <span class="sc">+</span></span>
-<span id="cb17-4"><a href=""></a>  <span class="fu">scale_y_continuous</span>(<span class="at">breaks =</span> <span class="cn">NULL</span>)</span>
-<span id="cb17-5"><a href=""></a></span>
-<span id="cb17-6"><a href=""></a>p_default <span class="ot">&lt;-</span> base_lbl</span>
-<span id="cb17-7"><a href=""></a>p_custom  <span class="ot">&lt;-</span> base_lbl <span class="sc">+</span></span>
-<span id="cb17-8"><a href=""></a>  <span class="fu">scale_x_continuous</span>(<span class="at">breaks =</span> <span class="fu">c</span>(<span class="dv">2000</span>, <span class="dv">4000</span>), <span class="at">labels =</span> <span class="fu">c</span>(<span class="st">"2k"</span>, <span class="st">"4k"</span>))</span>
-<span id="cb17-9"><a href=""></a>p_default <span class="sc">|</span> p_custom</span></code></pre></div><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="sourceCode cell-code" id="cb16"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb16-1"><a href=""></a>by_hand <span class="ot">&lt;-</span> money_base <span class="sc">+</span></span>
+<span id="cb16-2"><a href=""></a>  <span class="fu">scale_x_continuous</span>(<span class="at">breaks =</span> <span class="fu">c</span>(<span class="dv">2000</span>, <span class="dv">4000</span>), <span class="at">labels =</span> <span class="fu">c</span>(<span class="st">"2k"</span>, <span class="st">"4k"</span>))</span>
+<span id="cb16-3"><a href=""></a>as_money <span class="ot">&lt;-</span> money_base <span class="sc">+</span> <span class="fu">scale_x_continuous</span>(<span class="at">labels =</span> scales<span class="sc">::</span><span class="fu">label_dollar</span>())</span>
+<span id="cb16-4"><a href=""></a></span>
+<span id="cb16-5"><a href=""></a>by_hand <span class="sc">+</span> as_money</span></code><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch10-zh_files/figure-revealjs/unnamed-chunk-17-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:60.0%"></section>
+<img data-src="ch10-zh_files/figure-revealjs/unnamed-chunk-17-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
 <section class="slide level2">
 
-<p><code>scales</code> 套件提供一系列現成的標籤格式器：</p>
+<p>字串向量的長度必須和 break 向量一模一樣，所以這兩個參數得靠你自己盯著。格式化函數則永遠 不會對不上。</p>
 <table class="caption-top">
 <thead>
 <tr class="header">
-<th>函式</th>
+<th>函數</th>
 <th>輸出範例</th>
 </tr>
 </thead>
 <tbody>
 <tr class="odd">
-<td><code>scales::label_bytes()</code></td>
-<td>1.5 kB、2.3 MB</td>
-</tr>
-<tr class="even">
 <td><code>scales::label_comma()</code></td>
 <td>1,000</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td><code>scales::label_dollar()</code></td>
 <td>$1,000</td>
-</tr>
-<tr class="even">
-<td><code>scales::label_ordinal()</code></td>
-<td>1st、2nd、3rd</td>
 </tr>
 <tr class="odd">
 <td><code>scales::label_percent()</code></td>
 <td>10%</td>
 </tr>
 <tr class="even">
+<td><code>scales::label_bytes()</code></td>
+<td>1.5 kB</td>
+</tr>
+<tr class="odd">
+<td><code>scales::label_ordinal()</code></td>
+<td>1st, 2nd</td>
+</tr>
+<tr class="even">
 <td><code>scales::label_pvalue()</code></td>
-<td>&lt;.05、.34</td>
+<td>&lt;.05</td>
 </tr>
 </tbody>
 </table>
+<p>每一個都有自己的參數。<code>label_dollar(prefix = "", suffix = "€")</code> 可以把符號搬到後面去。</p>
 </section>
 <section class="slide level2">
 
+<p><code>breaks = NULL</code> 和 <code>labels = NULL</code> 聽起來很像，其實不一樣。</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb18"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb18-1"><a href=""></a>base_lbl2 <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(toy, <span class="fu">aes</span>(big, const)) <span class="sc">+</span></span>
-<span id="cb18-2"><a href=""></a>  <span class="fu">geom_point</span>() <span class="sc">+</span></span>
-<span id="cb18-3"><a href=""></a>  <span class="fu">labs</span>(<span class="at">x =</span> <span class="cn">NULL</span>, <span class="at">y =</span> <span class="cn">NULL</span>) <span class="sc">+</span></span>
-<span id="cb18-4"><a href=""></a>  <span class="fu">scale_x_continuous</span>(<span class="at">breaks =</span> <span class="cn">NULL</span>)</span>
-<span id="cb18-5"><a href=""></a></span>
-<span id="cb18-6"><a href=""></a>p_pct <span class="ot">&lt;-</span> base_lbl2 <span class="sc">+</span> <span class="fu">scale_y_continuous</span>(<span class="at">labels =</span> scales<span class="sc">::</span><span class="fu">label_percent</span>())</span>
-<span id="cb18-7"><a href=""></a>p_eur <span class="ot">&lt;-</span> base_lbl2 <span class="sc">+</span> <span class="fu">scale_y_continuous</span>(</span>
-<span id="cb18-8"><a href=""></a>  <span class="at">labels =</span> scales<span class="sc">::</span><span class="fu">label_dollar</span>(<span class="at">prefix =</span> <span class="st">""</span>, <span class="at">suffix =</span> <span class="st">"€"</span>)</span>
-<span id="cb18-9"><a href=""></a>)</span>
-<span id="cb18-10"><a href=""></a>p_pct <span class="sc">|</span> p_eur</span></code></pre></div><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="sourceCode cell-code" id="cb17"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb17-1"><a href=""></a>no_breaks <span class="ot">&lt;-</span> money_base <span class="sc">+</span> <span class="fu">scale_x_continuous</span>(<span class="at">breaks =</span> <span class="cn">NULL</span>)</span>
+<span id="cb17-2"><a href=""></a>no_labels <span class="ot">&lt;-</span> money_base <span class="sc">+</span> <span class="fu">scale_x_continuous</span>(<span class="at">labels =</span> <span class="cn">NULL</span>)</span>
+<span id="cb17-3"><a href=""></a></span>
+<span id="cb17-4"><a href=""></a>no_breaks <span class="sc">+</span> no_labels</span></code><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch10-zh_files/figure-revealjs/unnamed-chunk-18-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:55.0%"></section>
+<img data-src="ch10-zh_files/figure-revealjs/unnamed-chunk-18-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
 <section class="slide level2">
 
-<p>設定 <code>breaks = NULL</code> 與 <code>labels = NULL</code> 之間有一個重要的差別：</p>
+<p><code>breaks = NULL</code> 會把刻度、標籤與主要格線一起拿掉，整個軸就不見了。</p>
+<p><code>labels = NULL</code> 只拿掉文字。刻度與格線都還在，讀者仍然看得到結構，只是沒有人告訴他數字。</p>
+<p>畫影像或地圖時要的是後者，因為座標本身不重要，格線卻還幫得上忙。</p>
+</section>
+<section id="轉換" class="slide level2">
+<h2>轉換</h2>
+<p>連續位置尺度預設是線性的。要改，就用 <code>trans</code> 參數，給它一個轉換的名字。</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb19"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb19-1"><a href=""></a>p_brk_null <span class="ot">&lt;-</span> base_lbl2 <span class="sc">+</span> <span class="fu">scale_y_continuous</span>(<span class="at">breaks =</span> <span class="cn">NULL</span>)</span>
-<span id="cb19-2"><a href=""></a>p_lbl_null <span class="ot">&lt;-</span> base_lbl2 <span class="sc">+</span> <span class="fu">scale_y_continuous</span>(<span class="at">labels =</span> <span class="cn">NULL</span>)</span>
-<span id="cb19-3"><a href=""></a>p_brk_null <span class="sc">|</span> p_lbl_null</span></code></pre></div><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="sourceCode cell-code" id="cb18"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb18-1"><a href=""></a>forward <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(mpg, <span class="fu">aes</span>(displ, hwy)) <span class="sc">+</span> <span class="fu">geom_point</span>()</span>
+<span id="cb18-2"><a href=""></a>backward <span class="ot">&lt;-</span> forward <span class="sc">+</span> <span class="fu">scale_x_reverse</span>()</span>
+<span id="cb18-3"><a href=""></a></span>
+<span id="cb18-4"><a href=""></a>forward <span class="sc">+</span> backward</span></code><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch10-zh_files/figure-revealjs/unnamed-chunk-19-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:60.0%"><ul>
-<li><code>breaks = NULL</code> 同時移除刻度標記<strong>與</strong>主格線。</li>
-<li><code>labels = NULL</code> 只隱藏文字標籤，而保留刻度與格線。</li>
+<img data-src="ch10-zh_files/figure-revealjs/unnamed-chunk-19-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
+<section class="slide level2">
+
+<p><code>scale_x_reverse()</code> 就是 <code>trans = "reverse"</code> 的簡寫，<code>scale_x_log10()</code> 與 <code>scale_x_sqrt()</code> 也是同樣的道理。沒有簡寫可用時，就直接寫 <code>trans</code>。</p>
+<div class="cell" data-layout-align="center">
+<div class="sourceCode cell-code" id="cb19"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb19-1"><a href=""></a><span class="fu">ggplot</span>(diamonds, <span class="fu">aes</span>(price, carat)) <span class="sc">+</span></span>
+<span id="cb19-2"><a href=""></a>  <span class="fu">geom_bin2d</span>() <span class="sc">+</span></span>
+<span id="cb19-3"><a href=""></a>  <span class="fu">scale_x_continuous</span>(<span class="at">trans =</span> <span class="st">"log10"</span>) <span class="sc">+</span></span>
+<span id="cb19-4"><a href=""></a>  <span class="fu">scale_y_continuous</span>(<span class="at">trans =</span> <span class="st">"log10"</span>)</span></code><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></pre></div>
+
+</div>
+<img data-src="ch10-zh_files/figure-revealjs/unnamed-chunk-20-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
+<section class="slide level2">
+
+<p>價格與重量都嚴重右偏，畫在線性軸上就是角落的一團。換成對數軸之後，兩者的關係接近一條直線。</p>
+<p><code>scales</code> 認得的名字可以分成三組：</p>
+<ul>
+<li><p><strong>次方與對數。</strong> <code>"sqrt"</code>、<code>"exp"</code>、<code>"log"</code>、<code>"log2"</code>、<code>"log10"</code>。</p></li>
+<li><p><strong>比例。</strong> <code>"logit"</code>、<code>"probit"</code>、<code>"asn"</code>。它們把 0 到 1 的兩端拉開，而比例正是在兩端 最難分辨。</p></li>
+<li><p><strong>其他。</strong> <code>"identity"</code>、<code>"reverse"</code>、<code>"reciprocal"</code>。</p></li>
 </ul>
+<p>你也可以直接把轉換物件傳進去。<code>trans = "reciprocal"</code> 與 <code>trans = scales::reciprocal_trans()</code> 是同一件事。</p>
 </section>
 <section class="slide level2">
 
-<h3 id="轉換">轉換</h3>
-<p>預設情況下，連續位置尺度使用<strong>恆等（線性）</strong>轉換。覆寫這點是透過 <code>trans</code> 引數來做，它接受一個轉換名稱（字串）或一個來自 <code>scales</code> 套件的轉換器物件。</p>
-<p>諸如 <code>scale_x_log10()</code>、<code>scale_x_reverse()</code> 與 <code>scale_x_sqrt()</code> 的便利包裝函式涵蓋了最常見的情況：</p>
+<p><strong>轉換尺度不等於轉換變數</strong></p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb20"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb20-1"><a href=""></a>base_trans <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(mpg, <span class="fu">aes</span>(displ, hwy)) <span class="sc">+</span> <span class="fu">geom_point</span>()</span>
-<span id="cb20-2"><a href=""></a>p_rev_x <span class="ot">&lt;-</span> base_trans <span class="sc">+</span> <span class="fu">scale_x_reverse</span>()</span>
-<span id="cb20-3"><a href=""></a>p_rev_y <span class="ot">&lt;-</span> base_trans <span class="sc">+</span> <span class="fu">scale_y_reverse</span>()</span>
-<span id="cb20-4"><a href=""></a>base_trans <span class="sc">|</span> p_rev_x <span class="sc">|</span> p_rev_y</span></code></pre></div><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="sourceCode cell-code" id="cb20"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb20-1"><a href=""></a>in_aes <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(mpg, <span class="fu">aes</span>(<span class="fu">log10</span>(displ), hwy)) <span class="sc">+</span> <span class="fu">geom_point</span>()</span>
+<span id="cb20-2"><a href=""></a>in_scale <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(mpg, <span class="fu">aes</span>(displ, hwy)) <span class="sc">+</span> <span class="fu">geom_point</span>() <span class="sc">+</span> <span class="fu">scale_x_log10</span>()</span>
+<span id="cb20-3"><a href=""></a></span>
+<span id="cb20-4"><a href=""></a>in_aes <span class="sc">+</span> in_scale</span></code><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch10-zh_files/figure-revealjs/unnamed-chunk-20-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:55.0%"></section>
+<img data-src="ch10-zh_files/figure-revealjs/unnamed-chunk-21-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
 <section class="slide level2">
 
-<p>對於較不常見的轉換，直接使用 <code>trans</code> 引數：</p>
-<div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb21"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb21-1"><a href=""></a>p_recip <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(mpg, <span class="fu">aes</span>(displ, hwy)) <span class="sc">+</span></span>
-<span id="cb21-2"><a href=""></a>  <span class="fu">geom_point</span>() <span class="sc">+</span></span>
-<span id="cb21-3"><a href=""></a>  <span class="fu">scale_y_continuous</span>(<span class="at">trans =</span> <span class="st">"reciprocal"</span>)</span>
-<span id="cb21-4"><a href=""></a></span>
-<span id="cb21-5"><a href=""></a>p_log <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(diamonds, <span class="fu">aes</span>(price, carat)) <span class="sc">+</span></span>
-<span id="cb21-6"><a href=""></a>  <span class="fu">geom_bin2d</span>() <span class="sc">+</span></span>
-<span id="cb21-7"><a href=""></a>  <span class="fu">scale_x_continuous</span>(<span class="at">trans =</span> <span class="st">"log10"</span>) <span class="sc">+</span></span>
-<span id="cb21-8"><a href=""></a>  <span class="fu">scale_y_continuous</span>(<span class="at">trans =</span> <span class="st">"log10"</span>)</span>
-<span id="cb21-9"><a href=""></a></span>
-<span id="cb21-10"><a href=""></a>p_recip <span class="sc">|</span> p_log</span></code></pre></div><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></div>
-
-</div>
-<img data-src="ch10-zh_files/figure-revealjs/unnamed-chunk-21-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:60.0%"></section>
-<section class="slide level2">
-
-<p><code>scales</code> 套件所提供的內建轉換完整清單：</p>
-<table class="caption-top">
-<colgroup>
-<col style="width: 33%">
-<col style="width: 33%">
-<col style="width: 33%">
-</colgroup>
-<thead>
-<tr class="header">
-<th>名稱</th>
-<th>函式 <span class="math inline">\(f(x)\)</span></th>
-<th>反函式 <span class="math inline">\(f^{-1}(y)\)</span></th>
-</tr>
-</thead>
-<tbody>
-<tr class="odd">
-<td><code>"asn"</code></td>
-<td><span class="math inline">\(2\sin^{-1}\!\left(\sqrt{x}\right)\)</span></td>
-<td><span class="math inline">\(\sin^2\!\left(y/2\right)\)</span></td>
-</tr>
-<tr class="even">
-<td><code>"exp"</code></td>
-<td><span class="math inline">\(e^x\)</span></td>
-<td><span class="math inline">\(\log(y)\)</span></td>
-</tr>
-<tr class="odd">
-<td><code>"identity"</code></td>
-<td><span class="math inline">\(x\)</span></td>
-<td><span class="math inline">\(y\)</span></td>
-</tr>
-<tr class="even">
-<td><code>"log"</code></td>
-<td><span class="math inline">\(\log(x)\)</span></td>
-<td><span class="math inline">\(e^y\)</span></td>
-</tr>
-<tr class="odd">
-<td><code>"log10"</code></td>
-<td><span class="math inline">\(\log_{10}(x)\)</span></td>
-<td><span class="math inline">\(10^y\)</span></td>
-</tr>
-<tr class="even">
-<td><code>"log2"</code></td>
-<td><span class="math inline">\(\log_2(x)\)</span></td>
-<td><span class="math inline">\(2^y\)</span></td>
-</tr>
-<tr class="odd">
-<td><code>"logit"</code></td>
-<td><span class="math inline">\(\log\!\left(\frac{x}{1-x}\right)\)</span></td>
-<td><span class="math inline">\(\frac{e^y}{1+e^y}\)</span></td>
-</tr>
-<tr class="even">
-<td><code>"probit"</code></td>
-<td><span class="math inline">\(\Phi^{-1}(x)\)</span></td>
-<td><span class="math inline">\(\Phi(y)\)</span></td>
-</tr>
-<tr class="odd">
-<td><code>"reciprocal"</code></td>
-<td><span class="math inline">\(x^{-1}\)</span></td>
-<td><span class="math inline">\(y^{-1}\)</span></td>
-</tr>
-<tr class="even">
-<td><code>"reverse"</code></td>
-<td><span class="math inline">\(-x\)</span></td>
-<td><span class="math inline">\(-y\)</span></td>
-</tr>
-<tr class="odd">
-<td><code>"sqrt"</code></td>
-<td><span class="math inline">\(x^{1/2}\)</span></td>
-<td><span class="math inline">\(y^2\)</span></td>
-</tr>
-</tbody>
-</table>
+<p>兩團點完全一樣，不同的只有座標軸。</p>
+<p>左邊的標籤是 0.4、0.6、0.8，那是對數值，讀者得在腦袋裡換算回去。右邊的標籤是公升，也就是 這個變數真正在量的東西。請選擇轉換尺度。</p>
+<p>兩種寫法都是在計算統計量之前先轉換，所以不管加在哪一張圖上，平滑曲線都是配在取過對數的值 上。若要在統計量算完之後才轉換，也就是只把畫面拗彎、模型仍配在原始資料上，請用 <code>coord_trans()</code>。</p>
+</section>
+<section id="練習" class="slide level2">
+<h2>練習</h2>
+<ol type="1">
+<li><p>畫 <code>cty</code> 對 <code>displ</code>。一份加上 <code>ylim(15, 25)</code>，另一份加上 <code>coord_cartesian(ylim = c(15, 25))</code>，兩份都加 <code>geom_smooth(method = "lm")</code>。 報告兩條直線的斜率，並說明你會引用哪一個。</p></li>
+<li><p>把 <code>hwy</code> 放在 <code>y</code> 軸，強迫軸從零開始，但不要鎖住上界。這樣畫會讓車與車之間的差距看起來 變大還是變小？哪一個版本比較公道？</p></li>
+<li><p>用 <code>scales::breaks_width()</code> 在依 <code>class</code> 分組的盒鬚圖上，每 5 mpg 放一個刻度。再用純 數值向量做一次。如果有人把 <code>hwy</code> 換成 <code>cty</code>，哪一個版本還活得下來？</p></li>
+</ol>
 </section>
 <section class="slide level2">
 
-<p>你也可以直接呼叫轉換器物件——以下兩種寫法是等價的：</p>
-<div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb22"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb22-1"><a href=""></a><span class="co"># 使用名稱字串</span></span>
-<span id="cb22-2"><a href=""></a>a <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(mpg, <span class="fu">aes</span>(displ, hwy)) <span class="sc">+</span></span>
-<span id="cb22-3"><a href=""></a>  <span class="fu">geom_point</span>() <span class="sc">+</span></span>
-<span id="cb22-4"><a href=""></a>  <span class="fu">scale_y_continuous</span>(<span class="at">trans =</span> <span class="st">"reciprocal"</span>)</span>
-<span id="cb22-5"><a href=""></a></span>
-<span id="cb22-6"><a href=""></a><span class="co"># 使用轉換器物件</span></span>
-<span id="cb22-7"><a href=""></a>b <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(mpg, <span class="fu">aes</span>(displ, hwy)) <span class="sc">+</span></span>
-<span id="cb22-8"><a href=""></a>  <span class="fu">geom_point</span>() <span class="sc">+</span></span>
-<span id="cb22-9"><a href=""></a>  <span class="fu">scale_y_continuous</span>(<span class="at">trans =</span> scales<span class="sc">::</span><span class="fu">reciprocal_trans</span>())</span>
-<span id="cb22-10"><a href=""></a></span>
-<span id="cb22-11"><a href=""></a>a <span class="sc">|</span> b</span></code></pre></div><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></div>
-
-</div>
-<img data-src="ch10-zh_files/figure-revealjs/unnamed-chunk-22-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:60.0%"></section>
-<section class="slide level2">
-
-<p>同樣地，便利包裝函式與明確的 <code>trans</code> 引數可互換：</p>
-<div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb23"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb23-1"><a href=""></a><span class="co"># 透過便利包裝</span></span>
-<span id="cb23-2"><a href=""></a>a <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(diamonds, <span class="fu">aes</span>(price, carat)) <span class="sc">+</span></span>
-<span id="cb23-3"><a href=""></a>  <span class="fu">geom_bin2d</span>() <span class="sc">+</span></span>
-<span id="cb23-4"><a href=""></a>  <span class="fu">scale_x_log10</span>() <span class="sc">+</span></span>
-<span id="cb23-5"><a href=""></a>  <span class="fu">scale_y_log10</span>()</span>
-<span id="cb23-6"><a href=""></a></span>
-<span id="cb23-7"><a href=""></a><span class="co"># 透過 trans 引數</span></span>
-<span id="cb23-8"><a href=""></a>b <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(diamonds, <span class="fu">aes</span>(price, carat)) <span class="sc">+</span></span>
-<span id="cb23-9"><a href=""></a>  <span class="fu">geom_bin2d</span>() <span class="sc">+</span></span>
-<span id="cb23-10"><a href=""></a>  <span class="fu">scale_x_continuous</span>(<span class="at">trans =</span> <span class="st">"log10"</span>) <span class="sc">+</span></span>
-<span id="cb23-11"><a href=""></a>  <span class="fu">scale_y_continuous</span>(<span class="at">trans =</span> <span class="st">"log10"</span>)</span>
-<span id="cb23-12"><a href=""></a></span>
-<span id="cb23-13"><a href=""></a>a <span class="sc">|</span> b</span></code></pre></div><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></div>
-
-</div>
-<img data-src="ch10-zh_files/figure-revealjs/unnamed-chunk-23-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:60.0%"></section>
-<section class="slide level2">
-
-<p><strong>轉換尺度 vs.&nbsp;轉換資料</strong></p>
-<p>一個重要的微妙之處：轉換尺度與直接轉換資料變數是不同的。</p>
-<div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb24"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb24-1"><a href=""></a><span class="co"># 座標軸以*轉換後*（log10）的尺度標示</span></span>
-<span id="cb24-2"><a href=""></a>p_data <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(mpg, <span class="fu">aes</span>(<span class="fu">log10</span>(displ), hwy)) <span class="sc">+</span> <span class="fu">geom_point</span>() <span class="sc">+</span></span>
-<span id="cb24-3"><a href=""></a>  <span class="fu">ggtitle</span>(<span class="st">"aes() 中的 log10(displ)"</span>)</span>
-<span id="cb24-4"><a href=""></a></span>
-<span id="cb24-5"><a href=""></a><span class="co"># 座標軸以*原始*資料尺度標示</span></span>
-<span id="cb24-6"><a href=""></a>p_scale <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(mpg, <span class="fu">aes</span>(displ, hwy)) <span class="sc">+</span> <span class="fu">geom_point</span>() <span class="sc">+</span></span>
-<span id="cb24-7"><a href=""></a>  <span class="fu">scale_x_log10</span>() <span class="sc">+</span></span>
-<span id="cb24-8"><a href=""></a>  <span class="fu">ggtitle</span>(<span class="st">"scale_x_log10()"</span>)</span>
-<span id="cb24-9"><a href=""></a></span>
-<span id="cb24-10"><a href=""></a>p_data <span class="sc">|</span> p_scale</span></code></pre></div><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></div>
-
-</div>
-<img data-src="ch10-zh_files/figure-revealjs/unnamed-chunk-24-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:60.0%"></section>
-<section class="slide level2">
-
-<p>在兩種情況下，統計幾何都相同，但軸刻度標籤不同。轉換<strong>尺度</strong>（右）會在刻度上顯示原始資料值，這通常更易詮釋。重要的是，在兩種方法中，轉換都發生在任何統計摘要<em>之前</em>——如果需要在統計<em>之後</em>轉換，請使用 <code>coord_trans()</code>。</p>
+<ol start="4" type="1">
+<li><p>畫 <code>diamonds$price</code> 的直方圖，先用 <code>scale_x_continuous(labels = scales::label_dollar())</code>，再改成 <code>label_comma()</code>。 用一句話說明，要放進給非技術聽眾的投影片，你會選哪一個。</p></li>
+<li><p>拿 <code>ggplot(diamonds, aes(carat, price)) + geom_point(alpha = 0.1)</code>，把兩個軸都取 對數。接著兩個軸都不取對數，改用 <code>coord_trans(x = "log10", y = "log10")</code>。兩張圖差在 哪裡？為什麼？</p></li>
+<li><p>在 <code>class</code> 長條圖的 <code>y</code> 尺度上設 <code>expand = expansion(mult = 0)</code>。長條底部發生了什麼 事？為什麼這對長條可以接受，對散佈圖的點卻不行？</p></li>
+</ol>
 </section></section>
 <section>
-<section id="日期時間位置尺度" class="title-slide slide level1 center">
-<h1>日期時間位置尺度</h1>
+<section id="日期與時間位置尺度" class="title-slide slide level1 center">
+<h1>日期與時間位置尺度</h1>
 
 </section>
-<section id="日期時間位置尺度-1" class="slide level2">
-<h2>日期時間位置尺度</h2>
-<p>當一個日期或日期時間變數被映射到 x 或 y 時，ggplot2 自動選擇 <code>scale_x_date()</code> 或 <code>scale_x_datetime()</code> 作為預設尺度。這些尺度以對日期友善的引數擴展了連續尺度框架，以控制刻度與標籤。</p>
-<p>支援的 R 日期／時間類別包括：</p>
+<section id="三種類別三種尺度" class="slide level2">
+<h2>三種類別，三種尺度</h2>
+<p>變數帶有日期類別時，<code>ggplot2</code> 會自動挑一個懂日期的尺度。</p>
 <ul>
-<li><code>Date</code>——日曆日期（基礎 R）</li>
-<li><code>POSIXct</code>——日期時間值（基礎 R）</li>
-<li><code>hms</code>——一天中的時刻值（hms 套件）</li>
+<li><p><code>Date</code> 是日曆上的日期，對應 <code>scale_x_date()</code>。</p></li>
+<li><p><code>POSIXct</code> 是日期加時間，對應 <code>scale_x_datetime()</code>。</p></li>
+<li><p><code>hms</code> 是不帶日期的時刻，來自 <code>hms</code> 套件，對應 <code>scale_x_time()</code>。</p></li>
 </ul>
-<p>在繪圖前，用 <code>as.Date()</code>、<code>as.POSIXct()</code> 或 <code>hms::as_hms()</code> 把字元字串轉換成適當的類別。</p>
+<p>如果日期是以文字讀進來的，請先用 <code>as.Date()</code>、<code>as.POSIXct()</code> 或 <code>hms::as_hms()</code> 轉好。 字串向量會被當成一堆類別，那幾乎不會是你要的結果。</p>
+<p>這些尺度接受上一節所有的參數，另外再加上一批用日曆單位說話的參數。</p>
 </section>
-<section class="slide level2">
-
-<h3 id="日期尺度的刻度">日期尺度的刻度</h3>
-<p><code>date_breaks</code> 引數用人類可讀的日期單位定位刻度標記：<code>"years"</code>、<code>"months"</code>、<code>"weeks"</code>、<code>"days"</code>、<code>"hours"</code>、<code>"minutes"</code> 或 <code>"seconds"</code>。數字前綴設定間隔大小。</p>
+<section id="breaks-1" class="slide level2">
+<h2>breaks</h2>
+<p><code>date_breaks</code> 接受像 <code>"10 days"</code> 或 <code>"15 years"</code> 這樣的字串。單位可以是秒、分、時、日、 週、月、年。</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb25"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb25-1"><a href=""></a>date_base <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(economics, <span class="fu">aes</span>(date, psavert)) <span class="sc">+</span></span>
-<span id="cb25-2"><a href=""></a>  <span class="fu">geom_line</span>(<span class="at">na.rm =</span> <span class="cn">TRUE</span>) <span class="sc">+</span></span>
-<span id="cb25-3"><a href=""></a>  <span class="fu">labs</span>(<span class="at">x =</span> <span class="cn">NULL</span>, <span class="at">y =</span> <span class="cn">NULL</span>)</span>
-<span id="cb25-4"><a href=""></a></span>
-<span id="cb25-5"><a href=""></a>p_auto <span class="ot">&lt;-</span> date_base</span>
-<span id="cb25-6"><a href=""></a>p_15yr <span class="ot">&lt;-</span> date_base <span class="sc">+</span> <span class="fu">scale_x_date</span>(<span class="at">date_breaks =</span> <span class="st">"15 years"</span>)</span>
-<span id="cb25-7"><a href=""></a>p_auto <span class="sc">/</span> p_15yr</span></code></pre></div><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="sourceCode cell-code" id="cb21"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb21-1"><a href=""></a>savings <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(economics, <span class="fu">aes</span>(date, psavert)) <span class="sc">+</span></span>
+<span id="cb21-2"><a href=""></a>  <span class="fu">geom_line</span>() <span class="sc">+</span></span>
+<span id="cb21-3"><a href=""></a>  <span class="fu">labs</span>(<span class="at">x =</span> <span class="cn">NULL</span>, <span class="at">y =</span> <span class="cn">NULL</span>)</span>
+<span id="cb21-4"><a href=""></a></span>
+<span id="cb21-5"><a href=""></a>savings <span class="sc">+</span> <span class="fu">scale_x_date</span>(<span class="at">date_breaks =</span> <span class="st">"15 years"</span>)</span></code><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch10-zh_files/figure-revealjs/unnamed-chunk-25-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:65.0%"></section>
+<img data-src="ch10-zh_files/figure-revealjs/unnamed-chunk-22-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
 <section class="slide level2">
 
-<p><code>date_breaks = "15 years"</code> 是 <code>breaks = scales::breaks_width("15 years")</code> 的簡寫。使用較長的形式可存取 <code>offset</code> 引數：</p>
+<p>日曆單位的長度並不固定，所以這不只是美觀問題。要 <code>"1 month"</code>，你拿到的是每個月的一號。 要 30 天，刻度會慢慢和日曆脫節。</p>
+<p><code>date_breaks = "15 years"</code> 是 <code>breaks = scales::breaks_width("15 years")</code> 的簡寫。寫成 長的那種，才用得到 <code>offset</code>：</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb26"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb26-1"><a href=""></a><span class="co"># 刻度落在每月的第 9 日（薪資週期範例）</span></span>
-<span id="cb26-2"><a href=""></a>the_year  <span class="ot">&lt;-</span> <span class="fu">as.Date</span>(<span class="fu">c</span>(<span class="st">"2021-01-01"</span>, <span class="st">"2021-12-31"</span>))</span>
-<span id="cb26-3"><a href=""></a>set_breaks <span class="ot">&lt;-</span> scales<span class="sc">::</span><span class="fu">breaks_width</span>(<span class="st">"1 month"</span>, <span class="at">offset =</span> <span class="dv">8</span>)</span>
-<span id="cb26-4"><a href=""></a><span class="fu">set_breaks</span>(the_year)</span>
-<span id="cb26-5"><a href=""></a><span class="co">#&gt;  [1] "2021-01-09" "2021-02-09" ... "2021-12-09" "2022-01-09"</span></span></code></pre></div><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="sourceCode cell-code" id="cb22"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb22-1"><a href=""></a>year_2021 <span class="ot">&lt;-</span> <span class="fu">as.Date</span>(<span class="fu">c</span>(<span class="st">"2021-01-01"</span>, <span class="st">"2021-12-31"</span>))</span>
+<span id="cb22-2"><a href=""></a>scales<span class="sc">::</span><span class="fu">breaks_width</span>(<span class="st">"1 month"</span>, <span class="at">offset =</span> <span class="dv">8</span>)(year_2021)</span></code><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code> [1] "2021-01-09" "2021-02-09" "2021-03-09" "2021-04-09" "2021-05-09"
+ [6] "2021-06-09" "2021-07-09" "2021-08-09" "2021-09-09" "2021-10-09"
+[11] "2021-11-09" "2021-12-09" "2022-01-09"</code></pre>
+</div>
+</div>
+<p>這是每個月的九號。當被量的那件事發生在固定的某一天，而不是發生在期初時，這就派得上用場。</p>
+</section>
+<section id="minor_breaks-1" class="slide level2">
+<h2>minor_breaks</h2>
+<p><code>date_minor_breaks</code> 的用法和 <code>date_breaks</code> 完全一樣。要在月裡面放週、在年裡面放季，靠的 就是它。</p>
+<div class="cell" data-layout-align="center">
+<div class="sourceCode cell-code" id="cb24"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb24-1"><a href=""></a>quarter <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(<span class="at">day =</span> <span class="fu">as.Date</span>(<span class="fu">c</span>(<span class="st">"2022-01-01"</span>, <span class="st">"2022-04-01"</span>)))</span>
+<span id="cb24-2"><a href=""></a></span>
+<span id="cb24-3"><a href=""></a>grid <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(quarter, <span class="fu">aes</span>(<span class="at">y =</span> day)) <span class="sc">+</span></span>
+<span id="cb24-4"><a href=""></a>  <span class="fu">labs</span>(<span class="at">y =</span> <span class="cn">NULL</span>) <span class="sc">+</span></span>
+<span id="cb24-5"><a href=""></a>  <span class="fu">theme</span>(<span class="at">panel.grid.minor =</span> <span class="fu">element_line</span>(<span class="at">colour =</span> <span class="st">"grey40"</span>))</span></code><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></pre></div>
 </div>
 </section>
 <section class="slide level2">
 
-<h3 id="日期尺度的次刻度">日期尺度的次刻度</h3>
-<p><code>date_minor_breaks</code> 引數控制次刻度間距的方式，與 <code>date_breaks</code> 控制主刻度間距的方式完全相同。</p>
-</section>
-<section class="slide level2">
-
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb27"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb27-1"><a href=""></a>df <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(<span class="at">y =</span> <span class="fu">as.Date</span>(<span class="fu">c</span>(<span class="st">"2022-01-01"</span>, <span class="st">"2022-04-01"</span>)))</span>
-<span id="cb27-2"><a href=""></a>base_d <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(df, <span class="fu">aes</span>(<span class="at">y =</span> y)) <span class="sc">+</span></span>
-<span id="cb27-3"><a href=""></a>  <span class="fu">labs</span>(<span class="at">y =</span> <span class="cn">NULL</span>) <span class="sc">+</span></span>
-<span id="cb27-4"><a href=""></a>  <span class="fu">theme_minimal</span>() <span class="sc">+</span></span>
-<span id="cb27-5"><a href=""></a>  <span class="fu">theme</span>(</span>
-<span id="cb27-6"><a href=""></a>    <span class="at">panel.grid.major =</span> <span class="fu">element_line</span>(<span class="at">colour =</span> <span class="st">"black"</span>),</span>
-<span id="cb27-7"><a href=""></a>    <span class="at">panel.grid.minor =</span> <span class="fu">element_line</span>(<span class="at">colour =</span> <span class="st">"grey50"</span>)</span>
-<span id="cb27-8"><a href=""></a>  )</span>
-<span id="cb27-9"><a href=""></a></span>
-<span id="cb27-10"><a href=""></a>p_maj <span class="ot">&lt;-</span> base_d <span class="sc">+</span> <span class="fu">scale_y_date</span>(<span class="at">date_breaks =</span> <span class="st">"1 month"</span>)</span>
-<span id="cb27-11"><a href=""></a>p_min <span class="ot">&lt;-</span> base_d <span class="sc">+</span> <span class="fu">scale_y_date</span>(</span>
-<span id="cb27-12"><a href=""></a>  <span class="at">date_breaks =</span> <span class="st">"1 month"</span>,</span>
-<span id="cb27-13"><a href=""></a>  <span class="at">date_minor_breaks =</span> <span class="st">"1 week"</span></span>
-<span id="cb27-14"><a href=""></a>)</span>
-<span id="cb27-15"><a href=""></a>p_maj <span class="sc">|</span> p_min</span></code></pre></div><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="sourceCode cell-code" id="cb25"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb25-1"><a href=""></a>months_only <span class="ot">&lt;-</span> grid <span class="sc">+</span> <span class="fu">scale_y_date</span>(<span class="at">date_breaks =</span> <span class="st">"1 month"</span>)</span>
+<span id="cb25-2"><a href=""></a>with_weeks <span class="ot">&lt;-</span> grid <span class="sc">+</span> <span class="fu">scale_y_date</span>(<span class="at">date_breaks =</span> <span class="st">"1 month"</span>, <span class="at">date_minor_breaks =</span> <span class="st">"1 week"</span>)</span>
+<span id="cb25-3"><a href=""></a></span>
+<span id="cb25-4"><a href=""></a>months_only <span class="sc">+</span> with_weeks</span></code><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch10-zh_files/figure-revealjs/unnamed-chunk-27-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:60.0%"><p>由於月份長度不一，次刻度（恰好相隔 7 天）會在每個月內產生略微不均的間距。</p>
-</section>
+<img data-src="ch10-zh_files/figure-revealjs/unnamed-chunk-25-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
 <section class="slide level2">
 
-<h3 id="日期尺度的標籤">日期尺度的標籤</h3>
-<p>日期刻度標籤用 <code>date_labels</code> 引數格式化，它接受 <code>strptime</code> 風格的格式字串。</p>
+<p>深色的線是次要 breaks。左邊那張是預設值，每個月中間一條。右邊那張換成了週。</p>
+<p>仔細看右邊。週的線彼此剛好相隔七天，月的分界卻不是，因為一月、二月、三月不一樣長。所以週 永遠沒辦法把一個月切得平均，每個月的最後一格都比較短。格線說的是日曆的實話，只是看起來不 整齊。</p>
+</section>
+<section id="labels-1" class="slide level2">
+<h2>labels</h2>
+<p><code>date_labels</code> 接受 <code>strptime()</code> 風格的格式字串，每一個代碼代表日期的一個部分。</p>
 <table class="caption-top">
 <thead>
 <tr class="header">
-<th>字串</th>
+<th>代碼</th>
+<th>意義</th>
+<th>代碼</th>
 <th>意義</th>
 </tr>
 </thead>
 <tbody>
 <tr class="odd">
-<td><code>%S</code></td>
-<td>秒（00–59）</td>
+<td><code>%Y</code></td>
+<td>四位數的年</td>
+<td><code>%y</code></td>
+<td>兩位數的年</td>
 </tr>
 <tr class="even">
-<td><code>%M</code></td>
-<td>分（00–59）</td>
+<td><code>%B</code></td>
+<td>月份名稱</td>
+<td><code>%b</code></td>
+<td>月份名稱縮寫</td>
+</tr>
+<tr class="odd">
+<td><code>%m</code></td>
+<td>月份數字</td>
+<td><code>%d</code></td>
+<td>當月第幾天</td>
+</tr>
+<tr class="even">
+<td><code>%A</code></td>
+<td>星期名稱</td>
+<td><code>%a</code></td>
+<td>星期名稱縮寫</td>
 </tr>
 <tr class="odd">
 <td><code>%H</code></td>
-<td>時，24 小時制（00–23）</td>
-</tr>
-<tr class="even">
-<td><code>%a</code> / <code>%A</code></td>
-<td>縮寫／完整的星期名稱</td>
-</tr>
-<tr class="odd">
-<td><code>%d</code></td>
-<td>月中日（01–31）</td>
-</tr>
-<tr class="even">
-<td><code>%m</code></td>
-<td>月，數字（01–12）</td>
-</tr>
-<tr class="odd">
-<td><code>%b</code> / <code>%B</code></td>
-<td>縮寫／完整的月份名稱</td>
-</tr>
-<tr class="even">
-<td><code>%y</code> / <code>%Y</code></td>
-<td>不含／含世紀的年份</td>
+<td>二十四小時制的時</td>
+<td><code>%M</code></td>
+<td>分</td>
 </tr>
 </tbody>
 </table>
+<p>字串裡其他的字元會原樣印出來，所以 <code>"%d/%m/%Y"</code> 和 <code>"%B %Y"</code> 都能用。</p>
 </section>
 <section class="slide level2">
 
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb28"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb28-1"><a href=""></a>base_econ <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(economics, <span class="fu">aes</span>(date, psavert)) <span class="sc">+</span></span>
-<span id="cb28-2"><a href=""></a>  <span class="fu">geom_line</span>(<span class="at">na.rm =</span> <span class="cn">TRUE</span>) <span class="sc">+</span></span>
-<span id="cb28-3"><a href=""></a>  <span class="fu">labs</span>(<span class="at">x =</span> <span class="cn">NULL</span>, <span class="at">y =</span> <span class="cn">NULL</span>)</span>
-<span id="cb28-4"><a href=""></a></span>
-<span id="cb28-5"><a href=""></a>p_4digit <span class="ot">&lt;-</span> base_econ <span class="sc">+</span> <span class="fu">scale_x_date</span>(<span class="at">date_breaks =</span> <span class="st">"5 years"</span>)</span>
-<span id="cb28-6"><a href=""></a>p_2digit <span class="ot">&lt;-</span> base_econ <span class="sc">+</span> <span class="fu">scale_x_date</span>(<span class="at">date_breaks =</span> <span class="st">"5 years"</span>, <span class="at">date_labels =</span> <span class="st">"%y"</span>)</span>
-<span id="cb28-7"><a href=""></a>p_4digit <span class="sc">/</span> p_2digit</span></code></pre></div><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="sourceCode cell-code" id="cb26"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb26-1"><a href=""></a>four_digit <span class="ot">&lt;-</span> savings <span class="sc">+</span> <span class="fu">scale_x_date</span>(<span class="at">date_breaks =</span> <span class="st">"10 years"</span>)</span>
+<span id="cb26-2"><a href=""></a>two_digit <span class="ot">&lt;-</span> savings <span class="sc">+</span> <span class="fu">scale_x_date</span>(<span class="at">date_breaks =</span> <span class="st">"10 years"</span>, <span class="at">date_labels =</span> <span class="st">"%y"</span>)</span>
+<span id="cb26-3"><a href=""></a></span>
+<span id="cb26-4"><a href=""></a>four_digit <span class="sc">+</span> two_digit</span></code><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch10-zh_files/figure-revealjs/unnamed-chunk-28-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:60.0%"></section>
+<img data-src="ch10-zh_files/figure-revealjs/unnamed-chunk-26-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
 <section class="slide level2">
 
-<p>換行字元 <code>\n</code> 可嵌入格式字串中，把標籤的各個成分跨多行堆疊，減少水平方向的擁擠：</p>
+<p>兩位數的年省下橫向空間，代價是清楚。資料只跨五十年沒問題，一旦跨過 2000 年就是陷阱。</p>
+<p>在格式字串裡放一個換行符號，標籤會疊起來，而不是被縮短：</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb29"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb29-1"><a href=""></a>lim <span class="ot">&lt;-</span> <span class="fu">as.Date</span>(<span class="fu">c</span>(<span class="st">"2004-01-01"</span>, <span class="st">"2005-01-01"</span>))</span>
-<span id="cb29-2"><a href=""></a></span>
-<span id="cb29-3"><a href=""></a>p_compact  <span class="ot">&lt;-</span> base_econ <span class="sc">+</span> <span class="fu">scale_x_date</span>(<span class="at">limits =</span> lim, <span class="at">date_labels =</span> <span class="st">"%b %y"</span>)</span>
-<span id="cb29-4"><a href=""></a>p_stacked  <span class="ot">&lt;-</span> base_econ <span class="sc">+</span> <span class="fu">scale_x_date</span>(<span class="at">limits =</span> lim, <span class="at">date_labels =</span> <span class="st">"%B</span><span class="sc">\n</span><span class="st">%Y"</span>)</span>
-<span id="cb29-5"><a href=""></a>p_compact <span class="sc">|</span> p_stacked</span></code></pre></div><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="sourceCode cell-code" id="cb27"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb27-1"><a href=""></a>one_year <span class="ot">&lt;-</span> <span class="fu">as.Date</span>(<span class="fu">c</span>(<span class="st">"2004-01-01"</span>, <span class="st">"2005-01-01"</span>))</span>
+<span id="cb27-2"><a href=""></a></span>
+<span id="cb27-3"><a href=""></a>inline <span class="ot">&lt;-</span> savings <span class="sc">+</span> <span class="fu">scale_x_date</span>(<span class="at">limits =</span> one_year, <span class="at">date_labels =</span> <span class="st">"%b %y"</span>)</span>
+<span id="cb27-4"><a href=""></a>stacked <span class="ot">&lt;-</span> savings <span class="sc">+</span> <span class="fu">scale_x_date</span>(<span class="at">limits =</span> one_year, <span class="at">date_labels =</span> <span class="st">"%B</span><span class="sc">\n</span><span class="st">%Y"</span>)</span>
+<span id="cb27-5"><a href=""></a></span>
+<span id="cb27-6"><a href=""></a>inline <span class="sc">+</span> stacked</span></code><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch10-zh_files/figure-revealjs/unnamed-chunk-29-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:60.0%"></section>
+<img data-src="ch10-zh_files/figure-revealjs/unnamed-chunk-27-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
 <section class="slide level2">
 
-<p><code>date_labels</code> 的一個替代是把一個標示函式傳給 <code>labels</code> 引數。<code>scales::label_date_short()</code> 函式特別有用：它會自動縮減標籤，使重複的資訊（例如年份）在每個序列中只印一次，減少視覺雜亂：</p>
+<p>疊起來之後，就算月份寫全名，標籤也不會互相擠到。</p>
+<p>還有第三種選擇，而且常常是最好的那一種。<code>scales::label_date_short()</code> 只在日期的某個部分 變動時才把它印出來，所以年份一年只出現一次，不會被印十二遍。</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb30"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb30-1"><a href=""></a>lim <span class="ot">&lt;-</span> <span class="fu">as.Date</span>(<span class="fu">c</span>(<span class="st">"2004-01-01"</span>, <span class="st">"2005-01-01"</span>))</span>
-<span id="cb30-2"><a href=""></a>base_econ <span class="sc">+</span></span>
-<span id="cb30-3"><a href=""></a>  <span class="fu">scale_x_date</span>(</span>
-<span id="cb30-4"><a href=""></a>    <span class="at">limits =</span> lim,</span>
-<span id="cb30-5"><a href=""></a>    <span class="at">labels =</span> scales<span class="sc">::</span><span class="fu">label_date_short</span>()</span>
-<span id="cb30-6"><a href=""></a>  )</span></code></pre></div><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="sourceCode cell-code" id="cb28"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb28-1"><a href=""></a>savings <span class="sc">+</span></span>
+<span id="cb28-2"><a href=""></a>  <span class="fu">scale_x_date</span>(<span class="at">limits =</span> one_year, <span class="at">labels =</span> scales<span class="sc">::</span><span class="fu">label_date_short</span>())</span></code><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch10-zh_files/figure-revealjs/unnamed-chunk-30-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:65.0%"></section></section>
+<img data-src="ch10-zh_files/figure-revealjs/unnamed-chunk-28-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
+<section class="slide level2">
+
+<p>三種比一比。<code>date_labels = "%b %y"</code> 每一個刻度都重複年份。疊起來的寫法也一樣在重複，只是 換到第二行。<code>label_date_short()</code> 只說一次。</p>
+<p>資料愈長，省下來的愈多。三年份的每日資料，短標籤就是「軸看得懂」與「軸糊成一團黑」之間的 差別。</p>
+</section>
+<section id="練習-1" class="slide level2">
+<h2>練習</h2>
+<ol type="1">
+<li><p>用 <code>economics</code> 畫 <code>unemploy</code> 對 <code>date</code>。主要 breaks 設成每 10 年一條，次要 breaks 設成每 2 年一條，刻度標籤用兩位數的年。說說次要格線有沒有幫到你讀圖。</p></li>
+<li><p>用 <code>limits</code> 把同一張圖限制在 1980 年代。哪些觀測值被丟掉了？如果不想丟掉任何一列，要 怎麼得到同樣的畫面？</p></li>
+<li><p>在日期軸上用 <code>scales::breaks_width("1 year", offset = 90)</code>。把它在 2020 與 2021 年 回傳的 breaks 印出來，並解釋為什麼兩年的日期不會完全相同。</p></li>
+</ol>
+</section>
+<section class="slide level2">
+
+<ol start="4" type="1">
+<li><p>取十年份的 <code>psavert</code> 畫一張圖，用三種方式標籤它：<code>date_labels = "%Y"</code>、<code>"%b\n%Y"</code>、 以及 <code>scales::label_date_short()</code>。為投影片排出名次，並說明你把第一名給誰、為什麼。</p></li>
+<li><p><code>economics_long</code> 是同一批序列的長表格式。用 <code>variable</code> 分面，<code>y</code> 尺度設成自由，並讓 每一個面板的日期 breaks 都一樣。為什麼分面之後，<code>x</code> 軸要寫的東西完全沒有變？</p></li>
+</ol>
+</section></section>
 <section>
 <section id="離散位置尺度" class="title-slide slide level1 center">
 <h1>離散位置尺度</h1>
 
 </section>
-<section id="離散位置尺度-1" class="slide level2">
-<h2>離散位置尺度</h2>
-<p>當一個類別（因子或字元）變數被映射到 x 或 y 時，ggplot2 自動選擇 <code>scale_x_discrete()</code> 或 <code>scale_y_discrete()</code>。在內部，每個類別都被指派一個整數位置，這讓所有與寬度相關的參數（長條寬度、抖動高度等）都能以每類別單位區間的比例來指定。</p>
+<section id="類別骨子裡是整數" class="slide level2">
+<h2>類別骨子裡是整數</h2>
+<p>把 factor 或字串向量映射到位置上，<code>ggplot2</code> 會選 <code>scale_x_discrete()</code> 或 <code>scale_y_discrete()</code>。每一個水準會依照水準的順序拿到一個整數位置。</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb31"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb31-1"><a href=""></a><span class="co"># 透過標註揭露明確的整數映射</span></span>
-<span id="cb31-2"><a href=""></a><span class="fu">ggplot</span>(mpg, <span class="fu">aes</span>(<span class="at">x =</span> hwy, <span class="at">y =</span> class)) <span class="sc">+</span></span>
-<span id="cb31-3"><a href=""></a>  <span class="fu">geom_point</span>() <span class="sc">+</span></span>
-<span id="cb31-4"><a href=""></a>  <span class="fu">annotate</span>(<span class="st">"text"</span>, <span class="at">x =</span> <span class="dv">5</span>, <span class="at">y =</span> <span class="dv">1</span><span class="sc">:</span><span class="dv">7</span>, <span class="at">label =</span> <span class="dv">1</span><span class="sc">:</span><span class="dv">7</span>)</span></code></pre></div><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="sourceCode cell-code" id="cb29"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb29-1"><a href=""></a><span class="fu">ggplot</span>(mpg, <span class="fu">aes</span>(hwy, class)) <span class="sc">+</span></span>
+<span id="cb29-2"><a href=""></a>  <span class="fu">geom_jitter</span>(<span class="at">width =</span> <span class="dv">0</span>, <span class="at">height =</span> <span class="fl">0.25</span>) <span class="sc">+</span></span>
+<span id="cb29-3"><a href=""></a>  <span class="fu">annotate</span>(<span class="st">"text"</span>, <span class="at">x =</span> <span class="dv">12</span>, <span class="at">y =</span> <span class="dv">1</span><span class="sc">:</span><span class="dv">7</span>, <span class="at">label =</span> <span class="dv">1</span><span class="sc">:</span><span class="dv">7</span>)</span></code><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch10-zh_files/figure-revealjs/unnamed-chunk-31-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:65.0%"></section>
+<img data-src="ch10-zh_files/figure-revealjs/unnamed-chunk-29-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
 <section class="slide level2">
 
-<p>由於每個類別在離散尺度上占據單位寬度，在 <code>geom_jitter()</code> 中設定 <code>height = .25</code> 會產生橫跨類別箱 ±0.25 的抖動：</p>
+<p>畫在面板上的數字，就是 <code>ggplot2</code> 正在使用的位置。<code>2seater</code> 在 1，<code>compact</code> 在 2，依此 類推。</p>
+<p>寬度之所以用比例來寫，原因就在這裡。每一個類別擁有一單位的空間，所以上面的 <code>height = 0.25</code> 是往上下各散開四分之一格，點不會跑到隔壁類別去。<code>geom_boxplot()</code> 與 <code>geom_col()</code> 的 <code>width</code> 也是同一套道理。</p>
+<p>知道這件事以後，寬度該設多少就不再是猜的了。</p>
+</section>
+<section id="limits-1" class="slide level2">
+<h2>limits</h2>
+<p>在連續尺度上，<code>limits</code> 是兩個端點。在離散尺度上，它是一份完整的類別清單，而且順序就是你要 的順序。</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb32"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb32-1"><a href=""></a><span class="fu">ggplot</span>(mpg, <span class="fu">aes</span>(<span class="at">x =</span> hwy, <span class="at">y =</span> class)) <span class="sc">+</span></span>
-<span id="cb32-2"><a href=""></a>  <span class="fu">geom_jitter</span>(<span class="at">width =</span> <span class="dv">0</span>, <span class="at">height =</span> .<span class="dv">25</span>) <span class="sc">+</span></span>
-<span id="cb32-3"><a href=""></a>  <span class="fu">annotate</span>(<span class="st">"text"</span>, <span class="at">x =</span> <span class="dv">5</span>, <span class="at">y =</span> <span class="dv">1</span><span class="sc">:</span><span class="dv">7</span>, <span class="at">label =</span> <span class="dv">1</span><span class="sc">:</span><span class="dv">7</span>)</span></code></pre></div><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="sourceCode cell-code" id="cb30"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb30-1"><a href=""></a>grade_base <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(ticks, <span class="fu">aes</span>(row, grade)) <span class="sc">+</span></span>
+<span id="cb30-2"><a href=""></a>  <span class="fu">geom_label</span>(<span class="fu">aes</span>(<span class="at">label =</span> grade)) <span class="sc">+</span></span>
+<span id="cb30-3"><a href=""></a>  <span class="fu">scale_x_continuous</span>(<span class="at">breaks =</span> <span class="cn">NULL</span>) <span class="sc">+</span></span>
+<span id="cb30-4"><a href=""></a>  <span class="fu">labs</span>(<span class="at">x =</span> <span class="cn">NULL</span>, <span class="at">y =</span> <span class="cn">NULL</span>)</span>
+<span id="cb30-5"><a href=""></a></span>
+<span id="cb30-6"><a href=""></a>grade_base</span></code><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch10-zh_files/figure-revealjs/unnamed-chunk-32-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:65.0%"><p>相同的邏輯支配 <code>geom_boxplot()</code> 中的盒寬：<code>width = .4</code> 為盒子保留類別槽位的 40%。</p>
+<img data-src="ch10-zh_files/figure-revealjs/unnamed-chunk-30-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
+<section class="slide level2">
+
+<div class="cell" data-layout-align="center">
+<div class="sourceCode cell-code" id="cb31"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb31-1"><a href=""></a>added <span class="ot">&lt;-</span> grade_base <span class="sc">+</span> <span class="fu">scale_y_discrete</span>(<span class="at">limits =</span> <span class="fu">c</span>(<span class="st">"low"</span>, <span class="st">"mid"</span>, <span class="st">"high"</span>, <span class="st">"top"</span>, <span class="st">"elite"</span>))</span>
+<span id="cb31-2"><a href=""></a>dropped <span class="ot">&lt;-</span> grade_base <span class="sc">+</span> <span class="fu">scale_y_discrete</span>(<span class="at">limits =</span> <span class="fu">c</span>(<span class="st">"top"</span>, <span class="st">"high"</span>, <span class="st">"mid"</span>))</span>
+<span id="cb31-3"><a href=""></a></span>
+<span id="cb31-4"><a href=""></a>added <span class="sc">+</span> dropped</span></code><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></pre></div>
+
+</div>
+<img data-src="ch10-zh_files/figure-revealjs/unnamed-chunk-31-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
+<section class="slide level2">
+
+<p>出現在 <code>limits</code> 裡但資料裡沒有的類別，會得到一個空位。要讓好幾張圖共用同一個軸，而其中某 一張剛好缺了某一組時，就是這樣處理的。</p>
+<p>出現在資料裡但 <code>limits</code> 裡沒有的類別，會連同它的觀測值一起被安靜地移除。這和連續尺度的風險 一樣，處理方式也一樣。如果你只是想重排順序，請把每一個水準都列進去。</p>
+<p>四個類別用手排沒問題。再多，就該用 <code>reorder()</code> 排，或在畫圖前先把 factor 的水準設好。</p>
+</section>
+<section id="breaks-與-labels" class="slide level2">
+<h2>breaks 與 labels</h2>
+<p><code>breaks</code> 決定哪些類別會被標上文字，<code>limits</code> 決定哪些類別存在。兩者做的是不同的事。</p>
+<div class="cell" data-layout-align="center">
+<div class="sourceCode cell-code" id="cb32"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb32-1"><a href=""></a>some_ticks <span class="ot">&lt;-</span> grade_base <span class="sc">+</span> <span class="fu">scale_y_discrete</span>(<span class="at">breaks =</span> <span class="fu">c</span>(<span class="st">"mid"</span>, <span class="st">"top"</span>))</span>
+<span id="cb32-2"><a href=""></a>renamed <span class="ot">&lt;-</span> grade_base <span class="sc">+</span> <span class="fu">scale_y_discrete</span>(<span class="at">labels =</span> <span class="fu">c</span>(<span class="at">mid =</span> <span class="st">"middle"</span>, <span class="at">top =</span> <span class="st">"highest"</span>))</span>
+<span id="cb32-3"><a href=""></a></span>
+<span id="cb32-4"><a href=""></a>some_ticks <span class="sc">+</span> renamed</span></code><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></pre></div>
+
+</div>
+<img data-src="ch10-zh_files/figure-revealjs/unnamed-chunk-32-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
+<section class="slide level2">
+
+<p>左圖裡沒被標到的類別，位置還在，什麼都沒有被丟掉。</p>
+<p>右圖的 <code>labels</code> 收到的是一個具名向量。只有你點名的那幾個會被改掉，順序完全不動。要把 <code>"f"</code>、<code>"4"</code> 這種代碼整理成給聽眾看的說法，這是最安全的做法，因為你並沒有去改資料。</p>
+<p>類別名稱很長時，<code>scales::label_wrap(20)</code> 會在大約二十個字元處折行，通常這樣就不必把標籤 轉向了。</p>
+</section>
+<section id="標籤的擺法" class="slide level2">
+<h2>標籤的擺法</h2>
+<p>長的類別名稱會互相擠到。<code>mpg</code> 裡有 15 家製造商，預設的座標軸放不下。</p>
+<div class="cell" data-layout-align="center">
+<div class="sourceCode cell-code" id="cb33"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb33-1"><a href=""></a>makers <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(mpg, <span class="fu">aes</span>(manufacturer, hwy)) <span class="sc">+</span> <span class="fu">geom_boxplot</span>()</span>
+<span id="cb33-2"><a href=""></a></span>
+<span id="cb33-3"><a href=""></a>makers</span></code><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></pre></div>
+
+</div>
+<img data-src="ch10-zh_files/figure-revealjs/unnamed-chunk-33-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
+<section class="slide level2">
+
+<p><code>guide_axis()</code> 提供兩種解法。<code>n.dodge</code> 把標籤分散到好幾列，<code>angle</code> 把標籤轉個角度。</p>
+<div class="cell" data-layout-align="center">
+<div class="sourceCode cell-code" id="cb34"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb34-1"><a href=""></a>staggered <span class="ot">&lt;-</span> makers <span class="sc">+</span> <span class="fu">guides</span>(<span class="at">x =</span> <span class="fu">guide_axis</span>(<span class="at">n.dodge =</span> <span class="dv">3</span>))</span>
+<span id="cb34-2"><a href=""></a>turned <span class="ot">&lt;-</span> makers <span class="sc">+</span> <span class="fu">guides</span>(<span class="at">x =</span> <span class="fu">guide_axis</span>(<span class="at">angle =</span> <span class="dv">45</span>))</span>
+<span id="cb34-3"><a href=""></a></span>
+<span id="cb34-4"><a href=""></a>staggered <span class="sc">/</span> turned</span></code><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></pre></div>
+
+</div>
+<img data-src="ch10-zh_files/figure-revealjs/unnamed-chunk-34-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
+<section class="slide level2">
+
+<p>分列讓文字保持水平，比較好讀，代價是吃掉垂直空間。轉向讓圖保持矮，代價是讀者得歪頭。轉 45 度的代價很小，轉 90 度就不小了。</p>
+<p>還有第三招，<code>check.overlap = TRUE</code>，直接把會撞在一起的標籤丟掉。當座標軸只是大致的參考， 讀者不會真的去查數值時，可以用。</p>
+<p><code>guides(x = ...)</code> 是簡寫，長的寫法是把同一個物件放進尺度裡：</p>
+<div class="cell" data-layout-align="center">
+<div class="sourceCode cell-code" id="cb35"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb35-1"><a href=""></a>makers <span class="sc">+</span> <span class="fu">scale_x_discrete</span>(<span class="at">guide =</span> <span class="fu">guide_axis</span>(<span class="at">n.dodge =</span> <span class="dv">3</span>))</span></code><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</div>
+</section>
+<section id="練習-2" class="slide level2">
+<h2>練習</h2>
+<ol type="1">
+<li><p>依 <code>class</code> 畫 <code>cty</code> 的盒鬚圖。把類別依 <code>cty</code> 的中位數由低到高重排，並說明兩種排法你 會在報告裡用哪一種。</p></li>
+<li><p>用 <code>scale_x_discrete(limits = ...)</code> 把同一張圖限制在車數最多的三個類別。檢查有多少列 被移除，並說明它們去了哪裡。</p></li>
+<li><p>用具名向量透過 <code>labels</code> 把 <code>drv</code> 改寫成 <code>"front"</code>、<code>"rear"</code> 與 <code>"four wheel"</code>。 為什麼這樣做比直接去改 <code>mpg</code> 裡的值好？</p></li>
+</ol>
 </section>
 <section class="slide level2">
 
-<h3 id="範圍界限刻度與標籤">範圍界限、刻度與標籤</h3>
-<p>對於離散尺度，<code>limits</code> 定義的是<strong>完整、有序的可允許值集合</strong>（而非端點）。資料中存在但不在 <code>limits</code> 中的值會被無聲地捨棄；在 <code>limits</code> 中但資料中不存在的值會建立空白位置。</p>
-<div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb33"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb33-1"><a href=""></a>base_disc <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(toy, <span class="fu">aes</span>(const, txt)) <span class="sc">+</span></span>
-<span id="cb33-2"><a href=""></a>  <span class="fu">geom_label</span>(<span class="fu">aes</span>(<span class="at">label =</span> txt)) <span class="sc">+</span></span>
-<span id="cb33-3"><a href=""></a>  <span class="fu">scale_x_continuous</span>(<span class="at">breaks =</span> <span class="cn">NULL</span>) <span class="sc">+</span></span>
-<span id="cb33-4"><a href=""></a>  <span class="fu">labs</span>(<span class="at">x =</span> <span class="cn">NULL</span>, <span class="at">y =</span> <span class="cn">NULL</span>)</span>
-<span id="cb33-5"><a href=""></a></span>
-<span id="cb33-6"><a href=""></a>p_extra  <span class="ot">&lt;-</span> base_disc <span class="sc">+</span> <span class="fu">scale_y_discrete</span>(<span class="at">limits =</span> <span class="fu">c</span>(<span class="st">"a"</span>, <span class="st">"b"</span>, <span class="st">"c"</span>, <span class="st">"d"</span>, <span class="st">"e"</span>))</span>
-<span id="cb33-7"><a href=""></a>p_reord  <span class="ot">&lt;-</span> base_disc <span class="sc">+</span> <span class="fu">scale_y_discrete</span>(<span class="at">limits =</span> <span class="fu">c</span>(<span class="st">"d"</span>, <span class="st">"c"</span>, <span class="st">"a"</span>, <span class="st">"b"</span>))</span>
-<span id="cb33-8"><a href=""></a>base_disc <span class="sc">|</span> p_extra <span class="sc">|</span> p_reord</span></code></pre></div><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></div>
-
-</div>
-<img data-src="ch10-zh_files/figure-revealjs/unnamed-chunk-33-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:55.0%"></section>
-<section class="slide level2">
-
-<p><code>breaks</code> 引數選擇哪些值得到軸標籤；<code>labels</code> 用一個具名字元向量把特定值映射到自訂的顯示字串——而不擾動順序或刻度集合：</p>
-<div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb34"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb34-1"><a href=""></a>p_sel_brk <span class="ot">&lt;-</span> base_disc <span class="sc">+</span> <span class="fu">scale_y_discrete</span>(<span class="at">breaks =</span> <span class="fu">c</span>(<span class="st">"b"</span>, <span class="st">"c"</span>))</span>
-<span id="cb34-2"><a href=""></a>p_ren_lbl <span class="ot">&lt;-</span> base_disc <span class="sc">+</span> <span class="fu">scale_y_discrete</span>(<span class="at">labels =</span> <span class="fu">c</span>(<span class="at">c =</span> <span class="st">"carrot"</span>, <span class="at">b =</span> <span class="st">"banana"</span>))</span>
-<span id="cb34-3"><a href=""></a>p_sel_brk <span class="sc">|</span> p_ren_lbl</span></code></pre></div><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></div>
-
-</div>
-<img data-src="ch10-zh_files/figure-revealjs/unnamed-chunk-34-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:55.0%"><p><code>scales::label_wrap()</code> 函式對長類別名稱很有用——它會自動把文字在指定的字元寬度內折成多行。</p>
-</section>
-<section class="slide level2">
-
-<h3 id="標籤位置">標籤位置</h3>
-<p>軸標籤重疊是類別資料的一個常見問題。<code>guides()</code> 函式與 <code>guide_axis()</code> 對標籤放置給予精確的控制：</p>
-<div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb35"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb35-1"><a href=""></a>base_cat <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(mpg, <span class="fu">aes</span>(manufacturer, hwy)) <span class="sc">+</span> <span class="fu">geom_boxplot</span>()</span>
-<span id="cb35-2"><a href=""></a>base_cat</span></code></pre></div><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></div>
-
-</div>
-<img data-src="ch10-zh_files/figure-revealjs/unnamed-chunk-35-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:65.0%"></section>
-<section class="slide level2">
-
-<p>兩個有效的補救是<strong>錯位</strong>（把標籤錯開到多列）與<strong>旋轉</strong>：</p>
-<div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb36"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb36-1"><a href=""></a>p_dodge  <span class="ot">&lt;-</span> base_cat <span class="sc">+</span> <span class="fu">guides</span>(<span class="at">x =</span> <span class="fu">guide_axis</span>(<span class="at">n.dodge =</span> <span class="dv">3</span>))</span>
-<span id="cb36-2"><a href=""></a>p_rotate <span class="ot">&lt;-</span> base_cat <span class="sc">+</span> <span class="fu">guides</span>(<span class="at">x =</span> <span class="fu">guide_axis</span>(<span class="at">angle =</span> <span class="dv">90</span>))</span>
-<span id="cb36-3"><a href=""></a>p_dodge <span class="sc">/</span> p_rotate</span></code></pre></div><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></div>
-
-</div>
-<img data-src="ch10-zh_files/figure-revealjs/unnamed-chunk-36-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:60.0%"></section>
-<section class="slide level2">
-
-<p><code>guides()</code> 是一個簡寫：等價的長形式把 <code>guide</code> 直接傳進尺度函式內。</p>
-<div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb37"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb37-1"><a href=""></a><span class="co"># 等價的長形式</span></span>
-<span id="cb37-2"><a href=""></a>a <span class="ot">&lt;-</span> base_cat <span class="sc">+</span> <span class="fu">scale_x_discrete</span>(<span class="at">guide =</span> <span class="fu">guide_axis</span>(<span class="at">n.dodge =</span> <span class="dv">3</span>))</span>
-<span id="cb37-3"><a href=""></a>b <span class="ot">&lt;-</span> base_cat <span class="sc">+</span> <span class="fu">scale_x_discrete</span>(<span class="at">guide =</span> <span class="fu">guide_axis</span>(<span class="at">angle =</span> <span class="dv">90</span>))</span>
-<span id="cb37-4"><a href=""></a>a <span class="sc">|</span> b</span></code></pre></div><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></div>
-
-</div>
-<img data-src="ch10-zh_files/figure-revealjs/unnamed-chunk-37-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:60.0%"></section></section>
+<ol start="4" type="1">
+<li><p>把 <code>manufacturer</code> 改放到 <code>y</code> 軸而不是 <code>x</code> 軸。這一節的解法你還需要哪一個？這件事告訴 你，什麼時候該轉的是圖而不是標籤？</p></li>
+<li><p>在製造商盒鬚圖上比較 <code>guide_axis(n.dodge = 2)</code>、<code>guide_axis(angle = 90)</code> 與 <code>guide_axis(check.overlap = TRUE)</code>。各舉一個它們是正確答案的情境。</p></li>
+<li><p>把 <code>geom_boxplot()</code> 的 <code>width</code> 設成 0.2，再設成 1。用「每個類別擁有一單位空間」這件事 去解釋這兩個結果。</p></li>
+</ol>
+</section></section>
 <section>
 <section id="分箱位置尺度" class="title-slide slide level1 center">
 <h1>分箱位置尺度</h1>
 
 </section>
-<section id="分箱位置尺度-1" class="slide level2">
-<h2>分箱位置尺度</h2>
-<p>分箱位置尺度占據連續與離散尺度之間的空間。它們把一個連續變數切成等距的箱，然後把每個箱當作一個離散類別。主要的函式是 <code>scale_x_binned()</code>（與 <code>scale_y_binned()</code>）。</p>
-<p>最熟悉的應用是類直方圖的圖。下面的例子示範 <code>geom_bar()</code> 結合 <code>scale_x_binned()</code> 如何近似 <code>geom_histogram()</code>：</p>
+<section id="介於連續與離散之間" class="slide level2">
+<h2>介於連續與離散之間</h2>
+<p>分箱尺度把數值變數切成等寬的區段，再把每一段當成一個類別。它保留了數值軸，又拿到了離散位置 的整齊。</p>
+<div class="cell" data-layout-align="center">
+<div class="sourceCode cell-code" id="cb36"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb36-1"><a href=""></a>histogram <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(mpg, <span class="fu">aes</span>(hwy)) <span class="sc">+</span> <span class="fu">geom_histogram</span>(<span class="at">bins =</span> <span class="dv">8</span>)</span>
+<span id="cb36-2"><a href=""></a>binned_bars <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(mpg, <span class="fu">aes</span>(hwy)) <span class="sc">+</span> <span class="fu">geom_bar</span>() <span class="sc">+</span> <span class="fu">scale_x_binned</span>()</span>
+<span id="cb36-3"><a href=""></a></span>
+<span id="cb36-4"><a href=""></a>histogram <span class="sc">+</span> binned_bars</span></code><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></pre></div>
+
+</div>
+<img data-src="ch10-zh_files/figure-revealjs/unnamed-chunk-36-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
+<section class="slide level2">
+
+<p>兩者很接近，但不一樣。直方圖是在統計量裡分箱。長條圖是先數出每個相異值的個數，再讓尺度把它 們歸到各個區段，所以長條之間是分開的，而且落在刻度之間。</p>
+<p>真正划算的用法，是那些需要離散位置、卻被餵了連續資料的 geom。<code>geom_count()</code> 就是最典型的 一個。</p>
+<div class="cell" data-layout-align="center">
+<div class="sourceCode cell-code" id="cb37"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb37-1"><a href=""></a><span class="fu">ggplot</span>(mpg, <span class="fu">aes</span>(displ, hwy)) <span class="sc">+</span></span>
+<span id="cb37-2"><a href=""></a>  <span class="fu">geom_count</span>()</span></code><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></pre></div>
+
+</div>
+<img data-src="ch10-zh_files/figure-revealjs/unnamed-chunk-37-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
+<section class="slide level2">
+
+<p>幾乎每個點都一樣大，因為幾乎每一組數值都只出現一次。這張圖付出了泡泡圖的成本，得到的卻是 散佈圖的資訊。</p>
+<p>把兩個軸都分箱，個數才開始值得畫出來：</p>
+<div class="cell" data-layout-align="center">
+<div class="sourceCode cell-code" id="cb38"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb38-1"><a href=""></a><span class="fu">ggplot</span>(mpg, <span class="fu">aes</span>(displ, hwy)) <span class="sc">+</span></span>
+<span id="cb38-2"><a href=""></a>  <span class="fu">geom_count</span>() <span class="sc">+</span></span>
+<span id="cb38-3"><a href=""></a>  <span class="fu">scale_x_binned</span>(<span class="at">n.breaks =</span> <span class="dv">12</span>) <span class="sc">+</span></span>
+<span id="cb38-4"><a href=""></a>  <span class="fu">scale_y_binned</span>(<span class="at">n.breaks =</span> <span class="dv">12</span>)</span></code><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></pre></div>
+
+</div>
+<img data-src="ch10-zh_files/figure-revealjs/unnamed-chunk-38-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
+<section class="slide level2">
+
+<p><code>n.breaks</code> 是你想要的切點數目。箱子少，格子大而粗。箱子多，就一路退回散佈圖。</p>
+<p>多試幾個值。對的那一個，是還看得出你在意的形狀的前提下，最粗的那個格子。</p>
+<p>同樣的想法也適用於顏色與大小。第 11 章與第 12 章會講非位置 aesthetic 的分箱尺度，在那裡 它把連續的圖例變成一小組有標籤的階梯。</p>
 </section>
-<section class="slide level2">
-
-<div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb38"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb38-1"><a href=""></a>p_hist <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(mpg, <span class="fu">aes</span>(hwy)) <span class="sc">+</span> <span class="fu">geom_histogram</span>(<span class="at">bins =</span> <span class="dv">8</span>)</span>
-<span id="cb38-2"><a href=""></a>p_bin  <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(mpg, <span class="fu">aes</span>(hwy)) <span class="sc">+</span> <span class="fu">geom_bar</span>()  <span class="sc">+</span> <span class="fu">scale_x_binned</span>()</span>
-<span id="cb38-3"><a href=""></a>p_hist <span class="sc">|</span> p_bin</span></code></pre></div><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></div>
-
-</div>
-<img data-src="ch10-zh_files/figure-revealjs/unnamed-chunk-38-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:60.0%"></section>
-<section class="slide level2">
-
-<p>一個更實用的應用是把 <code>scale_x_binned()</code> 與 <code>geom_count()</code> 搭配。沒有分箱，對連續資料用 <code>geom_count()</code> 會產生過度擁擠的圖，因為每一對相異的座標都會得到自己的點：</p>
-<div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb39"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb39-1"><a href=""></a><span class="fu">ggplot</span>(mpg, <span class="fu">aes</span>(displ, hwy)) <span class="sc">+</span> <span class="fu">geom_count</span>()</span></code></pre></div><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></div>
-
-</div>
-<img data-src="ch10-zh_files/figure-revealjs/unnamed-chunk-39-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:65.0%"></section>
-<section class="slide level2">
-
-<p>在兩軸都加上分箱尺度，會把鄰近的點分組到離散的儲存格中，產生一個可讀得多的摘要：</p>
-<div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb40"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb40-1"><a href=""></a><span class="fu">ggplot</span>(mpg, <span class="fu">aes</span>(displ, hwy)) <span class="sc">+</span></span>
-<span id="cb40-2"><a href=""></a>  <span class="fu">geom_count</span>() <span class="sc">+</span></span>
-<span id="cb40-3"><a href=""></a>  <span class="fu">scale_x_binned</span>(<span class="at">n.breaks =</span> <span class="dv">15</span>) <span class="sc">+</span></span>
-<span id="cb40-4"><a href=""></a>  <span class="fu">scale_y_binned</span>(<span class="at">n.breaks =</span> <span class="dv">15</span>)</span></code></pre></div><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></div>
-
-</div>
-<img data-src="ch10-zh_files/figure-revealjs/unnamed-chunk-40-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:65.0%"><p><code>n.breaks</code> 引數控制切點的數目。非位置美學（顏色、大小等）的分箱尺度在 §11.4 與 §12.1.2 討論。</p>
-</section>
-<section id="練習" class="slide level2">
+<section id="練習-3" class="slide level2">
 <h2>練習</h2>
 <ol type="1">
-<li><p>用 <code>scale_x_continuous()</code>，以兩種方式把 <code>ggplot(mpg, aes(displ, hwy)) + geom_point()</code> 圖的 x 軸限制在 2–5 的範圍：(a) 透過 <code>limits</code>，以及 (b) 透過 <code>coord_cartesian()</code>。描述兩者行為上的差異。</p></li>
-<li><p>建立一張 <code>economics$psavert</code> 對 <code>date</code> 的時間序列折線圖。把主刻度設為每 10 年、次刻度設為每 2 年。把標籤格式化為只顯示兩位數的年份。</p></li>
-<li><p>用 <code>mpg</code> 資料集，製作一張依 <code>manufacturer</code> 的 <code>hwy</code> 盒鬚圖。套用 <code>guide_axis(angle = 45)</code> 使 x 軸標籤可讀。</p></li>
-<li><p>為什麼 <code>scale_x_log10()</code> 產生的軸刻度標籤與 <code>aes(x = log10(displ))</code> 不同？在什麼情況下你會偏好各自的做法？</p></li>
-<li><p>用 <code>scale_x_binned()</code> 搭配 <code>geom_count()</code>，把 <code>mpg</code> 資料集中 <code>cty</code> 與 <code>hwy</code> 的聯合分布視覺化。實驗不同的 <code>n.breaks</code> 值。</p></li>
+<li><p>用 <code>geom_count()</code> 畫 <code>cty</code> 對 <code>hwy</code>，再把兩個軸都用 <code>n.breaks = 10</code> 分箱。哪一個版本 讓你更清楚這兩個指標有多一致？</p></li>
+<li><p>把分箱版本的 <code>n.breaks</code> 分別設成 5、10、25。寫下一條你會交給同事的選擇準則。</p></li>
+<li><p>在 <code>diamonds$carat</code> 上比較 <code>geom_bar() + scale_x_binned()</code> 與 <code>geom_histogram(bins = 8)</code>。各舉一件只有其中一方看得到的事。</p></li>
 </ol>
+</section>
+<section class="slide level2">
+
+<ol start="4" type="1">
+<li><p>把 <code>scale_x_binned()</code> 加到用 <code>geom_boxplot()</code> 畫的 <code>hwy</code> 對 <code>displ</code> 圖上。分箱讓什麼 事變成可能，而連續的 <code>x</code> 軸做不到？</p></li>
+<li><p>只把 <code>geom_count()</code> 圖的 <code>y</code> 軸分箱。只分一半的圖有用嗎，還是兩邊的缺點都被它拿走了？</p></li>
+</ol>
+</section>
+<section id="重點回顧" class="slide level2">
+<h2>重點回顧</h2>
+<ul>
+<li><p>每一張圖都有 <code>x</code> 與 <code>y</code> 尺度，就算程式裡從來沒提到它們。</p></li>
+<li><p><code>limits</code> 會在統計量算出來之前丟掉資料，<code>coord_cartesian()</code> 只換視窗。要清楚自己要的是 哪一個。</p></li>
+<li><p><code>breaks</code> 決定刻度與格線的位置，<code>labels</code> 決定上面寫什麼。把其中任一個設成 <code>NULL</code>，結果 並不相同。</p></li>
+<li><p>要轉換的是尺度，不是變數。圖形一模一樣，座標軸卻還留在讀者看得懂的單位上。</p></li>
+<li><p>日期尺度是用日曆單位在思考。<code>date_breaks</code>、<code>date_minor_breaks</code> 與 <code>date_labels</code> 這三個參數值得背起來。</p></li>
+<li><p>離散尺度的 <code>limits</code> 是類別清單，而每一個類別擁有一單位的空間。寬度與 jitter 高度的意義 都是從這裡來的。</p></li>
+</ul>
 </section>
 <section id="版權聲明" class="slide level2">
 <h2>版權聲明</h2>
 <ul>
-<li><p><strong>版權聲明。</strong> 本教材改編自 <a href="https://ggplot2-book.org/scales-position.html"><strong>ggplot2: Elegant Graphics for Data Analysis (3e)</strong></a>。所有權利均由原作者與出版者保留。</p></li>
-<li><p><strong>僅供非商業用途。</strong> 本教材嚴格限定用於教育目的，不得用於商業獲利。</p></li>
-<li><p><strong>適當標註出處。</strong> 任何對本教材的重製、散布或使用，都必須適當標註原始出處。</p></li>
+<li><p><strong>來源。</strong> 這份投影片依循 <a href="https://ggplot2-book.org/scales-position.html"><strong>ggplot2: Elegant Graphics for Data Analysis (3e)</strong></a>（Hadley Wickham、Danielle Navarro、Thomas Lin Pedersen 著）的架構與教學順序。其中的說明、範例與練習題皆為本課程重新撰寫，若有錯誤是我的責任，與原書無關。</p></li>
+<li><p><strong>著作權。</strong> 原書的一切權利由原作者與出版者保留。鼓勵同學直接閱讀原書，該書在網路上免費公開。</p></li>
+<li><p><strong>僅限非商業用途。</strong> 本教材僅供教學使用，不得用於營利。</p></li>
+<li><p><strong>出處標示。</strong> 任何重製或散布，都必須同時標明原書與本課程。</p></li>
 </ul>
 
 </section></section>
@@ -1260,7 +1178,7 @@
         margin: 0.1,
 
         math: {
-          mathjax: 'https://cdn.jsdelivr.net/npm/mathjax@2.7.9/MathJax.js',
+          mathjax: 'https://cdnjs.cloudflare.com/ajax/libs/mathjax/2.7.9/MathJax.js',
           config: 'TeX-AMS_HTML-full',
           tex2jax: {
             inlineMath: [['\\(','\\)']],
@@ -1372,14 +1290,13 @@
           e.clearSelection();
         }
         const getTextToCopy = function(trigger) {
-          const outerScaffold = trigger.parentElement.cloneNode(true);
-          const codeEl = outerScaffold.querySelector('code');
-          for (const childEl of codeEl.children) {
-            if (isCodeAnnotation(childEl)) {
-              childEl.remove();
+            const codeEl = trigger.previousElementSibling.cloneNode(true);
+            for (const childEl of codeEl.children) {
+              if (isCodeAnnotation(childEl)) {
+                childEl.remove();
+              }
             }
-          }
-          return codeEl.innerText;
+            return codeEl.innerText;
         }
         const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
           text: getTextToCopy

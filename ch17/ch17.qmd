@@ -36,30 +36,78 @@ include-after-body:
     </script>
 ---
 
+```{r}
+#| label: setup
+#| include: false
+library(ggplot2)
+library(patchwork)
+
+knitr::opts_chunk$set(
+  echo = TRUE,
+  message = FALSE,
+  warning = FALSE,
+  fig.align = "center",
+  fig.width = 9,
+  fig.height = 3.6,
+  out.width = "72%"
+)
+```
+
 # Themes
 
-## Overview
+## What the theme system controls
 
-The **theme system** gives you fine control over the *non-data* elements of a plot — fonts, ticks, strips, backgrounds, legends. Themes do **not** change how geoms render data or how scales transform it; they make the plot aesthetically pleasing or match a style guide.
+Everything on a plot is either data or it is not. Geoms and scales take care of the
+data. The theme system takes care of the rest. Fonts, tick marks, panel backgrounds,
+strip labels, the box around the legend.
 
-This separation is the key idea: first decide *how the data is displayed*, then — *after* the plot exists — edit every detail of its rendering. The system has four components:
+That split is the whole point. You can settle what the plot shows before spending a
+minute on how it looks. A theme never moves a point and never changes a number.
 
-- **Elements** — the non-data parts you can control (`plot.title`, `axis.ticks.x`, …)
-- **Element functions** — describe an element's appearance (`element_text()`, `element_line()`, `element_rect()`, `element_blank()`)
-- **`theme()`** — overrides individual elements
-- **Complete themes** — like `theme_grey()`, set all elements harmoniously
+This is also the chapter that Chapters 2 and 11 pointed at, for rotating crowded axis
+labels and for writing a finished plot to a file.
 
-# A Motivating Example
+---
 
-## From Exploration to Publication
+The system has four parts.
 
-Suppose you have an exploratory plot. To publish it, you first improve labels, title, and colour scale with tools from earlier chapters:
+-   **Elements** are the pieces you can control. There are around forty, with names
+    like `plot.title` and `axis.ticks.x`.
 
-```{r, echo=TRUE, warning=FALSE, message=FALSE, out.width="48%", fig.align='center'}
-library(ggplot2)
-base <- ggplot(mpg, aes(cty, hwy, colour = factor(cyl))) +
-  geom_jitter() + geom_abline(colour = "grey50", linewidth = 2)
-labelled <- base +
+-   **Element functions** say how a piece should look. There are only four of them.
+
+-   **`theme()`** takes element names and element functions and overrides the current
+    settings, one element at a time.
+
+-   **Complete themes**, such as `theme_grey()`, set every element at once to values
+    that were chosen to work together.
+
+# A motivating example
+
+## The plot you drew for yourself
+
+An exploratory plot answers your question and embarrasses you in print.
+
+```{r}
+#| fig.width: 6.5
+#| fig.height: 3.4
+#| out.width: "48%"
+exploratory <- ggplot(mpg, aes(cty, hwy, colour = factor(cyl))) +
+  geom_jitter() +
+  geom_abline(colour = "grey50", linewidth = 2)
+exploratory
+```
+
+## Labels and colours come first
+
+Before touching the theme, fix what the reader actually has to read. These are the
+tools from Chapters 11 and 12.
+
+```{r}
+#| fig.width: 6.5
+#| fig.height: 3.2
+#| out.width: "48%"
+labelled <- exploratory +
   labs(x = "City mileage/gallon", y = "Highway mileage/gallon",
        colour = "Cylinders",
        title = "Highway and city mileage are highly correlated") +
@@ -67,16 +115,20 @@ labelled <- base +
 labelled
 ```
 
----
+## Then the house style
 
-Next you match the journal's style guide — white background, legend inside the plot, pale major gridlines, no minor gridlines, 12pt bold title — using `theme_bw()` plus a `theme()` call:
+White panel, legend inside it, pale major gridlines, no minor gridlines, a bold
+twelve point title.
 
-```{r, echo=TRUE, warning=FALSE, out.width="46%", fig.align='center'}
+```{r}
+#| fig.width: 6.5
+#| fig.height: 3.1
+#| out.width: "42%"
 styled <- labelled +
   theme_bw() +
   theme(
     plot.title = element_text(face = "bold", size = 12),
-    legend.background = element_rect(fill = "white", linewidth = 4, colour = "white"),
+    legend.background = element_rect(fill = "white", colour = "white"),
     legend.justification = c(0, 1),
     legend.position = c(0, 1),
     axis.ticks = element_line(colour = "grey70", linewidth = 0.2),
@@ -86,267 +138,481 @@ styled <- labelled +
 styled
 ```
 
-# Complete Themes
+---
 
-## Built-in Themes
+Read that `theme()` call as a list of seven corrections. Each one names an element and
+hands it a description of how to look.
 
-The signature theme is `theme_grey()` — a light grey background with white gridlines, designed to put the data forward while still supporting position judgements. ggplot2 ships seven more:
+Order matters. `theme_bw()` ran first and set everything, then `theme()` overrode the
+seven pieces the style guide cares about. Put the complete theme second and it wipes
+out every correction you just made.
 
-| Theme | Character |
+# Complete themes
+
+## The eight that ship with ggplot2
+
+| Theme | What it looks like |
 |---|---|
-| `theme_bw()` | white background, thin grey gridlines |
-| `theme_linedraw()` | only black lines, like a line drawing |
-| `theme_light()` | light grey lines, attention on the data |
-| `theme_dark()` | dark cousin of `theme_light()` |
-| `theme_minimal()` | no background annotations |
-| `theme_classic()` | axis lines, no gridlines |
-| `theme_void()` | completely empty |
+| `theme_grey()` | grey panel, white gridlines, the default |
+| `theme_bw()` | white panel, thin grey gridlines |
+| `theme_linedraw()` | black lines only, like a line drawing |
+| `theme_light()` | pale grey lines, a very light touch |
+| `theme_dark()` | the same idea on a dark panel |
+| `theme_minimal()` | gridlines but no panel background |
+| `theme_classic()` | axis lines and no gridlines |
+| `theme_void()` | nothing but the data |
+
+The default is not an accident. A grey panel stops the white gridlines from competing
+with the points while still letting you read a position off them.
 
 ---
 
-```{r, echo=TRUE, warning=FALSE, out.width="32%", fig.align='center'}
-library(ggplot2)
-df <- data.frame(x = 1:3, y = 1:3)
-base <- ggplot(df, aes(x, y)) + geom_point()
-a <- base + theme_grey()    + ggtitle("theme_grey()")
-b <- base + theme_bw()      + ggtitle("theme_bw()")
-c <- base + theme_minimal() + ggtitle("theme_minimal()")
-library(patchwork)
-(a|b|c)
-```
+```{r}
+points <- ggplot(mpg, aes(displ, hwy)) + geom_point()
 
-Every theme has a `base_size` argument controlling the base font size (axis titles); the plot title is larger (1.2×) and tick/strip labels smaller (0.8×).
-
----
-
-Apply a theme to a single plot, or change the **default** for all plots with `theme_set()`:
-
-```{r, echo=TRUE, warning=FALSE, eval=FALSE}
-theme_set(theme_bw())   # white background for every subsequent plot
-```
-
-You are not limited to the built-ins. Packages such as **ggthemes** add many more, e.g. `theme_tufte()`, `theme_economist()`, `theme_solarized()`. Complete themes are a great starting point but offer little granular control — for that, you modify individual elements.
-
-# Modifying Theme Components
-
-## The Four Element Functions
-
-To modify one component: `plot + theme(element.name = element_function())`. There are four basic element functions:
-
-- `element_text()` — labels and headings: `family`, `face`, `colour`, `size`, `hjust`, `vjust`, `angle`, `lineheight`, plus `margin()`
-- `element_line()` — lines: `colour`, `linewidth`, `linetype`
-- `element_rect()` — rectangles/backgrounds: `fill`, plus border `colour`, `linewidth`, `linetype`
-- `element_blank()` — draws nothing **and** allocates no space
-
----
-
-```{r, echo=TRUE, warning=FALSE, out.width="32%", fig.align='center'}
-base_t <- base + labs(title = "This is a ggplot") + xlab(NULL) + ylab(NULL)
-a <- base_t + theme(plot.title = element_text(size = 16))
-b <- base_t + theme(plot.title = element_text(face = "bold", colour = "red"))
-c <- base_t + theme(plot.title = element_text(hjust = 1))
-library(patchwork)
-(a|b|c)
+points + theme_grey() + ggtitle("theme_grey()") |
+  points + theme_bw() + ggtitle("theme_bw()") |
+  points + theme_linedraw() + ggtitle("theme_linedraw()")
 ```
 
 ---
 
-`element_line()` and `element_rect()` parameterise lines and backgrounds:
-
-```{r, echo=TRUE, warning=FALSE, out.width="32%", fig.align='center'}
-a <- base + theme(panel.grid.major = element_line(colour = "black"))
-b <- base + theme(panel.grid.major = element_line(linetype = "dotted"))
-c <- base + theme(panel.background = element_rect(fill = "linen"))
-library(patchwork)
-(a|b|c)
+```{r}
+points + theme_minimal() + ggtitle("theme_minimal()") |
+  points + theme_classic() + ggtitle("theme_classic()") |
+  points + theme_void() + ggtitle("theme_void()")
 ```
 
-`element_blank()` suppresses an element entirely. Note that the plot **reclaims** the freed space — to keep the space (e.g. to align with other plots) use invisible elements via `colour = NA, fill = NA` instead.
+`theme_void()` is more useful than it looks. Maps and network diagrams use position
+meaningfully and have no axes worth printing.
+
+## Base size
+
+Every complete theme takes a `base_size`. It sets the font size of the axis titles,
+and the rest of the text is defined relative to that. Titles come out 1.2 times
+larger, tick labels and strip labels 0.8 times smaller.
+
+```{r}
+#| fig.height: 3.0
+points + theme_grey(base_size = 8) | points + theme_grey(base_size = 18)
+```
 
 ---
 
-To modify elements for **all future plots**, use `theme_update()`, which returns the previous settings so you can restore them:
+One argument beats setting six text elements by hand, and it keeps the sizes in
+proportion. Choose it against the size the figure will be printed at, not against the
+size of your screen.
 
-```{r, echo=TRUE, warning=FALSE, eval=FALSE}
+`theme_set()` replaces the default theme for every plot drawn afterwards. It returns
+the theme it replaced, so keep the return value if you ever want to get back.
+
+```{r}
+#| eval: false
+old_theme <- theme_set(theme_bw())
+```
+
+---
+
+You are not limited to the eight. The **ggthemes** package adds a long list, including
+`theme_tufte()`, `theme_solarized()` and `theme_excel()`.
+
+A ready made theme gets you a long way for one line of typing. What it will not do is
+let you change one detail without accepting the other forty. That is what the rest of
+the chapter is for.
+
+## Exercises
+
+1.  Draw `hwy` against `displ` coloured by `drv` under `theme_light()` and then under
+    `theme_dark()`. Which one separates the three drivetrains better, and what is it
+    about the panel that causes the difference?
+
+2.  Find a figure in a paper or a newspaper you have read this month. Which of the
+    eight themes is it closest to? Name two things it does that none of the eight do.
+
+3.  Draw a bar chart of `class` twice, at `base_size = 8` and at `base_size = 20`, and
+    save both with `ggsave(width = 4, height = 3)`. Open the files. Which one can you
+    read, and what does that tell you about choosing type size?
+
+---
+
+4.  Apply `theme_void()` to a scatterplot of `cty` against `hwy`. Say what a reader
+    can still learn from the plot and what they have lost.
+
+5.  Run `old <- theme_set(theme_minimal())`, draw two plots, then restore the original
+    with `theme_set(old)`. Why is that safer than typing `theme_set(theme_grey())`
+    when you are finished?
+
+# Modifying theme components
+
+## Four element functions
+
+The pattern is always `plot + theme(element.name = element_function())`.
+
+-   `element_text()` for anything made of letters. `family`, `face`, `colour`, `size`,
+    `hjust`, `vjust`, `angle`, `lineheight`, and `margin` for the space around it.
+
+-   `element_line()` for lines. `colour`, `linewidth`, `linetype`.
+
+-   `element_rect()` for filled boxes. `fill` for the inside, then `colour`,
+    `linewidth` and `linetype` for the border.
+
+-   `element_blank()` for deleting something.
+
+The element's name tells you which function it wants. Anything ending in `.text` takes
+`element_text()`, anything ending in `.background` takes `element_rect()`.
+
+---
+
+```{r}
+titled <- points + labs(title = "Fuel economy") + xlab(NULL) + ylab(NULL)
+
+titled + theme(plot.title = element_text(size = 16)) |
+  titled + theme(plot.title = element_text(face = "bold", colour = "red")) |
+  titled + theme(plot.title = element_text(hjust = 1))
+```
+
+---
+
+Lines and boxes work the same way.
+
+```{r}
+points + theme(panel.grid.major = element_line(colour = "black")) |
+  points + theme(panel.grid.major = element_line(linetype = "dotted")) |
+  points + theme(panel.background = element_rect(fill = "linen"))
+```
+
+## Blank is not the same as invisible
+
+`element_blank()` does two things. It stops the element being drawn, and it hands back
+the space the element was using. The panel grows into the gap.
+
+```{r}
+#| fig.height: 3.0
+points + theme(axis.text = element_blank(), axis.ticks = element_blank()) |
+  points + theme(axis.text = element_text(colour = NA),
+                 axis.ticks = element_line(colour = NA))
+```
+
+---
+
+The left panel is wider than the right one, because it reclaimed the room the labels
+had. On the right the labels are still there, drawn in no colour at all, so the layout
+is untouched.
+
+Reach for the second form whenever several plots have to line up and only some of them
+carry labels. Otherwise the panels come out different sizes and the comparison is
+harder than it should be.
+
+## Changing the defaults
+
+`theme_update()` applies a `theme()` call to the current default, so every later plot
+inherits it. Like `theme_set()`, it returns what it replaced.
+
+```{r}
+#| eval: false
 old_theme <- theme_update(
   plot.background  = element_rect(fill = "lightblue3", colour = NA),
   panel.background = element_rect(fill = "lightblue",  colour = NA),
   axis.text  = element_text(colour = "linen"),
   axis.title = element_text(colour = "linen")
 )
-# ... draw some plots ...
-theme_set(old_theme)  # restore
+
+theme_set(old_theme)
 ```
 
-# Theme Elements
+Catch that return value. Without it the only reliable way back is restarting R.
 
-## The Five Element Categories
+# Theme elements
 
-Around 40 elements control plot appearance, grouped into five categories. **Plot** elements affect the whole plot:
+## Five families
 
-| Element | Setter | Description |
+The forty odd elements fall into five groups. One for the plot as a whole, then one
+each for axes, legends, panels and facet strips.
+
+The names are hierarchical, and so is the inheritance. `axis.text` covers both axes.
+`axis.text.x` covers one of them and inherits everything it does not set itself.
+
+That is why a theme is usually short. Set `axis.text` once and both axes follow, then
+override a single axis only where it genuinely differs.
+
+## Plot elements
+
+| Element | Function | What it is |
 |---|---|---|
-| `plot.background` | `element_rect()` | background under everything |
-| `plot.title` | `element_text()` | plot title |
-| `plot.margin` | `margin()` | margins around the plot |
+| `plot.background` | `element_rect()` | the rectangle behind everything |
+| `plot.title` | `element_text()` | the title |
+| `plot.margin` | `margin()` | the space outside the whole plot |
+
+`plot.background` sits under the panel and under the labels, so it is the one to set
+when a slide has a coloured backdrop. `margin()` takes four sizes in the order top,
+right, bottom, left.
 
 ---
 
-```{r, echo=TRUE, warning=FALSE, out.width="38%", fig.align='center'}
-a <- base + theme(plot.background = element_rect(colour = "grey50", linewidth = 2))
-b <- base + theme(plot.background = element_rect(fill = "lightblue"))
-library(patchwork)
-(a|b)
+```{r}
+points + theme(plot.background = element_rect(colour = "grey50", linewidth = 2)) |
+  points + theme(plot.background = element_rect(fill = "lightblue")) |
+  points + theme(plot.margin = margin(0.6, 0.6, 0.6, 0.6, "cm"),
+                 plot.background = element_rect(fill = "lightblue"))
 ```
 
----
+## Axis elements
 
-### Axis Elements
-
-| Element | Setter | Description |
+| Element | Function | What it is |
 |---|---|---|
-| `axis.line` | `element_line()` | axis line (hidden by default) |
-| `axis.text` / `.x` / `.y` | `element_text()` | tick labels |
-| `axis.title` / `.x` / `.y` | `element_text()` | axis titles |
-| `axis.ticks` | `element_line()` | tick marks |
-| `axis.ticks.length` | `unit()` | tick length |
+| `axis.line`, `.x`, `.y` | `element_line()` | the line along the axis, blank by default |
+| `axis.text`, `.x`, `.y` | `element_text()` | the tick labels |
+| `axis.title`, `.x`, `.y` | `element_text()` | the axis titles |
+| `axis.ticks`, `.x`, `.y` | `element_line()` | the tick marks |
+| `axis.ticks.length` | `unit()` | how far the ticks stick out |
 
-`axis.text` sets both axes at once; `axis.text.x` / `.y` inherit from it and override per axis. The most common tweak is rotating long x labels — negative angles look best, with `hjust = 0, vjust = 1`:
+`axis.line` is drawn only if you ask for it. It looks right with `theme_classic()` and
+wrong under any theme that already draws a panel border.
 
 ---
 
-```{r, echo=TRUE, warning=FALSE, out.width="40%", fig.align='center'}
-df2 <- data.frame(x = c("label", "a long label", "an even longer label"), y = 1:3)
-b2 <- ggplot(df2, aes(x, y)) + geom_point()
-a <- b2
-b <- b2 + theme(axis.text.x = element_text(angle = -30, vjust = 1, hjust = 0)) +
-  xlab(NULL) + ylab(NULL)
-library(patchwork)
-(a|b)
+Chapter 2 left a bar chart of `manufacturer` with the names piled on top of each
+other. Rotation is the fix. Negative angles read faster, and they need `hjust = 0` and
+`vjust = 1` so that the start of each label meets its tick.
+
+```{r}
+#| fig.height: 3.0
+makers <- ggplot(mpg, aes(manufacturer)) +
+  geom_bar() +
+  labs(x = "Manufacturer", y = "Number of cars")
+
+makers | makers + theme(axis.text.x = element_text(angle = -30, hjust = 0, vjust = 1),
+                        plot.margin = margin(6, 24, 6, 6))
 ```
 
 ---
 
-### Legend Elements
+Rotated labels lean out past the edge of the panel, which is why the right hand
+`plot.margin` was widened to make room for them.
 
-| Element | Setter | Description |
+Chapter 2 offered a different fix for the same problem, which was to put `manufacturer`
+on the `y` axis and let the bars run sideways. Both work.
+
+Rotation keeps the bars vertical, and vertical bars are easier to compare by height.
+Flipping the plot gives the labels unlimited room. Pick by which of the two you care
+about more, and stop rotating once the angle passes about 45 degrees, because at that
+point the labels are being read letter by letter.
+
+## Legend elements
+
+| Element | Function | What it is |
 |---|---|---|
-| `legend.background` | `element_rect()` | whole-legend background |
-| `legend.key` | `element_rect()` | background behind keys |
-| `legend.key.height` / `.width` | `unit()` | key dimensions |
-| `legend.text` | `element_text()` | key labels |
-| `legend.title` | `element_text()` | legend name |
+| `legend.background` | `element_rect()` | the box around the whole legend |
+| `legend.key` | `element_rect()` | the patch drawn behind each key |
+| `legend.key.size`, `.height`, `.width` | `unit()` | how big the keys are |
+| `legend.margin` | `margin()` | space around the legend |
+| `legend.text`, `legend.title` | `element_text()` | key labels and the legend name |
 
-Layout is governed separately by `legend.position`, `legend.direction`, `legend.justification`, and `legend.box` (see §11.7).
+Where the legend sits is not an element. `legend.position`, `legend.direction`,
+`legend.justification` and `legend.box` are ordinary arguments to `theme()`, and
+Chapter 11 covers them. What goes in the keys is controlled by `guide_legend()` and
+`guide_colourbar()`.
 
 ---
 
-```{r, echo=TRUE, warning=FALSE, out.width="40%", fig.align='center'}
-df3 <- data.frame(x = 1:4, y = 1:4, z = rep(c("a", "b"), each = 2))
-b3 <- ggplot(df3, aes(x, y, colour = z)) + geom_point()
-a <- b3 + theme(legend.background = element_rect(
-  fill = "lemonchiffon", colour = "grey50", linewidth = 1))
-b <- b3 + theme(
-  legend.text  = element_text(size = 15),
-  legend.title = element_text(size = 15, face = "bold"))
-library(patchwork)
-(a|b)
+```{r}
+#| fig.height: 3.0
+drive <- ggplot(mpg, aes(displ, hwy, colour = drv)) +
+  geom_point() +
+  labs(colour = "Drivetrain")
+
+drive + theme(legend.background = element_rect(fill = "lemonchiffon",
+                                               colour = "grey50")) |
+  drive + theme(legend.key = element_rect(fill = "grey60"),
+                legend.key.height = unit(1.1, "cm"),
+                legend.title = element_text(face = "bold"))
 ```
 
----
+## Panel elements
 
-### Panel Elements
-
-| Element | Setter | Description |
+| Element | Function | What it is |
 |---|---|---|
-| `panel.background` | `element_rect()` | panel background (under data) |
-| `panel.border` | `element_rect()` | panel border (over data) |
-| `panel.grid.major` / `.minor` | `element_line()` | grid lines |
-| `aspect.ratio` | numeric | panel aspect ratio |
+| `panel.background` | `element_rect()` | drawn under the data |
+| `panel.border` | `element_rect()` | drawn over the data |
+| `panel.grid.major`, `.minor` | `element_line()` | gridlines, with `.x` and `.y` variants |
+| `aspect.ratio` | number | panel height divided by panel width |
 
-`panel.background` is drawn *under* the data, `panel.border` *over* it — so always set `fill = NA` when overriding the border. `aspect.ratio` controls the **panel**, not the whole plot:
+The border is drawn on top of the points, so it always needs `fill = NA`. Give it a
+fill and it paints over your data.
+
+`aspect.ratio` fixes the shape of the panel and not of the whole plot. The labels and
+the legend still take whatever room they need outside it.
 
 ---
 
-```{r, echo=TRUE, warning=FALSE, out.width="32%", fig.align='center'}
-a <- base + theme(panel.background = element_rect(fill = "lightblue"))
-b <- base + theme(panel.grid.major = element_line(colour = "gray60", linewidth = 0.8))
-c <- base + theme(aspect.ratio = 9 / 16)
-library(patchwork)
-(a|b|c)
+```{r}
+points + theme(panel.background = element_rect(fill = "lightblue")) |
+  points + theme(panel.grid.major.x = element_blank(),
+                 panel.grid.minor = element_blank()) |
+  points + theme(aspect.ratio = 2)
 ```
 
----
+## Faceting elements
 
-### Faceting Elements
-
-| Element | Setter | Description |
+| Element | Function | What it is |
 |---|---|---|
-| `strip.background` | `element_rect()` | background of panel strips |
-| `strip.text` / `.x` / `.y` | `element_text()` | strip text |
-| `panel.spacing` / `.x` / `.y` | `unit()` | margin between facets |
+| `strip.background` | `element_rect()` | the bar carrying each panel label |
+| `strip.text`, `.x`, `.y` | `element_text()` | the label itself |
+| `panel.spacing`, `.x`, `.y` | `unit()` | the gap between panels |
 
-`strip.text.x` affects both `facet_wrap()` and `facet_grid()`; `strip.text.y` affects only `facet_grid()`.
-
----
-
-```{r, echo=TRUE, warning=FALSE, out.width="40%", fig.align='center'}
-df4 <- data.frame(x = 1:4, y = 1:4, z = c("a", "a", "b", "b"))
-bf <- ggplot(df4, aes(x, y)) + geom_point() + facet_wrap(~z)
-a <- bf + theme(panel.spacing = unit(0.5, "in"))
-b <- bf + theme(strip.text = element_text(colour = "white"),
-           strip.background = element_rect(fill = "grey20", colour = "grey80", linewidth = 1))
-library(patchwork)
-(a|b)
-```
-
-# Saving Your Output
-
-## Raster vs. Vector
-
-When exporting a plot you choose between two output families:
-
-- **Vector** graphics (pdf, svg) describe drawing operations, so they are effectively infinitely zoomable with no loss of detail. Prefer these unless you have a reason not to.
-- **Raster** graphics (png, jpg) are arrays of pixels with a fixed optimal size. Use them when the plot has thousands of objects (a vector file would be huge and slow) or when embedding in MS Office, which has poor vector support.
+`strip.text.x` controls the strips along the top, so it applies to both `facet_wrap()`
+and `facet_grid()`. `strip.text.y` controls the strips down the right hand side, which
+only `facet_grid()` produces.
 
 ---
 
-`ggplot2` provides `ggsave()`, optimised for interactive use — call it right after drawing a plot:
+```{r}
+#| fig.height: 3.0
+faceted <- points + facet_wrap(~drv)
 
-```{r, echo=TRUE, warning=FALSE, eval=FALSE}
-ggplot(mpg, aes(displ, cty)) + geom_point()
-ggsave("output.pdf")
+faceted + theme(panel.spacing = unit(0.4, "in")) |
+  faceted + theme(strip.text = element_text(colour = "white"),
+                  strip.background = element_rect(fill = "grey20"))
 ```
-
-Key arguments:
-
-- `filename` — the file extension selects the device automatically (`.eps`, `.pdf`, `.svg`, `.png`, `.jpg`, `.tiff`, …)
-- `width`, `height` — output size in inches (defaults to the on-screen device size)
-- `dpi` — resolution for raster output (300 for print, 600 for high-resolution, 96 for screen)
 
 ## Exercises
 
-1. Create the ugliest plot you can, combining as many garish `theme()` settings as possible. Which elements have the biggest visual impact?
+1.  Build the ugliest `mpg` scatterplot you can in one `theme()` call. Then delete
+    settings one at a time until it is merely bad. Which single setting was doing most
+    of the damage?
 
-2. `theme_dark()` darkens only the inside of the plot. Change the *plot* background to black too, then update the text colours so the labels remain readable.
+2.  `theme_dark()` darkens the panel and leaves everything around it white. Add a
+    `theme()` call that darkens the rest and keeps every label readable. List the
+    elements you had to touch beyond `plot.background`.
 
-3. Build an elegant theme that uses "linen" as the background colour and a serif font for all text.
+3.  Write a theme for a printed handout. Linen background, serif type throughout, no
+    minor gridlines. Apply it to `hwy` by `drv` faceted on `year`, then say what you
+    would change if the handout were going to be photocopied in black and white.
 
 ---
 
-4. Reproduce the publication-ready `mpg` plot from the motivating example: start from `theme_bw()` and use a single `theme()` call to move the legend inside, pale the major gridlines, drop the minor gridlines, and bold the 12pt title.
+4.  Give a plot a two line title using `\n`, and vary `hjust` from 0 to 1. Then vary
+    `vjust`. One of the two appears to do nothing. Explain why.
 
-5. Systematically vary `hjust` for a multiline plot title. Why does `vjust` have no visible effect on the title?
+5.  Draw one plot with `panel.border = element_rect(colour = "black")` and another
+    with `fill = NA` added to it. Describe what happened to the points, and say which
+    element was drawn over which.
 
-6. Compare `panel.background` against `panel.border`. Why must you set `fill = NA` when overriding the border?
+6.  Take the `manufacturer` bar chart. Rotate the labels to `angle = 45, hjust = 1`,
+    then to `angle = -30, hjust = 0`. Which reads faster? Which would you choose if
+    the names were twice as long, and why?
 
-7. Save the same plot as both a `.pdf` and a `.png` at 600 dpi with `ggsave()`. When would you choose each format?
+7.  Set `axis.text = element_text(colour = "grey40")` and then
+    `axis.text.x = element_text(colour = "red")` in the same `theme()` call. Predict
+    the colour of each axis before you run it, and explain the result in terms of
+    inheritance.
+
+# Saving your output
+
+## Raster or vector
+
+Two families of file format, and you choose once per figure.
+
+**Vector** formats such as `.pdf`, `.svg` and `.eps` store the drawing instructions.
+They redraw at any size without going soft, and the text inside them stays text.
+Prefer them unless you have a reason not to.
+
+**Raster** formats such as `.png`, `.jpg` and `.tiff` store a grid of pixels at one
+intended size. Use them when the plot holds tens of thousands of objects, because the
+vector file would be enormous and slow to open. Use them too when the figure is
+heading into software with poor vector support.
+
+## `ggsave()`
+
+`ggsave()` writes a plot to a file. Given no plot it writes the last one drawn, which
+is what makes it comfortable at the console.
+
+```{r}
+#| eval: false
+ggplot(mpg, aes(displ, cty)) + geom_point()
+ggsave("mileage.pdf")
+```
+
+The file extension picks the device, so you rarely have to name one.
+
+---
+
+The arguments worth knowing:
+
+-   `filename`, whose extension selects the format. `.pdf`, `.svg`, `.eps`, `.png`,
+    `.jpg`, `.tiff` and several more.
+
+-   `plot`, the object to write. Defaults to the last plot drawn.
+
+-   `path`, the directory to write into, so the file name stays short.
+
+-   `width` and `height`, in inches. Left out, they copy the current graphics device,
+    which is why a saved plot often looks nothing like the one on screen.
+
+-   `dpi`, for raster formats only. 300 for print, 600 when the printing is good, 96
+    for a screen.
+
+---
+
+Set `width` and `height` when you save, not afterwards in a word processor. Scaling a
+saved figure scales its text along with it, and that is how figures end up with axis
+labels nobody can read.
+
+This is where `base_size` earns its keep. Decide how large the figure will be on the
+page, then pick a type size that works at that size. If the plot still looks cramped,
+take something out of it rather than shrinking the type further.
+
+## Exercises
+
+1.  Save one `mpg` scatterplot as `.pdf` and as `.png` at `dpi = 96`, both at
+    `width = 6, height = 4`. Compare the file sizes, then zoom both to 400 percent and
+    describe the difference in one sentence.
+
+2.  Save a scatterplot of `price` against `carat` from `diamonds`, all 54,000 points,
+    in both formats. Which file is larger this time? Explain the reversal.
+
+3.  Save the same plot at `width = 8, height = 6` and at `width = 3, height = 2.25`.
+    The proportions are identical. Why is only one of them usable?
+
+4.  Save a `.png` at 300 dpi and at 600 dpi. At what printed size does the difference
+    start to show, and what did it cost you in file size?
+
+5.  Save a faceted plot without giving `width` and `height`. Now set them so that each
+    panel is roughly square. What did you have to know about the number of panels?
+
+## Recap
+
+-   Themes control everything that is not the data. They never change what the plot
+    says, only how it reads.
+
+-   A complete theme sets every element at once. A `theme()` call overrides the few you
+    care about. The complete theme goes first.
+
+-   Four element functions cover everything. Text, line, rectangle, blank. The name of
+    the element tells you which one it wants.
+
+-   `element_blank()` removes an element and its space. `colour = NA` hides it and keeps
+    the space, which is what you want when plots have to align.
+
+-   Element names inherit, so `axis.text` sets whatever `axis.text.x` does not override.
+
+-   Save with `ggsave()`, in a vector format, at the size the figure will really be
+    printed, and choose `base_size` to match.
 
 ## Acknowledgement
 
--   **Copyright notice.** These teaching materials have been adapted from [**ggplot2: Elegant Graphics for Data Analysis (3e)**](https://ggplot2-book.org/themes.html). All rights are reserved by the original authors and publishers.
+-   **Source.** These slides follow the structure and the teaching sequence of
+    [**ggplot2: Elegant Graphics for Data Analysis (3e)**](https://ggplot2-book.org/themes.html)
+    by Hadley Wickham, Danielle Navarro and Thomas Lin Pedersen. The explanations,
+    examples and exercises here have been rewritten for this course; any errors in
+    them are mine and not the book's.
 
--   **Non-commercial use only.** These materials are strictly intended for educational purposes and must not be used for commercial gain or profit.
+-   **Copyright.** All rights in the original work are reserved by its authors and
+    publishers. Students are encouraged to read the book itself, which is freely
+    available online.
 
--   **Proper attribution.** Any reproduction, distribution, or use of these materials must provide proper attribution to the original source.
+-   **Non-commercial use only.** These materials are for teaching and must not be used
+    for commercial gain.
 
+-   **Attribution.** Any reuse or redistribution must credit both the original book and
+    this course.

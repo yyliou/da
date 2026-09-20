@@ -36,46 +36,103 @@ include-after-body:
     </script>
 ---
 
+```{r}
+#| label: setup
+#| include: false
+library(ggplot2)
+library(patchwork)
+library(nlme)
+
+knitr::opts_chunk$set(
+  echo = TRUE,
+  message = FALSE,
+  warning = FALSE,
+  fig.align = "center",
+  fig.width = 9,
+  fig.height = 3.6,
+  out.width = "72%"
+)
+```
+
 # Collective geoms
 
-## Collective geoms
+## Two kinds of geom
 
-Geoms can be broadly classified as either **individual** or **collective**. An individual geom renders one distinct graphical object per row of data — for instance, `geom_point()` places a single point for each observation.
+An **individual geom** draws one graphical object for every row of the data.
+`geom_point()` is the clearest case. Two hundred rows give you two hundred points,
+and you can point at any one of them and name the observation behind it.
 
-A **collective geom**, by contrast, represents multiple observations with a single geometric object. This behaviour may arise from a statistical summary (such as a boxplot) or may be intrinsic to how the geom is defined (such as a polygon).
+A **collective geom** draws one graphical object for many rows. Sometimes that is
+because the layer summarises the data first, as a boxplot does. Sometimes it is
+built into the shape itself, as with a polygon, which needs a whole sequence of
+rows before it is anything at all.
 
-Lines and paths occupy an intermediate position: each rendered line is built from a sequence of straight segments, yet each segment encodes two data points.
+Lines and paths sit between the two. A line is drawn as a chain of straight
+segments, and each segment is decided by exactly two rows.
+
+## The `group` aesthetic
+
+Once a geom can cover several rows, something has to decide which rows belong
+together. That something is the `group` aesthetic.
+
+`group` is an aesthetic like `colour` or `x`, with one difference. It is never
+drawn. It has no scale and produces no legend. Its only job is to partition the
+rows before the layer runs.
+
+The mental model is short. Split the data by `group`, run the layer once on each
+piece, draw the results on the same panel.
 
 ---
 
-The mechanism that governs how observations are assigned to graphical elements is the `group` aesthetic.
+You almost never set `group` by hand, because ggplot2 supplies a default. The
+default group is the **interaction of every discrete variable mapped in the plot**.
 
-By default, `group` is derived from the interaction of all discrete variables mapped in the plot. This implicit grouping frequently produces the desired partitioning — but when it does not, or when no discrete variable is present, the grouping structure must be specified explicitly by mapping `group` to an appropriate variable.
+That default is right more often than you would expect, and it fails in two
+predictable ways.
+
+-   Nothing discrete is mapped, so every row lands in one group.
+
+-   Something discrete is mapped, but it is not the variable that defines the unit
+    you care about.
+
+Both failures are fixed the same way. Map `group` to the variable that names the
+unit.
 
 ---
 
-**The `Oxboys` dataset**
+One consequence is worth stating early, because it surprises people.
 
-The examples throughout this chapter draw on the `Oxboys` dataset from the `nlme` package. It records the height (`height`) and centred age (`age`) of 26 boys (`Subject`), each measured on nine separate occasions (`Occasion`). Both `Subject` and `Occasion` are stored as ordered factors.
+**`group` controls the statistical transformation as well as the geometry.** Every
+layer runs its stat once per group. A `geom_smooth()` in a plot with 26 groups fits
+26 models. A `geom_bar()` in a plot with 26 groups counts 26 times.
 
-```{r,echo=T,warning=FALSE,out.width="80%",fig.align='center'}
-library(ggplot2)
-library(nlme)
-data(Oxboys, package = "nlme")
-head(Oxboys)
+So a grouping mistake is not only a drawing mistake. It can silently change the
+numbers the plot reports.
+
+## The `Oxboys` data
+
+Most examples in this chapter use `Oxboys`, which ships with the `nlme` package. It
+records the height of 26 boys, each measured on nine occasions.
+
+```{r}
+head(Oxboys, 4)
 ```
+
+`Subject` names the boy and `Occasion` names the measurement round, both stored as
+ordered factors. `age` is age in years, centred so that zero is the middle of the
+study. There are 234 rows, nine for each boy.
 
 # Multiple groups, one aesthetic
 
-## Multiple groups, one aesthetic
+## One line per subject
 
-A common scenario is wanting to separate data into groups while rendering all groups with the same visual style. The goal is to make individual subjects distinguishable without labelling them. Longitudinal studies with many subjects frequently call for this treatment, and the resulting plots are informally known as **spaghetti plots**.
+The commonest reason to group is to keep units apart without labelling them. You
+want to see 26 growth curves as 26 curves, not to look up which is which.
 
-The plot below traces the growth trajectory of each boy over time. Setting `group = Subject` inside `aes()` instructs `geom_line()` to draw one connected line per subject:
+Mapping `group` to `Subject` tells `geom_line()` where one line ends and the next
+begins.
 
----
-
-```{r,echo=T,warning=FALSE,out.width="75%",fig.align='center'}
+```{r}
 ggplot(Oxboys, aes(age, height, group = Subject)) +
   geom_point() +
   geom_line()
@@ -83,11 +140,20 @@ ggplot(Oxboys, aes(age, height, group = Subject)) +
 
 ---
 
-**What happens without the correct grouping?**
+Plots like this are called spaghetti plots, and they answer a question a summary
+cannot.
 
-If the `group` aesthetic is omitted, ggplot2 finds no discrete variable and treats all observations as belonging to a single group. The result is a characteristic **sawtooth pattern** — lines connecting observations from different subjects in an arbitrary order — which is clearly misleading:
+The lines are close to straight and close to parallel. Growth over this period is
+steady, and the boys grow at broadly similar rates. What separates them is where
+they started. The spread between the highest and the lowest line is far larger than
+the change in that spread over four years, so almost all of the variation in height
+is variation between boys rather than variation in how fast they grow.
 
-```{r,echo=T,warning=FALSE,out.width="70%",fig.align='center'}
+## What the default does here
+
+Drop the `group` mapping and the plot becomes nonsense.
+
+```{r}
 ggplot(Oxboys, aes(age, height)) +
   geom_point() +
   geom_line()
@@ -95,53 +161,70 @@ ggplot(Oxboys, aes(age, height)) +
 
 ---
 
-**Grouping by multiple variables**
+The sawtooth is not a feature of the data. It is the default grouping doing exactly
+what it was told.
 
-When a group is defined by the combination of more than one variable rather than a single column, use `interaction()` to construct a composite grouping key:
+`age` and `height` are both continuous, so no discrete variable is mapped, so there
+is one group containing all 234 rows. `geom_line()` sorts them by `age` and joins
+them into a single path. Every time the path reaches the end of one boy's
+measurements it jumps down to the next boy's earliest one, and that jump is the
+downstroke of the tooth.
 
-```{r,echo=T,eval=FALSE}
-# Example: grouping by school and student together
-aes(group = interaction(school_id, student_id))
-```
+Note that nothing went wrong. The layer drew the group it was given.
 
-This ensures that observations sharing the same school *and* the same student identifier are treated as belonging to the same group.
+## Grouping on more than one variable
 
-## Exercises
+Sometimes the unit is a combination of columns rather than a single column.
+`interaction()` builds the composite key.
 
-1. Draw a boxplot of `hwy` for each value of `cyl`, without converting `cyl` into a factor. What additional aesthetic must you set to make this work?
-
-2. Modify the plot below so that a separate boxplot is produced for each integer value of `displ`:
-
-```{r,echo=T,eval=FALSE}
-ggplot(mpg, aes(displ, cty)) +
+```{r}
+ggplot(mpg, aes(drv, hwy, group = interaction(drv, year))) +
   geom_boxplot()
 ```
 
-# Different groups on different layers
-
-## Different groups on different layers
-
-There are situations in which different layers of a plot require different levels of aggregation. For example, one layer may display individual trajectories while another overlays a single overall trend line.
-
-If the grouping aesthetic is set globally in `ggplot()`, it propagates to every layer — including `geom_smooth()`. The result is one smoothed line per group, which is typically not what we want:
-
 ---
 
-```{r,echo=T,warning=FALSE,message=FALSE,out.width="70%",fig.align='center'}
+Here the unit is a drivetrain in a given model year, so each drivetrain gets two
+boxes instead of one.
+
+The mapping is needed because `year` is stored as a number. ggplot2 only puts
+discrete variables into the default group, so without `interaction()` the two years
+would be pooled into a single box per drivetrain and the comparison would disappear.
+
+`interaction(drv, year)` and `interaction(year, drv)` give the same partition. The
+order only changes the labels of the levels, which nobody sees, because `group` is
+not drawn.
+
+# Different groups on different layers
+
+## When a global group is too much
+
+Layers often want different levels of aggregation. Here we want one line per boy
+and one trend line for the cohort.
+
+Setting `group` in `ggplot()` cannot do that, because a mapping in `ggplot()` is
+inherited by every layer.
+
+```{r}
 ggplot(Oxboys, aes(age, height, group = Subject)) +
   geom_line() +
   geom_smooth(method = "lm", se = FALSE)
 ```
 
-This produces one linear fit per subject, rather than a single trend line summarising all boys together. Remember: grouping controls not only the geometry but also the statistical transformations — each stat runs independently for each group.
-
 ---
 
-**Fixing the problem: layer-specific grouping**
+There are 26 fitted lines in that plot, one per boy, drawn on top of 26 raw lines.
 
-The solution is to move the `group` aesthetic from the global `ggplot()` call into `geom_line()` alone. The `geom_smooth()` layer then has no discrete variable to group by, so it defaults to treating all observations as one group and produces a single overall smooth:
+This is the stat consequence from the first section made visible. `geom_smooth()`
+inherited `group = Subject`, so `lm()` ran 26 times on nine points each. The result
+is not wrong, it just answers a question about individual boys when we asked one
+about the cohort.
 
-```{r,echo=T,warning=FALSE,message=FALSE,out.width="65%",fig.align='center'}
+## Grouping one layer only
+
+Move the mapping out of `ggplot()` and into the layer that needs it.
+
+```{r}
 ggplot(Oxboys, aes(age, height)) +
   geom_line(aes(group = Subject)) +
   geom_smooth(method = "lm", linewidth = 2, se = FALSE)
@@ -149,30 +232,36 @@ ggplot(Oxboys, aes(age, height)) +
 
 ---
 
-**Key takeaway**
+`geom_line()` now has a grouping and `geom_smooth()` does not. Since no discrete
+variable is mapped in the plot, the smooth layer falls back to one group and fits a
+single model to all 234 rows.
 
-Aesthetics set inside `ggplot()` are **global** and apply to every subsequent layer. Aesthetics set inside an individual geom function are **local** and apply only to that layer. This distinction is critical when different layers require different grouping structures.
+The rule to remember is the general one about aesthetics, not a special rule about
+grouping. Mappings in `ggplot()` are global and reach every layer. Mappings inside a
+geom are local and stop there. `group` obeys it like everything else.
+
+The thick line is the average growth curve of the cohort. Read it against the thin
+lines to see how little of the spread it accounts for.
 
 # Overriding the default grouping
 
-## Overriding the default grouping
+## When the default is what you want
 
-Sometimes a plot has a discrete x-axis, yet we still want to draw lines that connect observations *across* groups rather than within them. This pattern appears in interaction plots, profile plots, and parallel coordinate plots, among others.
+`Occasion` is a factor, so it becomes the default group, and `geom_boxplot()`
+produces one box per measurement round.
 
-Consider boxplots of `height` at each measurement `Occasion`. Since `Occasion` is a discrete variable, ggplot2 automatically draws one boxplot per occasion:
-
-```{r,echo=T,warning=FALSE,out.width="65%",fig.align='center'}
+```{r}
 ggplot(Oxboys, aes(Occasion, height)) +
   geom_boxplot()
 ```
 
----
+Nine boxes, no `group` mapping written anywhere. This is the default working.
 
-**Naïvely adding lines does not work**
+## The same default in the wrong layer
 
-Simply adding `geom_line()` to the boxplot produces lines drawn *within* each occasion (connecting observations at the same x position), not *across* occasions per subject. This is because the default grouping is driven by `Occasion`:
+Now add the individual trajectories on top.
 
-```{r,echo=T,warning=FALSE,out.width="65%",fig.align='center'}
+```{r}
 ggplot(Oxboys, aes(Occasion, height)) +
   geom_boxplot() +
   geom_line(colour = "#3366FF", alpha = 0.5)
@@ -180,160 +269,279 @@ ggplot(Oxboys, aes(Occasion, height)) +
 
 ---
 
-**Overriding the grouping in a single layer**
+The lines are vertical, which tells you what they connect.
 
-The fix is to explicitly override the grouping in `geom_line()` to specify one line per subject. The boxplot layer retains its default grouping by `Occasion`, while the line layer uses `Subject`:
+`geom_line()` inherited the same default group as the boxplots, so it drew one line
+per occasion. Each line joins the 26 boys measured at that occasion, all of whom
+share an `x` value. The layer did the only thing it could with the grouping it had.
 
-```{r,echo=T,warning=FALSE,out.width="65%",fig.align='center'}
+A discrete axis is where this problem lives. The variable on `x` is discrete, so it
+becomes the default group, so any layer that wants to connect points **across** the
+axis has to say so.
+
+## Override in the layer that needs it
+
+```{r}
 ggplot(Oxboys, aes(Occasion, height)) +
   geom_boxplot() +
   geom_line(aes(group = Subject), colour = "#3366FF", alpha = 0.5)
 ```
 
-Each blue line now traces an individual boy's growth across all nine occasions, exactly as intended.
+---
 
-## Exercises
+Two layers, two different groupings, one plot. The boxplots keep the default and
+summarise each occasion. The lines override it and follow each boy.
 
-3. When illustrating the difference between mapping a continuous vs. a discrete colour to a line, the discrete example required `aes(group = 1)`. Why? What happens when it is omitted? What is the difference between `aes(group = 1)` and `aes(group = 2)`?
+This combination is the basis of interaction plots, profile plots and parallel
+coordinate plots. In all of them a discrete axis carries the groups and a line layer
+crosses them.
+
+The reading is also better than either layer alone. The boxes show the cohort rising
+steadily. The lines cross, but rarely by much, so a boy near the bottom at occasion
+one is usually still near the bottom at occasion nine. That is the same conclusion
+the first spaghetti plot reached, now with the cohort summary drawn beside it.
 
 # Matching aesthetics to graphic objects
 
-## Matching aesthetics to graphic objects
+## One object, several values
 
-An important question arises with collective geoms: when individual observations carry different aesthetic values, how should those values be mapped onto a single geometric object?
+A collective geom raises a question an individual geom never does. If the rows in a
+group carry different values of `colour`, what colour is the object?
 
-ggplot2 handles this differently depending on the geom type.
+ggplot2 gives two different answers, and which one applies depends on whether the
+object can be cut into pieces that each belong to one row.
+
+## Lines take the value of the first point
+
+A line can be cut up, because each segment comes from two rows. The rule is that a
+segment takes the aesthetic of the **first** of its two points.
+
+```{r}
+segments <- data.frame(x = 1:3, y = 1:3, colour = c(1, 3, 5))
+```
+
+Three rows and three colour values give two segments, so one value has to go unused.
 
 ---
 
-**Lines and paths: the "first value" rule**
-
-For `geom_line()` and `geom_path()`, each segment is defined by two consecutive observations. ggplot2 applies the aesthetic value (e.g., `colour`) from the **first** of the two observations to each segment. The aesthetic of the final observation is never applied to any segment.
-
-```{r,echo=T,warning=FALSE,out.width="70%",fig.align='center'}
-library(patchwork)
-df <- data.frame(x = 1:3, y = 1:3, colour = c(1, 3, 5))
-
-p1 <- ggplot(df, aes(x, y, colour = factor(colour))) +
+```{r}
+discrete <- ggplot(segments, aes(x, y, colour = factor(colour))) +
+  geom_line(aes(group = 1), linewidth = 2) +
+  geom_point(size = 5)
+continuous <- ggplot(segments, aes(x, y, colour = colour)) +
   geom_line(aes(group = 1), linewidth = 2) +
   geom_point(size = 5)
 
-p2 <- ggplot(df, aes(x, y, colour = colour)) +
-  geom_line(aes(group = 1), linewidth = 2) +
-  geom_point(size = 5)
-
-p1 | p2
+discrete | continuous
 ```
 
 ---
 
-In the left panel (discrete colour), the first point and first segment are red, the second point and second segment are green, and the last point (no segment follows it) is blue.
+In the left panel the first segment is the colour of the first point and the second
+segment is the colour of the second point. The third point's colour is drawn as a
+point and never reaches a segment.
 
-In the right panel (continuous colour), the same "first value" principle applies to three shades of blue. Crucially, ggplot2 does **not** smoothly interpolate between aesthetic values — even for a continuous variable. If a smooth colour gradient along the line is desired, the interpolation must be performed manually:
+The right panel maps the same numbers to a continuous scale and behaves identically.
+This is the part people expect to be different. **ggplot2 never blends an aesthetic
+along a path**, even when the variable is continuous. You get two flat segments, not
+a gradient.
+
+The `aes(group = 1)` in the left panel is doing real work. Exercise 3 asks why.
+
+## Making the gradient yourself
+
+If you want a gradient you have to supply the rows that make one. Interpolate the
+position and the aesthetic on the same grid.
+
+```{r}
+xgrid <- with(segments, seq(min(x), max(x), length = 50))
+interp <- data.frame(
+  x = xgrid,
+  y = approx(segments$x, segments$y, xout = xgrid)$y,
+  colour = approx(segments$x, segments$colour, xout = xgrid)$y
+)
+```
+
+Fifty rows give 49 segments. Each is still a single flat colour, but consecutive
+colours are now close enough that the eye reads the result as continuous.
 
 ---
 
-**Manual linear interpolation for smooth colour gradients**
-
-```{r,echo=T,warning=FALSE,out.width="70%",fig.align='center'}
-xgrid <- with(df, seq(min(x), max(x), length = 50))
-interp <- data.frame(
-  x      = xgrid,
-  y      = approx(df$x, df$y,      xout = xgrid)$y,
-  colour = approx(df$x, df$colour, xout = xgrid)$y
-)
+```{r}
 ggplot(interp, aes(x, y, colour = colour)) +
   geom_line(linewidth = 2) +
-  geom_point(data = df, size = 5)
-```
-
-The `approx()` function linearly interpolates both the `y` coordinate and the `colour` value at 50 evenly spaced positions, producing a smooth gradient along the path.
-
----
-
-**Additional constraint: constant line type**
-
-An important limitation applies to paths and lines: the `linetype` aesthetic must remain constant over the entire line. R has no mechanism for rendering a line whose type (solid, dashed, dotted, etc.) varies continuously along its length.
-
----
-
-**Polygons and other complex collective geoms**
-
-For geoms more complex than lines — such as polygons — a single geometric object may map onto many observations, making it ambiguous how differing aesthetic values should be reconciled. For example, how would a polygon be filled if each of its border vertices specifies a different fill colour?
-
-ggplot2 resolves this ambiguity with a simple rule: **aesthetics from the individual observations are used only when they are all identical across the group**. If the aesthetic values differ, ggplot2 falls back to its default value instead.
-
----
-
-**Discrete variables: splitting into sub-groups**
-
-For **discrete** fill or colour variables, ggplot2 incorporates the variable into the group aesthetic automatically. This splits the collective geom into smaller pieces. For bar and area charts, stacking these pieces preserves the shape of the ungrouped data:
-
-```{r,echo=T,warning=FALSE,out.width="70%",fig.align='center'}
-p1 <- ggplot(mpg, aes(class)) +
-  geom_bar()
-p2 <- ggplot(mpg, aes(class, fill = drv)) +
-  geom_bar()
-p1 | p2
+  geom_point(data = segments, size = 5)
 ```
 
 ---
 
-**Continuous fill with bars: a common pitfall**
+The same trick does not rescue `linetype`. A dash pattern has to be constant along a
+whole line, because R draws lines that way and there is no mechanism underneath for
+a pattern that changes as it goes.
 
-Mapping a **continuous** variable to `fill` in `geom_bar()` does not work the same way. Because each bar spans multiple observations with different `hwy` values, no single colour can summarise them, and ggplot2 reverts to the default grey:
+If you need the dash pattern to change, you need separate lines.
 
-```{r,echo=T,warning=FALSE,message=FALSE,out.width="65%",fig.align='center'}
+## Polygons cannot be cut up
+
+A polygon has no first row to prefer. It is one closed shape over many vertices, and
+there is no sensible way to fill it with four colours at once.
+
+So ggplot2 uses a different rule for objects like this. **The rows' aesthetic is used
+only if every row in the group agrees on it.** If the rows disagree, the default
+value is used instead and the mapping is quietly ignored.
+
+Grey bars where you expected colour are almost always this rule firing.
+
+## Discrete fill splits the geom
+
+Before that rule can bite, ggplot2 tries something else. A discrete variable mapped
+to `fill` or `colour` is added to the default group, which splits the collective geom
+into smaller ones.
+
+```{r}
+plain <- ggplot(mpg, aes(class)) + geom_bar()
+split <- ggplot(mpg, aes(class, fill = drv)) + geom_bar()
+
+plain | split
+```
+
+---
+
+`drv` is discrete, so the group key becomes `class` crossed with `drv` and each bar
+breaks into up to three pieces. Every row is still counted once, so stacking the
+pieces rebuilds the original bar exactly.
+
+That is why this works for bars and areas. The pieces are disjoint and their heights
+add up, so splitting the geom costs nothing.
+
+## Continuous fill does not
+
+```{r}
+#| warning: true
 ggplot(mpg, aes(class, fill = hwy)) +
   geom_bar()
 ```
 
 ---
 
-**Fixing it: override the grouping**
+The bars are grey, the legend is gone, and a warning explains why.
 
-To display multiple fill colours within each bar, we must override the grouping so that each unique `hwy` value forms its own sub-bar. The stacked result reveals the distribution of highway fuel economy within each vehicle class:
+`hwy` is continuous, so it is not added to the group. Each bar therefore covers many
+rows with many different `hwy` values, the rows disagree, and the polygon rule sends
+ggplot2 back to the default fill. The `fill` scale has nothing left to label, so it
+is dropped too.
 
-```{r,echo=T,warning=FALSE,out.width="65%",fig.align='center'}
+Recent versions of ggplot2 warn about exactly this and name the likely cause. Older
+versions drew the grey bars in silence, so this is a warning worth reading rather
+than suppressing.
+
+## Force the split
+
+Add the grouping the continuous variable did not get.
+
+```{r}
 ggplot(mpg, aes(class, fill = hwy, group = hwy)) +
   geom_bar()
 ```
 
-When this technique is used, the bars are stacked in the order defined by the grouping variable (here, `hwy`). If precise control over the stacking order is needed, convert `hwy` to a factor with levels arranged accordingly.
+---
+
+Each distinct value of `hwy` is now its own group, so each bar is a stack of thin
+pieces and every piece has rows that agree on `fill`.
+
+Read each bar as a distribution. Pickups and SUVs are dark from top to bottom, so
+those classes are uniformly poor on the highway. Subcompacts run from pale at the
+bottom to dark at the top, so that class covers a wide range and an average would
+hide it.
+
+Pieces are stacked in order of the grouping variable, largest at the bottom. If you
+need a different order, make the grouping variable a factor with the levels arranged
+the way you want them.
+
+# Exercises
 
 ## Exercises
 
-4. How many bars are displayed in each of the following plots? Explain your reasoning.
+1.  `ggplot(mpg, aes(cyl, cty)) + geom_boxplot()` draws a single box. Get one box per
+    cylinder count without converting `cyl` to a factor. Say which aesthetic you set,
+    and explain in one sentence why mapping `cyl` to `x` was not enough on its own.
 
-```{r,echo=T,eval=FALSE}
-ggplot(mpg, aes(drv)) +
-  geom_bar()
+2.  Draw boxplots of `cty` by `drv` with the 1999 and the 2008 cars shown as separate
+    boxes inside each drivetrain. `year` is stored as a number, so you will need
+    `interaction()`. Then say in one sentence what changed between the two years.
 
-ggplot(mpg, aes(drv, fill = hwy, group = hwy)) +
-  geom_bar()
+3.  Take the two panel colour example and delete `aes(group = 1)` from the left panel.
+    Describe what you see and explain it. Now put `aes(group = 2)` in its place. Does
+    the picture change? What does the value of `group` actually do?
 
-library(dplyr)
-mpg2 <- mpg |> arrange(hwy) |> mutate(id = seq_along(hwy))
-ggplot(mpg2, aes(drv, fill = hwy, group = id)) +
-  geom_bar()
-```
+---
 
-*(Hint: add `colour = "white"` to outline individual sub-bars.)*
+4.  For each plot below, write down how many rectangles you expect **before** running
+    it, then check by adding `colour = "white"` to the layer. Explain any prediction
+    you got wrong.
 
-5. Install the `babynames` package and run the code below. Identify what is wrong with the resulting graph and fix it. Why does the uncorrected version look unexpected?
+    ```{r}
+    #| eval: false
+    ggplot(mpg, aes(drv)) + geom_bar()
+    ggplot(mpg, aes(drv, fill = cty)) + geom_bar()
+    ggplot(mpg, aes(drv, fill = cty, group = cty)) + geom_bar()
+    ggplot(mpg, aes(drv, fill = cty, group = model)) + geom_bar()
+    ```
 
-```{r,echo=T,eval=FALSE}
-library(babynames)
-hadley <- dplyr::filter(babynames, name == "Hadley")
-ggplot(hadley, aes(year, n)) +
-  geom_line()
-```
+---
+
+5.  Install the `babynames` package and run the code below. The line has the sawtooth
+    problem from earlier in this chapter. Find the column responsible, fix the plot in
+    two different ways, and say what the fixed version shows that the broken one hid.
+
+    ```{r}
+    #| eval: false
+    library(babynames)
+    quinn <- dplyr::filter(babynames, name == "Quinn")
+    ggplot(quinn, aes(year, prop)) +
+      geom_line()
+    ```
+
+6.  `ggplot(mpg, aes(class, fill = hwy)) + geom_bar()` gives grey bars and a warning.
+    Put the warning into your own words, then build two different plots that do answer
+    "how does highway economy vary within each class". Say which of the two you would
+    put in a report and why.
+
+## Recap
+
+-   An individual geom draws one object per row. A collective geom draws one object
+    for many rows, and `group` decides which rows go together.
+
+-   The default `group` is the interaction of every discrete variable in the plot.
+    With nothing discrete mapped, every row is in one group.
+
+-   `group` changes the statistics as well as the picture. Each stat runs once per
+    group, so a grouping mistake can change the numbers.
+
+-   Mappings in `ggplot()` reach every layer. Put `group` inside a single geom when
+    only that layer needs it.
+
+-   A segment takes the aesthetic of its first point, and nothing is blended along a
+    path. Build the intermediate rows yourself if you want a gradient.
+
+-   A polygon uses the rows' aesthetic only when all the rows agree. Discrete fill
+    splits the geom first, continuous fill does not, which is where grey bars come
+    from.
 
 ## Acknowledgement
 
--   **Copyright notice.** These teaching materials have been adapted from [**ggplot2: Elegant Graphics for Data Analysis (3e)**](https://ggplot2-book.org/collective-geoms.html). All rights are reserved by the original authors and publishers.
+-   **Source.** These slides follow the structure and the teaching sequence of
+    [**ggplot2: Elegant Graphics for Data Analysis (3e)**](https://ggplot2-book.org/collective-geoms.html)
+    by Hadley Wickham, Danielle Navarro and Thomas Lin Pedersen. The explanations,
+    examples and exercises here have been rewritten for this course; any errors in
+    them are mine and not the book's.
 
--   **Non-commercial use only.** These materials are strictly intended for educational purposes and must not be used for commercial gain or profit.
+-   **Copyright.** All rights in the original work are reserved by its authors and
+    publishers. Students are encouraged to read the book itself, which is freely
+    available online.
 
--   **Proper attribution.** Any reproduction, distribution, or use of these materials must provide proper attribution to the original source.
+-   **Non-commercial use only.** These materials are for teaching and must not be used
+    for commercial gain.
 
+-   **Attribution.** Any reuse or redistribution must credit both the original book and
+    this course.

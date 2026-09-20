@@ -36,106 +36,342 @@ include-after-body:
     </script>
 ---
 
-```{r setup, include=FALSE}
+```{r}
+#| label: setup
+#| include: false
 library(ggplot2)
+library(patchwork)
 library(showtext)
 
-# 載入中文字型，讓圖內中文正常顯示
 font_add_google("Noto Sans TC", "noto")
 showtext_auto()
-theme_update(text = element_text(family = "noto"))
+theme_set(theme_grey(base_family = "noto"))
 
-knitr::opts_chunk$set(fig.align = "center")
+knitr::opts_chunk$set(
+  echo = TRUE,
+  message = FALSE,
+  warning = FALSE,
+  fig.align = "center",
+  fig.width = 9,
+  fig.height = 3.6,
+  out.width = "72%"
+)
 ```
+
+# 個別 geoms
+
+## 這一章要做什麼
+
+第 2 章給的是食譜，這一章把食譜拆開來看。
+
+geom 就是決定「資料裡的一列，在畫面上會變成什麼」的那個零件。同一組數字可以變成一個點、一個字母、一根長條、一個方塊，或是一個形狀的其中一個角，而呼叫裡的其他部分完全不用動。
+
+常用的 geom 大概十來個。只要弄清楚每一個對「一列資料」做了什麼，你在按下執行之前，就能預測那個圖層會畫出什麼。
+
+---
+
+這些也是比較複雜的圖層拿來組裝的零件。盒鬚圖是矩形加上線段再加上點，平滑曲線是一條線加上一條帶狀陰影。基本 geom 熟了以後，複雜的那些就不再神祕。
+
+這一章對應的原書章節很短，而且還在撰寫中。這份投影片替其中每一個 geom 都補上可以執行的範例，因為 `geom_line()` 與 `geom_path()` 的差別，光靠一句話是學不起來的。
+
+## 基本 geoms 的共同點
+
+-   它們全都是二維的。都需要 `x` 與 `y`，少了任何一個就畫不出來。
+
+-   它們全都看得懂 `colour`，也就是點、文字與外框所用的顏色。
+
+-   會填滿區域的那幾個還看得懂 `fill`，包括 `bar`、`col`、`area`、`tile`、`rect`、
+    `raster` 與 `polygon`。
+
+-   線條與外框的粗細用 `linewidth` 調整。舊的程式碼用 `size` 也還能跑，但現在
+    `size` 只管點與文字的大小。
+
+---
+
+這些 geom 大多有一種以它命名的圖。單獨使用 `geom_point()`，畫出來的就是散佈圖；單獨使用 `geom_line()`，畫出來的就是折線圖。
+
+這種命名只是方便稱呼，不是規則。一張疊了三個圖層的圖沒有單一名稱，但它仍然是一張很好的圖。
 
 # 基本圖形類型
 
-## 基本圖形類型
+## 所有範例共用的資料
 
-這些 geoms 是 `ggplot2` 的基本構件。它們本身就很有用，但也用來建構更複雜的 geoms。這些 geoms 大多對應到一種有名稱的圖：當某個 geom 單獨用於一張圖時，那張圖就有一個特別的名稱。
+三個點就足以看出每個 geom 在做什麼，而且少到你可以用眼睛把圖和數字對起來。
 
-這些 geoms 每一個都是二維的，且同時需要 `x` 與 `y` 美學。它們全都理解 `colour`（或 `color`）與 `size` 美學，而有填色的 geoms（bar、tile 與 polygon）也理解 `fill`。
-
----
-
-- `geom_area()` 畫出**面積圖（area plot）**，也就是一條填到 y 軸的折線（填色的線）。多個群組會彼此堆疊。
-
-- `geom_bar(stat = "identity")` 製作**長條圖（bar chart）**。我們需要 `stat = "identity"`，因為預設的 stat 會自動計數（所以本質上是一維 geom，見 §5.4）。identity stat 則讓資料維持不變。位於相同位置的多個長條會彼此堆疊。
-
-- `geom_line()` 製作**折線圖（line plot）**。group 美學決定哪些觀測值會被連起來；更多細節見第 4 章。`geom_line()` 由左至右連接點；`geom_path()` 類似，但依點在資料中出現的順序連接。`geom_line()` 與 `geom_path()` 也都理解 linetype 美學，它把類別變數映射到實線、點線與虛線。
-
-- `geom_point()` 產生**散佈圖（scatterplot）**。`geom_point()` 也理解 shape 美學。
-
----
-
-- `geom_polygon()` 畫出**多邊形（polygons）**，也就是填色的路徑。多邊形的每個頂點在資料中都需要獨立的一列。在繪圖之前，把一個多邊形座標的資料框與資料合併，往往很有用。第 6 章針對地圖資料更詳細地說明這個概念。
-
-- `geom_rect()`、`geom_tile()` 與 `geom_raster()` 畫出矩形。`geom_rect()` 由矩形的四個角 `xmin`、`ymin`、`xmax` 與 `ymax` 來參數化。`geom_tile()` 完全相同，但以矩形的中心及其大小 `x`、`y`、width 與 height 來參數化。`geom_raster()` 是 geom_tile() 的快速特例，當所有方塊大小相同時使用。
-
-- `geom_text()` 為圖加上文字。它需要一個提供顯示文字的 `label` 美學，並有許多參數（`angle`、`family`、`fontface`、`hjust` 與 `vjust`）控制文字的外觀。
-
----
-
-**準備資料**
-
-```{r,echo=T,warning=FALSE,out.width = "80%",fig.align='center'}
-library(ggplot2)
-library(patchwork)
+```{r}
+#| label: toy-data
 df <- data.frame(
   x = c(3, 1, 5),
   y = c(2, 4, 6),
-  label = c("a","b","c")
+  label = c("a", "b", "c")
 )
-p <- ggplot(df, aes(x, y, label = label)) +
-  labs(x = NULL, y = NULL) + # 隱藏座標軸標籤
-  theme(plot.title = element_text(size = 12)) # 縮小圖標題
+base_plot <- ggplot(df, aes(x, y, label = label)) +
+  labs(x = NULL, y = NULL)
+```
+
+請注意列的順序。`x` 是 3、1、5，不是 1、3、5。底下有兩個 geom 在意這件事，其餘的不在意。
+
+## 點
+
+`geom_point()` 在你映射到的位置上，替每一列畫一個點。單獨使用時，它就是散佈圖。
+
+```{r}
+#| label: point
+base_plot + geom_point(size = 4)
 ```
 
 ---
 
-```{r,echo=T,warning=FALSE,out.width = "80%",fig.align='center'}
-p1 <- p + geom_point() + ggtitle("point")
-p2 <- p + geom_text() + ggtitle("text")
-p3 <- p + geom_bar(stat = "identity", fill = "skyblue") + ggtitle("bar")
-p4 <- p + geom_tile(width = 0.5, height = 0.5, fill = "orange") + ggtitle("tile")
-(p1 | p2 | p3 | p4)
+點也看得懂 `shape`，它吃的是類別變數。當圖可能被黑白列印，或是顏色已經拿去表示別的變數時，就換它上場。
+
+```{r}
+#| label: point-shape
+base_plot + geom_point(aes(shape = label, colour = label), size = 5)
+```
+
+## 文字
+
+`geom_text()` 把 `label` 美學的值印在每個位置上。它是唯一需要第三個美學才能運作的基本 geom。
+
+```{r}
+#| label: text
+plain <- base_plot + geom_text(size = 6)
+styled <- base_plot +
+  geom_text(size = 6, hjust = 0, vjust = 0, angle = 20, fontface = "bold")
+plain | styled
 ```
 
 ---
 
-```{r,echo=T,warning=FALSE,out.width = "80%",fig.align='center'}
-p5 <- p + geom_line() + ggtitle("line")
-p6 <- p + geom_area() + ggtitle("area")
-p7 <- p + geom_path() + ggtitle("path")
-p8 <- p + geom_polygon() + ggtitle("polygon")
-(p5 | p6 | p7 | p8)
+`hjust` 與 `vjust` 讓文字相對於點移動，範圍是 0 到 1。`angle` 旋轉文字，`family` 指定字體。
+
+只要標籤開始互相打架，你就會用到這些參數。文字是唯一一種 `ggplot2` 沒辦法自動幫你救的圖層，因為它無從判斷哪個標籤比較重要。
+
+## 長條
+
+`geom_bar()` 會數列數。它是一維的 geom，只吃 `x`，高度由它自己算。第 5 章會說明那個高度是怎麼來的。
+
+```{r}
+#| label: bar-count
+counted <- ggplot(df, aes(x)) + geom_bar()
+given <- ggplot(df, aes(x, y)) + geom_bar(stat = "identity")
+counted | given
 ```
+
+---
+
+左圖回答的是「每個 `x` 上面有幾列」，右圖回答的是「每個 `x` 你給了我什麼數字」。這是兩個不同的問題，而把它們搞混是長條圖最常見的錯誤。
+
+`stat = "identity"` 的意思是「高度已經在資料裡了，不要動它」。`geom_col()` 做的是同一件事，只是名字比較短。
+
+```{r}
+#| label: col
+ggplot(df, aes(x, y)) + geom_col(fill = "steelblue")
+```
+
+---
+
+落在同一個 `x` 上的長條會互相堆疊。這件事值得記住，因為一疊長條就是一個總和，而總和只有在「把各段加起來是有意義的」時候才成立。
+
+```{r}
+#| label: bar-stack
+stacked <- rbind(df, data.frame(x = c(3, 1, 5), y = 1, label = "d"))
+ggplot(stacked, aes(x, y, fill = label)) + geom_col()
+```
+
+## 矩形：以中心描述
+
+有三個 geom 在畫矩形，差別只在於你用什麼方式描述那個矩形。
+
+`geom_tile()` 吃的是矩形的中心，加上 `width` 與 `height`。當資料本來就是「一格一列」時就用它。
+
+```{r}
+#| label: tile
+base_plot + geom_tile(aes(fill = label), width = 1, height = 1)
+```
+
+## 矩形：以四角描述
+
+`geom_rect()` 吃的是四個邊界 `xmin`、`xmax`、`ymin` 與 `ymax`。當矩形代表的是一塊區域而不是一格資料時就用它，例如你想標示的一段期間。
+
+```{r}
+#| label: rect
+bars <- data.frame(
+  xmin = c(0, 1, 2), xmax = c(0.8, 1.8, 2.8),
+  ymin = 0, ymax = c(2, 4, 6)
+)
+ggplot(bars, aes(xmin = xmin, xmax = xmax, ymin = ymin, ymax = ymax)) +
+  geom_rect()
+```
+
+## 矩形：規則網格
+
+`geom_raster()` 是 `geom_tile()` 的特例，適用於每個矩形大小相同、且整齊排在規則網格上的情況。它畫出來的圖一樣，但快得多，格子上千以後差別就很明顯。
+
+```{r}
+#| label: raster
+grid <- expand.grid(x = 1:40, y = 1:40)
+grid$z <- sin(grid$x / 4) * cos(grid$y / 4)
+ggplot(grid, aes(x, y, fill = z)) + geom_raster()
+```
+
+---
+
+這裡對應的具名圖是熱圖（heatmap）。兩個類別變數放在座標軸上，一個次數或平均數放進 `fill`，讀圖的人就去找顏色深的格子。
+
+三者之間怎麼選是實務問題，不是美感問題。規則網格用 `geom_raster()`，格子大小不一用 `geom_tile()`，任意區域用 `geom_rect()`。
+
+## 線
+
+`geom_line()` 由左至右把點連起來。畫出來就是折線圖，也是呈現某個數量隨時間變化的標準做法。
+
+```{r}
+#| label: line-economics
+ggplot(economics, aes(date, unemploy)) + geom_line()
+```
+
+## 線與路徑
+
+`geom_path()` 依照資料中列出現的順序連點。我們這筆三點資料的 `x` 是 3、1、5，所以兩個 geom 會畫出不一樣的東西。
+
+```{r}
+#| label: line-vs-path
+sorted <- base_plot + geom_line() + ggtitle("geom_line()")
+as_typed <- base_plot + geom_path() + ggtitle("geom_path()")
+sorted | as_typed
+```
+
+---
+
+`geom_line()` 先幫你把列排序過，`geom_path()` 沒有。
+
+多數時候你要的是 `geom_line()`，因為時間本來就往前走，排序不花成本。當「資料的順序本身就是重點」時才用 `geom_path()`，例如一條會折返的軌跡，或是逐年追蹤兩個變數的走勢。
+
+哪些觀測值會被連起來，是由 `group` 美學決定的，第 4 章會把規則走過一遍。
+
+---
+
+線也看得懂 `linetype`，它把類別變數映射到實線、虛線與點線。這是唯一一種影印之後還活得下來的視覺通道。
+
+```{r}
+#| label: linetype
+ggplot(economics_long, aes(date, value01, linetype = variable)) +
+  geom_line()
+```
+
+## 面積
+
+`geom_area()` 就是一條填到 y 軸的折線。填色本身不帶資訊，它帶的是份量感，所以面積圖適合用在「你希望看起來有重量」的單一數量上。
+
+```{r}
+#| label: area
+ggplot(economics, aes(date, unemploy)) +
+  geom_area(fill = "grey70", colour = "grey30")
+```
+
+---
+
+一旦有多個群組，面積就會像長條一樣堆疊起來。
+
+```{r}
+#| label: area-stack
+ggplot(economics_long, aes(date, value01, fill = variable)) +
+  geom_area()
+```
+
+上緣要小心讀。它是五條序列的總和，而且只有最底下那一層是從零開始，上面每一層都是踩在一個會動的地板上量出來的。
+
+## 多邊形
+
+`geom_polygon()` 畫的是填色的路徑，而且會把最後一個點連回第一個點把形狀封起來。每一個角都要有自己的一列。
+
+```{r}
+#| label: polygon
+base_plot + geom_polygon(fill = "grey60", colour = "black")
+```
+
+---
+
+多邊形和路徑一樣依照列的順序走。把兩列對調，同樣的座標就會畫出不同的形狀。
+
+```{r}
+#| label: polygon-order
+square <- data.frame(x = c(0, 0, 1, 1), y = c(0, 1, 1, 0))
+in_order <- ggplot(square, aes(x, y)) + geom_polygon()
+swapped <- ggplot(square[c(1, 3, 2, 4), ], aes(x, y)) + geom_polygon()
+in_order | swapped
+```
+
+---
+
+正因如此，多邊形的資料通常會存成一張「一個角一列」的長表，再加上一個群組欄位，然後和你要用來上色的資料合併。地圖是最大宗的應用，第 6 章會好好處理它。
+
+## 怎麼選 geom
+
+| 你想呈現的東西 | Geom |
+|--------------------------------|---------------------------------------|
+| 兩個數量之間的關係 | `geom_point()` |
+| 一個數量隨時間變化 | `geom_line()` |
+| 兩個變數構成的軌跡 | `geom_path()` |
+| 填到座標軸的總量 | `geom_area()` |
+| 每個類別一個已算好的數字 | `geom_col()` |
+| 每個類別有幾列 | `geom_bar()` |
+| 網格中每一格的值 | `geom_tile()` 或 `geom_raster()` |
+| 圖上的一塊區域 | `geom_rect()` |
+| 一個形狀或地圖輪廓 | `geom_polygon()` |
+| 數值本身 | `geom_text()` |
 
 ## 練習
 
-1. 對於以下每一種有名稱的圖，你會用哪些 geoms 來繪製？
+1.  用 `economics` 把 `psavert` 對 `date` 畫出來，一次用 `geom_line()`，一次用
+    `geom_point()`。哪一種比較容易看出 2005 年之後的變化？另一種又顯示了什麼是它
+    藏起來的？
 
-- 散佈圖
+2.  用 `economics[sample(nrow(economics)), ]` 把列打亂，再用 `geom_line()` 與
+    `geom_path()` 分別畫 `unemploy` 對 `date`。只有一張圖會變。用一句話說明為什麼。
 
-- 折線圖
+3.  用兩種方式數出 `mpg` 中每個 `class` 有幾台車。第一種用 `geom_bar()` 而且不給
+    `y`；第二種先用 `table()` 自己算好次數，再用 `geom_col()` 畫。確認兩張圖一致，
+    並說明你比較願意把哪一份交給別人。
 
-- 直方圖
+4.  把 `mpg` 的 `class` 與 `drv` 做交叉表，再用 `geom_tile()` 把次數畫成熱圖。有些
+    組合根本不存在。你的圖有沒有把「沒有這種車」和「零台車」分開？它應該分開嗎？
 
-- 長條圖
+---
 
-- 圓餅圖
+5.  畫出投影片裡那張 `economics_long` 的堆疊面積圖。挑一個日期，讀出上緣的高度。
+    那個數字代表什麼量？你會把它寫進報告裡嗎？
 
-2. `geom_path()` 與 `geom_polygon()` 有什麼差別？`geom_path()` 與 `geom_line()` 又有什麼差別？
+6.  用 `economics` 畫 `unemploy` 對 `date`，再用單一個 `geom_rect()` 圖層把 2008 到
+    2010 年這段期間塗成灰色，並讓灰色落在線的後面。哪一個圖層必須先加？為什麼？
 
-3. 繪製 `geom_smooth()` 時用到哪些低階 geoms？`geom_boxplot()` 與 `geom_violin()` 呢？
+7.  在 `mpg` 的 `displ` 對 `hwy` 散佈圖上加 `geom_text(aes(label = class))`。結果是
+    看不懂的。請說出兩種能讓它變得有用的做法，並實際試一種。
 
+## 重點回顧
 
+-   geom 決定「一列資料會變成什麼」，呼叫裡的其他部分都不用改。
+
+-   `geom_bar()` 幫你數列數，`geom_col()` 與 `stat = "identity"` 則是照你給的數字
+    畫。要清楚自己要的是哪一種。
+
+-   `geom_line()` 會依 `x` 排序，`geom_path()` 照列的順序走，`geom_polygon()` 照列
+    的順序走完再把形狀封起來。
+
+-   矩形有三種寫法。中心用 `geom_tile()`，四角用 `geom_rect()`，規則網格用
+    `geom_raster()`。
+
+-   長條與面積重疊時會堆疊，所以上緣是總和。畫之前先確認那個總和值得被讀。
+
+-   `colour` 是筆色，`fill` 是內部填色，`linewidth` 是粗細。`size` 現在只屬於點與
+    文字。
 
 ## 版權聲明
 
--   **版權聲明。** 本教材改編自 [**ggplot2: Elegant Graphics for Data Analysis (3e)**](https://ggplot2-book.org/getting-started.html)。所有權利均由原作者與出版者保留。
+-   **來源。** 這份投影片依循 [**ggplot2: Elegant Graphics for Data Analysis (3e)**](https://ggplot2-book.org/individual-geoms.html)（Hadley Wickham、Danielle Navarro、Thomas Lin Pedersen 著）的架構與教學順序。其中的說明、範例與練習題皆為本課程重新撰寫，若有錯誤是我的責任，與原書無關。
 
--   **僅供非商業用途。** 本教材嚴格限定用於教育目的，不得用於商業獲利。
+-   **著作權。** 原書的一切權利由原作者與出版者保留。鼓勵同學直接閱讀原書，該書在網路上免費公開。
 
--   **適當標註出處。** 任何對本教材的重製、散布或使用，都必須適當標註原始出處。
+-   **僅限非商業用途。** 本教材僅供教學使用，不得用於營利。
 
+-   **出處標示。** 任何重製或散布，都必須同時標明原書與本課程。

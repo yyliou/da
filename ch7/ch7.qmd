@@ -36,59 +36,92 @@ include-after-body:
     </script>
 ---
 
+```{r}
+#| label: setup
+#| include: false
+library(ggplot2)
+library(patchwork)
+library(tidygraph)
+library(ggraph)
+library(dplyr)
+
+options(tibble.print_min = 4, tibble.print_max = 4)
+
+knitr::opts_chunk$set(
+  echo = TRUE,
+  message = FALSE,
+  warning = FALSE,
+  fig.align = "center",
+  fig.width = 9,
+  fig.height = 3.6,
+  out.width = "72%"
+)
+```
+
 # Networks
 
-## Networks
+## Where networks sit
 
-Like maps, network data occupies a specialised corner of the data visualisation landscape. While spatial data primarily requires handling map projections, network data introduces an entirely distinct data structure *and* an entirely distinct family of visual idioms.
+Network data is the second specialised corner of this course. Maps, in Chapter 6,
+needed one extra idea, the projection. Networks need two: a data structure that is not
+a table, and a family of pictures that no other chapter uses.
 
-ggplot2 does not natively support network visualisation. This chapter demonstrates how to use the **ggraph** package (<https://ggraph.data-imaginist.com>) — the most comprehensive and ggplot2-compatible solution available. Other packages offering related functionality include:
-
-- `geomnet`, `ggnetwork`, and `GGally` — for general network plots.
-- `ggtree` and `ggdendro` — specifically for tree and dendrogram visualisation.
+`ggplot2` on its own cannot draw a network. The package that fills the gap is
+`ggraph` (<https://ggraph.data-imaginist.com>), and these slides use it throughout.
 
 ---
 
-**Chapter roadmap**
+Other packages cover some of the same ground.
 
-- **§7.1** — the structure of network data and the `tidygraph` manipulation API.
-- **§7.2** — visualising networks with `ggraph`: layouts, node geoms, edge geoms, and faceting.
-- **§7.3** — pointers to further resources.
+-   `geomnet`, `ggnetwork` and `GGally` draw general networks.
+
+-   `ggtree` and `ggdendro` specialise in trees and dendrograms.
+
+**What Chapter 7 covers**
+
+-   What network data is, and how `tidygraph` stores and manipulates it.
+
+-   How `ggraph` draws it: layouts, node geoms, edge geoms, facets.
+
+-   Where to read further.
+
+The examples assume `tidygraph`, `ggraph` and `dplyr` are installed and loaded.
 
 # What is network data?
 
-## What is network data?
+## Nodes and edges
 
-In mathematical terms, a **graph** (or **network**) is a data structure composed of two elements:
+A network, also called a graph, holds exactly two kinds of thing.
 
-- **Nodes** (also called *vertices*) — the entities being modelled (people, genes, web pages, …).
-- **Edges** (also called *links*) — the relationships connecting pairs of nodes (friendship, co-expression, hyperlinks, …).
+-   **Nodes**, or vertices, are the entities. People, genes, web pages, colours.
 
-Both nodes and edges may carry additional attributes. Edges may additionally be classified as:
+-   **Edges**, or links, are the relations between pairs of nodes.
 
-- **Directed** — the relationship has a defined source and target (e.g., "child-of" is not symmetric).
-- **Undirected** — the relationship is symmetric (e.g., mutual friendship).
+Both can carry data of their own. A node might have an age and a job title. An edge
+might have a weight and a date.
 
----
-
-**Why network data is challenging for ggplot2**
-
-Network data cannot be naturally represented as a single rectangular data frame, which is the fundamental assumption underlying ggplot2. It requires at minimum *two* interrelated tables — one for nodes and one for edges. The `tidygraph` package addresses this by providing a dual-table structure together with a dplyr-compatible API. `ggraph` builds on `tidygraph` to deliver a complete grammar of graphics for networks.
-
-## A tidy network manipulation API
-
-`tidygraph` is best understood as a **dplyr interface for network data**. It exposes the same verbs (`mutate()`, `filter()`, `arrange()`, etc.) that analysts already know, but applies them to either the node table or the edge table of a graph.
-
-The example below constructs a random directed graph using the Erdős–Rényi sampling model (`play_gnp()`), assigns a random categorical label to each node, and sorts the edges by the label of their source node:
+Edges are either directed or undirected. Friendship is usually treated as symmetric,
+so its edges are undirected. "Is the child of" is not symmetric, so its edges point
+from one node to the other.
 
 ---
 
-```{r,echo=T,warning=FALSE,message=FALSE,out.width="80%",fig.align='center'}
-library(tidygraph)
-library(ggraph)
-library(ggplot2)
-library(dplyr)
+**Why one data frame is not enough**
 
+`ggplot2` assumes a single rectangular table. A network will not fit into one. The
+nodes and the edges have different row counts and different attributes, and the edge
+table only means anything by pointing at rows of the node table.
+
+So you need two tables that know about each other. `tidygraph` supplies exactly that,
+and `ggraph` is built on top of it.
+
+## A dplyr interface for graphs
+
+`tidygraph` keeps both tables inside one object and lets you use the dplyr verbs you
+already know on either of them. `activate()` chooses which table the following verbs
+apply to. Only one is active at a time.
+
+```{r}
 set.seed(42)
 graph <- play_gnp(n = 10, p = 0.2) |>
   activate(nodes) |>
@@ -99,85 +132,101 @@ graph <- play_gnp(n = 10, p = 0.2) |>
 
 ---
 
-```{r,echo=T,warning=FALSE,message=FALSE,out.width="80%",fig.align='center'}
+`play_gnp()` draws a random graph under the Erdős–Rényi model: ten nodes, and every
+possible directed edge present with probability 0.2. Older material calls the same
+function `play_erdos_renyi()`, which still works but has been deprecated since
+`tidygraph` 1.3.0.
+
+```{r}
 graph
 ```
 
 ---
 
-**Key functions introduced**
+**Reaching across the two tables**
 
-- `activate(nodes)` / `activate(edges)` — switches the "active" context so that subsequent dplyr verbs operate on the node table or the edge table respectively. Only one table can be active at a time.
+The `arrange()` above sorts the edges by an attribute of the node each edge starts
+from. It can do that because of `.N()`.
 
-- `.N()` — within an edge-context `mutate()` or `filter()`, `.N()` gives read access to the *node* data frame of the current graph. This allows edge attributes to reference node attributes (e.g., sorting edges by a property of their source node).
+-   `.N()` returns the node table. Use it while the edges are active.
 
-- `.E()` — gives read access to the *edge* data frame when working in a node context.
+-   `.E()` returns the edge table. Use it while the nodes are active.
 
-- `.G()` — gives access to the entire graph object.
+-   `.G()` returns the whole graph.
+
+`from` and `to` hold the row numbers of the two endpoints, so `.N()$class[from]` is
+the class of each edge's source node.
 
 ## Conversion
 
-Network data arrives in many formats. `tidygraph` provides `as_tbl_graph()` to convert the most common R network objects into the unified `tbl_graph` format.
+Network data arrives in whatever format the package that produced it prefers.
+`as_tbl_graph()` converts most of them into a `tbl_graph`.
 
-**Converting an edge-list data frame:**
+An edge list is the most common starting point. `highschool`, which ships with
+`ggraph`, records which boys nominated which other boys as friends, in 1957 and again
+in 1958.
 
-The `highschool` dataset from `ggraph` records friendship nominations among high-school boys in two academic years (1957 and 1958), stored as a three-column edge list:
-
-```{r,echo=T,warning=FALSE,message=FALSE}
+```{r}
 data(highschool, package = "ggraph")
 head(highschool)
 ```
 
 ---
 
-```{r,echo=T,warning=FALSE,message=FALSE}
+```{r}
 hs_graph <- as_tbl_graph(highschool, directed = FALSE)
-```
-
----
-
-```{r,echo=T,warning=FALSE,message=FALSE}
 hs_graph
 ```
 
 ---
 
-**Converting a hierarchical clustering result:**
+The third column survived the conversion. `year` describes the nomination rather than
+either boy, so `tidygraph` attached it to the edge table. Anything extra in the input
+is kept the same way.
 
-`as_tbl_graph()` also handles the output of `hclust()`, automatically extracting node-level attributes such as `label`, `leaf` status, and linkage `height`:
-
-```{r,echo=T,warning=FALSE,message=FALSE}
-luv_clust <- hclust(dist(luv_colours[, 1:3]))
-luv_graph <- as_tbl_graph(luv_clust)
-```
+Read the description line as well. There are 506 edges over 70 nodes, and the object
+is a multigraph, because the same pair of boys can be joined twice, once per year.
 
 ---
 
-```{r,echo=T,warning=FALSE,message=FALSE}
+**A clustering is a graph too**
+
+`hclust()` returns a tree, and a tree is a graph. `as_tbl_graph()` knows how to read
+one.
+
+```{r}
+luv_clust <- hclust(dist(luv_colours[, 1:3]))
+luv_graph <- as_tbl_graph(luv_clust)
 luv_graph
 ```
 
 ---
 
-When converting, `tidygraph` preserves any additional columns present in the input data (e.g., the `year` column from `highschool`, and the `label` and `leaf` columns from the clustering result) and attaches them as node or edge attributes automatically.
+The node table gained four columns that were never in the distance matrix. `height`
+is the merge height, `leaf` marks the original observations, `label` carries their
+names and `members` counts the leaves below each node.
+
+Nothing asked for those columns. The conversion pulled them out of the `hclust`
+object, which is what makes the result immediately drawable.
 
 ## Algorithms
 
-One of `tidygraph`'s most powerful features is its integrated library of **graph algorithms**. These include:
+`tidygraph` ships a large library of graph algorithms, grouped by the question they
+answer.
 
-- **Centrality** — measures of node importance (e.g., degree, betweenness, PageRank, eigenvector).
-- **Ranking** — orderings that place well-connected nodes near one another.
-- **Grouping / community detection** — partitioning nodes into clusters based on edge density.
+-   **Centrality** asks which nodes matter. Degree, betweenness, PageRank,
+    eigenvector.
 
-All algorithm functions are designed to be called **inside `mutate()`**. They return a vector whose length and ordering match the active node or edge table, and they infer the graph context implicitly — no need to pass the graph or node indices as arguments.
+-   **Ranking** orders the nodes so that well connected ones end up near each other.
+
+-   **Grouping** splits the nodes into communities using the density of the edges.
+
+They are all written to be called inside `mutate()`. They take no graph argument, work
+out the context for themselves, and return one value per row of the active table.
 
 ---
 
-**Example: PageRank centrality**
-
-The code below adds a `centrality` column to the node table of `graph`, computed using the PageRank algorithm, and sorts nodes in descending order of centrality:
-
-```{r,echo=T,warning=FALSE,message=FALSE}
+```{r}
 graph |>
   activate(nodes) |>
   mutate(centrality = centrality_pagerank()) |>
@@ -186,66 +235,120 @@ graph |>
 
 ---
 
-Because algorithms are evaluated lazily inside `mutate()`, they can also be invoked directly inside `aes()` calls in `ggraph` — enabling on-the-fly computation during plotting without modifying the underlying graph object.
+The algorithm only runs when the verb around it runs. That is why the same call also
+works inside `aes()`. You can colour nodes by betweenness without ever adding a
+betweenness column, and the next section does exactly that.
+
+These slides show a small part of the package. The full catalogue of functions and
+algorithms is at <https://tidygraph.data-imaginist.com>.
+
+## Exercises
+
+1.  Build a graph with `play_gnp(n = 40, p = 0.08)` after setting a seed. Add both
+    `centrality_degree()` and `centrality_betweenness()` to the node table. Is the top
+    node the same under both measures? Say in one sentence what each one rewards.
+
+2.  Activate the edges of `hs_graph` and count the nominations made in each `year`.
+    Then keep only the 1958 edges and report how many boys end up with no edges at
+    all.
+
+3.  With the edges of `graph` active, add a logical column `same_class` that is `TRUE`
+    when both endpoints share a `class`. You will need `.N()` twice. What fraction of
+    edges stay inside a class, and is that what a random graph should give?
 
 ---
 
-**Further resources for `tidygraph`**
+4.  Count the leaves and the internal nodes of `luv_graph`. Check the counts against
+    the rule that a binary merge tree on $k$ leaves has $k - 1$ internal nodes.
 
-This section provides only a brief orientation to `tidygraph`. A comprehensive overview of all available functions and algorithms is available at <https://tidygraph.data-imaginist.com>.
+5.  Convert `highschool` again with `directed = TRUE` and compare the printed
+    description with the one from `hs_graph`. Which line changed, and what does the
+    change say about how the two nominations of a pair were treated?
+
+6.  Run `group_louvain()` and `group_infomap()` on `hs_graph` and cross-tabulate the
+    two partitions with `table()`. Do they agree? Write one sentence about what a
+    disagreement between two community detection algorithms would tell you.
 
 # Visualising networks
 
-## Visualising networks
+## Position without meaning
 
-`ggraph` extends the grammar of graphics to network data by sitting on top of both `tidygraph` and `ggplot2`. While its API is deliberately familiar, it differs from standard ggplot2 usage in one important respect: most network visualisations do **not** map variables directly to `x` and `y` aesthetics.
+`ggraph` sits on top of `tidygraph` and `ggplot2` and gives networks a full grammar of
+graphics. One habit has to be dropped first.
 
-Instead, node positions are determined by a **layout algorithm** that uses the graph's topology to assign (often mathematically arbitrary) `x` and `y` coordinates. The positions communicate structural relationships — connectivity, hierarchy, clustering — rather than the values of any measured variable.
+In a scatterplot, `x` and `y` are variables you chose. In a network plot they are
+almost never variables at all. A **layout** algorithm reads the topology of the graph
+and returns a coordinate for every node.
 
-## Setting up the visualisation
+So position carries structure, not measurement. Two nodes drawn close together are
+close in the network. Asking what the x axis means is the wrong question.
 
-A ggraph plot is initialised with `ggraph()` rather than `ggplot()`. The function signature is:
+## Starting a plot
 
-```{r,echo=T,eval=FALSE}
-ggraph(graph, layout = "...", ...)
+A network plot starts with `ggraph()` rather than `ggplot()`.
+
+```{r}
+#| eval: false
+ggraph(graph, layout = "stress", ...)
 ```
 
-- **`graph`** — a `tbl_graph`, or any object that `as_tbl_graph()` can convert.
-- **`layout`** — either a string naming a built-in layout, or a custom function that accepts a `tbl_graph` and returns a data frame with at least `x` and `y` columns (one row per node).
-- **`...`** — additional arguments forwarded to the layout function.
+-   The first argument is the graph, or anything `as_tbl_graph()` can convert.
 
-If `layout` is omitted, `ggraph` selects a sensible default based on the graph type.
+-   `layout` is the name of a built-in layout, or a function that takes a `tbl_graph`
+    and returns a data frame with `x`, `y` and one row per node.
+
+-   Everything else is passed to the layout. Those arguments are evaluated inside the
+    graph, so you can name a column.
+
+Leave `layout` out and `ggraph` picks one for you. Treat that as a starting point.
 
 ---
 
-**Specifying a layout**
+**The default layout**
 
-The three examples below illustrate: (1) using the default layout, (2) specifying a named layout explicitly, and (3) passing edge weights as a layout argument:
-
-```{r,echo=T,warning=FALSE,message=FALSE,out.width="70%",fig.align='center'}
-# Default layout (stress)
+```{r}
+#| fig-width: 5
+#| out-width: "45%"
 ggraph(hs_graph) +
   geom_edge_link() +
   geom_node_point()
 ```
 
+`geom_edge_link()` draws each edge as a straight line and `geom_node_point()` draws
+each node as a point. Both are covered below.
+
 ---
 
-```{r,echo=T,warning=FALSE,message=FALSE,out.width="70%",fig.align='center'}
-# Explicit layout: DrL force-directed
+**Naming a layout**
+
+```{r}
+#| fig-width: 5
+#| out-width: "45%"
 ggraph(hs_graph, layout = "drl") +
   geom_edge_link() +
   geom_node_point()
 ```
 
+DrL is a force directed layout built for large graphs. Same data, different picture.
+
 ---
 
-```{r,echo=T,warning=FALSE,message=FALSE,out.width="70%",fig.align='center'}
-# Layout with edge weights; edge alpha encodes weight
+**Arguments for the layout**
+
+Extra arguments reach the layout function. The `stress` layout accepts edge weights,
+and a heavier edge pulls its two nodes closer together.
+
+```{r}
 hs_graph <- hs_graph |>
   activate(edges) |>
   mutate(edge_weights = runif(n()))
+```
 
+---
+
+```{r}
+#| fig-width: 5
+#| out-width: "45%"
 ggraph(hs_graph, layout = "stress", weights = edge_weights) +
   geom_edge_link(aes(alpha = edge_weights)) +
   geom_node_point() +
@@ -254,50 +357,59 @@ ggraph(hs_graph, layout = "stress", weights = edge_weights) +
 
 ---
 
-**A caution on layout choice**
+**Layouts can lie**
 
-Network layouts are well-known for their ability to create the visual impression of structure — clusters, hierarchies, or dense hubs — that may not reflect true patterns in the data. The same graph can look dramatically different under different layouts. Always explore multiple layouts before settling on one for publication, and be sceptical of apparent patterns that only appear in a single layout.
+A layout invents coordinates. Different algorithms invent different ones, and the same
+network can look tightly clustered under one and evenly spread under another.
+
+Any structure that shows up in only one layout is a property of the algorithm, not of
+the data. Run several before you believe a picture. This is the single most common way
+a network graphic misleads its reader, and it is easy to do by accident.
+
+## Circularity
+
+Several layouts have a circular version. Switch it on inside the layout with
+`circular = TRUE`, not with `coord_polar()`.
+
+The difference matters. `circular = TRUE` moves the nodes onto a ring and leaves the
+edges alone. `coord_polar()` bends the edges as well, which is almost never what you
+want.
 
 ---
 
-**Circularity**
-
-Some layouts support a `circular = TRUE` argument that arranges nodes in a ring rather than a flat plane. The correct way to achieve this in ggraph is via the layout parameter, **not** via `coord_polar()`. Using `coord_polar()` bends the *edges* as well as repositioning the nodes, which is almost never desirable:
-
----
-
-```{r,echo=T,warning=FALSE,message=FALSE,out.width="65%",fig.align='center'}
-library(patchwork)
-
-p1 <- ggraph(luv_graph, layout = "dendrogram", circular = TRUE) +
+```{r}
+#| fig-height: 4.5
+#| out-width: "62%"
+ring <- ggraph(luv_graph, layout = "dendrogram", circular = TRUE) +
   geom_edge_link() +
-  coord_fixed() +
-  ggtitle("circular = TRUE (correct)")
-
-p2 <- ggraph(luv_graph, layout = "dendrogram") +
+  coord_fixed()
+bent <- ggraph(luv_graph, layout = "dendrogram") +
   geom_edge_link() +
   coord_polar() +
-  scale_y_reverse() +
-  ggtitle("coord_polar() (edges bent — avoid)")
+  scale_y_reverse()
 
-p1 | p2
+ring + bent
 ```
 
 ## Drawing nodes
 
-All node-drawing geoms in ggraph share the `geom_node_` prefix. The workhorse is `geom_node_point()`, which renders each node as a point — conceptually similar to `geom_point()`, but with three important differences shared by all node and edge geoms:
+Node geoms all start with `geom_node_`, and `geom_node_point()` is the one you will
+use most. It looks like `geom_point()` but differs in three ways, and those three
+differences apply to every node and edge geom in the package.
 
-1. **`x` and `y` are implicit** — node positions are set by the layout and do not need to be specified in `aes()`.
-2. **`filter` aesthetic** — a logical aesthetic that suppresses the drawing of specific nodes when set to `FALSE`, without removing them from the graph structure used by edges.
-3. **In-`aes()` algorithm calls** — any `tidygraph` algorithm can be called directly inside `aes()`, and it will be evaluated on the graph being visualised. This enables rapid iteration without modifying the underlying data.
+1.  `x` and `y` come from the layout. You never map them.
+
+2.  A `filter` aesthetic switches individual nodes off. They stay in the graph, so the
+    edges are unaffected.
+
+3.  Any `tidygraph` algorithm can be called inside `aes()`, and it is evaluated on the
+    graph being drawn.
 
 ---
 
-**Example: filtering and colouring nodes by centrality**
-
-The plot below renders the `hs_graph`, showing only nodes with more than 2 connections (filtered using `centrality_degree()`), and colours visible nodes by their power centrality:
-
-```{r,echo=T,warning=FALSE,message=FALSE,out.width="70%",fig.align='center'}
+```{r}
+#| fig-width: 5
+#| out-width: "45%"
 ggraph(hs_graph, layout = "stress") +
   geom_edge_link() +
   geom_node_point(
@@ -309,49 +421,64 @@ ggraph(hs_graph, layout = "stress") +
 
 ---
 
-**Specialised node geoms**
+Boys with two or fewer nominations are hidden, and the rest are coloured by power
+centrality. Neither quantity exists in `hs_graph`. Both were computed while the plot
+was being drawn.
 
-Beyond `geom_node_point()`, ggraph provides layout-specific node geoms. For example, `geom_node_tile()` is used when the chosen layout is `"treemap"` — in this context, each node is rendered as a rectangular tile whose area is proportional to its weight in the hierarchy:
+That is why iterating is cheap here. Swapping in a different centrality measure is a
+one word edit, and the graph object never changes.
 
-```{r,echo=T,warning=FALSE,message=FALSE,out.width="70%",fig.align='center'}
+---
+
+**Node geoms tied to a layout**
+
+Some node geoms only make sense with a particular layout. A treemap is made of nested
+rectangles, so it needs `geom_node_tile()`.
+
+```{r}
+#| fig-width: 5
+#| out-width: "45%"
 ggraph(luv_graph, layout = "treemap") +
   geom_node_tile(aes(fill = depth))
 ```
 
 ## Drawing edges
 
-Edge geoms share the `geom_edge_` prefix and offer considerably more variety than node geoms, reflecting the many ways in which a connection between two entities can be rendered.
+Edge geoms start with `geom_edge_`, and there are far more of them than there are node
+geoms. Two points can be joined in a great many ways.
+
+Every edge geom comes in three variants.
+
+| Variant | Example | What it does |
+|--------------|----------------------|------------------------------------|
+| standard | `geom_edge_link()` | Cuts each edge into small pieces, so an aesthetic can vary along it |
+| simple | `geom_edge_link0()` | One drawing primitive per edge. Faster, but no gradients |
+| interpolated | `geom_edge_link2()` | Varies an aesthetic between the values at the two ends |
 
 ---
 
-**Three variants of every edge geom**
+**A gradient along the edge**
 
-Every edge geom type in ggraph exists in three variants, distinguished by a numeric suffix:
+`after_stat(index)` runs from 0 at the source to 1 at the target. Mapped to `alpha` it
+shows direction without an arrowhead.
 
-| Variant | Suffix | Behaviour |
-|---------|--------|-----------|
-| Standard | (none) | Splits each edge into sub-segments; supports gradients along the edge |
-| Simple | `0` | Draws the edge as a single primitive; faster but no gradient support |
-| Interpolated | `2` | Interpolates between values at the two endpoints; accesses terminal node attributes via `node.` prefix |
-
----
-
-**`geom_edge_link()` — straight-line edges**
-
-`geom_edge_link()` is the most commonly used edge geom. In its standard form, the edge is subdivided internally, enabling a gradient along its length. Mapping `after_stat(index)` to `alpha` produces a directional fade from source (transparent) to target (opaque):
-
-```{r,echo=T,warning=FALSE,message=FALSE,out.width="70%",fig.align='center'}
+```{r}
+#| fig-width: 5
+#| out-width: "45%"
 ggraph(graph, layout = "stress") +
   geom_edge_link(aes(alpha = after_stat(index)))
 ```
 
 ---
 
-**`geom_edge_link2()` — interpolating node attributes**
+**Interpolating between the two ends**
 
-The `2` variant allows the edge colour (or other aesthetic) to be interpolated between the values of an attribute at the two terminal nodes. Node attributes are accessed inside `aes()` with the `node.` prefix:
+The `2` variant reaches the endpoint nodes through the `node.` prefix and interpolates
+between their values.
 
-```{r,echo=T,warning=FALSE,message=FALSE,out.width="70%",fig.align='center'}
+```{r}
+#| fig-width: 5
+#| out-width: "45%"
 ggraph(graph, layout = "stress") +
   geom_edge_link2(
     aes(colour = node.class),
@@ -360,53 +487,67 @@ ggraph(graph, layout = "stress") +
   )
 ```
 
-The `node1.` and `node2.` prefixes (available in the standard and `0` variants) give access to the source and target node attributes separately, while `node.` (used in the `2` variant) refers generically to the current endpoint being interpolated.
+---
+
+The prefixes are worth learning.
+
+-   In the standard and `0` variants, `node1.` and `node2.` give you the source and
+    the target separately.
+
+-   In the `2` variant, `node.` refers to whichever end is currently being
+    interpolated.
+
+This works for every edge geom, not only `geom_edge_link()`.
 
 ---
 
-**Handling parallel edges**
+**Parallel edges**
 
-When multiple edges connect the same pair of nodes (a *multigraph*), drawing them as straight lines stacks them on top of one another and hides the multiplicity. Two geoms address this:
+`hs_graph` has 506 edges over 70 nodes because a pair of boys can be joined twice.
+Straight lines put one edge exactly on top of the other, so the multiplicity vanishes
+from the picture.
 
-- `geom_edge_fan()` — spreads parallel edges into arcs that fan out between the two nodes.
-- `geom_edge_parallel()` — offsets parallel edges as parallel straight lines.
+-   `geom_edge_fan()` bows parallel edges apart into a fan.
+
+-   `geom_edge_parallel()` offsets them into parallel straight lines.
 
 ---
 
-```{r,echo=T,warning=FALSE,message=FALSE,out.width="70%",fig.align='center'}
-p1 <- ggraph(hs_graph, layout = "stress") +
-  geom_edge_fan() + ggtitle("geom_edge_fan()")
+```{r}
+#| fig-height: 4.2
+#| out-width: "70%"
+fanned <- ggraph(hs_graph, layout = "stress") + geom_edge_fan()
+offset <- ggraph(hs_graph, layout = "stress") + geom_edge_parallel()
 
-p2 <- ggraph(hs_graph, layout = "stress") +
-  geom_edge_parallel() + ggtitle("geom_edge_parallel()")
-
-p1 | p2
+fanned + offset
 ```
 
-Both geoms increase visual clutter and are best reserved for relatively small graphs.
+Both add clutter, so keep them for small graphs.
 
 ---
 
-**Tree and dendrogram edges**
+**Trees**
 
-For hierarchical layouts such as dendrograms, the conventional visual style uses right-angle connectors rather than straight diagonal lines. `geom_edge_elbow()` provides this:
+Dendrograms are drawn with right angled connectors by convention rather than with
+diagonals. `geom_edge_elbow()` does that.
 
-```{r,echo=T,warning=FALSE,message=FALSE,out.width="70%",fig.align='center'}
+```{r}
+#| fig-height: 3.0
+#| out-width: "70%"
 ggraph(luv_graph, layout = "dendrogram", height = height) +
   geom_edge_elbow()
 ```
 
-Smoother alternatives that produce curved connectors are `geom_edge_bend()` and `geom_edge_diagonal()`.
+`geom_edge_bend()` and `geom_edge_diagonal()` are the rounded versions.
 
----
+## Clipping edges around the nodes
 
-**Clipping edges around nodes**
+An arrow shows direction, but an edge runs to the centre of its node, so the
+arrowhead ends up underneath the point.
 
-When directional arrows are added to edges, a common problem arises: the arrowhead is hidden beneath the node point because the edge is drawn all the way to the node's geometric centre. The `start_cap` and `end_cap` aesthetics solve this by defining a **clipping region** around each terminal node — the edge is terminated before it enters the clipping zone.
-
-*Without clipping (arrowhead obscured):*
-
-```{r,echo=T,warning=FALSE,message=FALSE,out.width="65%",fig.align='center'}
+```{r}
+#| fig-width: 5
+#| out-width: "42%"
 ggraph(graph, layout = "stress") +
   geom_edge_link(arrow = arrow()) +
   geom_node_point(aes(colour = class), size = 8)
@@ -414,92 +555,195 @@ ggraph(graph, layout = "stress") +
 
 ---
 
-*With clipping (arrowhead visible):*
+`start_cap` and `end_cap` set a clipping region around each endpoint. The edge stops
+at the boundary and the arrowhead lands in open space.
 
-```{r,echo=T,warning=FALSE,message=FALSE,out.width="65%",fig.align='center'}
+```{r}
+#| fig-width: 5
+#| out-width: "42%"
 ggraph(graph, layout = "stress") +
   geom_edge_link(
-    arrow     = arrow(),
+    arrow = arrow(),
     start_cap = circle(5, "mm"),
-    end_cap   = circle(5, "mm")
+    end_cap = circle(5, "mm")
   ) +
   geom_node_point(aes(colour = class), size = 8)
 ```
 
-`circle(5, "mm")` defines a circular clipping region of 5 mm radius centred on each terminal node. The `circle()` helper function is provided by ggraph; other geometry helpers (e.g., `square()`, `ellipsis()`) are also available.
-
 ---
 
-**Edges as non-line objects**
+`circle(5, "mm")` is a region of fixed physical size, so the clipping does not change
+when the plot is resized. Match the radius to the node size by hand.
 
-Edges do not have to be rendered as lines. In a **matrix plot** (also called an adjacency matrix plot), nodes are placed implicitly along both axes, and edges are shown as tiles or points at their row–column intersection. `geom_edge_point()` implements this for the matrix layout:
+`square()`, `rectangle()` and `ellipsis()` are there for nodes that are not round.
 
-```{r,echo=T,warning=FALSE,message=FALSE,out.width="70%",fig.align='center'}
+## An edge is not always a line
+
+Points joined by lines is one convention, not the definition of a network plot. In a
+matrix plot the nodes sit along both axes, and each edge becomes a mark where its two
+endpoints cross.
+
+```{r}
+#| fig-width: 5
+#| out-width: "42%"
 ggraph(hs_graph, layout = "matrix", sort.by = node_rank_traveller()) +
   geom_edge_point()
 ```
 
-Matrix plots scale to much larger graphs than node–link diagrams and are particularly effective for revealing block-diagonal structure in ordered adjacency matrices.
+---
+
+The ordering of the rows and columns is the whole point of the plot.
+`node_rank_traveller()` puts similar nodes next to each other, which pushes dense
+groups into blocks along the diagonal.
+
+A matrix plot also stays readable at sizes where a node and link diagram has already
+turned into a hairball.
 
 ## Faceting
 
-Faceting is conceptually as valuable for networks as it is for tabular data — and for much the same reasons: it enables direct visual comparison of the same structure across subsets. However, standard `facet_wrap()` and `facet_grid()` cannot be used directly with ggraph because they do not understand the dependency between node and edge tables.
+Splitting a plot into panels is as useful for a network as it is for a table. Plain
+`facet_wrap()` cannot do it. It would move nodes into panels and drag their edges
+along, even though the faceting variable is not in the edge table.
 
-ggraph provides three specialised faceting functions:
+`ggraph` supplies three replacements.
 
-- `facet_edges(~ var)` — splits edges into panels by a variable in the edge table; **nodes are repeated in all panels**.
-- `facet_nodes(~ var)` — splits nodes into panels by a variable in the node table; **edges whose endpoints are in different panels are dropped**.
-- `facet_graph(row_var ~ col_var, rows = "edges"/"nodes", cols = "edges"/"nodes")` — a two-dimensional equivalent of `facet_grid()` that allows independent specification of which table drives the rows and which drives the columns.
+-   `facet_edges()` splits the edge table. Every node is repeated in every panel.
+
+-   `facet_nodes()` splits the node table. An edge whose two ends fall in different
+    panels is dropped.
+
+-   `facet_graph()` is the two way version. `row_type` and `col_type` say which table
+    drives each direction.
 
 ---
 
-**`facet_edges()` example: friendship evolution over time**
+**Splitting the edges**
 
-The `highschool` data records friendships in two separate years. Using `facet_edges(~year)` splits the edge table by year while repeating all 70 nodes in each panel, making the structural evolution directly comparable:
-
-```{r,echo=T,warning=FALSE,message=FALSE,out.width="75%",fig.align='center'}
+```{r}
+#| fig-height: 4.0
+#| out-width: "68%"
 ggraph(hs_graph, layout = "stress") +
   geom_edge_link() +
   geom_node_point() +
   facet_edges(~year)
 ```
 
-The faceted view makes it immediately apparent that the network transitions from two near-completely disconnected groups in 1957 to a more integrated, single-component structure in 1958.
+---
+
+The node positions are identical in the two panels, so the comparison is a fair one.
+In 1957 the boys fall into two groups that barely nominate each other. A year later
+the two groups have merged into one.
+
+That is a claim about the data rather than about the drawing, because the only thing
+that differs between the panels is which edges were kept.
 
 ---
 
-**`facet_nodes()` example: community detection**
+**Splitting the nodes**
 
-Because faceting accepts `tidygraph` algorithm calls directly, it is straightforward to visualise the result of a community detection algorithm without pre-computing and storing the partition:
+Facet specifications accept algorithms too, so a community detection can be checked
+without storing its output anywhere.
 
-```{r,echo=T,warning=FALSE,message=FALSE,out.width="75%",fig.align='center'}
+```{r}
+#| fig-height: 3.6
+#| out-width: "62%"
 ggraph(hs_graph, layout = "stress") +
   geom_edge_link() +
   geom_node_point() +
   facet_nodes(~ group_spinglass())
 ```
 
-`group_spinglass()` partitions the nodes using the spin-glass community detection algorithm. Each panel displays the subgraph induced by one detected community; edges between communities are dropped. The result allows immediate assessment of whether the detected communities are genuinely well-separated.
+---
+
+Each panel holds one detected community and only the edges that stay inside it. Edges
+running between communities are gone, and that absence is the test.
+
+A partition worth reporting leaves few edges unaccounted for. If the panels look
+sparse, the algorithm has cut through the middle of something real.
+
+## Exercises
+
+1.  Draw `hs_graph` with the `"kk"`, `"fr"` and `"circle"` layouts. Which features
+    survive all three? Name one feature that appears in only one of them, and say why
+    you should distrust it.
+
+2.  Redraw the filtered node plot using `centrality_betweenness()` for colour and
+    `centrality_degree() > 5` for the filter. Describe how the set of visible boys
+    changes and what that says about the network.
+
+3.  Filter the edges of `hs_graph` to 1958 only, then draw the result with
+    `geom_edge_fan()`. Compare it with the same geom on the full graph. Where did the
+    fanning go, and what does that tell you about the source of the multiplicity?
+
+---
+
+4.  Repeat the arrow example with `circle(2, "mm")` and then with `circle(10, "mm")`.
+    What happens when the clipping region is wider than the gap between two nodes?
+
+5.  Draw `luv_graph` as a dendrogram with `height = height` and again without it. What
+    is on the y axis in each case, and which version would you show a reader?
+
+6.  Facet `hs_graph` with
+    `facet_graph(group_louvain() ~ year, row_type = "node", col_type = "edge")`. Say
+    in two sentences what a single panel contains and what an empty panel means.
+
+7.  `luv_graph` carries a `label` column on its nodes and `hs_graph` carries nothing
+    at all. Add `geom_node_text(aes(label = label))` to a dendrogram of `luv_graph`,
+    then say why the same line cannot work on `hs_graph` as it stands.
 
 # Want more?
 
-## Want more?
+## Where to read next
 
-This chapter provides a practical introduction to network visualisation with `ggraph` and `tidygraph`. Many additional capabilities — including more layout algorithms, further edge and node geom types, legend handling for edges, and custom scale functions — are documented in the respective package websites:
+These slides cover a working subset. `ggraph` has more layouts, more node and edge
+geoms, scales and legends built specifically for edges, and a family of connection
+geoms that never came up here.
 
-- **tidygraph** documentation and vignettes: <https://tidygraph.data-imaginist.com>
-- **ggraph** documentation and getting-started guides:
-  - Layouts: <https://ggraph.data-imaginist.com/articles/Layouts.html>
-  - Nodes: <https://ggraph.data-imaginist.com/articles/Nodes.html>
-  - Edges: <https://ggraph.data-imaginist.com/articles/Edges.html>
+-   `tidygraph`: <https://tidygraph.data-imaginist.com>
 
-Understanding `tidygraph` deeply — particularly the `activate()` model and algorithm API — is the single most effective way to improve command of `ggraph`, since every visualisation decision ultimately rests on how the underlying graph data is structured and queried.
+-   Layouts: <https://ggraph.data-imaginist.com/articles/Layouts.html>
+
+-   Nodes: <https://ggraph.data-imaginist.com/articles/Nodes.html>
+
+-   Edges: <https://ggraph.data-imaginist.com/articles/Edges.html>
+
+Study the two packages together. Every drawing decision in `ggraph` comes back to how
+the graph is stored and queried in `tidygraph`.
+
+## Recap
+
+-   Network data needs two tables. `tidygraph` keeps them in one object, and
+    `activate()` says which one the dplyr verbs are talking to.
+
+-   `.N()`, `.E()` and `.G()` let one table read the other. That is how an edge gets
+    at the attributes of its endpoints.
+
+-   Graph algorithms are called inside `mutate()` and inside `aes()`. Nothing has to
+    be computed in advance.
+
+-   Position in a network plot comes from a layout, not from the data. Try several
+    before you trust any structure you see.
+
+-   Node geoms start with `geom_node_`, edge geoms with `geom_edge_`, and every edge
+    geom has a plain, a `0` and a `2` version.
+
+-   Facet with `facet_nodes()`, `facet_edges()` or `facet_graph()`. Plain
+    `facet_wrap()` does not know the two tables belong together.
 
 ## Acknowledgement
 
--   **Copyright notice.** These teaching materials have been adapted from [**ggplot2: Elegant Graphics for Data Analysis (3e)**](https://ggplot2-book.org/networks.html). All rights are reserved by the original authors and publishers.
+-   **Source.** These slides follow the structure and the teaching sequence of
+    [**ggplot2: Elegant Graphics for Data Analysis (3e)**](https://ggplot2-book.org/networks.html)
+    by Hadley Wickham, Danielle Navarro and Thomas Lin Pedersen. The explanations,
+    examples and exercises here have been rewritten for this course; any errors in
+    them are mine and not the book's.
 
--   **Non-commercial use only.** These materials are strictly intended for educational purposes and must not be used for commercial gain or profit.
+-   **Copyright.** All rights in the original work are reserved by its authors and
+    publishers. Students are encouraged to read the book itself, which is freely
+    available online.
 
--   **Proper attribution.** Any reproduction, distribution, or use of these materials must provide proper attribution to the original source.
+-   **Non-commercial use only.** These materials are for teaching and must not be used
+    for commercial gain.
 
+-   **Attribution.** Any reuse or redistribution must credit both the original book and
+    this course.

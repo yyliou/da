@@ -36,89 +36,160 @@ include-after-body:
     </script>
 ---
 
-# Build a Plot Layer by Layer
-
-## Overview
-
-One of the key ideas behind `ggplot2` is that it lets you **iterate**, building up a complex plot a layer at a time. Each layer can draw on a different dataset and a different aesthetic mapping, making it possible to combine data from multiple sources in a single graphic.
-
-You have already created layers with functions like `geom_point()` and `geom_histogram()`. This chapter dissects a layer and shows how to control all **five** of its components:
-
-- **Data** — the data frame the layer draws from
-- **Aesthetic mappings** — how variables connect to visual properties
-- **Geom** — the geometric object that renders each observation
-- **Stat** — the statistical transformation applied before drawing
-- **Position adjustment** — how overlapping elements are nudged apart
-
-# Building a Plot
-
-## Two Distinct Steps
-
-Whenever we create a plot with `ggplot()` and immediately add a geom, two distinct steps are actually happening. First, we create a plot with a default dataset and aesthetic mappings:
-
-```{r, echo=TRUE, warning=FALSE, message=FALSE, out.width="50%", fig.align='center'}
+```{r}
+#| label: setup
+#| include: false
 library(ggplot2)
+library(patchwork)
+library(dplyr)
+library(tibble)
 
-p <- ggplot(mpg, aes(displ, hwy))
-p
-```
-
-There is nothing to see yet — we have specified the data and mappings but no geometric object to draw them.
-
----
-
-We then add a layer to make something appear:
-
-```{r, echo=TRUE, warning=FALSE, out.width="55%", fig.align='center'}
-p + geom_point()
-```
-
-`geom_point()` is a **shortcut**. Behind the scenes it calls the `layer()` function to build a new layer with all five components fully specified.
-
----
-
-The explicit `layer()` call makes the five components visible:
-
-```{r, echo=TRUE, eval=FALSE}
-p + layer(
-  mapping  = NULL,        # inherit aes() from ggplot()
-  data     = NULL,        # inherit data from ggplot()
-  geom     = "point",     # geometric object
-  stat     = "identity",  # statistical transformation
-  position = "identity"   # position adjustment
+knitr::opts_chunk$set(
+  echo = TRUE,
+  message = FALSE,
+  warning = FALSE,
+  fig.align = "center",
+  fig.width = 9,
+  fig.height = 3.6,
+  out.width = "72%"
 )
 ```
 
-You will rarely write `layer()` in full because it is so verbose. Instead, the `geom_` functions are convenient shortcuts: `geom_point(mapping, data, ...)` is exactly equivalent to `layer(mapping, data, geom = "point", ...)`. Understanding `layer()` nonetheless gives you a clearer mental model of what a layer really is.
+# Introduction
 
-# Data
+## What this chapter is for
 
-## Data
+Earlier chapters kept promising that the rules behind `ggplot2` would be explained
+later. This is later.
 
-Every layer must have data associated with it, and that data must be a **tidy data frame** — variables in columns, observations in rows. This is a strong restriction, but it has good reasons: your data is explicit, a single data frame is easy to save and share, and it enforces a clean separation between *making* data and *visualising* it.
+Up to now you have added layers by calling `geom_point()` or `geom_histogram()` and
+trusting them. That works, and it stops working the moment you want something the
+shortcut does not offer. This chapter opens a layer up so that you can build one
+yourself.
 
-Crucially, the data on each layer **need not be the same**. Combining several datasets in one plot is often useful. To illustrate, we generate two datasets derived from `mpg`: a loess fit and a set of outliers.
+The other payoff is iteration. A plot is not one drawing. It is a stack of layers,
+each with its own data and its own mapping, and you can keep adding to the stack until
+the picture says what you mean.
 
 ---
 
-```{r, echo=TRUE, warning=FALSE, message=FALSE}
-library(tibble)
-library(dplyr)
+Every layer is made of five parts:
 
-mod  <- loess(hwy ~ displ, data = mpg)
-grid <- tibble(displ = seq(min(mpg$displ), max(mpg$displ), length = 50))
-grid$hwy <- predict(mod, newdata = grid)
+-   **Data** — the data frame this layer reads.
 
-std_resid <- resid(mod) / mod$s
-outlier   <- filter(mpg, abs(std_resid) > 2)
-outlier[, c("model", "displ", "hwy")]
+-   **Aesthetic mappings** — which variable in that data frame drives which visual
+    property.
+
+-   **Geom** — the shape that gets drawn for each row.
+
+-   **Stat** — the transformation applied to the data before anything is drawn.
+
+-   **Position adjustment** — how overlapping shapes are moved apart.
+
+Every `geom_` function you have used so far fills in all five. Most of the time it
+fills in four of them with sensible defaults and lets you supply the fifth. The rest of
+this chapter takes them one at a time.
+
+# Building a plot
+
+## Two steps, not one
+
+`ggplot()` and `geom_point()` look like one idiom, but they do separate jobs.
+
+`ggplot()` creates a plot object holding a default data set and a default mapping. It
+draws nothing, because nothing has said what shape to use.
+
+```{r}
+#| fig.height: 2.8
+base_plot <- ggplot(mpg, aes(displ, hwy))
+base_plot
 ```
 
 ---
 
-With these new datasets we can enhance the raw scatterplot — overlaying a smoothed line and labelling the outlying points. Note that each layer supplies its own `data =`:
+Adding a layer is what makes something appear.
 
-```{r, echo=TRUE, warning=FALSE, out.width="55%", fig.align='center'}
+```{r}
+#| fig.height: 2.8
+base_plot + geom_point()
+```
+
+The axes were already decided by `ggplot()`. All `geom_point()` contributed was the
+decision to draw one dot per row.
+
+---
+
+**`geom_point()` is a shortcut**
+
+Underneath, it calls `layer()` and fills in all five components. Writing the call out
+in full produces exactly the same picture.
+
+```{r}
+#| fig.height: 2.6
+base_plot + layer(
+  mapping = NULL, data = NULL,
+  geom = "point", stat = "identity", position = "identity"
+)
+```
+
+---
+
+`mapping = NULL` and `data = NULL` mean *inherit from the plot*. `stat = "identity"`
+means *leave the data alone*. `position = "identity"` means *draw each row where it
+lands*.
+
+You will almost never type `layer()`. It is too verbose, and the `geom_` functions
+exist precisely so that you do not have to. But the shortcut hides five decisions, and
+knowing which five is what lets you reason about a plot instead of guessing at it.
+
+From here on, read `geom_point(mapping, data, ...)` as
+`layer(mapping, data, geom = "point", ...)`.
+
+# Data
+
+## Each layer carries its own data
+
+A layer needs data, and that data must be a tidy data frame. Variables in columns,
+observations in rows, nothing else.
+
+That restriction is not laziness. It forces the data to be an object you can inspect,
+save and hand to someone else, and it keeps the work of preparing data separate from
+the work of drawing it. A plotting function that accepted loose vectors would let you
+draw a picture that nothing on disk can reproduce.
+
+The useful consequence is that layers do not have to share. Each one can read a
+different data frame, which is how you put a model, a summary and the raw observations
+into one picture.
+
+---
+
+To show that, we build two small data sets out of `mpg`. First a smooth fit evaluated
+on a regular grid.
+
+```{r}
+mod <- loess(hwy ~ displ, data = mpg)
+grid <- tibble(displ = seq(min(mpg$displ), max(mpg$displ), length = 50))
+grid$hwy <- predict(mod, newdata = grid)
+head(grid, 3)
+```
+
+---
+
+Then the cars the fit gets badly wrong. Dividing each residual by the residual scale
+puts them on a common ruler, so "more than two" means the same thing everywhere.
+
+```{r}
+std_resid <- resid(mod) / mod$s
+outlier <- filter(mpg, abs(std_resid) > 2)
+outlier[c("model", "displ", "hwy")]
+```
+
+---
+
+Now three layers, three data sets, one plot.
+
+```{r}
+#| fig.height: 2.8
 ggplot(mpg, aes(displ, hwy)) +
   geom_point() +
   geom_line(data = grid, colour = "blue", linewidth = 1.5) +
@@ -127,92 +198,190 @@ ggplot(mpg, aes(displ, hwy)) +
 
 ---
 
-You need the explicit `data =` in the layers, but not in the call to `ggplot()`. This is because the argument order differs: `ggplot(data, mapping)` versus `geom_*(mapping, data)`. The inconsistency reduces typing for the common case of specifying the data once in `ggplot()`.
+Read the layers in order. The points come from `mpg`, the blue curve from `grid`, the
+labels from `outlier`. All three inherit `aes(displ, hwy)` from the plot, which is why
+they line up. Only `geom_text()` adds a mapping of its own.
 
-The same plot can be written without a default dataset, supplying data to every layer instead:
+Notice the `data =`. It is required in a layer and optional in `ggplot()`, because the
+argument orders differ.
 
-```{r, echo=TRUE, eval=FALSE}
+-   `ggplot(data, mapping)`
+
+-   `geom_point(mapping, data)`
+
+The asymmetry is deliberate. The thing you name most often comes first in each case,
+and a positional second argument to a layer would silently be read as data.
+
+---
+
+**No default data at all**
+
+If no single data set is the main one, leave `ggplot()` empty and give every layer its
+own.
+
+```{r}
+#| eval: false
 ggplot(mapping = aes(displ, hwy)) +
   geom_point(data = mpg) +
   geom_line(data = grid) +
   geom_text(data = outlier, aes(label = model))
 ```
 
-This style is less clear when there is a primary dataset, but you may prefer it when no single dataset dominates.
+This is honest when the three sources are equals. It is worse when one of them is
+clearly the subject of the plot, because a reader then has to check all three layers to
+find out what the plot is about.
 
-# Aesthetic Mappings
+## Exercises
 
-## Aesthetic Mappings
+1.  Fit `loess(cty ~ displ, data = mpg)`, build a grid of 30 displacement values, and
+    overlay the prediction as a line on a scatterplot of the raw data. Where along the
+    x axis do you trust the curve least, and what in the data tells you that?
 
-The aesthetic mappings, defined with `aes()`, describe how variables map to visual properties:
+2.  Using the standardised residuals from that fit, pull out the four worst fitted cars
+    and label them with `geom_text()`. Which `class` do they belong to, and does that
+    suggest the model is missing a variable?
 
-```{r, echo=TRUE, eval=FALSE}
-aes(x = displ, y = hwy, colour = class)
-```
-
-The first two arguments default to `x` and `y`, so `aes(displ, hwy, colour = class)` is equivalent. A few guidelines:
-
-- Keep calculations in `aes()` simple; move complex transformations into an explicit `dplyr::mutate()`.
-- **Never** refer to a variable with `$` (e.g. `diamonds$carat`) inside `aes()`. This breaks containment and fails when ggplot2 reorders rows (as it does when faceting).
+3.  Summarise `mpg` with `group_by(class)` and `summarise(n = n(), hwy = mean(hwy))`.
+    Draw the per class means as points, and write one sentence about which class the
+    mean is least trustworthy for.
 
 ---
 
-### Plot vs. Layer Aesthetics
+4.  Take the three layer plot above and rewrite it with no data in `ggplot()`. Both
+    versions render the same picture. Say which one you would put in a shared script,
+    and why.
 
-Mappings can be supplied in `ggplot()`, in individual layers, or both. All of these produce the same specification:
+5.  Give `geom_line()` a data frame that has `displ` but not `hwy`. Predict the error
+    message before you run it, then say which of the five layer components the message
+    is really complaining about.
 
-```{r, echo=TRUE, eval=FALSE}
+6.  Drop the `data =` from `geom_line(data = grid)` and pass `grid` positionally
+    instead. Explain what `ggplot2` does with it.
+
+# Aesthetic mappings
+
+## What `aes()` is for
+
+`aes()` pairs a visual property with a variable.
+
+```{r}
+#| eval: false
+aes(x = displ, y = hwy, colour = class)
+```
+
+The first two arguments default to `x` and `y`, so `aes(displ, hwy, colour = class)`
+says the same thing. Two habits are worth forming early.
+
+-   Keep the arithmetic inside `aes()` trivial. `aes(log(carat), log(price))` is fine.
+    Anything longer belongs in a `mutate()` call, where you can look at the result.
+
+-   Never write `diamonds$carat` inside `aes()`. The mapping is supposed to name a
+    column, and `$` pulls out a detached vector instead. When a facet or a stat
+    reorders the rows, that vector no longer lines up with them.
+
+## Plot mappings and layer mappings
+
+A mapping can go in `ggplot()`, in a layer, or partly in each. These four calls build
+the same specification.
+
+```{r}
+#| eval: false
 ggplot(mpg, aes(displ, hwy, colour = class)) + geom_point()
 ggplot(mpg, aes(displ, hwy)) + geom_point(aes(colour = class))
 ggplot(mpg, aes(displ)) + geom_point(aes(y = hwy, colour = class))
 ggplot(mpg) + geom_point(aes(displ, hwy, colour = class))
 ```
 
-Within a layer you can **add**, **override**, or **remove** mappings:
+A layer's `aes()` does not replace the plot's. It is merged into it, and it can do
+three things.
 
 | Operation | Layer aesthetics | Result |
-|---|---|---|
+|-----------|------------------|--------|
 | Add | `aes(colour = cyl)` | `aes(displ, hwy, colour = cyl)` |
 | Override | `aes(y = cty)` | `aes(displ, cty)` |
 | Remove | `aes(y = NULL)` | `aes(displ)` |
 
 ---
 
-The distinction matters once you add multiple layers. These two plots are both valid but emphasise different things — the left colours *both* the points and the smooth by class; the right colours only the points:
+With one layer the choice is cosmetic. With two layers it changes the plot, because a
+plot level mapping reaches every layer and a layer level one does not.
 
-```{r, echo=TRUE, warning=FALSE, message=FALSE, out.width="50%", fig.align='center'}
-library(patchwork)
-p1 <- ggplot(mpg, aes(displ, hwy, colour = class)) +
-  geom_point() + geom_smooth(method = "lm", se = FALSE) +
-  theme(legend.position = "none")
-p2 <- ggplot(mpg, aes(displ, hwy)) +
-  geom_point(aes(colour = class)) + geom_smooth(method = "lm", se = FALSE) +
-  theme(legend.position = "none")
-p1 | p2
+```{r}
+#| fig.height: 2.6
+shared <- ggplot(mpg, aes(displ, hwy, colour = class)) +
+  geom_point() + geom_smooth(method = "lm", se = FALSE)
+points_only <- ggplot(mpg, aes(displ, hwy)) +
+  geom_point(aes(colour = class)) + geom_smooth(method = "lm", se = FALSE)
+
+(shared | points_only) & theme(legend.position = "none")
 ```
 
 ---
 
-### Setting vs. Mapping
+On the left, `colour = class` reaches the smoother too, so the data are split into
+seven groups and seven lines are fitted. On the right the smoother never sees `class`,
+so it fits one line to all 234 cars.
 
-Instead of **mapping** an aesthetic to a variable, you can **set** it to a single constant value as a layer parameter. The rule:
+Both are correct. They answer different questions. The left asks whether the
+displacement penalty differs by class. The right asks how far each class sits from the
+overall trend.
 
-- To govern appearance by a variable → put it **inside** `aes()`.
-- To override a fixed colour or size → put the value **outside** `aes()`.
+Neither is a default you should accept without noticing. Whenever a plot has a
+statistical layer, check which mappings that layer can see.
 
-```{r, echo=TRUE, warning=FALSE, out.width="48%", fig.align='center'}
-s1 <- ggplot(mpg, aes(cty, hwy)) + geom_point(colour = "darkblue")
-s2 <- ggplot(mpg, aes(cty, hwy)) + geom_point(aes(colour = "darkblue"))
-s1 | s2
+## Setting versus mapping
+
+You can hand an aesthetic a variable or a constant, and the two go in different places.
+
+Put it **inside** `aes()` when appearance should follow the data. Put it **outside**,
+as an ordinary layer argument, when you just want everything to look a certain way.
+
+```{r}
+#| fig.height: 2.6
+set_blue <- ggplot(mpg, aes(cty, hwy)) + geom_point(colour = "darkblue")
+mapped_blue <- ggplot(mpg, aes(cty, hwy)) + geom_point(aes(colour = "darkblue"))
+
+set_blue + mapped_blue
 ```
 
 ---
 
-The second plot above **maps** colour to the literal string `"darkblue"`. This creates a one-level variable that the default discrete scale renders as a pinkish hue — almost certainly not what you wanted.
+The left panel is what you asked for. The right one is not.
 
-Mapping to constants is, however, genuinely useful for **naming** layers so they appear in a legend:
+Inside `aes()`, `"darkblue"` is not a colour. It is data, a column whose every value is
+the string `"darkblue"`. The discrete colour scale does its job, assigns that single
+level the first colour in its palette, and produces a legend for a variable that
+carries no information. The salmon pink is the scale's answer, not yours.
 
-```{r, echo=TRUE, warning=FALSE, message=FALSE, out.width="55%", fig.align='center'}
+Remember it as a rule about types. **Inside `aes()` goes a column name. Outside `aes()`
+goes a value.**
+
+---
+
+**Mapping a value on purpose**
+
+There is a third option. Map the string and then tell the scale to take it literally.
+
+```{r}
+#| fig.height: 2.6
+ggplot(mpg, aes(cty, hwy)) +
+  geom_point(aes(colour = "darkblue")) +
+  scale_colour_identity()
+```
+
+`scale_colour_identity()` skips the palette and uses the data values as colours. It is
+the right tool when a column already holds colour names, and an odd way to write
+`colour = "darkblue"`.
+
+---
+
+**Naming layers**
+
+Mapping to a constant becomes genuinely useful with several layers. Give each one a
+name and the legend turns into a key for the layers themselves.
+
+```{r}
+#| fig.height: 2.6
 ggplot(mpg, aes(displ, hwy)) +
   geom_point() +
   geom_smooth(aes(colour = "loess"), method = "loess", se = FALSE) +
@@ -220,163 +389,417 @@ ggplot(mpg, aes(displ, hwy)) +
   labs(colour = "Method")
 ```
 
-# Geoms
-
-## Geoms
-
-Geometric objects, or **geoms**, perform the actual rendering of a layer and determine the type of plot. A point geom makes a scatterplot; a line geom makes a line plot. ggplot2 ships with a large vocabulary of geoms, organised by the number of variables they display:
-
-- **Graphical primitives**: `geom_blank()`, `geom_point()`, `geom_path()`, `geom_ribbon()`, `geom_segment()`, `geom_rect()`, `geom_polygon()`, `geom_text()`
-- **One variable**: `geom_bar()`, `geom_histogram()`, `geom_density()`, `geom_dotplot()`, `geom_freqpoly()`
-- **Two variables**: `geom_point()`, `geom_smooth()`, `geom_boxplot()`, `geom_bin2d()`, `geom_hex()`, `geom_count()`, `geom_jitter()`, `geom_area()`, `geom_line()`, `geom_step()`
-- **Three variables**: `geom_contour()`, `geom_tile()`, `geom_raster()`
-
----
-
-Each geom understands a set of aesthetics, some of which are **required**. A point requires `x` and `y` and understands `colour`, `size`, and `shape`; a bar requires a height (`ymax`) and understands `width`, border colour, and fill.
-
-Some geoms differ mainly in how they are **parameterised**. You can draw the same square three ways:
-
-| Geom | Parameterisation |
-|---|---|
-| `geom_tile()` | location (`x`, `y`) + dimensions (`width`, `height`) |
-| `geom_rect()` | corners (`xmin`, `xmax`, `ymin`, `ymax`) |
-| `geom_polygon()` | a four-row data frame of corner `x`/`y` positions |
-
-Picking the parameterisation that matches your data usually makes a plot much easier to draw.
-
-# Stats
-
-## Stats
-
-A statistical transformation, or **stat**, transforms the data — typically by summarising it. Many familiar geoms are powered by a stat behind the scenes:
-
-| Stat | Geoms |
-|---|---|
-| `stat_bin()` | `geom_bar()`, `geom_freqpoly()`, `geom_histogram()` |
-| `stat_bin2d()` | `geom_bin2d()` |
-| `stat_boxplot()` | `geom_boxplot()` |
-| `stat_smooth()` | `geom_smooth()` |
-| `stat_sum()` | `geom_count()` |
-
-Other stats have no `geom_` shortcut, e.g. `stat_ecdf()`, `stat_function()`, `stat_summary()`, `stat_qq()`, `stat_unique()`.
-
----
-
-You can either add a `stat_()` and override its geom, or add a `geom_()` and override its stat. Both produce the same red mean marker:
-
-```{r, echo=TRUE, warning=FALSE, out.width="48%", fig.align='center'}
-m1 <- ggplot(mpg, aes(trans, cty)) +
-  geom_point() +
-  stat_summary(geom = "point", fun = "mean", colour = "red", size = 4)
-m2 <- ggplot(mpg, aes(trans, cty)) +
-  geom_point() +
-  geom_point(stat = "summary", fun = "mean", colour = "red", size = 4)
-m1 | m2
-```
-
-The second form is preferable: it makes clear that you are displaying a **summary**, not the raw data.
-
----
-
-### Generated Variables
-
-A stat takes a data frame and returns a data frame, often adding **new variables** you can map to aesthetics. For example, `stat_bin()` (used by histograms) generates `count`, `density`, and `x`. To map a generated variable, wrap its name in `after_stat()`:
-
-```{r, echo=TRUE, warning=FALSE, out.width="48%", fig.align='center'}
-h1 <- ggplot(diamonds, aes(price)) + geom_histogram(binwidth = 500)
-h2 <- ggplot(diamonds, aes(price)) +
-  geom_histogram(aes(y = after_stat(density)), binwidth = 500)
-h1 | h2
-```
-
----
-
-`after_stat()` prevents confusion when the raw data already contains a variable of the same name, and signals to any reader that the variable was stat-generated.
-
-Standardising to density is especially useful for comparing groups of very different sizes. Compare counts versus densities of `price` within `cut`:
-
-```{r, echo=TRUE, warning=FALSE, out.width="48%", fig.align='center'}
-f1 <- ggplot(diamonds, aes(price, colour = cut)) +
-  geom_freqpoly(binwidth = 500) + theme(legend.position = "none")
-f2 <- ggplot(diamonds, aes(price, colour = cut)) +
-  geom_freqpoly(aes(y = after_stat(density)), binwidth = 500) +
-  theme(legend.position = "none")
-f1 | f2
-```
-
-The density view reveals a surprise: low-quality diamonds appear *more* expensive on average.
-
-# Position Adjustments
-
-## Position Adjustments
-
-Position adjustments apply minor tweaks to the positions of elements within a layer. Three apply mainly to **bars**:
-
-- `position_stack()` — stack overlapping bars on top of each other (the default for bars)
-- `position_fill()` — stack and rescale so each bar reaches 1
-- `position_dodge()` — place overlapping bars side by side
-
-```{r, echo=TRUE, warning=FALSE, out.width="32%", fig.align='center'}
-dplot <- ggplot(diamonds, aes(color, fill = cut)) +
-  xlab(NULL) + ylab(NULL) + theme(legend.position = "none")
-a <- dplot + geom_bar()                        # stack is the default
-b <- dplot + geom_bar(position = "fill")
-c <- dplot + geom_bar(position = "dodge")
-```
-
----
-
-```{r, echo=TRUE, warning=FALSE, out.width="32%", fig.align='center'}
-(a|b|c)
-```
-
----
-
-There is also `position_identity()`, which does nothing. It is useless for bars (each obscures those behind it) but fine for geoms like lines that do not need adjusting.
-
-Three position adjustments apply mainly to **points**:
-
-- `position_nudge()` — move points by a fixed offset
-- `position_jitter()` — add random noise to every position
-- `position_jitterdodge()` — dodge within groups, then add noise
-
----
-
-Position adjustments take parameters differently from stats and geoms: you construct a position object and supply arguments to it.
-
-```{r, echo=TRUE, warning=FALSE, out.width="48%", fig.align='center'}
-j1 <- ggplot(mpg, aes(displ, hwy)) + geom_point(position = "jitter")
-j2 <- ggplot(mpg, aes(displ, hwy)) +
-  geom_point(position = position_jitter(width = 0.05, height = 0.5))
-j1 | j2
-```
-
-The verbose form has a shortcut: `geom_jitter(width = 0.05, height = 0.5)`. Jittering is most useful for **discrete** data, where exact overlaps are common.
+Two one level variables become one two level scale, and the reader gets told which
+curve is which without a caption.
 
 ## Exercises
 
-1. The first two arguments to `ggplot()` are `data` then `mapping`; for every layer function they are `mapping` then `data`. Why does the order differ? What does this tell you about what you set most commonly?
+1.  Simplify each of these without changing the result. Say what was redundant.
 
-2. Using `geom_line(data = grid)` and `geom_text(data = outlier)`, reproduce the enhanced `mpg` scatterplot from §13.3. Then rewrite it specifying data in every layer instead of in `ggplot()`.
+    -   `ggplot(mpg) + geom_point(aes(displ, hwy)) + geom_smooth(aes(displ, hwy))`
 
-3. Explain the difference in output between `geom_point(colour = "darkblue")` and `geom_point(aes(colour = "darkblue"))`. How does adding `scale_colour_identity()` change the second?
+    -   `ggplot(mpg, aes(displ, hwy)) + geom_point(aes(displ, hwy), colour = "red")`
+
+    -   `ggplot(mpg, aes(displ)) + geom_point(aes(y = hwy)) + geom_rug(aes(x = displ))`
+
+2.  Draw `hwy` against `displ` with `geom_point()` and `geom_smooth(method = "lm")`,
+    putting `colour = drv` first in `ggplot()` and then in `geom_point()`. Count the
+    fitted lines in each and explain the difference in one sentence.
+
+3.  Start from `ggplot(mpg, aes(displ, hwy))` and add `geom_bar(aes(y = NULL))`. What
+    does the removal buy you, and why would the bar layer fail without it?
 
 ---
 
-4. The default histogram maps bar height to `count`. Rewrite it to use `after_stat(density)` and explain when each is appropriate.
+4.  `geom_point(size = cty)` and `geom_point(aes(size = cty))` behave very differently.
+    Run both, read the error from the first, and state the rule it is enforcing.
 
-5. Recreate a red "mean" marker on top of a scatterplot of `cty` by `trans`, once with `stat_summary(geom = "point", ...)` and once with `geom_point(stat = "summary", ...)`. Which form communicates intent more clearly?
+5.  Add a column `shade` to `mpg` holding `"firebrick"` for four wheel drive cars and
+    `"grey40"` for the rest. Draw the scatterplot with and without
+    `scale_colour_identity()` and describe both legends.
 
-6. Build a stacked, a filled, and a dodged bar chart of `cut` within `color` from `diamonds`. When is each position adjustment most useful?
+6.  Map `class` to `x` in one layer and `displ` to `x` in another, then swap which layer
+    comes first. What does `ggplot2` do, and does the order matter?
 
-7. Why might you use `geom_jitter()` instead of `geom_count()` for overplotted discrete data? What are the trade-offs?
+# Geoms
+
+## Geoms do the drawing
+
+The geom is the part of the layer that decides what a plot *is*. Points make a
+scatterplot, lines make a line plot, and nothing else in the layer has to change.
+
+`ggplot2` ships with a large vocabulary of them. The useful way to organise it is by
+how many variables the geom shows at once.
+
+**Graphical primitives.** `geom_blank()`, `geom_point()`, `geom_path()`,
+`geom_ribbon()`, `geom_segment()`, `geom_rect()`, `geom_polygon()`, `geom_text()`.
+
+**One variable.** `geom_bar()` for a discrete variable. `geom_histogram()`,
+`geom_density()`, `geom_dotplot()` and `geom_freqpoly()` for a continuous one.
+
+---
+
+**Two variables.**
+
+-   Both continuous: `geom_point()`, `geom_quantile()`, `geom_rug()`, `geom_smooth()`,
+    `geom_text()`.
+
+-   Showing the joint distribution: `geom_bin2d()`, `geom_density2d()`, `geom_hex()`.
+
+-   At least one discrete: `geom_count()`, `geom_jitter()`.
+
+-   One continuous, one discrete: `geom_bar()`, `geom_boxplot()`, `geom_violin()`.
+
+-   One of them time: `geom_area()`, `geom_line()`, `geom_step()`.
+
+-   Uncertainty: `geom_crossbar()`, `geom_errorbar()`, `geom_linerange()`,
+    `geom_pointrange()`.
+
+-   Spatial: `geom_map()`.
+
+**Three variables.** `geom_contour()`, `geom_tile()`, `geom_raster()`.
+
+---
+
+Each geom understands a set of aesthetics, and some of them are required. A point needs
+`x` and `y`, and accepts `colour`, `size`, `shape` and `alpha`. An error bar needs
+`ymin` and `ymax` as well. The help page for a geom lists both sets, and that list is
+the fastest way to find out why a layer refuses to draw.
+
+Some geoms are the same picture with a different steering wheel. A rectangle can be
+specified three ways.
+
+| Geom | You supply |
+|------|------------|
+| `geom_tile()` | a centre (`x`, `y`) plus a `width` and `height` |
+| `geom_rect()` | the four edges (`xmin`, `xmax`, `ymin`, `ymax`) |
+| `geom_polygon()` | four rows of corner coordinates |
+
+Pick whichever matches the columns you already have. Reshaping data to suit a geom when
+another geom fits it as it stands is wasted work.
+
+## Exercises
+
+1.  Open the help for `geom_segment()`, `geom_ribbon()` and `geom_rect()`. Write down
+    the required aesthetics of each, then say what the three have in common that
+    `geom_point()` does not.
+
+2.  Draw the rectangle from `x = 2` to `x = 5` and `y = 10` to `y = 30` twice, once with
+    `geom_tile()` and once with `geom_rect()`. Which call was shorter, and would that
+    still be true if you had one row per rectangle with centre coordinates?
+
+3.  Suggest a geom for each job and give a reason, not just a name. Track one variable
+    through time. Show the full shape of one distribution. Show the trend in 50,000
+    points. Mark a handful of named observations.
+
+---
+
+4.  `mpg` has 234 rows and `drv` crossed with `trans` has few cells. Draw that pair
+    with `geom_point()`, then with `geom_count()`. What does the second one show that
+    the first destroys?
+
+5.  Take `geom_boxplot()` off a plot of `hwy` by `class` and put `geom_violin()` in its
+    place, changing nothing else. Explain why that substitution needs no other edit,
+    in terms of the five components of a layer.
+
+6.  Find a geom in the catalogue above that you have never used. Read its help page and
+    draw one plot with it on `mpg` or `diamonds`. Say in one sentence when you would
+    reach for it again.
+
+# Stats
+
+## Stats transform before drawing
+
+A stat takes the layer's data frame and returns a different data frame, usually a
+smaller one. It runs before the geom, so what the geom draws is often not what you
+passed in.
+
+You have been using stats all along. A histogram has no bars in its data, and a boxplot
+has no median.
+
+| Stat | Geoms built on it |
+|------|-------------------|
+| `stat_bin()` | `geom_bar()`, `geom_freqpoly()`, `geom_histogram()` |
+| `stat_bin2d()`, `stat_binhex()` | `geom_bin2d()`, `geom_hex()` |
+| `stat_boxplot()` | `geom_boxplot()` |
+| `stat_contour()` | `geom_contour()` |
+| `stat_smooth()` | `geom_smooth()` |
+| `stat_sum()` | `geom_count()` |
+
+---
+
+Some stats have no `geom_` wrapper, because there is no obvious default shape for them.
+`stat_ecdf()`, `stat_function()`, `stat_summary()`, `stat_qq()` and `stat_unique()` are
+the ones you are most likely to want.
+
+You can build such a layer from either end. Add a `stat_` and override its geom, or add
+a `geom_` and override its stat.
+
+```{r}
+#| fig.height: 2.5
+from_stat <- ggplot(mpg, aes(trans, cty)) + geom_point() +
+  stat_summary(geom = "point", fun = "mean", colour = "red", size = 4)
+from_geom <- ggplot(mpg, aes(trans, cty)) + geom_point() +
+  geom_point(stat = "summary", fun = "mean", colour = "red", size = 4)
+
+from_stat + from_geom
+```
+
+---
+
+The two are identical. The second spelling is better, because it puts the shape first
+and the transformation second, which is the order a reader thinks in.
+
+It also keeps an important fact visible. The red dots are not observations. Any layer
+whose `stat` is not `"identity"` is showing you a calculation, and that deserves to be
+stated in the code rather than discovered from the picture.
+
+## Generated variables
+
+A stat usually adds columns that were not in your data. `stat_bin()` returns `count`,
+`density` and `x`, one row per bin, and you can map any of them.
+
+To use one, wrap the name in `after_stat()`.
+
+```{r}
+#| fig.height: 2.5
+counts <- ggplot(diamonds, aes(price)) + geom_histogram(binwidth = 500)
+densities <- ggplot(diamonds, aes(price)) +
+  geom_histogram(aes(y = after_stat(density)), binwidth = 500)
+
+counts + densities
+```
+
+---
+
+`after_stat()` is not decoration. It tells `ggplot2` to look the name up after the stat
+has run rather than before, which matters when your own data happens to have a column
+called `count`. It also tells the next reader that the variable was computed, not
+measured.
+
+The two histograms above have the same shape, because rescaling by a constant cannot
+change one distribution. The point of `density` is comparing distributions of very
+different sizes.
+
+---
+
+`diamonds` has 21,551 ideal cut stones and 1,610 fair ones. A count based frequency
+polygon is therefore about group size, not about price.
+
+```{r}
+#| fig.height: 2.5
+by_count <- ggplot(diamonds, aes(price, colour = cut)) +
+  geom_freqpoly(binwidth = 500)
+by_density <- ggplot(diamonds, aes(price, colour = cut)) +
+  geom_freqpoly(aes(y = after_stat(density)), binwidth = 500)
+
+(by_count | by_density) & theme(legend.position = "none")
+```
+
+---
+
+The left panel says almost nothing except that some cuts are common. The right panel
+puts every group on the same footing, and an unpleasant result appears. Fair diamonds,
+the worst cut grade, sit at *higher* prices than ideal ones.
+
+That is not a pricing error. Cut is confounded with size, and large stones are usually
+cut to preserve weight rather than to maximise brilliance. Chapter 14 shows how to
+condition on carat and recover the effect you expected.
+
+Note what did the work here. Neither the data nor the geom changed. One generated
+variable was swapped for another.
+
+## Exercises
+
+1.  Replace the mean in the `trans` plot with a median, and add the first and third
+    quartiles using `fun.min` and `fun.max` with `geom = "pointrange"`. Which
+    transmission has the widest spread?
+
+2.  Draw `geom_bar()` of `class` with `aes(y = after_stat(prop), group = 1)`. Read the
+    y axis and explain what `group = 1` had to be there for.
+
+3.  Compare `carat` across levels of `cut` with `geom_freqpoly()`, once on counts and
+    once on `after_stat(density)`. Does the second panel support the explanation of the
+    price result given above?
+
+---
+
+4.  Use `stat_ecdf()` on `hwy` with `colour = drv`. State one thing the empirical
+    cumulative distribution shows more clearly than a frequency polygon does.
+
+5.  Build a `loess` fit of `hwy` on `displ` that returns standard errors, then reproduce
+    the default `geom_smooth()` display from it with `geom_ribbon()` and `geom_line()`.
+    What did `geom_smooth()` do for you that you had to do by hand?
+
+6.  Read `?stat_sum`, then use `geom_count()` to show what proportion of cars falls into
+    each combination of `drv` and `trans`. Which generated variable did you map, and
+    why not `count`?
+
+# Position adjustments
+
+## Moving things out of each other's way
+
+The last component fixes collisions. Once a stat has decided where things go, several
+of them may want the same spot, and the position adjustment decides who moves.
+
+Three of them are mostly for bars.
+
+-   `position_stack()` piles overlapping bars up. This is already the default for
+    `geom_bar()` with a `fill` mapping.
+
+-   `position_fill()` stacks and then stretches every bar to height 1.
+
+-   `position_dodge()` puts them side by side instead.
+
+```{r}
+#| fig.height: 2.4
+dplot <- ggplot(diamonds, aes(color, fill = cut)) +
+  labs(x = NULL, y = NULL) + theme(legend.position = "none")
+
+dplot + geom_bar()
+```
+
+---
+
+```{r}
+#| fig.height: 2.6
+filled <- dplot + geom_bar(position = "fill")
+dodged <- dplot + geom_bar(position = "dodge")
+
+filled + dodged
+```
+
+---
+
+Each answers a different question. Stacking shows how many diamonds there are of each
+colour, and buries the cut proportions inside bars of unequal height. Filling shows the
+cut composition within each colour, and throws away how many diamonds that colour has.
+Dodging keeps both readable but spends a lot of width.
+
+Choose by what you want compared. Totals, shares, or individual groups against each
+other.
+
+---
+
+**Doing nothing**
+
+`position_identity()` leaves everything where it fell. For bars that is close to
+useless, since each one hides the ones behind it, and even a transparent fill only
+half rescues it.
+
+```{r}
+#| fig.height: 2.6
+overlapped <- dplot + geom_bar(position = "identity", alpha = 1 / 2, colour = "grey50")
+as_lines <- ggplot(diamonds, aes(color, colour = cut)) +
+  geom_line(aes(group = cut), stat = "count") +
+  labs(x = NULL, y = NULL) + theme(legend.position = "none")
+
+overlapped + as_lines
+```
+
+---
+
+The right panel is the honest version of the same comparison. Lines do not occlude each
+other, so `identity` costs nothing, and the counts can be read group by group.
+
+That is the general rule. A position adjustment is only needed for geoms that take up
+area. Swap in a geom that does not, and the problem disappears instead of being
+managed.
+
+---
+
+**Adjustments for points**
+
+-   `position_nudge()` shifts everything by a fixed amount. Useful for pushing text
+    labels off the points they describe.
+
+-   `position_jitter()` adds a little random noise to every position.
+
+-   `position_jitterdodge()` dodges by group first, then jitters inside each group.
+
+Positions take their arguments differently from geoms and stats. You cannot pass them
+through the `...`, so you construct the position object yourself.
+
+```{r}
+#| fig.height: 2.4
+default_noise <- ggplot(mpg, aes(displ, hwy)) + geom_point(position = "jitter")
+tuned_noise <- ggplot(mpg, aes(displ, hwy)) +
+  geom_point(position = position_jitter(width = 0.05, height = 0.5))
+
+default_noise + tuned_noise
+```
+
+---
+
+`geom_jitter(width = 0.05, height = 0.5)` is the short way to write the second one.
+
+Pick the amounts deliberately. `displ` is recorded to one decimal place and `hwy` to
+whole numbers, so a width of 0.05 and a height of 0.5 move each point by less than the
+resolution of its own measurement. Noise that large would invent structure. Noise that
+small only separates ties.
+
+Jittering earns its keep on discrete or heavily rounded data, where exact overlaps are
+common. On genuinely continuous data there is usually nothing to separate.
+
+## Exercises
+
+1.  Label the five most efficient cars in `mpg` with `geom_text()`, then add
+    `position_nudge(y = 1)`. Read `?position_nudge` and say why nudging beats changing
+    the `y` mapping.
+
+2.  Draw `clarity` filled by `cut` three times, with `stack`, `fill` and `dodge`. For
+    each one, write the single question it answers best.
+
+3.  Try `position = "stack"` on a boxplot of `hwy` by `class`. Explain what a geom must
+    provide before stacking is even meaningful, and what it must provide to be dodgeable.
+
+---
+
+4.  Plot `hwy` against `class` with `colour = drv`, first with `geom_jitter()` and then
+    with `position_jitterdodge()`. Which one lets you compare drivetrains within a
+    class, and what did it cost?
+
+5.  Show the `drv` by `class` combinations with `geom_jitter()` and again with
+    `geom_count()`. Name one thing each technique tells you that the other cannot.
+
+6.  Build a stacked area plot of `unemploy` in `economics` and compare it with a plain
+    line. When is stacking areas a good idea, and what does it do to your ability to
+    read any series except the bottom one?
+
+## Recap
+
+-   A layer is data, a mapping, a geom, a stat and a position. `geom_` functions fill
+    in all five, and knowing which five is how you take control.
+
+-   Layers do not share data. Raw observations, a fitted curve and a set of labels can
+    come from three different data frames.
+
+-   A mapping in `ggplot()` reaches every layer. A mapping in a layer stays there. With
+    a smoother in the plot, that choice changes the model being fitted.
+
+-   Inside `aes()` goes a column name. Outside `aes()` goes a value. Mapping a constant
+    on purpose is how you name layers in a legend.
+
+-   Anything a stat computes is available through `after_stat()`. Swapping `count` for
+    `density` can change the whole conclusion of a plot.
+
+-   Position adjustments decide who moves when shapes collide. Stack for totals, fill
+    for shares, dodge for group comparisons, jitter for ties.
 
 ## Acknowledgement
 
--   **Copyright notice.** These teaching materials have been adapted from [**ggplot2: Elegant Graphics for Data Analysis (3e)**](https://ggplot2-book.org/layers.html). All rights are reserved by the original authors and publishers.
+-   **Source.** These slides follow the structure and the teaching sequence of
+    [**ggplot2: Elegant Graphics for Data Analysis (3e)**](https://ggplot2-book.org/layers.html)
+    by Hadley Wickham, Danielle Navarro and Thomas Lin Pedersen. The explanations,
+    examples and exercises here have been rewritten for this course; any errors in
+    them are mine and not the book's.
 
--   **Non-commercial use only.** These materials are strictly intended for educational purposes and must not be used for commercial gain or profit.
+-   **Copyright.** All rights in the original work are reserved by its authors and
+    publishers. Students are encouraged to read the book itself, which is freely
+    available online.
 
--   **Proper attribution.** Any reproduction, distribution, or use of these materials must provide proper attribution to the original source.
+-   **Non-commercial use only.** These materials are for teaching and must not be used
+    for commercial gain.
 
+-   **Attribution.** Any reuse or redistribution must credit both the original book and
+    this course.

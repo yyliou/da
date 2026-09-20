@@ -1,6 +1,6 @@
 ---
 title: "資料分析"
-subtitle: "第十三章：逐層建構圖形"
+subtitle: "第十三章：一層一層把圖疊出來"
 author: "劉昱佑"
 institute: "實踐大學"
 lang: zh-TW
@@ -36,99 +36,140 @@ include-after-body:
     </script>
 ---
 
-```{r setup, include=FALSE}
+```{r}
+#| label: setup
+#| include: false
 library(ggplot2)
+library(patchwork)
+library(dplyr)
+library(tibble)
 library(showtext)
 
-# 載入中文字型，讓圖內中文正常顯示
 font_add_google("Noto Sans TC", "noto")
 showtext_auto()
-theme_update(text = element_text(family = "noto"))
+theme_set(theme_grey(base_family = "noto"))
 
-knitr::opts_chunk$set(fig.align = "center")
-```
-
-# 逐層建構圖形
-
-## 概覽
-
-`ggplot2` 背後的關鍵理念之一，是它讓你能**反覆迭代**，一次一個圖層地建構出複雜的圖形。每個圖層可以取用不同的資料集與不同的美學映射，因而能在單一圖形中結合來自多個來源的資料。
-
-你已經用 `geom_point()`、`geom_histogram()` 等函式建立過圖層。本章將解剖一個圖層，並示範如何控制它的**五個**組成成分：
-
-- **資料（Data）**——圖層所繪製的資料框
-- **美學映射（Aesthetic mappings）**——變數如何連結到視覺屬性
-- **幾何物件（Geom）**——渲染每個觀測值的幾何物件
-- **統計轉換（Stat）**——繪製前所套用的統計轉換
-- **位置調整（Position）**——重疊元素如何被錯開
-
-# 建構一張圖
-
-## 兩個獨立步驟
-
-每當我們用 `ggplot()` 建立圖形並立即加上一個 geom 時，其實發生了兩個獨立步驟。首先，我們用預設資料集與美學映射建立圖形：
-
-```{r, echo=TRUE, warning=FALSE, message=FALSE, out.width="50%", fig.align='center'}
-p <- ggplot(mpg, aes(displ, hwy))
-p
-```
-
-此時還看不到任何東西——我們指定了資料與映射，但沒有用來繪製它們的幾何物件。
-
----
-
-接著加上一個圖層讓東西顯現：
-
-```{r, echo=TRUE, warning=FALSE, out.width="55%", fig.align='center'}
-p + geom_point()
-```
-
-`geom_point()` 是一個**捷徑**。在幕後它呼叫 `layer()` 函式，建立一個五個成分都完整指定的新圖層。
-
----
-
-明確寫出的 `layer()` 呼叫讓五個成分一覽無遺：
-
-```{r, echo=TRUE, eval=FALSE}
-p + layer(
-  mapping  = NULL,        # 沿用 ggplot() 的 aes()
-  data     = NULL,        # 沿用 ggplot() 的資料
-  geom     = "point",     # 幾何物件
-  stat     = "identity",  # 統計轉換
-  position = "identity"   # 位置調整
+knitr::opts_chunk$set(
+  echo = TRUE,
+  message = FALSE,
+  warning = FALSE,
+  fig.align = "center",
+  fig.width = 9,
+  fig.height = 3.6,
+  out.width = "72%"
 )
 ```
 
-你很少會把 `layer()` 完整寫出，因為太冗長。`geom_` 函式就是方便的捷徑：`geom_point(mapping, data, ...)` 完全等同於 `layer(mapping, data, geom = "point", ...)`。理解 `layer()` 仍有助於你對「圖層究竟是什麼」建立更清楚的心智模型。
+# 簡介
 
-# 資料
+## 這一章要做什麼
 
-## 資料
+前面幾章一直說「規則之後再解釋」。之後就是現在。
 
-每個圖層都必須有與之關聯的資料，且那份資料必須是**整潔資料框**——變數在欄、觀測值在列。這是個強限制，但有充分理由：你的資料是明確的、單一資料框易於儲存與分享，並能在「製作資料」與「視覺化資料」之間維持乾淨的分工。
+到目前為止，你都是呼叫 `geom_point()` 或 `geom_histogram()` 來加圖層，然後相信它會做對事。這樣可以用，但只要你想要的東西不在捷徑的功能表上，它就失效了。這一章把一個圖層拆開，讓你有能力自己組一個出來。
 
-關鍵在於，各圖層的資料**不必相同**。在一張圖中結合數個資料集往往很有用。為了說明，我們從 `mpg` 衍生兩個資料集：一個 loess 配適與一組離群值。
+另一個收穫是「疊加」。一張圖不是一次畫好的畫。它是一疊圖層，每一層都可以有自己的資料與自己的映射，你可以一直往上疊，疊到這張圖說出你想說的話為止。
 
 ---
 
-```{r, echo=TRUE, warning=FALSE, message=FALSE}
-library(tibble)
-library(dplyr)
+每一個圖層都由五個零件組成：
 
-mod  <- loess(hwy ~ displ, data = mpg)
-grid <- tibble(displ = seq(min(mpg$displ), max(mpg$displ), length = 50))
-grid$hwy <- predict(mod, newdata = grid)
+-   **資料（data）** — 這一層要讀的資料框。
 
-std_resid <- resid(mod) / mod$s
-outlier   <- filter(mpg, abs(std_resid) > 2)
-outlier[, c("model", "displ", "hwy")]
+-   **美學映射（aesthetic mappings）** — 資料框裡的哪個變數控制哪個視覺屬性。
+
+-   **幾何物件（geom）** — 每一列資料被畫成什麼形狀。
+
+-   **統計轉換（stat）** — 在畫之前先對資料做的運算。
+
+-   **位置調整（position adjustment）** — 形狀重疊時要怎麼挪開。
+
+你用過的每一個 `geom_` 函式都把這五個都填好了。大多數情況下它用合理的預設值填好四個，剩下一個讓你決定。接下來就一個一個看。
+
+# 建立一張圖
+
+## 兩個步驟，不是一個
+
+`ggplot()` 和 `geom_point()` 看起來像同一個慣用語，但它們做的是不同的事。
+
+`ggplot()` 建立一個圖物件，裡面放著預設資料與預設映射。它什麼都不會畫，因為還沒有人說要用什麼形狀。
+
+```{r}
+#| fig.height: 2.8
+base_plot <- ggplot(mpg, aes(displ, hwy))
+base_plot
 ```
 
 ---
 
-有了這些新資料集，我們便能增強原始散佈圖——疊上一條平滑線，並標註離群點。注意每個圖層都提供自己的 `data =`：
+加上一個圖層，東西才會出現。
 
-```{r, echo=TRUE, warning=FALSE, out.width="55%", fig.align='center'}
+```{r}
+#| fig.height: 2.8
+base_plot + geom_point()
+```
+
+座標軸早就由 `ggplot()` 決定好了。`geom_point()` 唯一貢獻的，是「每一列畫一個點」這個決定。
+
+---
+
+**`geom_point()` 是個捷徑**
+
+它底下其實是呼叫 `layer()`，把五個零件全部填滿。把這個呼叫完整寫出來，畫出來的圖一模一樣。
+
+```{r}
+#| fig.height: 2.6
+base_plot + layer(
+  mapping = NULL, data = NULL,
+  geom = "point", stat = "identity", position = "identity"
+)
+```
+
+---
+
+`mapping = NULL` 與 `data = NULL` 的意思是「從圖層級繼承」。`stat = "identity"` 的意思是「不要動資料」。`position = "identity"` 的意思是「每一列落在哪就畫在哪」。
+
+你幾乎不會親手寫 `layer()`，因為它太囉嗦，而 `geom_` 函式存在的目的就是讓你不用寫。但捷徑同時藏起了五個決定，知道是哪五個，你才能推理一張圖，而不是用猜的。
+
+從現在開始，請把 `geom_point(mapping, data, ...)` 讀成 `layer(mapping, data, geom = "point", ...)`。
+
+# 資料
+
+## 每一層都帶著自己的資料
+
+圖層需要資料，而且那份資料必須是整齊的資料框。變數放在欄，觀測值放在列，沒有別的形式。
+
+這個限制不是為了省事。它逼著資料成為一個你可以檢視、可以存檔、可以交給別人的物件，也讓「準備資料」與「畫圖」這兩件工作保持分離。一個接受零散向量的繪圖函式，會讓你畫出硬碟上任何檔案都重現不了的圖。
+
+有用的後果是：各層不必共用資料。每一層都可以讀不同的資料框，這就是你把模型、摘要與原始觀測值放進同一張圖的方法。
+
+---
+
+為了示範，我們從 `mpg` 造出兩筆小資料。第一筆是在規則格點上算出的平滑配適值。
+
+```{r}
+mod <- loess(hwy ~ displ, data = mpg)
+grid <- tibble(displ = seq(min(mpg$displ), max(mpg$displ), length = 50))
+grid$hwy <- predict(mod, newdata = grid)
+head(grid, 3)
+```
+
+---
+
+第二筆是這個配適嚴重猜錯的車。把每個殘差除以殘差尺度，等於換上同一把尺，「超過 2」在哪裡都代表同一件事。
+
+```{r}
+std_resid <- resid(mod) / mod$s
+outlier <- filter(mpg, abs(std_resid) > 2)
+outlier[c("model", "displ", "hwy")]
+```
+
+---
+
+三個圖層、三筆資料、一張圖。
+
+```{r}
+#| fig.height: 2.8
 ggplot(mpg, aes(displ, hwy)) +
   geom_point() +
   geom_line(data = grid, colour = "blue", linewidth = 1.5) +
@@ -137,256 +178,468 @@ ggplot(mpg, aes(displ, hwy)) +
 
 ---
 
-圖層裡需要明確的 `data =`，但 `ggplot()` 裡不需要。這是因為引數順序不同：`ggplot(data, mapping)` 對上 `geom_*(mapping, data)`。這個不一致為「資料只在 `ggplot()` 指定一次」的常見情況減少了打字量。
+照順序讀這些圖層。點來自 `mpg`，藍線來自 `grid`，標籤來自 `outlier`。三層都從圖層級繼承了 `aes(displ, hwy)`，所以它們才會對得起來。只有 `geom_text()` 自己多加了一個映射。
 
-同一張圖也可以不設預設資料集、改為每個圖層各自提供資料：
+注意那個 `data =`。在圖層裡它是必要的，在 `ggplot()` 裡則可以省略，因為兩者的引數順序不同。
 
-```{r, echo=TRUE, eval=FALSE}
+-   `ggplot(data, mapping)`
+
+-   `geom_point(mapping, data)`
+
+這個不對稱是刻意的。兩邊都把你最常指定的東西排在前面，而且圖層的第二個位置引數如果不寫名稱，會被默默當成資料。
+
+---
+
+**完全不設預設資料**
+
+如果沒有哪一筆資料算是主角，就讓 `ggplot()` 空著，每一層自己帶資料。
+
+```{r}
+#| eval: false
 ggplot(mapping = aes(displ, hwy)) +
   geom_point(data = mpg) +
   geom_line(data = grid) +
   geom_text(data = outlier, aes(label = model))
 ```
 
-當有一個主要資料集時，這種寫法較不清楚；但若沒有單一資料集居主導地位，你可能會偏好它。
+三個來源地位對等時，這樣寫是誠實的。其中一個明顯是這張圖的主題時，這樣寫比較差，因為讀的人得把三層都看過，才知道這張圖在講什麼。
 
-# 美學映射
+## 練習
 
-## 美學映射
+1.  配適 `loess(cty ~ displ, data = mpg)`，造一個有 30 個排氣量值的格點，把預測值當成線疊在原始資料的散佈圖上。沿著 x 軸，哪一段的曲線你最不信任？資料裡的什麼告訴你這件事？
 
-以 `aes()` 定義的美學映射，描述變數如何映射到視覺屬性：
+2.  用這個配適的標準化殘差，抓出配適最差的四輛車，用 `geom_text()` 標出來。它們屬於哪個 `class`？這是否暗示模型少放了一個變數？
 
-```{r, echo=TRUE, eval=FALSE}
-aes(x = displ, y = hwy, colour = class)
-```
-
-前兩個引數預設為 `x` 與 `y`，因此 `aes(displ, hwy, colour = class)` 等價。幾項準則：
-
-- 在 `aes()` 中只做簡單運算；把複雜轉換移到明確的 `dplyr::mutate()`。
-- 在 `aes()` 內**絕不要**用 `$`（例如 `diamonds$carat`）來引用變數。這會破壞封裝，並在 ggplot2 重排列順序時（如分面時）出錯。
+3.  用 `group_by(class)` 與 `summarise(n = n(), hwy = mean(hwy))` 摘要 `mpg`，把各類別的平均畫成點，並寫一句話說明哪一個類別的平均最不可靠。
 
 ---
 
-### 圖層 vs. 整圖的美學
+4.  把前面那張三層圖改寫成 `ggplot()` 裡不放資料的版本。兩種寫法畫出同一張圖。說明你會把哪一種放進共用的程式檔，理由是什麼。
 
-映射可在 `ggplot()`、個別圖層、或兩者皆提供。下列各式產生相同的規格：
+5.  給 `geom_line()` 一筆有 `displ` 但沒有 `hwy` 的資料框。先預測錯誤訊息會說什麼，再跑一次，然後說這個訊息其實是在抱怨五個零件裡的哪一個。
 
-```{r, echo=TRUE, eval=FALSE}
+6.  把 `geom_line(data = grid)` 的 `data =` 拿掉，改用位置引數傳 `grid`。說明 `ggplot2` 會把它當成什麼。
+
+# 美學映射
+
+## `aes()` 在做什麼
+
+`aes()` 把一個視覺屬性和一個變數配成對。
+
+```{r}
+#| eval: false
+aes(x = displ, y = hwy, colour = class)
+```
+
+前兩個引數預設就是 `x` 與 `y`，所以 `aes(displ, hwy, colour = class)` 講的是同一件事。有兩個習慣值得及早養成。
+
+-   `aes()` 裡面的運算要保持簡單。`aes(log(carat), log(price))` 沒問題，再長一點就該搬進 `mutate()`，那裡你至少看得到運算結果。
+
+-   絕對不要在 `aes()` 裡寫 `diamonds$carat`。映射應該指的是一個欄位名稱，而 `$` 抽出來的是一個脫離資料框的向量。等到分面或統計轉換把列重新排過，那個向量就對不上了。
+
+## 圖層級映射與圖層映射
+
+映射可以寫在 `ggplot()` 裡、寫在某一層裡，或兩邊各寫一半。下面四種寫法建出同一份規格。
+
+```{r}
+#| eval: false
 ggplot(mpg, aes(displ, hwy, colour = class)) + geom_point()
 ggplot(mpg, aes(displ, hwy)) + geom_point(aes(colour = class))
 ggplot(mpg, aes(displ)) + geom_point(aes(y = hwy, colour = class))
 ggplot(mpg) + geom_point(aes(displ, hwy, colour = class))
 ```
 
-在圖層內，你可以**新增**、**覆寫**或**移除**映射：
+圖層裡的 `aes()` 不會取代圖層級的那一份，而是併進去，而且可以做三件事。
 
-| 操作 | 圖層美學 | 結果 |
-|---|---|---|
+| 操作 | 圖層的 aesthetics | 結果 |
+|------|------------------|------|
 | 新增 | `aes(colour = cyl)` | `aes(displ, hwy, colour = cyl)` |
 | 覆寫 | `aes(y = cty)` | `aes(displ, cty)` |
 | 移除 | `aes(y = NULL)` | `aes(displ)` |
 
 ---
 
-一旦加入多個圖層，這個區別就很重要。下面兩張圖都有效，但強調的重點不同——左圖把點**與**平滑線都依 class 上色，右圖只把點上色：
+只有一層時，寫在哪裡只是排版問題。有兩層時，它會改變這張圖，因為圖層級的映射傳得到每一層，圖層裡的不會。
 
-```{r, echo=TRUE, warning=FALSE, message=FALSE, out.width="50%", fig.align='center'}
-library(patchwork)
-p1 <- ggplot(mpg, aes(displ, hwy, colour = class)) +
-  geom_point() + geom_smooth(method = "lm", se = FALSE) +
-  theme(legend.position = "none")
-p2 <- ggplot(mpg, aes(displ, hwy)) +
-  geom_point(aes(colour = class)) + geom_smooth(method = "lm", se = FALSE) +
-  theme(legend.position = "none")
-p1 | p2
+```{r}
+#| fig.height: 2.6
+shared <- ggplot(mpg, aes(displ, hwy, colour = class)) +
+  geom_point() + geom_smooth(method = "lm", se = FALSE)
+points_only <- ggplot(mpg, aes(displ, hwy)) +
+  geom_point(aes(colour = class)) + geom_smooth(method = "lm", se = FALSE)
+
+(shared | points_only) & theme(legend.position = "none")
 ```
 
 ---
 
-### 設定 vs. 映射
+左邊的 `colour = class` 也傳給了平滑層，所以資料被切成七組，配了七條線。右邊的平滑層根本看不到 `class`，所以它對全部 234 輛車配一條線。
 
-除了把美學**映射**到變數，你也可以把它**設定**為單一常數值，作為圖層參數。規則是：
+兩張都對，只是在回答不同問題。左邊問的是排氣量的代價會不會因車型而異。右邊問的是各車型離整體趨勢有多遠。
 
-- 要讓外觀由變數決定 → 放在 `aes()` **內**。
-- 要覆寫固定的顏色或大小 → 把值放在 `aes()` **外**。
+這兩種都不是可以不加思索就接受的預設。只要圖裡有統計性質的圖層，就要檢查那一層看得到哪些映射。
 
-```{r, echo=TRUE, warning=FALSE, out.width="48%", fig.align='center'}
-s1 <- ggplot(mpg, aes(cty, hwy)) + geom_point(colour = "darkblue")
-s2 <- ggplot(mpg, aes(cty, hwy)) + geom_point(aes(colour = "darkblue"))
-s1 | s2
+## 設定（setting）與映射（mapping）
+
+你可以給美學屬性一個變數，也可以給它一個常數，而這兩者要寫在不同的地方。
+
+外觀要跟著資料走，就寫在 `aes()` **裡面**。只是想讓全部看起來是某個樣子，就當成普通的圖層引數寫在 `aes()` **外面**。
+
+```{r}
+#| fig.height: 2.6
+set_blue <- ggplot(mpg, aes(cty, hwy)) + geom_point(colour = "darkblue")
+mapped_blue <- ggplot(mpg, aes(cty, hwy)) + geom_point(aes(colour = "darkblue"))
+
+set_blue + mapped_blue
 ```
 
 ---
 
-上面第二張圖把顏色**映射**到字面字串 `"darkblue"`。這建立了一個只有一個水準的變數，預設離散尺度將它渲染成偏粉紅的色調——幾乎一定不是你想要的。
+左邊是你要的。右邊不是。
 
-不過，映射到常數對於**為圖層命名**、使其出現在圖例中，是真正有用的：
+在 `aes()` 裡面，`"darkblue"` 不是一個顏色，而是資料，是一個每一格的值都等於字串 `"darkblue"` 的欄位。離散型的顏色尺度盡忠職守，把這唯一的水準配給調色盤的第一個顏色，再替一個毫無資訊的變數做出一個圖例。那個粉橘色是尺度給的答案，不是你給的。
 
-```{r, echo=TRUE, warning=FALSE, message=FALSE, out.width="55%", fig.align='center'}
+把它記成一條關於型別的規則：**`aes()` 裡面放欄位名稱，`aes()` 外面放值。**
+
+---
+
+**刻意去映射一個值**
+
+還有第三條路：映射那個字串，然後叫尺度照字面用它。
+
+```{r}
+#| fig.height: 2.6
+ggplot(mpg, aes(cty, hwy)) +
+  geom_point(aes(colour = "darkblue")) +
+  scale_colour_identity()
+```
+
+`scale_colour_identity()` 會跳過調色盤，直接把資料值當成顏色用。當某個欄位本來就存著顏色名稱時，這是正確的工具；拿它來寫 `colour = "darkblue"` 則是繞遠路。
+
+---
+
+**替圖層命名**
+
+圖層一多，映射到常數就真的有用了。給每一層一個名字，圖例就變成這些圖層的對照表。
+
+```{r}
+#| fig.height: 2.6
 ggplot(mpg, aes(displ, hwy)) +
   geom_point() +
   geom_smooth(aes(colour = "loess"), method = "loess", se = FALSE) +
   geom_smooth(aes(colour = "lm"), method = "lm", se = FALSE) +
-  labs(colour = "Method")
+  labs(colour = "方法")
 ```
 
-# 幾何物件
-
-## 幾何物件
-
-幾何物件（**geom**）負責圖層的實際渲染，並決定圖形的類型。點 geom 做出散佈圖；線 geom 做出折線圖。`ggplot2` 內建龐大的 geom 詞彙，依其所顯示的變數數目組織：
-
-- **圖形基元**：`geom_blank()`、`geom_point()`、`geom_path()`、`geom_ribbon()`、`geom_segment()`、`geom_rect()`、`geom_polygon()`、`geom_text()`
-- **單變數**：`geom_bar()`、`geom_histogram()`、`geom_density()`、`geom_dotplot()`、`geom_freqpoly()`
-- **雙變數**：`geom_point()`、`geom_smooth()`、`geom_boxplot()`、`geom_bin2d()`、`geom_hex()`、`geom_count()`、`geom_jitter()`、`geom_area()`、`geom_line()`、`geom_step()`
-- **三變數**：`geom_contour()`、`geom_tile()`、`geom_raster()`
-
----
-
-每個 geom 都理解一組美學，其中有些是**必需的**。點需要 `x` 與 `y`，並理解 `colour`、`size`、`shape`；長條需要高度（`ymax`），並理解 `width`、邊框顏色與填色。
-
-有些 geom 的差別主要在於**參數化方式**。你可以用三種方式畫同一個方塊：
-
-| Geom | 參數化 |
-|---|---|
-| `geom_tile()` | 位置（`x`、`y`）+ 尺寸（`width`、`height`） |
-| `geom_rect()` | 四角（`xmin`、`xmax`、`ymin`、`ymax`） |
-| `geom_polygon()` | 一個含四個角 `x`/`y` 位置的四列資料框 |
-
-挑選與你資料相符的參數化，通常能讓圖容易得多。
-
-# 統計轉換
-
-## 統計轉換
-
-統計轉換（**stat**）會轉換資料——通常是加以摘要。許多熟悉的 geom 在幕後都由某個 stat 驅動：
-
-| Stat | Geoms |
-|---|---|
-| `stat_bin()` | `geom_bar()`、`geom_freqpoly()`、`geom_histogram()` |
-| `stat_bin2d()` | `geom_bin2d()` |
-| `stat_boxplot()` | `geom_boxplot()` |
-| `stat_smooth()` | `geom_smooth()` |
-| `stat_sum()` | `geom_count()` |
-
-其他 stat 沒有 `geom_` 捷徑，如 `stat_ecdf()`、`stat_function()`、`stat_summary()`、`stat_qq()`、`stat_unique()`。
-
----
-
-你可以加一個 `stat_()` 並覆寫其 geom，或加一個 `geom_()` 並覆寫其 stat。兩者都產生相同的紅色平均值標記：
-
-```{r, echo=TRUE, warning=FALSE, out.width="48%", fig.align='center'}
-m1 <- ggplot(mpg, aes(trans, cty)) +
-  geom_point() +
-  stat_summary(geom = "point", fun = "mean", colour = "red", size = 4)
-m2 <- ggplot(mpg, aes(trans, cty)) +
-  geom_point() +
-  geom_point(stat = "summary", fun = "mean", colour = "red", size = 4)
-m1 | m2
-```
-
-第二種寫法較佳：它清楚表明你顯示的是**摘要**，而非原始資料。
-
----
-
-### 生成變數
-
-stat 接受一個資料框、回傳一個資料框，往往會新增**新變數**讓你映射到美學。例如 `stat_bin()`（直方圖所用）會生成 `count`、`density`、`x`。要映射生成變數，把它的名稱包在 `after_stat()` 裡：
-
-```{r, echo=TRUE, warning=FALSE, out.width="48%", fig.align='center'}
-h1 <- ggplot(diamonds, aes(price)) + geom_histogram(binwidth = 500)
-h2 <- ggplot(diamonds, aes(price)) +
-  geom_histogram(aes(y = after_stat(density)), binwidth = 500)
-h1 | h2
-```
-
----
-
-`after_stat()` 可避免在原始資料已含同名變數時造成混淆，並向任何讀者表明該變數是由 stat 生成的。
-
-標準化為密度，對於比較大小差異懸殊的群組特別有用。比較 `cut` 內 `price` 的計數與密度：
-
-```{r, echo=TRUE, warning=FALSE, out.width="48%", fig.align='center'}
-f1 <- ggplot(diamonds, aes(price, colour = cut)) +
-  geom_freqpoly(binwidth = 500) + theme(legend.position = "none")
-f2 <- ggplot(diamonds, aes(price, colour = cut)) +
-  geom_freqpoly(aes(y = after_stat(density)), binwidth = 500) +
-  theme(legend.position = "none")
-f1 | f2
-```
-
-密度視圖揭示了一個意外：低品質鑽石平均看起來**更**貴。
-
-# 位置調整
-
-## 位置調整
-
-位置調整對圖層內元素的位置施加微調。三種主要用於**長條**：
-
-- `position_stack()`——把重疊長條相疊（長條的預設）
-- `position_fill()`——相疊並重新縮放，使每根長條都達到 1
-- `position_dodge()`——把重疊長條並排
-
-```{r, echo=TRUE, warning=FALSE, out.width="32%", fig.align='center'}
-dplot <- ggplot(diamonds, aes(color, fill = cut)) +
-  xlab(NULL) + ylab(NULL) + theme(legend.position = "none")
-a <- dplot + geom_bar()                        # 預設即為 stack
-b <- dplot + geom_bar(position = "fill")
-c <- dplot + geom_bar(position = "dodge")
-```
-
----
-
-```{r, echo=TRUE, warning=FALSE, out.width="32%", fig.align='center'}
-(a|b|c)
-```
-
----
-
-還有一個什麼都不做的 `position_identity()`。它對長條無用（每根都遮住後面的），但對線等不需調整的 geom 沒問題。
-
-三種位置調整主要用於**點**：
-
-- `position_nudge()`——把點移動一個固定偏移量
-- `position_jitter()`——對每個位置加入隨機雜訊
-- `position_jitterdodge()`——在組內錯開，再加入雜訊
-
----
-
-位置調整傳遞參數的方式與 stat、geom 不同：你建構一個位置物件，並把引數提供給它。
-
-```{r, echo=TRUE, warning=FALSE, out.width="48%", fig.align='center'}
-j1 <- ggplot(mpg, aes(displ, hwy)) + geom_point(position = "jitter")
-j2 <- ggplot(mpg, aes(displ, hwy)) +
-  geom_point(position = position_jitter(width = 0.05, height = 0.5))
-j1 | j2
-```
-
-冗長的寫法有捷徑：`geom_jitter(width = 0.05, height = 0.5)`。抖動對**離散**資料最有用，因為精確重疊很常見。
+兩個只有一個水準的變數，合成一個有兩個水準的尺度，讀者不必看圖說也知道哪條線是哪條。
 
 ## 練習
 
-1. `ggplot()` 的前兩個引數是 `data` 然後 `mapping`；而所有圖層函式的前兩個引數是 `mapping` 然後 `data`。為什麼順序不同？這告訴你最常設定的是什麼？
+1.  在不改變結果的前提下簡化下面三段，並說明原本多餘的是什麼。
 
-2. 用 `geom_line(data = grid)` 與 `geom_text(data = outlier)`，重現 §13.3 的增強版 `mpg` 散佈圖。然後改寫成在每個圖層各自指定資料、而非在 `ggplot()` 指定。
+    -   `ggplot(mpg) + geom_point(aes(displ, hwy)) + geom_smooth(aes(displ, hwy))`
 
-3. 解釋 `geom_point(colour = "darkblue")` 與 `geom_point(aes(colour = "darkblue"))` 的輸出差異。加上 `scale_colour_identity()` 如何改變後者？
+    -   `ggplot(mpg, aes(displ, hwy)) + geom_point(aes(displ, hwy), colour = "red")`
+
+    -   `ggplot(mpg, aes(displ)) + geom_point(aes(y = hwy)) + geom_rug(aes(x = displ))`
+
+2.  用 `geom_point()` 與 `geom_smooth(method = "lm")` 畫 `hwy` 對 `displ`，先把 `colour = drv` 放進 `ggplot()`，再放進 `geom_point()`。數一數各自配了幾條線，用一句話解釋差別。
+
+3.  從 `ggplot(mpg, aes(displ, hwy))` 出發，加上 `geom_bar(aes(y = NULL))`。這個「移除」替你換來了什麼？不寫它的話，長條圖層為什麼會失敗？
 
 ---
 
-4. 預設直方圖把長條高度映射到 `count`。改寫成使用 `after_stat(density)`，並說明各自在何時適用。
+4.  `geom_point(size = cty)` 與 `geom_point(aes(size = cty))` 的行為差很多。兩個都跑，讀第一個的錯誤訊息，說出它正在執行的是哪一條規則。
 
-5. 在 `cty` vs `trans` 的散佈圖上疊一個紅色「平均值」標記，一次用 `stat_summary(geom = "point", ...)`、一次用 `geom_point(stat = "summary", ...)`。哪種寫法更清楚地傳達意圖？
+5.  替 `mpg` 加一個 `shade` 欄位，四輪驅動的車填 `"firebrick"`，其餘填 `"grey40"`。畫出有 `scale_colour_identity()` 與沒有的兩張散佈圖，描述兩邊的圖例。
 
-6. 用 `diamonds` 為 `color` 內的 `cut` 建立堆疊、填充、並排三種長條圖。各位置調整何時最有用？
+6.  在一層把 `class` 映射到 `x`，在另一層把 `displ` 映射到 `x`，然後把兩層的先後順序對調。`ggplot2` 會怎麼處理？順序有差嗎？
 
-7. 對過度重疊的離散資料，為什麼你可能用 `geom_jitter()` 而非 `geom_count()`？各有何取捨？
+# 幾何物件
+
+## geom 負責畫
+
+geom 是圖層裡決定「這是什麼圖」的部分。點就是散佈圖，線就是折線圖，圖層裡其他東西一個字都不必改。
+
+`ggplot2` 內建的 geom 詞彙很大。比較好用的整理方式，是看它一次呈現幾個變數。
+
+**圖形基本元件。** `geom_blank()`、`geom_point()`、`geom_path()`、`geom_ribbon()`、`geom_segment()`、`geom_rect()`、`geom_polygon()`、`geom_text()`。
+
+**一個變數。** 離散變數用 `geom_bar()`。連續變數用 `geom_histogram()`、`geom_density()`、`geom_dotplot()`、`geom_freqpoly()`。
+
+---
+
+**兩個變數。**
+
+-   兩個都連續：`geom_point()`、`geom_quantile()`、`geom_rug()`、`geom_smooth()`、`geom_text()`。
+
+-   呈現聯合分布：`geom_bin2d()`、`geom_density2d()`、`geom_hex()`。
+
+-   至少一個離散：`geom_count()`、`geom_jitter()`。
+
+-   一連續一離散：`geom_bar()`、`geom_boxplot()`、`geom_violin()`。
+
+-   其中一個是時間：`geom_area()`、`geom_line()`、`geom_step()`。
+
+-   不確定性：`geom_crossbar()`、`geom_errorbar()`、`geom_linerange()`、`geom_pointrange()`。
+
+-   空間資料：`geom_map()`。
+
+**三個變數。** `geom_contour()`、`geom_tile()`、`geom_raster()`。
+
+---
+
+每個 geom 都認得一組美學屬性，其中有些是必填的。點需要 `x` 與 `y`，並接受 `colour`、`size`、`shape` 與 `alpha`。誤差線還需要 `ymin` 與 `ymax`。geom 的說明頁會把兩組都列出來，而那份清單是查出「這一層為什麼畫不出來」最快的方法。
+
+有些 geom 其實是同一張圖，只是換了方向盤。一個長方形有三種指定法。
+
+| Geom | 你要提供 |
+|------|---------|
+| `geom_tile()` | 中心點（`x`、`y`）加上 `width` 與 `height` |
+| `geom_rect()` | 四個邊（`xmin`、`xmax`、`ymin`、`ymax`） |
+| `geom_polygon()` | 四列角點座標 |
+
+挑那個符合你現有欄位的。當另一個 geom 本來就吃得下你的資料，為了遷就這一個而去重塑資料，是白做工。
+
+## 練習
+
+1.  打開 `geom_segment()`、`geom_ribbon()` 與 `geom_rect()` 的說明，寫下各自的必填美學屬性，再說出這三者有什麼共同點是 `geom_point()` 沒有的。
+
+2.  把 `x` 從 2 到 5、`y` 從 10 到 30 的長方形畫兩次，一次用 `geom_tile()`，一次用 `geom_rect()`。哪一個呼叫比較短？如果你手上的資料是一列一個長方形、記的是中心座標，答案還一樣嗎？
+
+3.  下面四件事各建議一個 geom，並給理由而不只是名字。追蹤一個變數隨時間的變化。呈現一個分布的完整形狀。呈現五萬個點裡的趨勢。標出少數幾個指名的觀測值。
+
+---
+
+4.  `mpg` 有 234 列，`drv` 與 `trans` 交叉後格子很少。先用 `geom_point()` 畫這一對，再用 `geom_count()` 畫。第二張顯示了什麼是第一張毀掉的？
+
+5.  把 `hwy` 對 `class` 那張圖的 `geom_boxplot()` 換成 `geom_violin()`，其他一個字都不改。用圖層五個零件的語言，解釋為什麼這個替換不需要動到別的地方。
+
+6.  從上面的清單裡找一個你從來沒用過的 geom。讀它的說明頁，用 `mpg` 或 `diamonds` 畫一張圖，並用一句話說明你下次會在什麼情況再用它。
+
+# 統計轉換
+
+## stat 在畫之前先動手
+
+stat 拿走圖層的資料框，回傳另一個資料框，通常比較小。它在 geom 之前執行，所以 geom 畫出來的東西，常常不是你傳進去的東西。
+
+你一直都在用 stat。直方圖的資料裡沒有長條，盒鬚圖的資料裡也沒有中位數。
+
+| Stat | 以它為基礎的 geom |
+|------|------------------|
+| `stat_bin()` | `geom_bar()`、`geom_freqpoly()`、`geom_histogram()` |
+| `stat_bin2d()`、`stat_binhex()` | `geom_bin2d()`、`geom_hex()` |
+| `stat_boxplot()` | `geom_boxplot()` |
+| `stat_contour()` | `geom_contour()` |
+| `stat_smooth()` | `geom_smooth()` |
+| `stat_sum()` | `geom_count()` |
+
+---
+
+有些 stat 沒有對應的 `geom_` 外殼，因為它們沒有一個理所當然的預設形狀。你最可能用得到的是 `stat_ecdf()`、`stat_function()`、`stat_summary()`、`stat_qq()` 與 `stat_unique()`。
+
+這種圖層可以從任一端組起來。加一個 `stat_` 然後覆寫它的 geom，或加一個 `geom_` 然後覆寫它的 stat。
+
+```{r}
+#| fig.height: 2.5
+from_stat <- ggplot(mpg, aes(trans, cty)) + geom_point() +
+  stat_summary(geom = "point", fun = "mean", colour = "red", size = 4)
+from_geom <- ggplot(mpg, aes(trans, cty)) + geom_point() +
+  geom_point(stat = "summary", fun = "mean", colour = "red", size = 4)
+
+from_stat + from_geom
+```
+
+---
+
+兩者完全相同。第二種寫法比較好，因為它先講形狀、後講運算，這正是讀的人腦中的順序。
+
+它也讓一件重要的事保持可見：那些紅點不是觀測值。任何 `stat` 不是 `"identity"` 的圖層，呈現的都是一個計算結果，而這件事應該寫在程式碼裡，不該讓人從圖上猜出來。
+
+## stat 產生的變數
+
+stat 通常會加上一些你資料裡本來沒有的欄位。`stat_bin()` 會回傳 `count`、`density` 與 `x`，一個組距一列，而你可以映射其中任何一個。
+
+要用它們，就把名字包在 `after_stat()` 裡。
+
+```{r}
+#| fig.height: 2.5
+counts <- ggplot(diamonds, aes(price)) + geom_histogram(binwidth = 500)
+densities <- ggplot(diamonds, aes(price)) +
+  geom_histogram(aes(y = after_stat(density)), binwidth = 500)
+
+counts + densities
+```
+
+---
+
+`after_stat()` 不是裝飾。它告訴 `ggplot2` 要在 stat 跑完之後才去查這個名字，而不是在那之前，這在你自己的資料剛好也有一欄叫 `count` 時很重要。它同時也告訴下一個讀程式的人：這個變數是算出來的，不是量出來的。
+
+上面兩張直方圖形狀一樣，因為除以一個常數不可能改變單一分布的形狀。`density` 的用處在於比較大小差很多的組。
+
+---
+
+`diamonds` 裡有 21,551 顆 ideal 切工、1,610 顆 fair 切工。因此以計數為基礎的次數多邊形講的是組的大小，不是價格。
+
+```{r}
+#| fig.height: 2.5
+by_count <- ggplot(diamonds, aes(price, colour = cut)) +
+  geom_freqpoly(binwidth = 500)
+by_density <- ggplot(diamonds, aes(price, colour = cut)) +
+  geom_freqpoly(aes(y = after_stat(density)), binwidth = 500)
+
+(by_count | by_density) & theme(legend.position = "none")
+```
+
+---
+
+左邊那張幾乎只說了「某些切工比較常見」。右邊把每一組放到同一個基準上，然後跑出一個不太舒服的結果。切工最差的 fair 鑽石，價格反而比 ideal 高。
+
+這不是標錯價。切工和大小是混淆的，大顆的原石通常是為了留住重量而切，不是為了把火光切到最亮。第 14 章會示範怎麼在控制 carat 之後，把你原本預期的效果找回來。
+
+注意這裡真正起作用的是什麼。資料沒變，geom 也沒變，只是換掉了一個 stat 產生的變數。
+
+## 練習
+
+1.  把 `trans` 那張圖裡的平均換成中位數，再用 `fun.min` 與 `fun.max` 搭配 `geom = "pointrange"` 加上第一與第三四分位數。哪一種變速箱的分散程度最大？
+
+2.  用 `aes(y = after_stat(prop), group = 1)` 畫 `class` 的 `geom_bar()`。讀 y 軸，並解釋 `group = 1` 非寫不可的理由。
+
+3.  用 `geom_freqpoly()` 比較各 `cut` 的 `carat`，一次用計數，一次用 `after_stat(density)`。第二張圖是否支持前面對價格結果的解釋？
+
+---
+
+4.  對 `hwy` 用 `stat_ecdf()` 並加上 `colour = drv`。說出一件經驗累積分布比次數多邊形更清楚呈現的事。
+
+5.  建一個會回傳標準誤的 `loess` 配適（`hwy` 對 `displ`），再用 `geom_ribbon()` 與 `geom_line()` 重現 `geom_smooth()` 的預設樣子。`geom_smooth()` 替你做了哪些你現在得自己動手的事？
+
+6.  讀 `?stat_sum`，然後用 `geom_count()` 呈現 `drv` 與 `trans` 每一種組合各佔多少比例。你映射了哪一個 stat 產生的變數？為什麼不是 `count`？
+
+# 位置調整
+
+## 把東西從彼此身上挪開
+
+最後一個零件處理碰撞。stat 決定好東西該放哪裡之後，可能有好幾個都想佔同一格，位置調整決定誰要讓開。
+
+有三種主要用在長條上。
+
+-   `position_stack()` 把重疊的長條往上疊。有 `fill` 映射的 `geom_bar()` 本來就預設用它。
+
+-   `position_fill()` 先疊起來，再把每一根長條拉長到高度 1。
+
+-   `position_dodge()` 改成並排。
+
+```{r}
+#| fig.height: 2.4
+dplot <- ggplot(diamonds, aes(color, fill = cut)) +
+  labs(x = NULL, y = NULL) + theme(legend.position = "none")
+
+dplot + geom_bar()
+```
+
+---
+
+```{r}
+#| fig.height: 2.6
+filled <- dplot + geom_bar(position = "fill")
+dodged <- dplot + geom_bar(position = "dodge")
+
+filled + dodged
+```
+
+---
+
+三者回答不同的問題。堆疊顯示每種顏色各有幾顆鑽石，代價是切工比例被埋在高度不一的長條裡。填滿顯示每種顏色內部的切工組成，代價是丟掉了這個顏色到底有多少顆。並排兩邊都讀得到，但很吃寬度。
+
+依你想讓人比較什麼來選：總量、比例，或是各組之間互相比。
+
+---
+
+**什麼都不做**
+
+`position_identity()` 讓所有東西留在原地。對長條來說這幾乎沒用，因為每一根都會擋住後面那根，就算填色半透明也只救得回一半。
+
+```{r}
+#| fig.height: 2.6
+overlapped <- dplot + geom_bar(position = "identity", alpha = 1 / 2, colour = "grey50")
+as_lines <- ggplot(diamonds, aes(color, colour = cut)) +
+  geom_line(aes(group = cut), stat = "count") +
+  labs(x = NULL, y = NULL) + theme(legend.position = "none")
+
+overlapped + as_lines
+```
+
+---
+
+右邊那張才是同一個比較的誠實版本。線不會互相遮蔽，所以 `identity` 什麼代價都不用付，而且計數可以一組一組讀出來。
+
+這就是通則。只有會佔面積的 geom 才需要位置調整。換上一個不佔面積的 geom，問題是消失，而不是被管理。
+
+---
+
+**給點用的調整**
+
+-   `position_nudge()` 把所有東西平移固定的量。用來把文字標籤推離它所描述的點很好用。
+
+-   `position_jitter()` 替每個位置加上一點隨機雜訊。
+
+-   `position_jitterdodge()` 先依組別並排，再在每組內部加雜訊。
+
+位置調整接收引數的方式和 geom、stat 不一樣。你不能透過 `...` 傳進去，必須自己建一個位置物件。
+
+```{r}
+#| fig.height: 2.4
+default_noise <- ggplot(mpg, aes(displ, hwy)) + geom_point(position = "jitter")
+tuned_noise <- ggplot(mpg, aes(displ, hwy)) +
+  geom_point(position = position_jitter(width = 0.05, height = 0.5))
+
+default_noise + tuned_noise
+```
+
+---
+
+第二種寫法有個簡寫：`geom_jitter(width = 0.05, height = 0.5)`。
+
+抖動的幅度要刻意挑。`displ` 記到小數點後一位，`hwy` 記到整數，所以寬度 0.05、高度 0.5 讓每個點移動的距離都小於它自己的量測精度。雜訊再大一點就會無中生有造出結構，再小一點就只是把重疊的點分開而已。
+
+抖動的價值在離散或被大幅四捨五入的資料上，因為那裡完全重疊很常見。真正連續的資料通常沒有東西需要分開。
+
+## 練習
+
+1.  用 `geom_text()` 標出 `mpg` 裡最省油的五輛車，再加上 `position_nudge(y = 1)`。讀 `?position_nudge`，說明為什麼推移比直接改 `y` 映射好。
+
+2.  以 `cut` 填色畫 `clarity` 三次，分別用 `stack`、`fill` 與 `dodge`。各寫出它最適合回答的那一個問題。
+
+3.  在 `hwy` 對 `class` 的盒鬚圖上試 `position = "stack"`。用圖層的語言解釋：一個 geom 要提供什麼，堆疊才有意義？要提供什麼，並排才有意義？
+
+---
+
+4.  以 `colour = drv` 畫 `hwy` 對 `class`，先用 `geom_jitter()`，再用 `position_jitterdodge()`。哪一個讓你能在同一個車型內部比較驅動方式？代價是什麼？
+
+5.  用 `geom_jitter()` 呈現 `drv` 與 `class` 的組合，再用 `geom_count()` 呈現一次。各說出一件只有它做得到的事。
+
+6.  用 `economics` 的 `unemploy` 做一張堆疊面積圖，跟單純的折線圖比較。什麼時候堆疊面積是好主意？它對你讀出「最底下那條以外的任何一條」的能力造成什麼影響？
+
+## 重點回顧
+
+-   一個圖層是資料、映射、geom、stat 與位置調整。`geom_` 函式把五個都填好，知道是哪五個，才拿得回控制權。
+
+-   圖層不共用資料。原始觀測值、配適曲線與一組標籤可以來自三個不同的資料框。
+
+-   寫在 `ggplot()` 裡的映射傳得到每一層，寫在圖層裡的留在原地。圖裡有平滑層時，這個選擇會改變被配適的模型。
+
+-   `aes()` 裡面放欄位名稱，`aes()` 外面放值。刻意映射常數，是替圖層在圖例裡命名的方法。
+
+-   stat 算出來的任何東西都可以透過 `after_stat()` 取用。把 `count` 換成 `density`，一張圖的結論可能整個翻轉。
+
+-   位置調整決定形狀碰撞時誰要讓開。看總量用堆疊，看比例用填滿，比組別用並排，處理重疊用抖動。
 
 ## 版權聲明
 
--   **版權聲明。** 本教材改編自 [**ggplot2: Elegant Graphics for Data Analysis (3e)**](https://ggplot2-book.org/layers.html)。所有權利均由原作者與出版者保留。
+-   **來源。** 這份投影片依循 [**ggplot2: Elegant Graphics for Data Analysis (3e)**](https://ggplot2-book.org/layers.html)（Hadley Wickham、Danielle Navarro、Thomas Lin Pedersen 著）的架構與教學順序。其中的說明、範例與練習題皆為本課程重新撰寫，若有錯誤是我的責任，與原書無關。
 
--   **僅供非商業用途。** 本教材嚴格限定用於教育目的，不得用於商業獲利。
+-   **著作權。** 原書的一切權利由原作者與出版者保留。鼓勵同學直接閱讀原書，該書在網路上免費公開。
 
--   **適當標註出處。** 任何對本教材的重製、散布或使用，都必須適當標註原始出處。
+-   **僅限非商業用途。** 本教材僅供教學使用，不得用於營利。
 
+-   **出處標示。** 任何重製或散布，都必須同時標明原書與本課程。

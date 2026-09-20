@@ -6,11 +6,11 @@
 <script src="ch4-zh_files/libs/quarto-html/tippy.umd.min.js"></script>
 <link href="ch4-zh_files/libs/quarto-html/tippy.css" rel="stylesheet">
 <link href="ch4-zh_files/libs/quarto-html/light-border.css" rel="stylesheet">
-<link href="ch4-zh_files/libs/quarto-html/quarto-syntax-highlighting-15634bcf2e68342d4ad2dfa704d543f6.css" rel="stylesheet" id="quarto-text-highlighting-styles"><meta charset="utf-8">
-  <meta name="generator" content="quarto-1.9.38">
+<link href="ch4-zh_files/libs/quarto-html/quarto-syntax-highlighting-37eea08aefeeee20ff55810ff984fec1.css" rel="stylesheet" id="quarto-text-highlighting-styles"><meta charset="utf-8">
+  <meta name="generator" content="quarto-1.7.32">
 
   <meta name="author" content="劉昱佑">
-  <meta name="dcterms.date" content="2026-08-03">
+  <meta name="dcterms.date" content="2026-09-20">
   <title>資料分析</title>
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -18,9 +18,6 @@
   <link rel="stylesheet" href="ch4-zh_files/libs/revealjs/dist/reset.css">
   <link rel="stylesheet" href="ch4-zh_files/libs/revealjs/dist/reveal.css">
   <style>
-    /* Default styles provided by pandoc.
-    ** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
-    */
     code{white-space: pre-wrap;}
     span.smallcaps{font-variant: small-caps;}
     div.columns{display: flex; gap: min(4vw, 1.5em);}
@@ -99,7 +96,7 @@
     code span.vs { color: #20794d; } /* VerbatimString */
     code span.wa { color: #5e5e5e; font-style: italic; } /* Warning */
   </style>
-  <link rel="stylesheet" href="ch4-zh_files/libs/revealjs/dist/theme/quarto-2abc1c5b7b5c7eecd6137558e106e4c3.css">
+  <link rel="stylesheet" href="ch4-zh_files/libs/revealjs/dist/theme/quarto-816793a8a4a837d14f6ea458e2f1c5cb.css">
   <link href="ch4-zh_files/libs/revealjs/plugin/quarto-line-highlight/line-highlight.css" rel="stylesheet">
   <link href="ch4-zh_files/libs/revealjs/plugin/reveal-menu/menu.css" rel="stylesheet">
   <link href="ch4-zh_files/libs/revealjs/plugin/reveal-menu/quarto-menu.css" rel="stylesheet">
@@ -211,307 +208,371 @@
     </div>
 </div>
 
-  <p class="date">2026-08-03</p>
+  <p class="date">2026-09-20</p>
 </section>
 <section>
 <section id="集體-geoms" class="title-slide slide level1 center">
 <h1>集體 geoms</h1>
 
 </section>
-<section id="集體-geoms-1" class="slide level2">
-<h2>集體 geoms</h2>
-<p>geoms 大致可分為<strong>個別（individual）</strong>或<strong>集體（collective）</strong>兩類。個別 geom 為資料的每一列呈現一個獨立的圖形物件——例如，<code>geom_point()</code> 為每筆觀測值放置單一個點。</p>
-<p>相對地，<strong>集體 geom（collective geom）</strong>用單一個幾何物件代表多筆觀測值。這種行為可能源自統計摘要（例如盒鬚圖），也可能是該 geom 定義本身所固有的（例如多邊形）。</p>
-<p>線（lines）與路徑（paths）則居於中間位置：每條呈現出來的線都由一連串直線段所構成，而每一段都編碼了兩個資料點。</p>
+<section id="兩種-geom" class="slide level2">
+<h2>兩種 geom</h2>
+<p><strong>個別 geom（individual geom）</strong>為資料的每一列畫出一個圖形物件。<code>geom_point()</code> 是最清楚的例子。兩百列資料就有兩百個點，你可以指著其中任何一個點，說出它背後 是哪一筆觀測值。</p>
+<p><strong>集體 geom（collective geom）</strong>則用一個圖形物件代表許多列。有時候是因為這個 圖層先做了摘要，盒鬚圖就是如此。有時候則是形狀本身的要求，例如多邊形，它需要 一整串的列才構成一個東西。</p>
+<p>線（line）與路徑（path）介於兩者之間。一條線是由一連串直線段接起來的，而每一 段都由恰好兩列資料決定。</p>
+</section>
+<section id="group-美學" class="slide level2">
+<h2><code>group</code> 美學</h2>
+<p>一旦一個 geom 可以涵蓋好幾列，就必須有東西來決定哪些列屬於同一組。那個東西就是 <code>group</code> 美學。</p>
+<p><code>group</code> 和 <code>colour</code>、<code>x</code> 一樣是美學，但有一點不同。它永遠不會被畫出來。它沒有 尺度，也不產生圖例。它唯一的工作，是在圖層執行之前先把資料切開。</p>
+<p>心智模型很短。依 <code>group</code> 把資料切開，讓圖層在每一塊上各跑一次，再把結果畫在 同一個面板上。</p>
 </section>
 <section class="slide level2">
 
-<p>支配觀測值如何被指派給圖形元素的機制，就是 <code>group</code> 美學。</p>
-<p>預設情況下，<code>group</code> 由圖中所映射的所有離散變數的交互作用推導而來。這種隱含的分組經常能產生我們想要的劃分——但當它做不到時，或當沒有任何離散變數存在時，就必須藉由把 <code>group</code> 映射到適當的變數，明確指定分組結構。</p>
+<p>你幾乎不必親手設定 <code>group</code>，因為 ggplot2 會給一個預設值。預設的 group 是圖中 <strong>所有被映射的離散變數的交互作用</strong>。</p>
+<p>這個預設值正確的次數比你想像的多，而它失敗的方式有兩種，都可以預料。</p>
+<ul>
+<li><p>圖中沒有映射任何離散變數，於是每一列都落在同一組。</p></li>
+<li><p>圖中有離散變數，但它不是定義你在意的那個單位的變數。</p></li>
+</ul>
+<p>兩種失敗的修法一樣。把 <code>group</code> 映射到能指名那個單位的變數。</p>
 </section>
 <section class="slide level2">
 
-<p><strong><code>Oxboys</code> 資料集</strong></p>
-<p>本章各範例都取材自 <code>nlme</code> 套件中的 <code>Oxboys</code> 資料集。它記錄了 26 個男孩（<code>Subject</code>）的身高（<code>height</code>）與置中後的年齡（<code>age</code>），每個人在九個不同時點（<code>Occasion</code>）被量測。<code>Subject</code> 與 <code>Occasion</code> 都以有序因子儲存。</p>
+<p>有一個推論值得早點講清楚，因為它常讓人意外。</p>
+<p><strong><code>group</code> 不只控制幾何，也控制統計轉換。</strong> 每個圖層的 stat 會對每一組各跑一次。 在一張有 26 組的圖裡，<code>geom_smooth()</code> 會配適 26 個模型，<code>geom_bar()</code> 會數 26 次。</p>
+<p>所以分組錯誤不只是畫錯而已。它會安靜地改變這張圖所報告的數字。</p>
+</section>
+<section id="oxboys-資料" class="slide level2">
+<h2><code>Oxboys</code> 資料</h2>
+<p>本章多數範例使用 <code>Oxboys</code>，它隨 <code>nlme</code> 套件一起提供。它記錄 26 個男孩的身高， 每個人都在九個時點被量測。</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb1-1"><a href=""></a><span class="fu">library</span>(ggplot2)</span>
-<span id="cb1-2"><a href=""></a><span class="fu">library</span>(nlme)</span>
-<span id="cb1-3"><a href=""></a><span class="fu">data</span>(Oxboys, <span class="at">package =</span> <span class="st">"nlme"</span>)</span>
-<span id="cb1-4"><a href=""></a><span class="fu">head</span>(Oxboys)</span></code></pre></div><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="sourceCode cell-code" id="cb1"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb1-1"><a href=""></a><span class="fu">head</span>(Oxboys, <span class="dv">4</span>)</span></code><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></pre></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>Grouped Data: height ~ age | Subject
   Subject     age height Occasion
 1       1 -1.0000  140.5        1
 2       1 -0.7479  143.4        2
 3       1 -0.4630  144.8        3
-4       1 -0.1643  147.1        4
-5       1 -0.0027  147.7        5
-6       1  0.2466  150.2        6</code></pre>
+4       1 -0.1643  147.1        4</code></pre>
 </div>
 </div>
+<p><code>Subject</code> 指出是哪個男孩，<code>Occasion</code> 指出是第幾次量測，兩者都存成有序因子。 <code>age</code> 是以年為單位的年齡，且已置中，零代表研究期間的中點。全部 234 列，每個 男孩各九列。</p>
 </section></section>
 <section>
 <section id="多個群組單一美學" class="title-slide slide level1 center">
 <h1>多個群組、單一美學</h1>
 
 </section>
-<section id="多個群組單一美學-1" class="slide level2">
-<h2>多個群組、單一美學</h2>
-<p>一個常見的情境是：想把資料分成不同群組，同時又以相同的視覺樣式呈現所有群組。目標是讓個別受試者可被區分，而不必為它們加上標籤。具有許多受試者的縱貫性研究經常需要這種處理，所產生的圖非正式地被稱為<strong>義大利麵圖（spaghetti plots）</strong>。</p>
-<p>下圖描繪每個男孩隨時間的成長軌跡。在 <code>aes()</code> 中設定 <code>group = Subject</code>，會指示 <code>geom_line()</code> 為每位受試者畫出一條相連的線：</p>
-</section>
-<section class="slide level2">
-
+<section id="一位受試者一條線" class="slide level2">
+<h2>一位受試者一條線</h2>
+<p>分組最常見的理由，是要把各個單位分開，但不必替它們加上標籤。你想看到 26 條 成長曲線就是 26 條曲線，而不是去查哪一條是誰。</p>
+<p>把 <code>group</code> 映射到 <code>Subject</code>，就是在告訴 <code>geom_line()</code> 一條線在哪裡結束、下一條 從哪裡開始。</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb3"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb3-1"><a href=""></a><span class="fu">ggplot</span>(Oxboys, <span class="fu">aes</span>(age, height, <span class="at">group =</span> Subject)) <span class="sc">+</span></span>
+<div class="sourceCode cell-code" id="cb3"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb3-1"><a href=""></a><span class="fu">ggplot</span>(Oxboys, <span class="fu">aes</span>(age, height, <span class="at">group =</span> Subject)) <span class="sc">+</span></span>
 <span id="cb3-2"><a href=""></a>  <span class="fu">geom_point</span>() <span class="sc">+</span></span>
-<span id="cb3-3"><a href=""></a>  <span class="fu">geom_line</span>()</span></code></pre></div><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb3-3"><a href=""></a>  <span class="fu">geom_line</span>()</span></code><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch4-zh_files/figure-revealjs/unnamed-chunk-2-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:75.0%"></section>
+<img data-src="ch4-zh_files/figure-revealjs/unnamed-chunk-3-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
 <section class="slide level2">
 
-<p><strong>沒有正確分組會發生什麼？</strong></p>
-<p>如果省略 <code>group</code> 美學，ggplot2 找不到離散變數，便會把所有觀測值都視為屬於同一個群組。其結果是一種特有的<strong>鋸齒型態（sawtooth pattern）</strong>——線以任意的順序連接來自不同受試者的觀測值——這顯然會造成誤導：</p>
-<div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb4"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb4-1"><a href=""></a><span class="fu">ggplot</span>(Oxboys, <span class="fu">aes</span>(age, height)) <span class="sc">+</span></span>
-<span id="cb4-2"><a href=""></a>  <span class="fu">geom_point</span>() <span class="sc">+</span></span>
-<span id="cb4-3"><a href=""></a>  <span class="fu">geom_line</span>()</span></code></pre></div><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></div>
-
-</div>
-<img data-src="ch4-zh_files/figure-revealjs/unnamed-chunk-3-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:70.0%"></section>
-<section class="slide level2">
-
-<p><strong>依多個變數分組</strong></p>
-<p>當一個群組是由多於一個變數的組合、而非單一欄位所定義時，使用 <code>interaction()</code> 建構一個複合的分組鍵：</p>
-<div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb5"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb5-1"><a href=""></a><span class="co"># 範例：同時依學校與學生分組</span></span>
-<span id="cb5-2"><a href=""></a><span class="fu">aes</span>(<span class="at">group =</span> <span class="fu">interaction</span>(school_id, student_id))</span></code></pre></div><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></div>
-</div>
-<p>這確保了共享相同學校<em>且</em>相同學生識別碼的觀測值，會被視為屬於同一個群組。</p>
+<p>這類圖稱為義大利麵圖（spaghetti plot），它回答了摘要統計量回答不了的問題。</p>
+<p>這些線相當接近直線，彼此也相當接近平行。這段期間的成長是穩定的，而且男孩們的 成長速率大致相近。真正把他們分開的是起點。最高與最低那兩條線之間的差距，遠大於 這個差距在四年之間的變化。換句話說，身高的變異幾乎都是男孩之間的差異，而不是 長得多快的差異。</p>
 </section>
-<section id="練習" class="slide level2">
-<h2>練習</h2>
-<ol type="1">
-<li><p>為 <code>cyl</code> 的每個值畫出 <code>hwy</code> 的盒鬚圖，但不要把 <code>cyl</code> 轉換成因子。你必須設定哪個額外的美學才能讓它運作？</p></li>
-<li><p>修改下面的圖，使得 <code>displ</code> 的每個整數值都產生一個獨立的盒鬚圖：</p></li>
-</ol>
+<section id="這裡的預設分組會怎樣" class="slide level2">
+<h2>這裡的預設分組會怎樣</h2>
+<p>拿掉 <code>group</code> 映射，整張圖就沒有意義了。</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb6"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb6-1"><a href=""></a><span class="fu">ggplot</span>(mpg, <span class="fu">aes</span>(displ, cty)) <span class="sc">+</span></span>
-<span id="cb6-2"><a href=""></a>  <span class="fu">geom_boxplot</span>()</span></code></pre></div><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="sourceCode cell-code" id="cb4"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb4-1"><a href=""></a><span class="fu">ggplot</span>(Oxboys, <span class="fu">aes</span>(age, height)) <span class="sc">+</span></span>
+<span id="cb4-2"><a href=""></a>  <span class="fu">geom_point</span>() <span class="sc">+</span></span>
+<span id="cb4-3"><a href=""></a>  <span class="fu">geom_line</span>()</span></code><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></pre></div>
+
 </div>
+<img data-src="ch4-zh_files/figure-revealjs/unnamed-chunk-4-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
+<section class="slide level2">
+
+<p>鋸齒不是資料的特徵。它是預設分組完全照著指示做事的結果。</p>
+<p><code>age</code> 與 <code>height</code> 都是連續變數，所以圖中沒有映射任何離散變數，於是只有一組， 裡面裝著全部 234 列。<code>geom_line()</code> 依 <code>age</code> 排序，再把它們串成單一條路徑。每當 這條路徑走完一個男孩的量測值，它就往下跳到下一個男孩最早的那一筆，那一跳就是 鋸齒的下降邊。</p>
+<p>請注意，沒有任何東西出錯。圖層只是把它拿到的那一組畫出來而已。</p>
+</section>
+<section id="依多個變數分組" class="slide level2">
+<h2>依多個變數分組</h2>
+<p>有時候單位是好幾個欄位的組合，而不是單一欄位。<code>interaction()</code> 可以建出這個 複合鍵。</p>
+<div class="cell" data-layout-align="center">
+<div class="sourceCode cell-code" id="cb5"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb5-1"><a href=""></a><span class="fu">ggplot</span>(mpg, <span class="fu">aes</span>(drv, hwy, <span class="at">group =</span> <span class="fu">interaction</span>(drv, year))) <span class="sc">+</span></span>
+<span id="cb5-2"><a href=""></a>  <span class="fu">geom_boxplot</span>()</span></code><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></pre></div>
+
+</div>
+<img data-src="ch4-zh_files/figure-revealjs/unnamed-chunk-5-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
+<section class="slide level2">
+
+<p>這裡的單位是「某個驅動方式在某個車款年份」，所以每種驅動方式有兩個盒子，而不是 一個。</p>
+<p>需要這個映射，是因為 <code>year</code> 是以數值儲存的。ggplot2 只把離散變數放進預設的 group，所以少了 <code>interaction()</code>，兩個年份會被併成同一個盒子，比較也就消失了。</p>
+<p><code>interaction(drv, year)</code> 與 <code>interaction(year, drv)</code> 切出來的分組完全相同。順序 只改變水準的名稱，而沒有人會看到那些名稱，因為 <code>group</code> 不會被畫出來。</p>
 </section></section>
 <section>
 <section id="不同圖層上的不同群組" class="title-slide slide level1 center">
 <h1>不同圖層上的不同群組</h1>
 
 </section>
-<section id="不同圖層上的不同群組-1" class="slide level2">
-<h2>不同圖層上的不同群組</h2>
-<p>在某些情況下，一張圖的不同圖層需要不同層級的彙總。例如，某一個圖層可能顯示個別的軌跡，而另一個圖層則覆蓋單一條整體趨勢線。</p>
-<p>如果分組美學在 <code>ggplot()</code> 中被全域設定，它會傳播到每一個圖層——包括 <code>geom_smooth()</code>。其結果是每個群組各有一條平滑線，而這通常不是我們想要的：</p>
-</section>
-<section class="slide level2">
-
+<section id="全域的分組有時太多" class="slide level2">
+<h2>全域的分組有時太多</h2>
+<p>不同圖層常常需要不同程度的彙總。這裡我們要的是一位男孩一條線，加上整個世代一條 趨勢線。</p>
+<p>把 <code>group</code> 設在 <code>ggplot()</code> 裡做不到這件事，因為寫在 <code>ggplot()</code> 裡的映射會被每一 個圖層繼承。</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb7"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb7-1"><a href=""></a><span class="fu">ggplot</span>(Oxboys, <span class="fu">aes</span>(age, height, <span class="at">group =</span> Subject)) <span class="sc">+</span></span>
-<span id="cb7-2"><a href=""></a>  <span class="fu">geom_line</span>() <span class="sc">+</span></span>
-<span id="cb7-3"><a href=""></a>  <span class="fu">geom_smooth</span>(<span class="at">method =</span> <span class="st">"lm"</span>, <span class="at">se =</span> <span class="cn">FALSE</span>)</span></code></pre></div><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="sourceCode cell-code" id="cb6"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb6-1"><a href=""></a><span class="fu">ggplot</span>(Oxboys, <span class="fu">aes</span>(age, height, <span class="at">group =</span> Subject)) <span class="sc">+</span></span>
+<span id="cb6-2"><a href=""></a>  <span class="fu">geom_line</span>() <span class="sc">+</span></span>
+<span id="cb6-3"><a href=""></a>  <span class="fu">geom_smooth</span>(<span class="at">method =</span> <span class="st">"lm"</span>, <span class="at">se =</span> <span class="cn">FALSE</span>)</span></code><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch4-zh_files/figure-revealjs/unnamed-chunk-6-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:70.0%"><p>這會為每位受試者各產生一條線性配適，而非一條摘要所有男孩的單一趨勢線。請記得：分組不僅控制幾何，也控制統計轉換——每個 stat 都會針對每個群組獨立執行。</p>
-</section>
+<img data-src="ch4-zh_files/figure-revealjs/unnamed-chunk-6-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
 <section class="slide level2">
 
-<p><strong>解決問題：圖層專屬的分組</strong></p>
-<p>解法是把 <code>group</code> 美學從全域的 <code>ggplot()</code> 呼叫移到 <code>geom_line()</code> 之中。<code>geom_smooth()</code> 圖層於是沒有離散變數可供分組，便預設把所有觀測值視為一個群組，產生單一條整體的平滑線：</p>
+<p>那張圖裡有 26 條配適線，一位男孩一條，疊在 26 條原始線上面。</p>
+<p>這正是第一節講的「stat 也會被分組影響」被畫出來的樣子。<code>geom_smooth()</code> 繼承了 <code>group = Subject</code>，所以 <code>lm()</code> 跑了 26 次，每次用九個點。結果並沒有錯，它只是在 我們問世代的問題時，回答了個別男孩的問題。</p>
+</section>
+<section id="只替一個圖層分組" class="slide level2">
+<h2>只替一個圖層分組</h2>
+<p>把映射從 <code>ggplot()</code> 搬進真正需要它的那個圖層。</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb8"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb8-1"><a href=""></a><span class="fu">ggplot</span>(Oxboys, <span class="fu">aes</span>(age, height)) <span class="sc">+</span></span>
-<span id="cb8-2"><a href=""></a>  <span class="fu">geom_line</span>(<span class="fu">aes</span>(<span class="at">group =</span> Subject)) <span class="sc">+</span></span>
-<span id="cb8-3"><a href=""></a>  <span class="fu">geom_smooth</span>(<span class="at">method =</span> <span class="st">"lm"</span>, <span class="at">linewidth =</span> <span class="dv">2</span>, <span class="at">se =</span> <span class="cn">FALSE</span>)</span></code></pre></div><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="sourceCode cell-code" id="cb7"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb7-1"><a href=""></a><span class="fu">ggplot</span>(Oxboys, <span class="fu">aes</span>(age, height)) <span class="sc">+</span></span>
+<span id="cb7-2"><a href=""></a>  <span class="fu">geom_line</span>(<span class="fu">aes</span>(<span class="at">group =</span> Subject)) <span class="sc">+</span></span>
+<span id="cb7-3"><a href=""></a>  <span class="fu">geom_smooth</span>(<span class="at">method =</span> <span class="st">"lm"</span>, <span class="at">linewidth =</span> <span class="dv">2</span>, <span class="at">se =</span> <span class="cn">FALSE</span>)</span></code><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch4-zh_files/figure-revealjs/unnamed-chunk-7-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:65.0%"></section>
+<img data-src="ch4-zh_files/figure-revealjs/unnamed-chunk-7-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
 <section class="slide level2">
 
-<p><strong>關鍵重點</strong></p>
-<p>在 <code>ggplot()</code> 中設定的美學是<strong>全域的</strong>，會套用到後續的每一個圖層。在個別 geom 函式中設定的美學則是<strong>局部的</strong>，只套用到該圖層。當不同圖層需要不同的分組結構時，這個區別至關重要。</p>
+<p>現在 <code>geom_line()</code> 有分組，<code>geom_smooth()</code> 沒有。由於圖中沒有映射任何離散變數， 平滑圖層退回到只有一組，於是對全部 234 列配適單一個模型。</p>
+<p>要記住的規則是那條關於美學的通則，不是分組專屬的特例。寫在 <code>ggplot()</code> 裡的映射 是全域的，會傳到每一個圖層。寫在 geom 裡面的映射是局部的，到那一層為止。<code>group</code> 和其他美學一樣遵守這條規則。</p>
+<p>那條粗線是整個世代的平均成長曲線。把它對照細線來讀，就看得出它解釋掉的變異有 多麼少。</p>
 </section></section>
 <section>
 <section id="覆寫預設的分組" class="title-slide slide level1 center">
 <h1>覆寫預設的分組</h1>
 
 </section>
-<section id="覆寫預設的分組-1" class="slide level2">
-<h2>覆寫預設的分組</h2>
-<p>有時一張圖具有離散的 x 軸，但我們仍想畫出<em>跨</em>群組、而非群組內連接觀測值的線。這種型態出現在交互作用圖、剖面圖與平行座標圖等。</p>
-<p>考慮在每個量測時點 <code>Occasion</code> 畫出 <code>height</code> 的盒鬚圖。由於 <code>Occasion</code> 是離散變數，ggplot2 自動為每個時點畫一個盒鬚圖：</p>
+<section id="預設剛好就是你要的時候" class="slide level2">
+<h2>預設剛好就是你要的時候</h2>
+<p><code>Occasion</code> 是因子，所以它成為預設的 group，<code>geom_boxplot()</code> 就替每一次量測各畫 一個盒子。</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb9"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb9-1"><a href=""></a><span class="fu">ggplot</span>(Oxboys, <span class="fu">aes</span>(Occasion, height)) <span class="sc">+</span></span>
-<span id="cb9-2"><a href=""></a>  <span class="fu">geom_boxplot</span>()</span></code></pre></div><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="sourceCode cell-code" id="cb8"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb8-1"><a href=""></a><span class="fu">ggplot</span>(Oxboys, <span class="fu">aes</span>(Occasion, height)) <span class="sc">+</span></span>
+<span id="cb8-2"><a href=""></a>  <span class="fu">geom_boxplot</span>()</span></code><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch4-zh_files/figure-revealjs/unnamed-chunk-8-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:65.0%"></section>
-<section class="slide level2">
-
-<p><strong>天真地加上線並不奏效</strong></p>
-<p>只是把 <code>geom_line()</code> 加到盒鬚圖上，所畫出的線是在每個時點<em>之內</em>（連接同一個 x 位置的觀測值），而非<em>跨</em>時點、依受試者連接。這是因為預設的分組是由 <code>Occasion</code> 驅動的：</p>
-<div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb10"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb10-1"><a href=""></a><span class="fu">ggplot</span>(Oxboys, <span class="fu">aes</span>(Occasion, height)) <span class="sc">+</span></span>
-<span id="cb10-2"><a href=""></a>  <span class="fu">geom_boxplot</span>() <span class="sc">+</span></span>
-<span id="cb10-3"><a href=""></a>  <span class="fu">geom_line</span>(<span class="at">colour =</span> <span class="st">"#3366FF"</span>, <span class="at">alpha =</span> <span class="fl">0.5</span>)</span></code></pre></div><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></div>
-
-</div>
-<img data-src="ch4-zh_files/figure-revealjs/unnamed-chunk-9-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:65.0%"></section>
-<section class="slide level2">
-
-<p><strong>在單一圖層中覆寫分組</strong></p>
-<p>修正之道是在 <code>geom_line()</code> 中明確覆寫分組，指定每位受試者各一條線。盒鬚圖圖層保留其依 <code>Occasion</code> 的預設分組，而線圖層使用 <code>Subject</code>：</p>
-<div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb11"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb11-1"><a href=""></a><span class="fu">ggplot</span>(Oxboys, <span class="fu">aes</span>(Occasion, height)) <span class="sc">+</span></span>
-<span id="cb11-2"><a href=""></a>  <span class="fu">geom_boxplot</span>() <span class="sc">+</span></span>
-<span id="cb11-3"><a href=""></a>  <span class="fu">geom_line</span>(<span class="fu">aes</span>(<span class="at">group =</span> Subject), <span class="at">colour =</span> <span class="st">"#3366FF"</span>, <span class="at">alpha =</span> <span class="fl">0.5</span>)</span></code></pre></div><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></div>
-
-</div>
-<img data-src="ch4-zh_files/figure-revealjs/unnamed-chunk-10-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:65.0%"><p>如今每一條藍線都描繪出一個男孩在全部九個時點的成長，正如我們所期望的。</p>
+<img data-src="ch4-zh_files/figure-revealjs/unnamed-chunk-8-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"><p>九個盒子，而程式裡沒有寫任何 <code>group</code> 映射。這就是預設值正常運作的樣子。</p>
 </section>
-<section id="練習-1" class="slide level2">
-<h2>練習</h2>
-<ol start="3" type="1">
-<li>在示範「把連續顏色 vs.&nbsp;離散顏色映射到線」的差異時，離散的例子需要 <code>aes(group = 1)</code>。為什麼？省略它會發生什麼？<code>aes(group = 1)</code> 與 <code>aes(group = 2)</code> 之間有什麼差別？</li>
-</ol>
+<section id="同一個預設放錯圖層" class="slide level2">
+<h2>同一個預設放錯圖層</h2>
+<p>現在把個別的軌跡疊上去。</p>
+<div class="cell" data-layout-align="center">
+<div class="sourceCode cell-code" id="cb9"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb9-1"><a href=""></a><span class="fu">ggplot</span>(Oxboys, <span class="fu">aes</span>(Occasion, height)) <span class="sc">+</span></span>
+<span id="cb9-2"><a href=""></a>  <span class="fu">geom_boxplot</span>() <span class="sc">+</span></span>
+<span id="cb9-3"><a href=""></a>  <span class="fu">geom_line</span>(<span class="at">colour =</span> <span class="st">"#3366FF"</span>, <span class="at">alpha =</span> <span class="fl">0.5</span>)</span></code><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></pre></div>
+
+</div>
+<img data-src="ch4-zh_files/figure-revealjs/unnamed-chunk-9-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
+<section class="slide level2">
+
+<p>這些線是垂直的，而這正好透露了它們連接的是什麼。</p>
+<p><code>geom_line()</code> 繼承了和盒鬚圖相同的預設 group，所以它一個時點畫一條線。每條線把 那個時點量到的 26 個男孩連起來，而他們的 <code>x</code> 值都一樣。以圖層拿到的分組來說， 它只能畫成這樣。</p>
+<p>這個問題的老家就是離散座標軸。<code>x</code> 上的變數是離散的，於是成為預設的 group，因此 任何想要<strong>橫跨</strong>座標軸連點的圖層，都必須自己講清楚。</p>
+</section>
+<section id="在需要的那個圖層覆寫" class="slide level2">
+<h2>在需要的那個圖層覆寫</h2>
+<div class="cell" data-layout-align="center">
+<div class="sourceCode cell-code" id="cb10"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb10-1"><a href=""></a><span class="fu">ggplot</span>(Oxboys, <span class="fu">aes</span>(Occasion, height)) <span class="sc">+</span></span>
+<span id="cb10-2"><a href=""></a>  <span class="fu">geom_boxplot</span>() <span class="sc">+</span></span>
+<span id="cb10-3"><a href=""></a>  <span class="fu">geom_line</span>(<span class="fu">aes</span>(<span class="at">group =</span> Subject), <span class="at">colour =</span> <span class="st">"#3366FF"</span>, <span class="at">alpha =</span> <span class="fl">0.5</span>)</span></code><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></pre></div>
+
+</div>
+<img data-src="ch4-zh_files/figure-revealjs/unnamed-chunk-10-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
+<section class="slide level2">
+
+<p>兩個圖層、兩種不同的分組、一張圖。盒鬚圖保留預設值，摘要每一個時點。線覆寫了 預設值，跟著每一個男孩走。</p>
+<p>這個組合是交互作用圖、剖面圖與平行座標圖的基礎。在這些圖裡，離散座標軸承載群組， 而線圖層橫跨它們。</p>
+<p>這樣讀出來的東西也比單獨一個圖層多。盒子顯示整個世代穩定地長高。線有交叉，但 幅度都不大，所以在第一個時點偏矮的男孩，到第九個時點通常還是偏矮。這和第一張 義大利麵圖得到的結論相同，只是現在旁邊多了世代的摘要。</p>
 </section></section>
 <section>
 <section id="把美學對應到圖形物件" class="title-slide slide level1 center">
 <h1>把美學對應到圖形物件</h1>
 
 </section>
-<section id="把美學對應到圖形物件-1" class="slide level2">
-<h2>把美學對應到圖形物件</h2>
-<p>集體 geoms 會引出一個重要問題：當個別觀測值帶有不同的美學值時，這些值該如何映射到單一個幾何物件上？</p>
-<p>ggplot2 依 geom 類型不同而以不同方式處理。</p>
+<section id="一個物件好幾個值" class="slide level2">
+<h2>一個物件、好幾個值</h2>
+<p>集體 geom 會引出一個個別 geom 不會有的問題。如果同一組裡的各列帶著不同的 <code>colour</code> 值，那這個物件到底是什麼顏色？</p>
+<p>ggplot2 給了兩種不同的答案，適用哪一種，取決於這個物件能不能被切成「每一塊 剛好屬於一列」的碎片。</p>
+</section>
+<section id="線採用第一個點的值" class="slide level2">
+<h2>線採用第一個點的值</h2>
+<p>線可以被切開，因為每一段都來自兩列。規則是：一段線採用它兩個端點中<strong>第一個</strong>的 美學值。</p>
+<div class="cell" data-layout-align="center">
+<div class="sourceCode cell-code" id="cb11"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb11-1"><a href=""></a>segments <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(<span class="at">x =</span> <span class="dv">1</span><span class="sc">:</span><span class="dv">3</span>, <span class="at">y =</span> <span class="dv">1</span><span class="sc">:</span><span class="dv">3</span>, <span class="at">colour =</span> <span class="fu">c</span>(<span class="dv">1</span>, <span class="dv">3</span>, <span class="dv">5</span>))</span></code><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</div>
+<p>三列資料、三個顏色值，只會產生兩段線，所以一定有一個值用不到。</p>
 </section>
 <section class="slide level2">
 
-<p><strong>線與路徑：「第一個值」規則</strong></p>
-<p>對於 <code>geom_line()</code> 與 <code>geom_path()</code>，每一段都由兩個連續的觀測值定義。ggplot2 會把兩個觀測值中<strong>第一個</strong>的美學值（例如 <code>colour</code>）套用到每一段。最後一個觀測值的美學則永遠不會被套用到任何一段。</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb12"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb12-1"><a href=""></a><span class="fu">library</span>(patchwork)</span>
-<span id="cb12-2"><a href=""></a>df <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(<span class="at">x =</span> <span class="dv">1</span><span class="sc">:</span><span class="dv">3</span>, <span class="at">y =</span> <span class="dv">1</span><span class="sc">:</span><span class="dv">3</span>, <span class="at">colour =</span> <span class="fu">c</span>(<span class="dv">1</span>, <span class="dv">3</span>, <span class="dv">5</span>))</span>
-<span id="cb12-3"><a href=""></a></span>
-<span id="cb12-4"><a href=""></a>p1 <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(df, <span class="fu">aes</span>(x, y, <span class="at">colour =</span> <span class="fu">factor</span>(colour))) <span class="sc">+</span></span>
+<div class="sourceCode cell-code" id="cb12"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb12-1"><a href=""></a>discrete <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(segments, <span class="fu">aes</span>(x, y, <span class="at">colour =</span> <span class="fu">factor</span>(colour))) <span class="sc">+</span></span>
+<span id="cb12-2"><a href=""></a>  <span class="fu">geom_line</span>(<span class="fu">aes</span>(<span class="at">group =</span> <span class="dv">1</span>), <span class="at">linewidth =</span> <span class="dv">2</span>) <span class="sc">+</span></span>
+<span id="cb12-3"><a href=""></a>  <span class="fu">geom_point</span>(<span class="at">size =</span> <span class="dv">5</span>)</span>
+<span id="cb12-4"><a href=""></a>continuous <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(segments, <span class="fu">aes</span>(x, y, <span class="at">colour =</span> colour)) <span class="sc">+</span></span>
 <span id="cb12-5"><a href=""></a>  <span class="fu">geom_line</span>(<span class="fu">aes</span>(<span class="at">group =</span> <span class="dv">1</span>), <span class="at">linewidth =</span> <span class="dv">2</span>) <span class="sc">+</span></span>
 <span id="cb12-6"><a href=""></a>  <span class="fu">geom_point</span>(<span class="at">size =</span> <span class="dv">5</span>)</span>
 <span id="cb12-7"><a href=""></a></span>
-<span id="cb12-8"><a href=""></a>p2 <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(df, <span class="fu">aes</span>(x, y, <span class="at">colour =</span> colour)) <span class="sc">+</span></span>
-<span id="cb12-9"><a href=""></a>  <span class="fu">geom_line</span>(<span class="fu">aes</span>(<span class="at">group =</span> <span class="dv">1</span>), <span class="at">linewidth =</span> <span class="dv">2</span>) <span class="sc">+</span></span>
-<span id="cb12-10"><a href=""></a>  <span class="fu">geom_point</span>(<span class="at">size =</span> <span class="dv">5</span>)</span>
-<span id="cb12-11"><a href=""></a></span>
-<span id="cb12-12"><a href=""></a>p1 <span class="sc">|</span> p2</span></code></pre></div><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb12-8"><a href=""></a>discrete <span class="sc">|</span> continuous</span></code><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch4-zh_files/figure-revealjs/unnamed-chunk-11-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:70.0%"></section>
+<img data-src="ch4-zh_files/figure-revealjs/unnamed-chunk-12-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
 <section class="slide level2">
 
-<p>在左圖（離散顏色）中，第一個點與第一段是紅色，第二個點與第二段是綠色，而最後一個點（後面沒有跟著任何段）是藍色。</p>
-<p>在右圖（連續顏色）中，相同的「第一個值」原則套用於三種深淺的藍色。關鍵在於，ggplot2 <strong>不會</strong>在美學值之間平滑地內插——即使是連續變數也一樣。如果想要沿著線有平滑的顏色漸層，就必須手動執行內插：</p>
+<p>左圖中，第一段是第一個點的顏色，第二段是第二個點的顏色。第三個點的顏色被畫成 一個點，但永遠沒有輪到任何一段線。</p>
+<p>右圖把同樣的數字映射到連續尺度，行為完全一樣。這是大家最容易誤會的地方。 <strong>ggplot2 從不沿著路徑混合美學值</strong>，即使變數是連續的也一樣。你得到的是兩段各自 均勻的顏色，不是漸層。</p>
+<p>左圖裡的 <code>aes(group = 1)</code> 是有實質作用的。練習 3 會問你為什麼。</p>
 </section>
-<section class="slide level2">
-
-<p><strong>手動線性內插以做出平滑的顏色漸層</strong></p>
+<section id="自己做出漸層" class="slide level2">
+<h2>自己做出漸層</h2>
+<p>想要漸層，就得自己提供能做出漸層的那些列。在同一組格點上，把位置和美學值一起 內插。</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb13"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb13-1"><a href=""></a>xgrid <span class="ot">&lt;-</span> <span class="fu">with</span>(df, <span class="fu">seq</span>(<span class="fu">min</span>(x), <span class="fu">max</span>(x), <span class="at">length =</span> <span class="dv">50</span>))</span>
+<div class="sourceCode cell-code" id="cb13"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb13-1"><a href=""></a>xgrid <span class="ot">&lt;-</span> <span class="fu">with</span>(segments, <span class="fu">seq</span>(<span class="fu">min</span>(x), <span class="fu">max</span>(x), <span class="at">length =</span> <span class="dv">50</span>))</span>
 <span id="cb13-2"><a href=""></a>interp <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(</span>
-<span id="cb13-3"><a href=""></a>  <span class="at">x      =</span> xgrid,</span>
-<span id="cb13-4"><a href=""></a>  <span class="at">y      =</span> <span class="fu">approx</span>(df<span class="sc">$</span>x, df<span class="sc">$</span>y,      <span class="at">xout =</span> xgrid)<span class="sc">$</span>y,</span>
-<span id="cb13-5"><a href=""></a>  <span class="at">colour =</span> <span class="fu">approx</span>(df<span class="sc">$</span>x, df<span class="sc">$</span>colour, <span class="at">xout =</span> xgrid)<span class="sc">$</span>y</span>
-<span id="cb13-6"><a href=""></a>)</span>
-<span id="cb13-7"><a href=""></a><span class="fu">ggplot</span>(interp, <span class="fu">aes</span>(x, y, <span class="at">colour =</span> colour)) <span class="sc">+</span></span>
-<span id="cb13-8"><a href=""></a>  <span class="fu">geom_line</span>(<span class="at">linewidth =</span> <span class="dv">2</span>) <span class="sc">+</span></span>
-<span id="cb13-9"><a href=""></a>  <span class="fu">geom_point</span>(<span class="at">data =</span> df, <span class="at">size =</span> <span class="dv">5</span>)</span></code></pre></div><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></div>
-
+<span id="cb13-3"><a href=""></a>  <span class="at">x =</span> xgrid,</span>
+<span id="cb13-4"><a href=""></a>  <span class="at">y =</span> <span class="fu">approx</span>(segments<span class="sc">$</span>x, segments<span class="sc">$</span>y, <span class="at">xout =</span> xgrid)<span class="sc">$</span>y,</span>
+<span id="cb13-5"><a href=""></a>  <span class="at">colour =</span> <span class="fu">approx</span>(segments<span class="sc">$</span>x, segments<span class="sc">$</span>colour, <span class="at">xout =</span> xgrid)<span class="sc">$</span>y</span>
+<span id="cb13-6"><a href=""></a>)</span></code><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></pre></div>
 </div>
-<img data-src="ch4-zh_files/figure-revealjs/unnamed-chunk-12-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:70.0%"><p><code>approx()</code> 函式在 50 個等距的位置上，對 <code>y</code> 座標與 <code>colour</code> 值都進行線性內插，沿著路徑產生平滑的漸層。</p>
+<p>五十列會產生 49 段。每一段仍然是單一個均勻的顏色，但相鄰兩段的顏色已經夠接近， 眼睛就把它讀成連續的了。</p>
 </section>
 <section class="slide level2">
 
-<p><strong>額外的限制：線型必須固定</strong></p>
-<p>路徑與線受到一個重要限制：<code>linetype</code> 美學在整條線上必須保持固定。R 沒有任何機制可以呈現一條其線型（實線、虛線、點線等）沿其長度連續變化的線。</p>
-</section>
-<section class="slide level2">
-
-<p><strong>多邊形與其他複雜的集體 geoms</strong></p>
-<p>對於比線更複雜的 geoms——例如多邊形——單一個幾何物件可能對應到許多觀測值，使得不同美學值該如何協調變得曖昧不清。例如，如果一個多邊形的每個邊界頂點都指定不同的填色，那它該如何填色？</p>
-<p>ggplot2 用一條簡單的規則化解這個模糊：<strong>只有當整個群組的美學值全都相同時，才使用來自個別觀測值的美學</strong>。如果美學值有所不同，ggplot2 便改用它的預設值。</p>
-</section>
-<section class="slide level2">
-
-<p><strong>離散變數：分裂成子群組</strong></p>
-<p>對於<strong>離散的</strong> fill 或 colour 變數，ggplot2 會自動把該變數納入 group 美學。這會把集體 geom 分裂成更小的片段。對於長條圖與面積圖，把這些片段堆疊起來會保留未分組資料的形狀：</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb14"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb14-1"><a href=""></a>p1 <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(mpg, <span class="fu">aes</span>(class)) <span class="sc">+</span></span>
-<span id="cb14-2"><a href=""></a>  <span class="fu">geom_bar</span>()</span>
-<span id="cb14-3"><a href=""></a>p2 <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(mpg, <span class="fu">aes</span>(class, <span class="at">fill =</span> drv)) <span class="sc">+</span></span>
-<span id="cb14-4"><a href=""></a>  <span class="fu">geom_bar</span>()</span>
-<span id="cb14-5"><a href=""></a>p1 <span class="sc">|</span> p2</span></code></pre></div><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="sourceCode cell-code" id="cb14"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb14-1"><a href=""></a><span class="fu">ggplot</span>(interp, <span class="fu">aes</span>(x, y, <span class="at">colour =</span> colour)) <span class="sc">+</span></span>
+<span id="cb14-2"><a href=""></a>  <span class="fu">geom_line</span>(<span class="at">linewidth =</span> <span class="dv">2</span>) <span class="sc">+</span></span>
+<span id="cb14-3"><a href=""></a>  <span class="fu">geom_point</span>(<span class="at">data =</span> segments, <span class="at">size =</span> <span class="dv">5</span>)</span></code><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch4-zh_files/figure-revealjs/unnamed-chunk-13-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:70.0%"></section>
+<img data-src="ch4-zh_files/figure-revealjs/unnamed-chunk-14-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
 <section class="slide level2">
 
-<p><strong>長條搭配連續 fill：一個常見的陷阱</strong></p>
-<p>在 <code>geom_bar()</code> 中把<strong>連續</strong>變數映射到 <code>fill</code> 並不會以相同方式運作。由於每根長條橫跨多筆有不同 <code>hwy</code> 值的觀測值，沒有單一顏色能摘要它們，於是 ggplot2 退回到預設的灰色：</p>
-<div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb15"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb15-1"><a href=""></a><span class="fu">ggplot</span>(mpg, <span class="fu">aes</span>(class, <span class="at">fill =</span> hwy)) <span class="sc">+</span></span>
-<span id="cb15-2"><a href=""></a>  <span class="fu">geom_bar</span>()</span></code></pre></div><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></div>
-
-</div>
-<img data-src="ch4-zh_files/figure-revealjs/unnamed-chunk-14-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:65.0%"></section>
-<section class="slide level2">
-
-<p><strong>修正之道：覆寫分組</strong></p>
-<p>要在每根長條內顯示多種填色，我們必須覆寫分組，使每個獨特的 <code>hwy</code> 值各自形成一段子長條。堆疊後的結果揭示了每個車輛 class 內高速公路燃油經濟性的分布：</p>
-<div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb16"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb16-1"><a href=""></a><span class="fu">ggplot</span>(mpg, <span class="fu">aes</span>(class, <span class="at">fill =</span> hwy, <span class="at">group =</span> hwy)) <span class="sc">+</span></span>
-<span id="cb16-2"><a href=""></a>  <span class="fu">geom_bar</span>()</span></code></pre></div><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></div>
-
-</div>
-<img data-src="ch4-zh_files/figure-revealjs/unnamed-chunk-15-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:65.0%"><p>使用這個技巧時，長條會依分組變數（此處為 <code>hwy</code>）所定義的順序堆疊。如果需要精確控制堆疊順序，請把 <code>hwy</code> 轉換成因子，並依需求排列其水準。</p>
+<p>同樣的手法救不了 <code>linetype</code>。虛線樣式必須在整條線上保持固定，因為 R 就是這樣畫 線的，底層沒有任何機制能讓樣式邊走邊變。</p>
+<p>如果你需要虛線樣式改變，你需要的是分成好幾條線。</p>
 </section>
-<section id="練習-2" class="slide level2">
+<section id="多邊形切不開" class="slide level2">
+<h2>多邊形切不開</h2>
+<p>多邊形沒有「第一列」可以優先採用。它是跨越許多頂點的一個封閉形狀，沒有任何合理 的方式能同時用四種顏色把它填滿。</p>
+<p>所以 ggplot2 對這類物件採用另一條規則。<strong>只有當該組所有列的美學值都一致時，才 採用資料列上的美學值。</strong> 如果各列不一致，就改用預設值，而那個映射就被安靜地 忽略了。</p>
+<p>該有顏色卻出現灰色長條，幾乎都是這條規則在運作。</p>
+</section>
+<section id="離散的-fill-會把-geom-切開" class="slide level2">
+<h2>離散的 fill 會把 geom 切開</h2>
+<p>在那條規則生效之前，ggplot2 會先試別的辦法。映射到 <code>fill</code> 或 <code>colour</code> 的離散 變數會被加進預設的 group，於是把集體 geom 切成更小的物件。</p>
+<div class="cell" data-layout-align="center">
+<div class="sourceCode cell-code" id="cb15"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb15-1"><a href=""></a>plain <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(mpg, <span class="fu">aes</span>(class)) <span class="sc">+</span> <span class="fu">geom_bar</span>()</span>
+<span id="cb15-2"><a href=""></a>split <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(mpg, <span class="fu">aes</span>(class, <span class="at">fill =</span> drv)) <span class="sc">+</span> <span class="fu">geom_bar</span>()</span>
+<span id="cb15-3"><a href=""></a></span>
+<span id="cb15-4"><a href=""></a>plain <span class="sc">|</span> split</span></code><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></pre></div>
+
+</div>
+<img data-src="ch4-zh_files/figure-revealjs/unnamed-chunk-15-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
+<section class="slide level2">
+
+<p><code>drv</code> 是離散的，所以分組鍵變成 <code>class</code> 乘上 <code>drv</code>，每根長條最多裂成三塊。每一列 仍然只被數一次，所以把這些塊堆疊起來，會精確地還原出原本那根長條。</p>
+<p>這就是為什麼這招對長條圖與面積圖行得通。這些塊互不重疊，而且高度可以相加，所以 把 geom 切開不會有任何代價。</p>
+</section>
+<section id="連續的-fill-不會" class="slide level2">
+<h2>連續的 fill 不會</h2>
+<div class="cell" data-layout-align="center">
+<div class="sourceCode cell-code" id="cb16"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb16-1"><a href=""></a><span class="fu">ggplot</span>(mpg, <span class="fu">aes</span>(class, <span class="at">fill =</span> hwy)) <span class="sc">+</span></span>
+<span id="cb16-2"><a href=""></a>  <span class="fu">geom_bar</span>()</span></code><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stderr">
+<pre><code>Warning: The following aesthetics were dropped during statistical transformation: fill
+ℹ This can happen when ggplot fails to infer the correct grouping structure in
+  the data.
+ℹ Did you forget to specify a `group` aesthetic or to convert a numerical
+  variable into a factor?</code></pre>
+</div>
+
+</div>
+<img data-src="ch4-zh_files/figure-revealjs/unnamed-chunk-16-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
+<section class="slide level2">
+
+<p>長條是灰的，圖例不見了，而一則警告說明了原因。</p>
+<p><code>hwy</code> 是連續的，所以它沒有被加進 group。於是每根長條涵蓋許多列，這些列帶著許多 不同的 <code>hwy</code> 值，彼此不一致，多邊形那條規則就讓 ggplot2 退回預設的填色。<code>fill</code> 尺度沒有東西可以標示，於是也一併被丟掉。</p>
+<p>較新版本的 ggplot2 會為這件事發出警告，並指出可能的原因。舊版本只是安靜地畫出 灰色長條。這是一則值得讀、而不是值得關掉的警告。</p>
+</section>
+<section id="強迫它切開" class="slide level2">
+<h2>強迫它切開</h2>
+<p>把連續變數沒有得到的分組補上去。</p>
+<div class="cell" data-layout-align="center">
+<div class="sourceCode cell-code" id="cb18"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb18-1"><a href=""></a><span class="fu">ggplot</span>(mpg, <span class="fu">aes</span>(class, <span class="at">fill =</span> hwy, <span class="at">group =</span> hwy)) <span class="sc">+</span></span>
+<span id="cb18-2"><a href=""></a>  <span class="fu">geom_bar</span>()</span></code><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></pre></div>
+
+</div>
+<img data-src="ch4-zh_files/figure-revealjs/unnamed-chunk-17-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
+<section class="slide level2">
+
+<p>現在每一個相異的 <code>hwy</code> 值自成一組，所以每根長條是一疊薄片，而每一片裡的各列都 在 <code>fill</code> 上取得一致。</p>
+<p>把每根長條當成一個分布來讀。pickup 與 suv 從上到下都是深色，代表這兩類車在高速 公路上一律不省油。subcompact 則從底部的淺色一路變到頂端的深色，代表這一類涵蓋 很寬的範圍，用平均數就會把它藏起來。</p>
+<p>薄片依分組變數的順序堆疊，最大的在最下面。如果你需要別的順序，就把分組變數轉成 因子，並把水準排成你要的樣子。</p>
+</section></section>
+<section>
+<section id="練習" class="title-slide slide level1 center">
+<h1>練習</h1>
+
+</section>
+<section id="練習-1" class="slide level2">
 <h2>練習</h2>
+<ol type="1">
+<li><p><code>ggplot(mpg, aes(cyl, cty)) + geom_boxplot()</code> 只畫出一個盒子。在不把 <code>cyl</code> 轉成因子的前提下，讓每個汽缸數各有一個盒子。說明你設定了哪個美學，並用一句話 解釋為什麼只把 <code>cyl</code> 映射到 <code>x</code> 還不夠。</p></li>
+<li><p>畫出 <code>cty</code> 依 <code>drv</code> 的盒鬚圖，並讓 1999 年與 2008 年的車在每種驅動方式裡各 自成為一個盒子。<code>year</code> 是以數值儲存的，所以你會需要 <code>interaction()</code>。接著用 一句話說明這兩年之間有什麼改變。</p></li>
+<li><p>拿本章那張雙面板的顏色範例，把左圖的 <code>aes(group = 1)</code> 刪掉。描述你看到什麼， 並解釋原因。再把它換成 <code>aes(group = 2)</code>。圖有改變嗎？<code>group</code> 的值實際上在做 什麼？</p></li>
+</ol>
+</section>
+<section class="slide level2">
+
 <ol start="4" type="1">
-<li>以下每張圖各顯示多少根長條？解釋你的推理。</li>
-</ol>
+<li><p>對下面每一張圖，先在執行<strong>之前</strong>寫下你預期會畫出幾個長方形，再加上 <code>colour = "white"</code> 來檢查。解釋任何你猜錯的地方。</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb17"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb17-1"><a href=""></a><span class="fu">ggplot</span>(mpg, <span class="fu">aes</span>(drv)) <span class="sc">+</span></span>
-<span id="cb17-2"><a href=""></a>  <span class="fu">geom_bar</span>()</span>
-<span id="cb17-3"><a href=""></a></span>
-<span id="cb17-4"><a href=""></a><span class="fu">ggplot</span>(mpg, <span class="fu">aes</span>(drv, <span class="at">fill =</span> hwy, <span class="at">group =</span> hwy)) <span class="sc">+</span></span>
-<span id="cb17-5"><a href=""></a>  <span class="fu">geom_bar</span>()</span>
-<span id="cb17-6"><a href=""></a></span>
-<span id="cb17-7"><a href=""></a><span class="fu">library</span>(dplyr)</span>
-<span id="cb17-8"><a href=""></a>mpg2 <span class="ot">&lt;-</span> mpg <span class="sc">|&gt;</span> <span class="fu">arrange</span>(hwy) <span class="sc">|&gt;</span> <span class="fu">mutate</span>(<span class="at">id =</span> <span class="fu">seq_along</span>(hwy))</span>
-<span id="cb17-9"><a href=""></a><span class="fu">ggplot</span>(mpg2, <span class="fu">aes</span>(drv, <span class="at">fill =</span> hwy, <span class="at">group =</span> id)) <span class="sc">+</span></span>
-<span id="cb17-10"><a href=""></a>  <span class="fu">geom_bar</span>()</span></code></pre></div><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></div>
-</div>
-<p><em>（提示：加上 <code>colour = "white"</code> 來描出個別子長條的外框。）</em></p>
+<div class="sourceCode cell-code" id="cb19"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb19-1"><a href=""></a><span class="fu">ggplot</span>(mpg, <span class="fu">aes</span>(drv)) <span class="sc">+</span> <span class="fu">geom_bar</span>()</span>
+<span id="cb19-2"><a href=""></a><span class="fu">ggplot</span>(mpg, <span class="fu">aes</span>(drv, <span class="at">fill =</span> cty)) <span class="sc">+</span> <span class="fu">geom_bar</span>()</span>
+<span id="cb19-3"><a href=""></a><span class="fu">ggplot</span>(mpg, <span class="fu">aes</span>(drv, <span class="at">fill =</span> cty, <span class="at">group =</span> cty)) <span class="sc">+</span> <span class="fu">geom_bar</span>()</span>
+<span id="cb19-4"><a href=""></a><span class="fu">ggplot</span>(mpg, <span class="fu">aes</span>(drv, <span class="at">fill =</span> cty, <span class="at">group =</span> model)) <span class="sc">+</span> <span class="fu">geom_bar</span>()</span></code><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</div></li>
+</ol>
+</section>
+<section class="slide level2">
+
 <ol start="5" type="1">
-<li>安裝 <code>babynames</code> 套件並執行下面的程式碼。找出所產生的圖有什麼問題並加以修正。為什麼未修正的版本看起來出乎意料？</li>
-</ol>
+<li><p>安裝 <code>babynames</code> 套件並執行下面的程式碼。這條線有本章前面講過的鋸齒問題。 找出是哪一個欄位造成的，用兩種不同的方式修好這張圖，並說明修好之後看得到、 而壞掉的版本藏起來的是什麼。</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb18"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb18-1"><a href=""></a><span class="fu">library</span>(babynames)</span>
-<span id="cb18-2"><a href=""></a>hadley <span class="ot">&lt;-</span> dplyr<span class="sc">::</span><span class="fu">filter</span>(babynames, name <span class="sc">==</span> <span class="st">"Hadley"</span>)</span>
-<span id="cb18-3"><a href=""></a><span class="fu">ggplot</span>(hadley, <span class="fu">aes</span>(year, n)) <span class="sc">+</span></span>
-<span id="cb18-4"><a href=""></a>  <span class="fu">geom_line</span>()</span></code></pre></div><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></div>
-</div>
+<div class="sourceCode cell-code" id="cb20"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb20-1"><a href=""></a><span class="fu">library</span>(babynames)</span>
+<span id="cb20-2"><a href=""></a>quinn <span class="ot">&lt;-</span> dplyr<span class="sc">::</span><span class="fu">filter</span>(babynames, name <span class="sc">==</span> <span class="st">"Quinn"</span>)</span>
+<span id="cb20-3"><a href=""></a><span class="fu">ggplot</span>(quinn, <span class="fu">aes</span>(year, prop)) <span class="sc">+</span></span>
+<span id="cb20-4"><a href=""></a>  <span class="fu">geom_line</span>()</span></code><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</div></li>
+<li><p><code>ggplot(mpg, aes(class, fill = hwy)) + geom_bar()</code> 會畫出灰色長條並發出警告。 用你自己的話把那則警告說一遍，然後做出兩張真正能回答「每個 class 之內的高速 公路油耗表現差異有多大」的圖。說明你會把哪一張放進報告，以及為什麼。</p></li>
+</ol>
+</section>
+<section id="重點回顧" class="slide level2">
+<h2>重點回顧</h2>
+<ul>
+<li><p>個別 geom 一列畫一個物件。集體 geom 用一個物件代表許多列，而 <code>group</code> 決定 哪些列算在一起。</p></li>
+<li><p>預設的 <code>group</code> 是圖中所有離散變數的交互作用。沒有映射任何離散變數時，所有列 都在同一組。</p></li>
+<li><p><code>group</code> 改變的不只是圖，還有統計量。每個 stat 對每一組各跑一次，所以分組錯誤 會改變數字。</p></li>
+<li><p>寫在 <code>ggplot()</code> 裡的映射會傳到每一個圖層。只有某一層需要分組時，就把 <code>group</code> 寫在那個 geom 裡面。</p></li>
+<li><p>一段線採用它第一個點的美學值，而且沿著路徑不會做任何混合。想要漸層，就自己 把中間的資料列造出來。</p></li>
+<li><p>多邊形只有在該組所有列一致時才採用資料列的美學值。離散的 fill 會先把 geom 切開，連續的 fill 不會，灰色長條就是這樣來的。</p></li>
+</ul>
 </section>
 <section id="版權聲明" class="slide level2">
 <h2>版權聲明</h2>
 <ul>
-<li><p><strong>版權聲明。</strong> 本教材改編自 <a href="https://ggplot2-book.org/collective-geoms.html"><strong>ggplot2: Elegant Graphics for Data Analysis (3e)</strong></a>。所有權利均由原作者與出版者保留。</p></li>
-<li><p><strong>僅供非商業用途。</strong> 本教材嚴格限定用於教育目的，不得用於商業獲利。</p></li>
-<li><p><strong>適當標註出處。</strong> 任何對本教材的重製、散布或使用，都必須適當標註原始出處。</p></li>
+<li><p><strong>出處。</strong> 本教材的架構與教學順序依循 <a href="https://ggplot2-book.org/collective-geoms.html"><strong>ggplot2: Elegant Graphics for Data Analysis (3e)</strong></a>， 作者為 Hadley Wickham、Danielle Navarro 與 Thomas Lin Pedersen。其中的說明、 範例與練習皆為本課程重新撰寫，若有任何錯誤，責任在我而不在原書。</p></li>
+<li><p><strong>版權聲明。</strong> 原著的所有權利均由其作者與出版者保留。也鼓勵同學直接閱讀原書， 該書可於網路上免費取得。</p></li>
+<li><p><strong>僅供非商業用途。</strong> 本教材僅供教學使用，不得用於商業獲利。</p></li>
+<li><p><strong>適當標註出處。</strong> 任何重製或散布，都必須同時標註原書與本課程。</p></li>
 </ul>
 
 </section></section>
@@ -705,7 +766,7 @@
         margin: 0.1,
 
         math: {
-          mathjax: 'https://cdn.jsdelivr.net/npm/mathjax@2.7.9/MathJax.js',
+          mathjax: 'https://cdnjs.cloudflare.com/ajax/libs/mathjax/2.7.9/MathJax.js',
           config: 'TeX-AMS_HTML-full',
           tex2jax: {
             inlineMath: [['\\(','\\)']],
@@ -817,14 +878,13 @@
           e.clearSelection();
         }
         const getTextToCopy = function(trigger) {
-          const outerScaffold = trigger.parentElement.cloneNode(true);
-          const codeEl = outerScaffold.querySelector('code');
-          for (const childEl of codeEl.children) {
-            if (isCodeAnnotation(childEl)) {
-              childEl.remove();
+            const codeEl = trigger.previousElementSibling.cloneNode(true);
+            for (const childEl of codeEl.children) {
+              if (isCodeAnnotation(childEl)) {
+                childEl.remove();
+              }
             }
-          }
-          return codeEl.innerText;
+            return codeEl.innerText;
         }
         const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
           text: getTextToCopy

@@ -36,725 +36,808 @@ include-after-body:
     </script>
 ---
 
-```{r setup, include=FALSE}
+```{r}
+#| label: setup
+#| include: false
 library(ggplot2)
+library(patchwork)
 library(showtext)
 
-# 載入中文字型，讓圖內中文正常顯示
 font_add_google("Noto Sans TC", "noto")
 showtext_auto()
-theme_update(text = element_text(family = "noto"))
+theme_set(theme_grey(base_family = "noto"))
 
-knitr::opts_chunk$set(fig.align = "center")
+knitr::opts_chunk$set(
+  echo = TRUE,
+  message = FALSE,
+  warning = FALSE,
+  fig.align = "center",
+  fig.width = 9,
+  fig.height = 3.6,
+  out.width = "72%"
+)
 ```
 
 # 位置尺度與座標軸
 
-## 概覽
+## 每張圖都有
 
-`ggplot2` 產生的每一張圖都仰賴**位置尺度（position scales）**，把資料值映射到繪圖表面上的實際位置。x 與 y 美學各自都有一個相關聯的位置尺度，即使使用者沒有明確宣告它們。
+尺度（scale）就是把資料值換成看得見的東西的那條規則。對 `x` 與 `y` 這兩個 aesthetic
+來說，看得見的東西就是點在畫布上的位置。
 
-考慮這個最簡的直方圖規格：
+到目前為止你畫的每一張圖都用到位置尺度，只是你不需要把它寫出來而已。
 
-```{r, echo=TRUE, eval=FALSE}
-ggplot(mpg, aes(x = displ)) + geom_histogram()
-```
-
-y 美學從未被提及，但圖仍正確呈現，因為 `geom_histogram()` 在內部計算了一個 `count` 變數並把它映射到 y。完全明確的等價寫法是：
-
-```{r, echo=TRUE, eval=FALSE}
-ggplot(mpg, aes(x = displ, y = after_stat(count))) + geom_histogram()
+```{r}
+ggplot(mpg, aes(displ)) +
+  geom_histogram(bins = 20)
 ```
 
 ---
 
-由於位置尺度出現在**每一張**圖中，透徹理解它們的運作方式——以及如何被客製化——對於有效的資料視覺化至關重要。
+程式裡只映射了 `x`，圖上卻有 `y` 軸。這是因為 `geom_histogram()` 先算出每一組的個數，
+再替你把這個個數映射到 `y`。把它寫出來，結果完全一樣：
 
-本章組織成四個主要章節：
+```{r}
+ggplot(mpg, aes(displ, after_stat(count))) +
+  geom_histogram(bins = 20)
+```
 
-- **§10.1**——數值（連續）位置尺度：範圍界限、縮放、擴展、刻度、次刻度、標籤與轉換
-- **§10.2**——日期時間位置尺度：專門的刻度與標籤格式
-- **§10.3**——離散位置尺度：重新排序、自訂標籤與軸指引
-- **§10.4**——分箱位置尺度：把連續變數切成離散的箱
+位置尺度躲不掉，所以學會怎麼指揮它，在你以後畫的每一張圖上都用得到。
+
+## 這一章的範圍
+
+會被放上座標軸的變數有四種，每一種都有自己的一組尺度函數。
+
+-   **數值型。** `scale_x_continuous()` 這一家，佔了這一章大半篇幅。
+
+-   **日期與時間。** `scale_x_date()`、`scale_x_datetime()`、`scale_x_time()`。
+
+-   **離散型。** `scale_x_discrete()`，給 factor 與字串向量用。
+
+-   **分箱型。** `scale_x_binned()`，把數值變數切成一段一段。
+
+`x` 這邊有的，`y` 那邊都有一個對應的函數，參數也完全相同。學會一軸就等於學會兩軸。
 
 # 數值位置尺度
 
-## 數值位置尺度
+## 六個參數
 
-預設的連續位置尺度 `scale_x_continuous()` 與 `scale_y_continuous()`，建立了一個從原始資料值到繪圖面板上像素座標的**線性映射**。
+`scale_x_continuous()` 與 `scale_y_continuous()` 用一條直線把資料對應到畫布上。這條
+對應長什麼樣子，由六個參數決定。
 
-一族便利包裝函式——`scale_x_log10()`、`scale_x_reverse()`、`scale_x_sqrt()` 及其 y 軸對應——提供對最常需要之轉換的快速存取（在 §10.1.7 完整說明）。
-
-所有連續位置尺度的基本行為都由六個關鍵引數支配：
-
----
-
-| 引數 | 用途 |
+| 參數 | 作用 |
 |---|---|
-| `limits` | 定義尺度的範圍 |
-| `expand` | 在資料之外加上填補 |
-| `breaks` | 設定主刻度的位置 |
-| `minor_breaks` | 設定次刻度的位置 |
-| `labels` | 控制刻度標籤文字 |
-| `trans` | 套用一個數學轉換 |
+| `limits` | 尺度所涵蓋的範圍 |
+| `expand` | 在這個範圍之外多留的空白 |
+| `breaks` | 有標籤的刻度與主要格線的位置 |
+| `minor_breaks` | 沒有標籤的淡色格線的位置 |
+| `labels` | 刻度上寫什麼 |
+| `trans` | 繪圖前先套用的數學轉換 |
 
----
+`scale_x_log10()`、`scale_x_reverse()` 這類函數，只是把 `trans` 設成某個值的簡寫。
 
-### 範圍界限
+## limits
 
-`limits` 引數控制連續尺度被定義的範圍。預設情況下，ggplot2 自動從資料範圍推導出界限，但在跨多張圖比較時，往往需要手動指定。
+預設的尺度剛好蓋住資料，不多也不少。這在單獨看一張圖時很方便，但只要你想比較兩張圖，
+麻煩就來了，因為兩張圖各自挑了各自的範圍。
 
-```{r, echo=TRUE, warning=FALSE, message=FALSE, out.width="70%", fig.align='center'}
-library(ggplot2)
-library(dplyr)
+```{r}
+older <- ggplot(subset(mpg, year == 1999), aes(displ, hwy)) + geom_point()
+newer <- ggplot(subset(mpg, year == 2008), aes(displ, hwy)) + geom_point()
 
-# mpg 的兩個子集，它們會有不同的自然軸範圍
-mpg_99 <- mpg |> filter(year == 1999)
-mpg_08 <- mpg |> filter(year == 2008)
-
-base_99 <- ggplot(mpg_99, aes(displ, hwy)) + geom_point()
-base_08 <- ggplot(mpg_08, aes(displ, hwy)) + geom_point()
-```
-
-沒有明確的界限，每張圖都使用自己的自然資料範圍，使並排比較不可靠。
-
----
-
-要同步座標軸，在每個尺度中傳一個長度為 2 的數值向量給 `limits`。如果你只想限制一端，用 `NA` 作為佔位：
-
-```{r, echo=TRUE, warning=FALSE, out.width="60%", fig.align='center'}
-library(patchwork)
-p99 <- base_99 +
-  scale_x_continuous(limits = c(1, 7)) +
-  scale_y_continuous(limits = c(10, 45))
-p08 <- base_08 +
-  scale_x_continuous(limits = c(1, 7)) +
-  scale_y_continuous(limits = c(10, 45))
-p99 | p08
+older + newer
 ```
 
 ---
 
-`lims()` 便利函式在同時為多個美學設定界限時減少冗長：
+右邊那張圖的兩個軸都拉得比較長。你以為看到的 1999 與 2008 的差別，有一部分是畫法造成的
+假象。
 
-```{r, echo=TRUE, warning=FALSE, out.width="60%", fig.align='center'}
-p99b <- base_99 + lims(x = c(1, 7), y = c(10, 45))
-p08b <- base_08 + lims(x = c(1, 7), y = c(10, 45))
-p99b | p08b
+把兩張圖的 `limits` 設成一樣，比較才算公平：
+
+```{r}
+same_axes <- lims(x = c(1, 7), y = c(10, 45))
+
+(older + same_axes) + (newer + same_axes)
 ```
-
-`lims()` 遵循與 `labs()` 相同的名稱–值語法：引數名稱指定美學，而值指定其界限。單軸的輔助函式 `xlim()` 與 `ylim()` 也可用於快速調整。
 
 ---
 
-### 放大
+`lims()` 的用法和 `labs()` 一樣。參數名稱是 aesthetic，參數的值是你要的範圍。只調一個軸
+的話，`xlim()` 與 `ylim()` 更短。
 
-縮窄尺度的 `limits` **並不**等同於視覺上的放大。當一個資料值落在連續尺度所宣告的界限之外時，ggplot2 會在計算統計摘要**之前**把它轉換成 `NA`。這可能無聲地扭曲諸如 `stat_boxplot` 等 stats 的輸出。
+兩個細節值得記住：
 
-```{r, echo=TRUE, warning=FALSE, out.width="55%", fig.align='center'}
-base <- ggplot(mpg, aes(drv, hwy)) +
+-   用 `NA` 可以只鎖一端。`ylim(0, NA)` 會把軸壓到從零開始，上界則交給資料決定。
+
+-   手動設定範圍，等於你保證這個範圍夠寬。落在範圍外的觀測值會被丟掉，這正是下一張投影片
+    要講的事。
+
+## 縮放與裁切
+
+縮小 `limits` 不等於放大畫面。落在範圍外的值會在**任何統計量算出來之前**變成 `NA`，所以
+你最後看到的摘要，是倖存者的摘要。
+
+```{r}
+drv_box <- ggplot(mpg, aes(drv, hwy)) +
   geom_hline(yintercept = 28, colour = "red") +
   geom_boxplot()
-base
+
+(drv_box + coord_cartesian(ylim = c(10, 35))) + (drv_box + ylim(10, 35))
 ```
 
 ---
 
-比較限制可見範圍的兩種方法：
+紅線固定畫在 28 mpg，可以當作參考點。
 
-```{r, echo=TRUE, warning=FALSE, out.width="60%", fig.align='center'}
-# 正確：放大而不捨棄資料
-p_zoom <- base + coord_cartesian(ylim = c(10, 35))
+左邊的 `coord_cartesian()` 只換了視窗，其他都沒動，盒子還在原來的位置。右邊的 `ylim()`
+先把 35 mpg 以上的車全部刪掉，再拿剩下的資料畫盒鬚圖，三條中位數有兩條跑掉了。
 
-# 錯誤：在計算 stat 之前捨棄了資料
-p_lim  <- base + ylim(10, 35)   # 警告：列被移除
+`ggplot2` 其實會警告你刪掉了幾列。這種警告很容易被捲過去，代價卻不小。
 
-p_zoom | p_lim
-```
+**規則。** 想看少一點，用 `coord_cartesian()`。只有在你真的要排除資料時，才動 `limits`。
 
-左圖安全地放大。右圖則在被截斷的樣本上無聲地重新計算了盒鬚圖，把中位數往下移。**當意圖純粹是視覺上的放大時，務必使用 `coord_cartesian()`。**
+## 視覺範圍的擴張
 
----
+`ggplot2` 會在 `limits` 之外多留一點空白，免得點和長條貼在軸線上。這段空白由 `expand`
+控制。
 
-### 視覺範圍擴展
-
-預設情況下，ggplot2 會在資料界限之外加上一個小緩衝，使所繪物件不會與軸線相撞。這個緩衝透過 `expand` 引數控制，它接受一個 `expansion()` 呼叫。
-
-```{r, echo=TRUE, warning=FALSE, out.width="60%", fig.align='center'}
-base_raster <- ggplot(faithfuld, aes(waiting, eruptions)) +
+```{r}
+heat <- ggplot(faithfuld, aes(waiting, eruptions)) +
   geom_raster(aes(fill = density)) +
-  theme(legend.position = "none") +
-  labs(x = NULL, y = NULL)
+  labs(x = NULL, y = NULL) +
+  theme(legend.position = "none")
 
-# 移除所有填補（對光柵／影像圖很有用）
-base_raster +
+heat
+```
+
+---
+
+畫影像時，預設的空白是錯的。那圈灰邊不是資料，圖應該直接鋪滿整個面板。
+
+```{r}
+heat +
   scale_x_continuous(expand = expansion(0)) +
   scale_y_continuous(expand = expansion(0))
 ```
 
 ---
 
-`expansion()` 接受兩個引數：
+`expansion()` 接受兩種空白。`add` 是固定的量，單位和變數一樣。`mult` 是整個軸長的比例。
 
-- `add`——以資料單位表示的固定空間量（與變數同尺度）
-- `mult`——相對於完整軸範圍的比例量
+```{r}
+constant <- heat + scale_x_continuous(expand = expansion(add = 3))
+relative <- heat + scale_x_continuous(expand = expansion(mult = 0.2))
 
-兩者都可為長度 1（對稱）或長度 2（不對稱：下、上）。
-
-```{r, echo=TRUE, warning=FALSE, out.width="55%", fig.align='center'}
-base_raster +
-  scale_x_continuous(expand = expansion(add = 3)) +
-  scale_y_continuous(expand = expansion(add = 3))
+constant + relative
 ```
 
 ---
 
-```{r, echo=TRUE, warning=FALSE, out.width="55%", fig.align='center'}
-# 四邊各 20% 的乘法填補
-base_raster +
-  scale_x_continuous(expand = expansion(mult = .2)) +
-  scale_y_continuous(expand = expansion(mult = .2))
-```
+兩個參數都可以給兩個數字，讓兩端留不一樣多的空白，小的那端寫在前面。
+`expansion(mult = c(0.05, 0.2))` 在底部只留一條細縫，在頂端留出空間，正好適合要把標籤
+寫在最高那根長條上方的情況。
 
----
+空白要有資料上的意義時用 `add`，要隨資料大小等比例調整時用 `mult`。
 
-```{r, echo=TRUE, warning=FALSE, out.width="55%", fig.align='center'}
-# 不對稱：低端 5%，高端 20%
-base_raster +
-  scale_x_continuous(expand = expansion(mult = c(.05, .2))) +
-  scale_y_continuous(expand = c(.05, 0, .2, 0))
-```
+## breaks
 
----
+對 `ggplot2` 來說，刻度、刻度標籤與主要格線是同一件事，統稱尺度的 breaks。下面的例子用
+一張小小的價格表。
 
-### 刻度
-
-ggplot2 中的軸刻度標記是**尺度刻度（scale breaks）**的一個特例。它們的位置透過相關尺度函式的 `breaks` 引數設定。
-
----
-
-```{r, echo=TRUE, warning=FALSE, out.width="70%", fig.align='center'}
-# 本節全程使用的玩具資料集
-toy <- data.frame(
-  const = 1,
-  up    = 1:4,
-  txt   = letters[1:4],
-  big   = (1:4) * 1000,
-  log   = c(2, 5, 10, 2000)
+```{r}
+ticks <- data.frame(
+  row = 1,
+  money = c(1500, 2750, 3200, 4800),
+  spread = c(3, 8, 40, 5000),
+  grade = c("low", "mid", "high", "top")
 )
+```
 
-base <- ggplot(toy, aes(big, const)) +
+```{r}
+money_base <- ggplot(ticks, aes(money, row)) +
   geom_point() +
-  labs(x = NULL, y = NULL) +
-  scale_y_continuous(breaks = NULL)   # 抑制 y 軸刻度
-base
-```
-
-設定 `breaks = NULL` 會移除刻度標記**以及**相關的主格線。
-
----
-
-手動指定一個刻度位置的向量，會同時移動主格線與位於它們之間的次格線：
-
-```{r, echo=TRUE, warning=FALSE, out.width="60%", fig.align='center'}
-p1 <- base + scale_x_continuous(breaks = c(1000, 2000, 4000))
-p2 <- base + scale_x_continuous(breaks = c(1000, 1500, 2000, 4000))
-p1 / p2
+  scale_y_continuous(breaks = NULL) +
+  labs(x = NULL, y = NULL)
 ```
 
 ---
 
-`breaks` 引數也接受一個**函式**，它接收尺度的界限並回傳刻度位置。`scales` 套件提供數個現成的刻度函式：
+上面那個 `y` 尺度的 `breaks = NULL`，就是垂直軸消失的原因。它會連刻度帶格線一起拿掉。
 
-| 函式 | 說明 |
+給 `breaks` 一個數值向量，刻度的位置就由你決定。次要格線會跟著跑，因為它們是畫在相鄰兩條
+主要格線的中間。
+
+```{r}
+few <- money_base + scale_x_continuous(breaks = c(2000, 4000))
+many <- money_base + scale_x_continuous(breaks = seq(1500, 4500, by = 750))
+
+few + many
+```
+
+---
+
+`breaks` 也接受函數。這個函數會收到尺度的範圍，回傳刻度的位置。好用的都在 `scales` 套件裡。
+
+| 函數 | 給你什麼 |
 |---|---|
-| `scales::breaks_extended()` | 自動的「漂亮」刻度（ggplot2 預設） |
-| `scales::breaks_log()` | 適合對數轉換軸的刻度 |
-| `scales::breaks_pretty()` | 為日期時間設計的美觀刻度 |
-| `scales::breaks_width()` | 以固定寬度等距的刻度 |
+| `scales::breaks_extended()` | 自動選出的整數位置，也就是預設值 |
+| `scales::breaks_pretty()` | 整數位置，用的是 base R 比較舊的演算法 |
+| `scales::breaks_log()` | 適合對數軸的間距 |
+| `scales::breaks_width()` | 由你指定的固定間隔 |
 
 ---
 
-```{r, echo=TRUE, warning=FALSE, out.width="55%", fig.align='center'}
-p_def <- base
-p_ext <- base + scale_x_continuous(breaks = scales::breaks_extended())
-p_few <- base + scale_x_continuous(breaks = scales::breaks_extended(n = 2))
-p_def | p_ext | p_few
+當你想用同一條規則去管好幾張資料範圍不同的圖時，多打這幾個字是划算的。
+
+```{r}
+sparse <- money_base + scale_x_continuous(breaks = scales::breaks_extended(n = 2))
+fixed <- money_base + scale_x_continuous(breaks = scales::breaks_width(1000))
+
+sparse + fixed
 ```
 
 ---
 
-`breaks_width()` 以固定間隔放置刻度。一個選用的 `offset` 把所有刻度移動一個固定量：
+`n` 是請求，不是命令。`breaks_extended()` 寧可多給幾條，也不願意把刻度放在難看的數字上。
 
-```{r, echo=TRUE, warning=FALSE, out.width="55%", fig.align='center'}
-p_w1 <- base + scale_x_continuous(breaks = scales::breaks_width(800))
-p_w2 <- base + scale_x_continuous(breaks = scales::breaks_width(800, offset =  200))
-p_w3 <- base + scale_x_continuous(breaks = scales::breaks_width(800, offset = -200))
-p_w1 | p_w2 | p_w3
+`breaks_width()` 有一個 `offset` 參數，可以把每一條 break 平移固定的距離。要讓刻度落在
+每月一號與十五號，或落在發薪日，就是靠它。
+
+```{r}
+plain <- money_base + scale_x_continuous(breaks = scales::breaks_width(1000))
+shifted <- money_base + scale_x_continuous(breaks = scales::breaks_width(1000, offset = 250))
+
+plain + shifted
 ```
 
-請注意，正的 offset 把所有刻度位置往上移，而負的 offset 把它們往下移。
+## minor_breaks
 
----
+次要格線是夾在有標籤的格線之間的那些淡色線。在線性軸上，預設是一格一條，通常沒有理由去動它。
 
-### 次刻度
+到了對數軸，它就有價值了。它讓讀者一眼看出間距不是線性的，而這件事光看標籤是看不出來的。
 
-次刻度是出現在有標籤主刻度之間、淡淡的、無標籤的格線。它們透過 `minor_breaks` 引數設定，該引數同樣接受一個數值向量或函式。
-
-次刻度在**對數轉換軸**上特別有資訊性，因為它們提供了間距非線性的清楚視覺提示：
-
----
-
-```{r, echo=TRUE, warning=FALSE, out.width="60%", fig.align='center'}
-# 跨越數個十進位級距建構一組密集的次刻度位置
-mb <- unique(as.numeric(1:10 %o% 10^(0:3)))
-
-base_log <- ggplot(toy, aes(log, const)) +
+```{r}
+spread_base <- ggplot(ticks, aes(spread, row)) +
   geom_point() +
-  labs(x = NULL, y = NULL) +
-  scale_y_continuous(breaks = NULL)
-
-p_no_mb <- base_log + scale_x_log10()
-p_mb    <- base_log + scale_x_log10(minor_breaks = mb)
-p_no_mb | p_mb
+  scale_y_continuous(breaks = NULL) +
+  labs(x = NULL, y = NULL)
 ```
-
-`scales` 套件也提供 `scales::minor_breaks_n()` 與 `scales::minor_breaks_width()` 作為以函式為基礎的替代。
 
 ---
 
-### 標籤
+下面這個向量，在 1 到 10000 之間每一個十的次方的每一倍數上都放一條線。
 
-每一個刻度都有一個相關聯的文字標籤。標籤由 `labels` 引數控制，它接受一個字元向量（每刻度一個標籤）或一個標示函式。
+```{r}
+decades <- unique(as.numeric(1:10 %o% 10^(0:4)))
 
-```{r, echo=TRUE, warning=FALSE, out.width="60%", fig.align='center'}
-base_lbl <- ggplot(toy, aes(big, const)) +
-  geom_point() +
-  labs(x = NULL, y = NULL) +
-  scale_y_continuous(breaks = NULL)
+bare <- spread_base + scale_x_log10()
+ruled <- spread_base + scale_x_log10(minor_breaks = decades)
 
-p_default <- base_lbl
-p_custom  <- base_lbl +
+bare + ruled
+```
+
+---
+
+右邊那張圖讀起來就像對數座標紙。線在每一個數量級的上緣擠在一起，而這個擠，正是要傳達的訊息。
+
+`minor_breaks` 同樣接受函數。`scales::minor_breaks_n()` 指定每一格要幾條，
+`scales::minor_breaks_width()` 指定固定的間距。
+
+## labels
+
+每一條 break 都帶著一個標籤。給 `labels` 一個字串向量，你就自己寫標籤，一條 break 配一個；
+給它一個函數，所有標籤就用同一種格式。
+
+```{r}
+by_hand <- money_base +
   scale_x_continuous(breaks = c(2000, 4000), labels = c("2k", "4k"))
-p_default | p_custom
+as_money <- money_base + scale_x_continuous(labels = scales::label_dollar())
+
+by_hand + as_money
 ```
 
 ---
 
-`scales` 套件提供一系列現成的標籤格式器：
+字串向量的長度必須和 break 向量一模一樣，所以這兩個參數得靠你自己盯著。格式化函數則永遠
+不會對不上。
 
-| 函式 | 輸出範例 |
+| 函數 | 輸出範例 |
 |---|---|
-| `scales::label_bytes()` | 1.5 kB、2.3 MB |
 | `scales::label_comma()` | 1,000 |
 | `scales::label_dollar()` | $1,000 |
-| `scales::label_ordinal()` | 1st、2nd、3rd |
 | `scales::label_percent()` | 10% |
-| `scales::label_pvalue()` | <.05、.34 |
+| `scales::label_bytes()` | 1.5 kB |
+| `scales::label_ordinal()` | 1st, 2nd |
+| `scales::label_pvalue()` | <.05 |
+
+每一個都有自己的參數。`label_dollar(prefix = "", suffix = "€")` 可以把符號搬到後面去。
 
 ---
 
-```{r, echo=TRUE, warning=FALSE, out.width="55%", fig.align='center'}
-base_lbl2 <- ggplot(toy, aes(big, const)) +
-  geom_point() +
-  labs(x = NULL, y = NULL) +
-  scale_x_continuous(breaks = NULL)
+`breaks = NULL` 和 `labels = NULL` 聽起來很像，其實不一樣。
 
-p_pct <- base_lbl2 + scale_y_continuous(labels = scales::label_percent())
-p_eur <- base_lbl2 + scale_y_continuous(
-  labels = scales::label_dollar(prefix = "", suffix = "€")
-)
-p_pct | p_eur
+```{r}
+no_breaks <- money_base + scale_x_continuous(breaks = NULL)
+no_labels <- money_base + scale_x_continuous(labels = NULL)
+
+no_breaks + no_labels
 ```
 
 ---
 
-設定 `breaks = NULL` 與 `labels = NULL` 之間有一個重要的差別：
+`breaks = NULL` 會把刻度、標籤與主要格線一起拿掉，整個軸就不見了。
 
-```{r, echo=TRUE, warning=FALSE, out.width="60%", fig.align='center'}
-p_brk_null <- base_lbl2 + scale_y_continuous(breaks = NULL)
-p_lbl_null <- base_lbl2 + scale_y_continuous(labels = NULL)
-p_brk_null | p_lbl_null
-```
+`labels = NULL` 只拿掉文字。刻度與格線都還在，讀者仍然看得到結構，只是沒有人告訴他數字。
 
-- `breaks = NULL` 同時移除刻度標記**與**主格線。
-- `labels = NULL` 只隱藏文字標籤，而保留刻度與格線。
+畫影像或地圖時要的是後者，因為座標本身不重要，格線卻還幫得上忙。
 
----
+## 轉換
 
-### 轉換
+連續位置尺度預設是線性的。要改，就用 `trans` 參數，給它一個轉換的名字。
 
-預設情況下，連續位置尺度使用**恆等（線性）**轉換。覆寫這點是透過 `trans` 引數來做，它接受一個轉換名稱（字串）或一個來自 `scales` 套件的轉換器物件。
+```{r}
+forward <- ggplot(mpg, aes(displ, hwy)) + geom_point()
+backward <- forward + scale_x_reverse()
 
-諸如 `scale_x_log10()`、`scale_x_reverse()` 與 `scale_x_sqrt()` 的便利包裝函式涵蓋了最常見的情況：
-
-```{r, echo=TRUE, warning=FALSE, out.width="55%", fig.align='center'}
-base_trans <- ggplot(mpg, aes(displ, hwy)) + geom_point()
-p_rev_x <- base_trans + scale_x_reverse()
-p_rev_y <- base_trans + scale_y_reverse()
-base_trans | p_rev_x | p_rev_y
+forward + backward
 ```
 
 ---
 
-對於較不常見的轉換，直接使用 `trans` 引數：
+`scale_x_reverse()` 就是 `trans = "reverse"` 的簡寫，`scale_x_log10()` 與
+`scale_x_sqrt()` 也是同樣的道理。沒有簡寫可用時，就直接寫 `trans`。
 
-```{r, echo=TRUE, warning=FALSE, out.width="60%", fig.align='center'}
-p_recip <- ggplot(mpg, aes(displ, hwy)) +
-  geom_point() +
-  scale_y_continuous(trans = "reciprocal")
-
-p_log <- ggplot(diamonds, aes(price, carat)) +
+```{r}
+ggplot(diamonds, aes(price, carat)) +
   geom_bin2d() +
   scale_x_continuous(trans = "log10") +
   scale_y_continuous(trans = "log10")
-
-p_recip | p_log
 ```
 
 ---
 
-`scales` 套件所提供的內建轉換完整清單：
+價格與重量都嚴重右偏，畫在線性軸上就是角落的一團。換成對數軸之後，兩者的關係接近一條直線。
 
-| 名稱 | 函式 $f(x)$ | 反函式 $f^{-1}(y)$ |
-|---|---|---|
-| `"asn"` | $2\sin^{-1}\!\left(\sqrt{x}\right)$ | $\sin^2\!\left(y/2\right)$ |
-| `"exp"` | $e^x$ | $\log(y)$ |
-| `"identity"` | $x$ | $y$ |
-| `"log"` | $\log(x)$ | $e^y$ |
-| `"log10"` | $\log_{10}(x)$ | $10^y$ |
-| `"log2"` | $\log_2(x)$ | $2^y$ |
-| `"logit"` | $\log\!\left(\frac{x}{1-x}\right)$ | $\frac{e^y}{1+e^y}$ |
-| `"probit"` | $\Phi^{-1}(x)$ | $\Phi(y)$ |
-| `"reciprocal"` | $x^{-1}$ | $y^{-1}$ |
-| `"reverse"` | $-x$ | $-y$ |
-| `"sqrt"` | $x^{1/2}$ | $y^2$ |
+`scales` 認得的名字可以分成三組：
+
+-   **次方與對數。** `"sqrt"`、`"exp"`、`"log"`、`"log2"`、`"log10"`。
+
+-   **比例。** `"logit"`、`"probit"`、`"asn"`。它們把 0 到 1 的兩端拉開，而比例正是在兩端
+    最難分辨。
+
+-   **其他。** `"identity"`、`"reverse"`、`"reciprocal"`。
+
+你也可以直接把轉換物件傳進去。`trans = "reciprocal"` 與
+`trans = scales::reciprocal_trans()` 是同一件事。
 
 ---
 
-你也可以直接呼叫轉換器物件——以下兩種寫法是等價的：
+**轉換尺度不等於轉換變數**
 
-```{r, echo=TRUE, warning=FALSE, out.width="60%", fig.align='center'}
-# 使用名稱字串
-a <- ggplot(mpg, aes(displ, hwy)) +
-  geom_point() +
-  scale_y_continuous(trans = "reciprocal")
+```{r}
+in_aes <- ggplot(mpg, aes(log10(displ), hwy)) + geom_point()
+in_scale <- ggplot(mpg, aes(displ, hwy)) + geom_point() + scale_x_log10()
 
-# 使用轉換器物件
-b <- ggplot(mpg, aes(displ, hwy)) +
-  geom_point() +
-  scale_y_continuous(trans = scales::reciprocal_trans())
-
-a | b
+in_aes + in_scale
 ```
 
 ---
 
-同樣地，便利包裝函式與明確的 `trans` 引數可互換：
+兩團點完全一樣，不同的只有座標軸。
 
-```{r, echo=TRUE, warning=FALSE, out.width="60%", fig.align='center'}
-# 透過便利包裝
-a <- ggplot(diamonds, aes(price, carat)) +
-  geom_bin2d() +
-  scale_x_log10() +
-  scale_y_log10()
+左邊的標籤是 0.4、0.6、0.8，那是對數值，讀者得在腦袋裡換算回去。右邊的標籤是公升，也就是
+這個變數真正在量的東西。請選擇轉換尺度。
 
-# 透過 trans 引數
-b <- ggplot(diamonds, aes(price, carat)) +
-  geom_bin2d() +
-  scale_x_continuous(trans = "log10") +
-  scale_y_continuous(trans = "log10")
-
-a | b
-```
-
----
-
-**轉換尺度 vs. 轉換資料**
-
-一個重要的微妙之處：轉換尺度與直接轉換資料變數是不同的。
-
-```{r, echo=TRUE, warning=FALSE, out.width="60%", fig.align='center'}
-# 座標軸以*轉換後*（log10）的尺度標示
-p_data <- ggplot(mpg, aes(log10(displ), hwy)) + geom_point() +
-  ggtitle("aes() 中的 log10(displ)")
-
-# 座標軸以*原始*資料尺度標示
-p_scale <- ggplot(mpg, aes(displ, hwy)) + geom_point() +
-  scale_x_log10() +
-  ggtitle("scale_x_log10()")
-
-p_data | p_scale
-```
-
----
-
-在兩種情況下，統計幾何都相同，但軸刻度標籤不同。轉換**尺度**（右）會在刻度上顯示原始資料值，這通常更易詮釋。重要的是，在兩種方法中，轉換都發生在任何統計摘要*之前*——如果需要在統計*之後*轉換，請使用 `coord_trans()`。
-
-# 日期時間位置尺度
-
-## 日期時間位置尺度
-
-當一個日期或日期時間變數被映射到 x 或 y 時，ggplot2 自動選擇 `scale_x_date()` 或 `scale_x_datetime()` 作為預設尺度。這些尺度以對日期友善的引數擴展了連續尺度框架，以控制刻度與標籤。
-
-支援的 R 日期／時間類別包括：
-
-- `Date`——日曆日期（基礎 R）
-- `POSIXct`——日期時間值（基礎 R）
-- `hms`——一天中的時刻值（hms 套件）
-
-在繪圖前，用 `as.Date()`、`as.POSIXct()` 或 `hms::as_hms()` 把字元字串轉換成適當的類別。
-
----
-
-### 日期尺度的刻度
-
-`date_breaks` 引數用人類可讀的日期單位定位刻度標記：`"years"`、`"months"`、`"weeks"`、`"days"`、`"hours"`、`"minutes"` 或 `"seconds"`。數字前綴設定間隔大小。
-
-```{r, echo=TRUE, warning=FALSE, out.width="65%", fig.align='center'}
-date_base <- ggplot(economics, aes(date, psavert)) +
-  geom_line(na.rm = TRUE) +
-  labs(x = NULL, y = NULL)
-
-p_auto <- date_base
-p_15yr <- date_base + scale_x_date(date_breaks = "15 years")
-p_auto / p_15yr
-```
-
----
-
-`date_breaks = "15 years"` 是 `breaks = scales::breaks_width("15 years")` 的簡寫。使用較長的形式可存取 `offset` 引數：
-
-```{r, echo=TRUE, eval=FALSE}
-# 刻度落在每月的第 9 日（薪資週期範例）
-the_year  <- as.Date(c("2021-01-01", "2021-12-31"))
-set_breaks <- scales::breaks_width("1 month", offset = 8)
-set_breaks(the_year)
-#>  [1] "2021-01-09" "2021-02-09" ... "2021-12-09" "2022-01-09"
-```
-
----
-
-### 日期尺度的次刻度
-
-`date_minor_breaks` 引數控制次刻度間距的方式，與 `date_breaks` 控制主刻度間距的方式完全相同。
-
----
-
-```{r, echo=TRUE, warning=FALSE, out.width="60%", fig.align='center'}
-df <- data.frame(y = as.Date(c("2022-01-01", "2022-04-01")))
-base_d <- ggplot(df, aes(y = y)) +
-  labs(y = NULL) +
-  theme_minimal() +
-  theme(
-    panel.grid.major = element_line(colour = "black"),
-    panel.grid.minor = element_line(colour = "grey50")
-  )
-
-p_maj <- base_d + scale_y_date(date_breaks = "1 month")
-p_min <- base_d + scale_y_date(
-  date_breaks = "1 month",
-  date_minor_breaks = "1 week"
-)
-p_maj | p_min
-```
-
-由於月份長度不一，次刻度（恰好相隔 7 天）會在每個月內產生略微不均的間距。
-
----
-
-### 日期尺度的標籤
-
-日期刻度標籤用 `date_labels` 引數格式化，它接受 `strptime` 風格的格式字串。
-
-| 字串 | 意義 |
-|---|---|
-| `%S` | 秒（00–59） |
-| `%M` | 分（00–59） |
-| `%H` | 時，24 小時制（00–23） |
-| `%a` / `%A` | 縮寫／完整的星期名稱 |
-| `%d` | 月中日（01–31） |
-| `%m` | 月，數字（01–12） |
-| `%b` / `%B` | 縮寫／完整的月份名稱 |
-| `%y` / `%Y` | 不含／含世紀的年份 |
-
----
-
-```{r, echo=TRUE, warning=FALSE, out.width="60%", fig.align='center'}
-base_econ <- ggplot(economics, aes(date, psavert)) +
-  geom_line(na.rm = TRUE) +
-  labs(x = NULL, y = NULL)
-
-p_4digit <- base_econ + scale_x_date(date_breaks = "5 years")
-p_2digit <- base_econ + scale_x_date(date_breaks = "5 years", date_labels = "%y")
-p_4digit / p_2digit
-```
-
----
-
-換行字元 `\n` 可嵌入格式字串中，把標籤的各個成分跨多行堆疊，減少水平方向的擁擠：
-
-```{r, echo=TRUE, warning=FALSE, out.width="60%", fig.align='center'}
-lim <- as.Date(c("2004-01-01", "2005-01-01"))
-
-p_compact  <- base_econ + scale_x_date(limits = lim, date_labels = "%b %y")
-p_stacked  <- base_econ + scale_x_date(limits = lim, date_labels = "%B\n%Y")
-p_compact | p_stacked
-```
-
----
-
-`date_labels` 的一個替代是把一個標示函式傳給 `labels` 引數。`scales::label_date_short()` 函式特別有用：它會自動縮減標籤，使重複的資訊（例如年份）在每個序列中只印一次，減少視覺雜亂：
-
-```{r, echo=TRUE, warning=FALSE, out.width="65%", fig.align='center'}
-lim <- as.Date(c("2004-01-01", "2005-01-01"))
-base_econ +
-  scale_x_date(
-    limits = lim,
-    labels = scales::label_date_short()
-  )
-```
-
-# 離散位置尺度
-
-## 離散位置尺度
-
-當一個類別（因子或字元）變數被映射到 x 或 y 時，ggplot2 自動選擇 `scale_x_discrete()` 或 `scale_y_discrete()`。在內部，每個類別都被指派一個整數位置，這讓所有與寬度相關的參數（長條寬度、抖動高度等）都能以每類別單位區間的比例來指定。
-
-```{r, echo=TRUE, warning=FALSE, out.width="65%", fig.align='center'}
-# 透過標註揭露明確的整數映射
-ggplot(mpg, aes(x = hwy, y = class)) +
-  geom_point() +
-  annotate("text", x = 5, y = 1:7, label = 1:7)
-```
-
----
-
-由於每個類別在離散尺度上占據單位寬度，在 `geom_jitter()` 中設定 `height = .25` 會產生橫跨類別箱 ±0.25 的抖動：
-
-```{r, echo=TRUE, warning=FALSE, out.width="65%", fig.align='center'}
-ggplot(mpg, aes(x = hwy, y = class)) +
-  geom_jitter(width = 0, height = .25) +
-  annotate("text", x = 5, y = 1:7, label = 1:7)
-```
-
-相同的邏輯支配 `geom_boxplot()` 中的盒寬：`width = .4` 為盒子保留類別槽位的 40%。
-
----
-
-### 範圍界限、刻度與標籤
-
-對於離散尺度，`limits` 定義的是**完整、有序的可允許值集合**（而非端點）。資料中存在但不在 `limits` 中的值會被無聲地捨棄；在 `limits` 中但資料中不存在的值會建立空白位置。
-
-```{r, echo=TRUE, warning=FALSE, out.width="55%", fig.align='center'}
-base_disc <- ggplot(toy, aes(const, txt)) +
-  geom_label(aes(label = txt)) +
-  scale_x_continuous(breaks = NULL) +
-  labs(x = NULL, y = NULL)
-
-p_extra  <- base_disc + scale_y_discrete(limits = c("a", "b", "c", "d", "e"))
-p_reord  <- base_disc + scale_y_discrete(limits = c("d", "c", "a", "b"))
-base_disc | p_extra | p_reord
-```
-
----
-
-`breaks` 引數選擇哪些值得到軸標籤；`labels` 用一個具名字元向量把特定值映射到自訂的顯示字串——而不擾動順序或刻度集合：
-
-```{r, echo=TRUE, warning=FALSE, out.width="55%", fig.align='center'}
-p_sel_brk <- base_disc + scale_y_discrete(breaks = c("b", "c"))
-p_ren_lbl <- base_disc + scale_y_discrete(labels = c(c = "carrot", b = "banana"))
-p_sel_brk | p_ren_lbl
-```
-
-`scales::label_wrap()` 函式對長類別名稱很有用——它會自動把文字在指定的字元寬度內折成多行。
-
----
-
-### 標籤位置
-
-軸標籤重疊是類別資料的一個常見問題。`guides()` 函式與 `guide_axis()` 對標籤放置給予精確的控制：
-
-```{r, echo=TRUE, warning=FALSE, out.width="65%", fig.align='center'}
-base_cat <- ggplot(mpg, aes(manufacturer, hwy)) + geom_boxplot()
-base_cat
-```
-
----
-
-兩個有效的補救是**錯位**（把標籤錯開到多列）與**旋轉**：
-
-```{r, echo=TRUE, warning=FALSE, out.width="60%", fig.align='center'}
-p_dodge  <- base_cat + guides(x = guide_axis(n.dodge = 3))
-p_rotate <- base_cat + guides(x = guide_axis(angle = 90))
-p_dodge / p_rotate
-```
-
----
-
-`guides()` 是一個簡寫：等價的長形式把 `guide` 直接傳進尺度函式內。
-
-```{r, echo=TRUE, warning=FALSE, out.width="60%", fig.align='center'}
-# 等價的長形式
-a <- base_cat + scale_x_discrete(guide = guide_axis(n.dodge = 3))
-b <- base_cat + scale_x_discrete(guide = guide_axis(angle = 90))
-a | b
-```
-
-# 分箱位置尺度
-
-## 分箱位置尺度
-
-分箱位置尺度占據連續與離散尺度之間的空間。它們把一個連續變數切成等距的箱，然後把每個箱當作一個離散類別。主要的函式是 `scale_x_binned()`（與 `scale_y_binned()`）。
-
-最熟悉的應用是類直方圖的圖。下面的例子示範 `geom_bar()` 結合 `scale_x_binned()` 如何近似 `geom_histogram()`：
-
----
-
-```{r, echo=TRUE, warning=FALSE, out.width="60%", fig.align='center'}
-p_hist <- ggplot(mpg, aes(hwy)) + geom_histogram(bins = 8)
-p_bin  <- ggplot(mpg, aes(hwy)) + geom_bar()  + scale_x_binned()
-p_hist | p_bin
-```
-
----
-
-一個更實用的應用是把 `scale_x_binned()` 與 `geom_count()` 搭配。沒有分箱，對連續資料用 `geom_count()` 會產生過度擁擠的圖，因為每一對相異的座標都會得到自己的點：
-
-```{r, echo=TRUE, warning=FALSE, out.width="65%", fig.align='center'}
-ggplot(mpg, aes(displ, hwy)) + geom_count()
-```
-
----
-
-在兩軸都加上分箱尺度，會把鄰近的點分組到離散的儲存格中，產生一個可讀得多的摘要：
-
-```{r, echo=TRUE, warning=FALSE, out.width="65%", fig.align='center'}
-ggplot(mpg, aes(displ, hwy)) +
-  geom_count() +
-  scale_x_binned(n.breaks = 15) +
-  scale_y_binned(n.breaks = 15)
-```
-
-`n.breaks` 引數控制切點的數目。非位置美學（顏色、大小等）的分箱尺度在 §11.4 與 §12.1.2 討論。
+兩種寫法都是在計算統計量之前先轉換，所以不管加在哪一張圖上，平滑曲線都是配在取過對數的值
+上。若要在統計量算完之後才轉換，也就是只把畫面拗彎、模型仍配在原始資料上，請用
+`coord_trans()`。
 
 ## 練習
 
-1. 用 `scale_x_continuous()`，以兩種方式把 `ggplot(mpg, aes(displ, hwy)) + geom_point()` 圖的 x 軸限制在 2–5 的範圍：(a) 透過 `limits`，以及 (b) 透過 `coord_cartesian()`。描述兩者行為上的差異。
+1.  畫 `cty` 對 `displ`。一份加上 `ylim(15, 25)`，另一份加上
+    `coord_cartesian(ylim = c(15, 25))`，兩份都加 `geom_smooth(method = "lm")`。
+    報告兩條直線的斜率，並說明你會引用哪一個。
 
-2. 建立一張 `economics$psavert` 對 `date` 的時間序列折線圖。把主刻度設為每 10 年、次刻度設為每 2 年。把標籤格式化為只顯示兩位數的年份。
+2.  把 `hwy` 放在 `y` 軸，強迫軸從零開始，但不要鎖住上界。這樣畫會讓車與車之間的差距看起來
+    變大還是變小？哪一個版本比較公道？
 
-3. 用 `mpg` 資料集，製作一張依 `manufacturer` 的 `hwy` 盒鬚圖。套用 `guide_axis(angle = 45)` 使 x 軸標籤可讀。
+3.  用 `scales::breaks_width()` 在依 `class` 分組的盒鬚圖上，每 5 mpg 放一個刻度。再用純
+    數值向量做一次。如果有人把 `hwy` 換成 `cty`，哪一個版本還活得下來？
 
-4. 為什麼 `scale_x_log10()` 產生的軸刻度標籤與 `aes(x = log10(displ))` 不同？在什麼情況下你會偏好各自的做法？
+---
 
-5. 用 `scale_x_binned()` 搭配 `geom_count()`，把 `mpg` 資料集中 `cty` 與 `hwy` 的聯合分布視覺化。實驗不同的 `n.breaks` 值。
+4.  畫 `diamonds$price` 的直方圖，先用
+    `scale_x_continuous(labels = scales::label_dollar())`，再改成 `label_comma()`。
+    用一句話說明，要放進給非技術聽眾的投影片，你會選哪一個。
+
+5.  拿 `ggplot(diamonds, aes(carat, price)) + geom_point(alpha = 0.1)`，把兩個軸都取
+    對數。接著兩個軸都不取對數，改用 `coord_trans(x = "log10", y = "log10")`。兩張圖差在
+    哪裡？為什麼？
+
+6.  在 `class` 長條圖的 `y` 尺度上設 `expand = expansion(mult = 0)`。長條底部發生了什麼
+    事？為什麼這對長條可以接受，對散佈圖的點卻不行？
+
+# 日期與時間位置尺度
+
+## 三種類別，三種尺度
+
+變數帶有日期類別時，`ggplot2` 會自動挑一個懂日期的尺度。
+
+-   `Date` 是日曆上的日期，對應 `scale_x_date()`。
+
+-   `POSIXct` 是日期加時間，對應 `scale_x_datetime()`。
+
+-   `hms` 是不帶日期的時刻，來自 `hms` 套件，對應 `scale_x_time()`。
+
+如果日期是以文字讀進來的，請先用 `as.Date()`、`as.POSIXct()` 或 `hms::as_hms()` 轉好。
+字串向量會被當成一堆類別，那幾乎不會是你要的結果。
+
+這些尺度接受上一節所有的參數，另外再加上一批用日曆單位說話的參數。
+
+## breaks
+
+`date_breaks` 接受像 `"10 days"` 或 `"15 years"` 這樣的字串。單位可以是秒、分、時、日、
+週、月、年。
+
+```{r}
+savings <- ggplot(economics, aes(date, psavert)) +
+  geom_line() +
+  labs(x = NULL, y = NULL)
+
+savings + scale_x_date(date_breaks = "15 years")
+```
+
+---
+
+日曆單位的長度並不固定，所以這不只是美觀問題。要 `"1 month"`，你拿到的是每個月的一號。
+要 30 天，刻度會慢慢和日曆脫節。
+
+`date_breaks = "15 years"` 是 `breaks = scales::breaks_width("15 years")` 的簡寫。寫成
+長的那種，才用得到 `offset`：
+
+```{r}
+year_2021 <- as.Date(c("2021-01-01", "2021-12-31"))
+scales::breaks_width("1 month", offset = 8)(year_2021)
+```
+
+這是每個月的九號。當被量的那件事發生在固定的某一天，而不是發生在期初時，這就派得上用場。
+
+## minor_breaks
+
+`date_minor_breaks` 的用法和 `date_breaks` 完全一樣。要在月裡面放週、在年裡面放季，靠的
+就是它。
+
+```{r}
+quarter <- data.frame(day = as.Date(c("2022-01-01", "2022-04-01")))
+
+grid <- ggplot(quarter, aes(y = day)) +
+  labs(y = NULL) +
+  theme(panel.grid.minor = element_line(colour = "grey40"))
+```
+
+---
+
+```{r}
+months_only <- grid + scale_y_date(date_breaks = "1 month")
+with_weeks <- grid + scale_y_date(date_breaks = "1 month", date_minor_breaks = "1 week")
+
+months_only + with_weeks
+```
+
+---
+
+深色的線是次要 breaks。左邊那張是預設值，每個月中間一條。右邊那張換成了週。
+
+仔細看右邊。週的線彼此剛好相隔七天，月的分界卻不是，因為一月、二月、三月不一樣長。所以週
+永遠沒辦法把一個月切得平均，每個月的最後一格都比較短。格線說的是日曆的實話，只是看起來不
+整齊。
+
+## labels
+
+`date_labels` 接受 `strptime()` 風格的格式字串，每一個代碼代表日期的一個部分。
+
+| 代碼 | 意義 | 代碼 | 意義 |
+|---|---|---|---|
+| `%Y` | 四位數的年 | `%y` | 兩位數的年 |
+| `%B` | 月份名稱 | `%b` | 月份名稱縮寫 |
+| `%m` | 月份數字 | `%d` | 當月第幾天 |
+| `%A` | 星期名稱 | `%a` | 星期名稱縮寫 |
+| `%H` | 二十四小時制的時 | `%M` | 分 |
+
+字串裡其他的字元會原樣印出來，所以 `"%d/%m/%Y"` 和 `"%B %Y"` 都能用。
+
+---
+
+```{r}
+four_digit <- savings + scale_x_date(date_breaks = "10 years")
+two_digit <- savings + scale_x_date(date_breaks = "10 years", date_labels = "%y")
+
+four_digit + two_digit
+```
+
+---
+
+兩位數的年省下橫向空間，代價是清楚。資料只跨五十年沒問題，一旦跨過 2000 年就是陷阱。
+
+在格式字串裡放一個換行符號，標籤會疊起來，而不是被縮短：
+
+```{r}
+one_year <- as.Date(c("2004-01-01", "2005-01-01"))
+
+inline <- savings + scale_x_date(limits = one_year, date_labels = "%b %y")
+stacked <- savings + scale_x_date(limits = one_year, date_labels = "%B\n%Y")
+
+inline + stacked
+```
+
+---
+
+疊起來之後，就算月份寫全名，標籤也不會互相擠到。
+
+還有第三種選擇，而且常常是最好的那一種。`scales::label_date_short()` 只在日期的某個部分
+變動時才把它印出來，所以年份一年只出現一次，不會被印十二遍。
+
+```{r}
+savings +
+  scale_x_date(limits = one_year, labels = scales::label_date_short())
+```
+
+---
+
+三種比一比。`date_labels = "%b %y"` 每一個刻度都重複年份。疊起來的寫法也一樣在重複，只是
+換到第二行。`label_date_short()` 只說一次。
+
+資料愈長，省下來的愈多。三年份的每日資料，短標籤就是「軸看得懂」與「軸糊成一團黑」之間的
+差別。
+
+## 練習
+
+1.  用 `economics` 畫 `unemploy` 對 `date`。主要 breaks 設成每 10 年一條，次要 breaks
+    設成每 2 年一條，刻度標籤用兩位數的年。說說次要格線有沒有幫到你讀圖。
+
+2.  用 `limits` 把同一張圖限制在 1980 年代。哪些觀測值被丟掉了？如果不想丟掉任何一列，要
+    怎麼得到同樣的畫面？
+
+3.  在日期軸上用 `scales::breaks_width("1 year", offset = 90)`。把它在 2020 與 2021 年
+    回傳的 breaks 印出來，並解釋為什麼兩年的日期不會完全相同。
+
+---
+
+4.  取十年份的 `psavert` 畫一張圖，用三種方式標籤它：`date_labels = "%Y"`、`"%b\n%Y"`、
+    以及 `scales::label_date_short()`。為投影片排出名次，並說明你把第一名給誰、為什麼。
+
+5.  `economics_long` 是同一批序列的長表格式。用 `variable` 分面，`y` 尺度設成自由，並讓
+    每一個面板的日期 breaks 都一樣。為什麼分面之後，`x` 軸要寫的東西完全沒有變？
+
+# 離散位置尺度
+
+## 類別骨子裡是整數
+
+把 factor 或字串向量映射到位置上，`ggplot2` 會選 `scale_x_discrete()` 或
+`scale_y_discrete()`。每一個水準會依照水準的順序拿到一個整數位置。
+
+```{r}
+ggplot(mpg, aes(hwy, class)) +
+  geom_jitter(width = 0, height = 0.25) +
+  annotate("text", x = 12, y = 1:7, label = 1:7)
+```
+
+---
+
+畫在面板上的數字，就是 `ggplot2` 正在使用的位置。`2seater` 在 1，`compact` 在 2，依此
+類推。
+
+寬度之所以用比例來寫，原因就在這裡。每一個類別擁有一單位的空間，所以上面的 `height = 0.25`
+是往上下各散開四分之一格，點不會跑到隔壁類別去。`geom_boxplot()` 與 `geom_col()` 的
+`width` 也是同一套道理。
+
+知道這件事以後，寬度該設多少就不再是猜的了。
+
+## limits
+
+在連續尺度上，`limits` 是兩個端點。在離散尺度上，它是一份完整的類別清單，而且順序就是你要
+的順序。
+
+```{r}
+grade_base <- ggplot(ticks, aes(row, grade)) +
+  geom_label(aes(label = grade)) +
+  scale_x_continuous(breaks = NULL) +
+  labs(x = NULL, y = NULL)
+
+grade_base
+```
+
+---
+
+```{r}
+added <- grade_base + scale_y_discrete(limits = c("low", "mid", "high", "top", "elite"))
+dropped <- grade_base + scale_y_discrete(limits = c("top", "high", "mid"))
+
+added + dropped
+```
+
+---
+
+出現在 `limits` 裡但資料裡沒有的類別，會得到一個空位。要讓好幾張圖共用同一個軸，而其中某
+一張剛好缺了某一組時，就是這樣處理的。
+
+出現在資料裡但 `limits` 裡沒有的類別，會連同它的觀測值一起被安靜地移除。這和連續尺度的風險
+一樣，處理方式也一樣。如果你只是想重排順序，請把每一個水準都列進去。
+
+四個類別用手排沒問題。再多，就該用 `reorder()` 排，或在畫圖前先把 factor 的水準設好。
+
+## breaks 與 labels
+
+`breaks` 決定哪些類別會被標上文字，`limits` 決定哪些類別存在。兩者做的是不同的事。
+
+```{r}
+some_ticks <- grade_base + scale_y_discrete(breaks = c("mid", "top"))
+renamed <- grade_base + scale_y_discrete(labels = c(mid = "middle", top = "highest"))
+
+some_ticks + renamed
+```
+
+---
+
+左圖裡沒被標到的類別，位置還在，什麼都沒有被丟掉。
+
+右圖的 `labels` 收到的是一個具名向量。只有你點名的那幾個會被改掉，順序完全不動。要把
+`"f"`、`"4"` 這種代碼整理成給聽眾看的說法，這是最安全的做法，因為你並沒有去改資料。
+
+類別名稱很長時，`scales::label_wrap(20)` 會在大約二十個字元處折行，通常這樣就不必把標籤
+轉向了。
+
+## 標籤的擺法
+
+長的類別名稱會互相擠到。`mpg` 裡有 15 家製造商，預設的座標軸放不下。
+
+```{r}
+makers <- ggplot(mpg, aes(manufacturer, hwy)) + geom_boxplot()
+
+makers
+```
+
+---
+
+`guide_axis()` 提供兩種解法。`n.dodge` 把標籤分散到好幾列，`angle` 把標籤轉個角度。
+
+```{r}
+#| fig.height: 5
+staggered <- makers + guides(x = guide_axis(n.dodge = 3))
+turned <- makers + guides(x = guide_axis(angle = 45))
+
+staggered / turned
+```
+
+---
+
+分列讓文字保持水平，比較好讀，代價是吃掉垂直空間。轉向讓圖保持矮，代價是讀者得歪頭。轉 45
+度的代價很小，轉 90 度就不小了。
+
+還有第三招，`check.overlap = TRUE`，直接把會撞在一起的標籤丟掉。當座標軸只是大致的參考，
+讀者不會真的去查數值時，可以用。
+
+`guides(x = ...)` 是簡寫，長的寫法是把同一個物件放進尺度裡：
+
+```{r}
+#| eval: false
+makers + scale_x_discrete(guide = guide_axis(n.dodge = 3))
+```
+
+## 練習
+
+1.  依 `class` 畫 `cty` 的盒鬚圖。把類別依 `cty` 的中位數由低到高重排，並說明兩種排法你
+    會在報告裡用哪一種。
+
+2.  用 `scale_x_discrete(limits = ...)` 把同一張圖限制在車數最多的三個類別。檢查有多少列
+    被移除，並說明它們去了哪裡。
+
+3.  用具名向量透過 `labels` 把 `drv` 改寫成 `"front"`、`"rear"` 與 `"four wheel"`。
+    為什麼這樣做比直接去改 `mpg` 裡的值好？
+
+---
+
+4.  把 `manufacturer` 改放到 `y` 軸而不是 `x` 軸。這一節的解法你還需要哪一個？這件事告訴
+    你，什麼時候該轉的是圖而不是標籤？
+
+5.  在製造商盒鬚圖上比較 `guide_axis(n.dodge = 2)`、`guide_axis(angle = 90)` 與
+    `guide_axis(check.overlap = TRUE)`。各舉一個它們是正確答案的情境。
+
+6.  把 `geom_boxplot()` 的 `width` 設成 0.2，再設成 1。用「每個類別擁有一單位空間」這件事
+    去解釋這兩個結果。
+
+# 分箱位置尺度
+
+## 介於連續與離散之間
+
+分箱尺度把數值變數切成等寬的區段，再把每一段當成一個類別。它保留了數值軸，又拿到了離散位置
+的整齊。
+
+```{r}
+histogram <- ggplot(mpg, aes(hwy)) + geom_histogram(bins = 8)
+binned_bars <- ggplot(mpg, aes(hwy)) + geom_bar() + scale_x_binned()
+
+histogram + binned_bars
+```
+
+---
+
+兩者很接近，但不一樣。直方圖是在統計量裡分箱。長條圖是先數出每個相異值的個數，再讓尺度把它
+們歸到各個區段，所以長條之間是分開的，而且落在刻度之間。
+
+真正划算的用法，是那些需要離散位置、卻被餵了連續資料的 geom。`geom_count()` 就是最典型的
+一個。
+
+```{r}
+ggplot(mpg, aes(displ, hwy)) +
+  geom_count()
+```
+
+---
+
+幾乎每個點都一樣大，因為幾乎每一組數值都只出現一次。這張圖付出了泡泡圖的成本，得到的卻是
+散佈圖的資訊。
+
+把兩個軸都分箱，個數才開始值得畫出來：
+
+```{r}
+ggplot(mpg, aes(displ, hwy)) +
+  geom_count() +
+  scale_x_binned(n.breaks = 12) +
+  scale_y_binned(n.breaks = 12)
+```
+
+---
+
+`n.breaks` 是你想要的切點數目。箱子少，格子大而粗。箱子多，就一路退回散佈圖。
+
+多試幾個值。對的那一個，是還看得出你在意的形狀的前提下，最粗的那個格子。
+
+同樣的想法也適用於顏色與大小。第 11 章與第 12 章會講非位置 aesthetic 的分箱尺度，在那裡
+它把連續的圖例變成一小組有標籤的階梯。
+
+## 練習
+
+1.  用 `geom_count()` 畫 `cty` 對 `hwy`，再把兩個軸都用 `n.breaks = 10` 分箱。哪一個版本
+    讓你更清楚這兩個指標有多一致？
+
+2.  把分箱版本的 `n.breaks` 分別設成 5、10、25。寫下一條你會交給同事的選擇準則。
+
+3.  在 `diamonds$carat` 上比較 `geom_bar() + scale_x_binned()` 與
+    `geom_histogram(bins = 8)`。各舉一件只有其中一方看得到的事。
+
+---
+
+4.  把 `scale_x_binned()` 加到用 `geom_boxplot()` 畫的 `hwy` 對 `displ` 圖上。分箱讓什麼
+    事變成可能，而連續的 `x` 軸做不到？
+
+5.  只把 `geom_count()` 圖的 `y` 軸分箱。只分一半的圖有用嗎，還是兩邊的缺點都被它拿走了？
+
+## 重點回顧
+
+-   每一張圖都有 `x` 與 `y` 尺度，就算程式裡從來沒提到它們。
+
+-   `limits` 會在統計量算出來之前丟掉資料，`coord_cartesian()` 只換視窗。要清楚自己要的是
+    哪一個。
+
+-   `breaks` 決定刻度與格線的位置，`labels` 決定上面寫什麼。把其中任一個設成 `NULL`，結果
+    並不相同。
+
+-   要轉換的是尺度，不是變數。圖形一模一樣，座標軸卻還留在讀者看得懂的單位上。
+
+-   日期尺度是用日曆單位在思考。`date_breaks`、`date_minor_breaks` 與 `date_labels`
+    這三個參數值得背起來。
+
+-   離散尺度的 `limits` 是類別清單，而每一個類別擁有一單位的空間。寬度與 jitter 高度的意義
+    都是從這裡來的。
 
 ## 版權聲明
 
--   **版權聲明。** 本教材改編自 [**ggplot2: Elegant Graphics for Data Analysis (3e)**](https://ggplot2-book.org/scales-position.html)。所有權利均由原作者與出版者保留。
+-   **來源。** 這份投影片依循 [**ggplot2: Elegant Graphics for Data Analysis (3e)**](https://ggplot2-book.org/scales-position.html)（Hadley Wickham、Danielle Navarro、Thomas Lin Pedersen 著）的架構與教學順序。其中的說明、範例與練習題皆為本課程重新撰寫，若有錯誤是我的責任，與原書無關。
 
--   **僅供非商業用途。** 本教材嚴格限定用於教育目的，不得用於商業獲利。
+-   **著作權。** 原書的一切權利由原作者與出版者保留。鼓勵同學直接閱讀原書，該書在網路上免費公開。
 
--   **適當標註出處。** 任何對本教材的重製、散布或使用，都必須適當標註原始出處。
+-   **僅限非商業用途。** 本教材僅供教學使用，不得用於營利。
 
+-   **出處標示。** 任何重製或散布，都必須同時標明原書與本課程。

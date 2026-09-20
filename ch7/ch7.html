@@ -6,11 +6,11 @@
 <script src="ch7_files/libs/quarto-html/tippy.umd.min.js"></script>
 <link href="ch7_files/libs/quarto-html/tippy.css" rel="stylesheet">
 <link href="ch7_files/libs/quarto-html/light-border.css" rel="stylesheet">
-<link href="ch7_files/libs/quarto-html/quarto-syntax-highlighting-15634bcf2e68342d4ad2dfa704d543f6.css" rel="stylesheet" id="quarto-text-highlighting-styles"><meta charset="utf-8">
-  <meta name="generator" content="quarto-1.9.38">
+<link href="ch7_files/libs/quarto-html/quarto-syntax-highlighting-37eea08aefeeee20ff55810ff984fec1.css" rel="stylesheet" id="quarto-text-highlighting-styles"><meta charset="utf-8">
+  <meta name="generator" content="quarto-1.7.32">
 
   <meta name="author" content="Yu-You Liou">
-  <meta name="dcterms.date" content="2026-08-03">
+  <meta name="dcterms.date" content="2026-09-20">
   <title>Data Analysis</title>
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -18,9 +18,6 @@
   <link rel="stylesheet" href="ch7_files/libs/revealjs/dist/reset.css">
   <link rel="stylesheet" href="ch7_files/libs/revealjs/dist/reveal.css">
   <style>
-    /* Default styles provided by pandoc.
-    ** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
-    */
     code{white-space: pre-wrap;}
     span.smallcaps{font-variant: small-caps;}
     div.columns{display: flex; gap: min(4vw, 1.5em);}
@@ -99,7 +96,7 @@
     code span.vs { color: #20794d; } /* VerbatimString */
     code span.wa { color: #5e5e5e; font-style: italic; } /* Warning */
   </style>
-  <link rel="stylesheet" href="ch7_files/libs/revealjs/dist/theme/quarto-2abc1c5b7b5c7eecd6137558e106e4c3.css">
+  <link rel="stylesheet" href="ch7_files/libs/revealjs/dist/theme/quarto-816793a8a4a837d14f6ea458e2f1c5cb.css">
   <link href="ch7_files/libs/revealjs/plugin/quarto-line-highlight/line-highlight.css" rel="stylesheet">
   <link href="ch7_files/libs/revealjs/plugin/reveal-menu/menu.css" rel="stylesheet">
   <link href="ch7_files/libs/revealjs/plugin/reveal-menu/quarto-menu.css" rel="stylesheet">
@@ -211,98 +208,84 @@ Yu-You Liou
     </div>
 </div>
 
-  <p class="date">2026-08-03</p>
+  <p class="date">2026-09-20</p>
 </section>
 <section>
 <section id="networks" class="title-slide slide level1 center">
 <h1>Networks</h1>
 
 </section>
-<section id="networks-1" class="slide level2">
-<h2>Networks</h2>
-<p>Like maps, network data occupies a specialised corner of the data visualisation landscape. While spatial data primarily requires handling map projections, network data introduces an entirely distinct data structure <em>and</em> an entirely distinct family of visual idioms.</p>
-<p>ggplot2 does not natively support network visualisation. This chapter demonstrates how to use the <strong>ggraph</strong> package (<a href="https://ggraph.data-imaginist.com" class="uri">https://ggraph.data-imaginist.com</a>) — the most comprehensive and ggplot2-compatible solution available. Other packages offering related functionality include:</p>
-<ul>
-<li><code>geomnet</code>, <code>ggnetwork</code>, and <code>GGally</code> — for general network plots.</li>
-<li><code>ggtree</code> and <code>ggdendro</code> — specifically for tree and dendrogram visualisation.</li>
-</ul>
+<section id="where-networks-sit" class="slide level2">
+<h2>Where networks sit</h2>
+<p>Network data is the second specialised corner of this course. Maps, in Chapter 6, needed one extra idea, the projection. Networks need two: a data structure that is not a table, and a family of pictures that no other chapter uses.</p>
+<p><code>ggplot2</code> on its own cannot draw a network. The package that fills the gap is <code>ggraph</code> (<a href="https://ggraph.data-imaginist.com" class="uri">https://ggraph.data-imaginist.com</a>), and these slides use it throughout.</p>
 </section>
 <section class="slide level2">
 
-<p><strong>Chapter roadmap</strong></p>
+<p>Other packages cover some of the same ground.</p>
 <ul>
-<li><strong>§7.1</strong> — the structure of network data and the <code>tidygraph</code> manipulation API.</li>
-<li><strong>§7.2</strong> — visualising networks with <code>ggraph</code>: layouts, node geoms, edge geoms, and faceting.</li>
-<li><strong>§7.3</strong> — pointers to further resources.</li>
+<li><p><code>geomnet</code>, <code>ggnetwork</code> and <code>GGally</code> draw general networks.</p></li>
+<li><p><code>ggtree</code> and <code>ggdendro</code> specialise in trees and dendrograms.</p></li>
 </ul>
+<p><strong>What Chapter 7 covers</strong></p>
+<ul>
+<li><p>What network data is, and how <code>tidygraph</code> stores and manipulates it.</p></li>
+<li><p>How <code>ggraph</code> draws it: layouts, node geoms, edge geoms, facets.</p></li>
+<li><p>Where to read further.</p></li>
+</ul>
+<p>The examples assume <code>tidygraph</code>, <code>ggraph</code> and <code>dplyr</code> are installed and loaded.</p>
 </section></section>
 <section>
 <section id="what-is-network-data" class="title-slide slide level1 center">
 <h1>What is network data?</h1>
 
 </section>
-<section id="what-is-network-data-1" class="slide level2">
-<h2>What is network data?</h2>
-<p>In mathematical terms, a <strong>graph</strong> (or <strong>network</strong>) is a data structure composed of two elements:</p>
+<section id="nodes-and-edges" class="slide level2">
+<h2>Nodes and edges</h2>
+<p>A network, also called a graph, holds exactly two kinds of thing.</p>
 <ul>
-<li><strong>Nodes</strong> (also called <em>vertices</em>) — the entities being modelled (people, genes, web pages, …).</li>
-<li><strong>Edges</strong> (also called <em>links</em>) — the relationships connecting pairs of nodes (friendship, co-expression, hyperlinks, …).</li>
+<li><p><strong>Nodes</strong>, or vertices, are the entities. People, genes, web pages, colours.</p></li>
+<li><p><strong>Edges</strong>, or links, are the relations between pairs of nodes.</p></li>
 </ul>
-<p>Both nodes and edges may carry additional attributes. Edges may additionally be classified as:</p>
-<ul>
-<li><strong>Directed</strong> — the relationship has a defined source and target (e.g., “child-of” is not symmetric).</li>
-<li><strong>Undirected</strong> — the relationship is symmetric (e.g., mutual friendship).</li>
-</ul>
+<p>Both can carry data of their own. A node might have an age and a job title. An edge might have a weight and a date.</p>
+<p>Edges are either directed or undirected. Friendship is usually treated as symmetric, so its edges are undirected. “Is the child of” is not symmetric, so its edges point from one node to the other.</p>
 </section>
 <section class="slide level2">
 
-<p><strong>Why network data is challenging for ggplot2</strong></p>
-<p>Network data cannot be naturally represented as a single rectangular data frame, which is the fundamental assumption underlying ggplot2. It requires at minimum <em>two</em> interrelated tables — one for nodes and one for edges. The <code>tidygraph</code> package addresses this by providing a dual-table structure together with a dplyr-compatible API. <code>ggraph</code> builds on <code>tidygraph</code> to deliver a complete grammar of graphics for networks.</p>
+<p><strong>Why one data frame is not enough</strong></p>
+<p><code>ggplot2</code> assumes a single rectangular table. A network will not fit into one. The nodes and the edges have different row counts and different attributes, and the edge table only means anything by pointing at rows of the node table.</p>
+<p>So you need two tables that know about each other. <code>tidygraph</code> supplies exactly that, and <code>ggraph</code> is built on top of it.</p>
 </section>
-<section id="a-tidy-network-manipulation-api" class="slide level2">
-<h2>A tidy network manipulation API</h2>
-<p><code>tidygraph</code> is best understood as a <strong>dplyr interface for network data</strong>. It exposes the same verbs (<code>mutate()</code>, <code>filter()</code>, <code>arrange()</code>, etc.) that analysts already know, but applies them to either the node table or the edge table of a graph.</p>
-<p>The example below constructs a random directed graph using the Erdős–Rényi sampling model (<code>play_gnp()</code>), assigns a random categorical label to each node, and sorts the edges by the label of their source node:</p>
-</section>
-<section class="slide level2">
-
+<section id="a-dplyr-interface-for-graphs" class="slide level2">
+<h2>A dplyr interface for graphs</h2>
+<p><code>tidygraph</code> keeps both tables inside one object and lets you use the dplyr verbs you already know on either of them. <code>activate()</code> chooses which table the following verbs apply to. Only one is active at a time.</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb1-1"><a href=""></a><span class="fu">library</span>(tidygraph)</span>
-<span id="cb1-2"><a href=""></a><span class="fu">library</span>(ggraph)</span>
-<span id="cb1-3"><a href=""></a><span class="fu">library</span>(ggplot2)</span>
-<span id="cb1-4"><a href=""></a><span class="fu">library</span>(dplyr)</span>
-<span id="cb1-5"><a href=""></a></span>
-<span id="cb1-6"><a href=""></a><span class="fu">set.seed</span>(<span class="dv">42</span>)</span>
-<span id="cb1-7"><a href=""></a>graph <span class="ot">&lt;-</span> <span class="fu">play_gnp</span>(<span class="at">n =</span> <span class="dv">10</span>, <span class="at">p =</span> <span class="fl">0.2</span>) <span class="sc">|&gt;</span></span>
-<span id="cb1-8"><a href=""></a>  <span class="fu">activate</span>(nodes) <span class="sc">|&gt;</span></span>
-<span id="cb1-9"><a href=""></a>  <span class="fu">mutate</span>(<span class="at">class =</span> <span class="fu">sample</span>(letters[<span class="dv">1</span><span class="sc">:</span><span class="dv">4</span>], <span class="fu">n</span>(), <span class="at">replace =</span> <span class="cn">TRUE</span>)) <span class="sc">|&gt;</span></span>
-<span id="cb1-10"><a href=""></a>  <span class="fu">activate</span>(edges) <span class="sc">|&gt;</span></span>
-<span id="cb1-11"><a href=""></a>  <span class="fu">arrange</span>(<span class="fu">.N</span>()<span class="sc">$</span>class[from])</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="sourceCode cell-code" id="cb1"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb1-1"><a href=""></a><span class="fu">set.seed</span>(<span class="dv">42</span>)</span>
+<span id="cb1-2"><a href=""></a>graph <span class="ot">&lt;-</span> <span class="fu">play_gnp</span>(<span class="at">n =</span> <span class="dv">10</span>, <span class="at">p =</span> <span class="fl">0.2</span>) <span class="sc">|&gt;</span></span>
+<span id="cb1-3"><a href=""></a>  <span class="fu">activate</span>(nodes) <span class="sc">|&gt;</span></span>
+<span id="cb1-4"><a href=""></a>  <span class="fu">mutate</span>(<span class="at">class =</span> <span class="fu">sample</span>(letters[<span class="dv">1</span><span class="sc">:</span><span class="dv">4</span>], <span class="fu">n</span>(), <span class="at">replace =</span> <span class="cn">TRUE</span>)) <span class="sc">|&gt;</span></span>
+<span id="cb1-5"><a href=""></a>  <span class="fu">activate</span>(edges) <span class="sc">|&gt;</span></span>
+<span id="cb1-6"><a href=""></a>  <span class="fu">arrange</span>(<span class="fu">.N</span>()<span class="sc">$</span>class[from])</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 </div>
 </section>
 <section class="slide level2">
 
+<p><code>play_gnp()</code> draws a random graph under the Erdős–Rényi model: ten nodes, and every possible directed edge present with probability 0.2. Older material calls the same function <code>play_erdos_renyi()</code>, which still works but has been deprecated since <code>tidygraph</code> 1.3.0.</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb2"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb2-1"><a href=""></a>graph</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="sourceCode cell-code" id="cb2"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb2-1"><a href=""></a>graph</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 <div class="cell-output cell-output-stdout">
 <pre><code># A tbl_graph: 10 nodes and 26 edges
 #
 # A directed simple graph with 1 component
 #
 # Edge Data: 26 × 2 (active)
-    from    to
-   &lt;int&gt; &lt;int&gt;
- 1     3     1
- 2     6     1
- 3     9     1
- 4     3     2
- 5     1     3
- 6     8     3
- 7     9     3
- 8     2     5
- 9     3     5
-10     6     5
-# ℹ 16 more rows
+   from    to
+  &lt;int&gt; &lt;int&gt;
+1     3     1
+2     6     1
+3     9     1
+4     3     2
+# ℹ 22 more rows
 #
 # Node Data: 10 × 1
   class
@@ -316,22 +299,22 @@ Yu-You Liou
 </section>
 <section class="slide level2">
 
-<p><strong>Key functions introduced</strong></p>
+<p><strong>Reaching across the two tables</strong></p>
+<p>The <code>arrange()</code> above sorts the edges by an attribute of the node each edge starts from. It can do that because of <code>.N()</code>.</p>
 <ul>
-<li><p><code>activate(nodes)</code> / <code>activate(edges)</code> — switches the “active” context so that subsequent dplyr verbs operate on the node table or the edge table respectively. Only one table can be active at a time.</p></li>
-<li><p><code>.N()</code> — within an edge-context <code>mutate()</code> or <code>filter()</code>, <code>.N()</code> gives read access to the <em>node</em> data frame of the current graph. This allows edge attributes to reference node attributes (e.g., sorting edges by a property of their source node).</p></li>
-<li><p><code>.E()</code> — gives read access to the <em>edge</em> data frame when working in a node context.</p></li>
-<li><p><code>.G()</code> — gives access to the entire graph object.</p></li>
+<li><p><code>.N()</code> returns the node table. Use it while the edges are active.</p></li>
+<li><p><code>.E()</code> returns the edge table. Use it while the nodes are active.</p></li>
+<li><p><code>.G()</code> returns the whole graph.</p></li>
 </ul>
+<p><code>from</code> and <code>to</code> hold the row numbers of the two endpoints, so <code>.N()$class[from]</code> is the class of each edge’s source node.</p>
 </section>
 <section id="conversion" class="slide level2">
 <h2>Conversion</h2>
-<p>Network data arrives in many formats. <code>tidygraph</code> provides <code>as_tbl_graph()</code> to convert the most common R network objects into the unified <code>tbl_graph</code> format.</p>
-<p><strong>Converting an edge-list data frame:</strong></p>
-<p>The <code>highschool</code> dataset from <code>ggraph</code> records friendship nominations among high-school boys in two academic years (1957 and 1958), stored as a three-column edge list:</p>
-<div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb4"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb4-1"><a href=""></a><span class="fu">data</span>(highschool, <span class="at">package =</span> <span class="st">"ggraph"</span>)</span>
-<span id="cb4-2"><a href=""></a><span class="fu">head</span>(highschool)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p>Network data arrives in whatever format the package that produced it prefers. <code>as_tbl_graph()</code> converts most of them into a <code>tbl_graph</code>.</p>
+<p>An edge list is the most common starting point. <code>highschool</code>, which ships with <code>ggraph</code>, records which boys nominated which other boys as friends, in 1957 and again in 1958.</p>
+<div class="cell" data-layout-align="center">
+<div class="sourceCode cell-code" id="cb4"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb4-1"><a href=""></a><span class="fu">data</span>(highschool, <span class="at">package =</span> <span class="st">"ggraph"</span>)</span>
+<span id="cb4-2"><a href=""></a><span class="fu">head</span>(highschool)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>  from to year
 1    1 14 1957
@@ -345,14 +328,9 @@ Yu-You Liou
 </section>
 <section class="slide level2">
 
-<div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb6"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb6-1"><a href=""></a>hs_graph <span class="ot">&lt;-</span> <span class="fu">as_tbl_graph</span>(highschool, <span class="at">directed =</span> <span class="cn">FALSE</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-</div>
-</section>
-<section class="slide level2">
-
-<div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb7"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb7-1"><a href=""></a>hs_graph</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell" data-layout-align="center">
+<div class="sourceCode cell-code" id="cb6"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb6-1"><a href=""></a>hs_graph <span class="ot">&lt;-</span> <span class="fu">as_tbl_graph</span>(highschool, <span class="at">directed =</span> <span class="cn">FALSE</span>)</span>
+<span id="cb6-2"><a href=""></a>hs_graph</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 <div class="cell-output cell-output-stdout">
 <pre><code># A tbl_graph: 70 nodes and 506 edges
 #
@@ -372,36 +350,30 @@ Yu-You Liou
 </section>
 <section class="slide level2">
 
-<p><strong>Converting a hierarchical clustering result:</strong></p>
-<p><code>as_tbl_graph()</code> also handles the output of <code>hclust()</code>, automatically extracting node-level attributes such as <code>label</code>, <code>leaf</code> status, and linkage <code>height</code>:</p>
-<div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb9"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb9-1"><a href=""></a>luv_clust <span class="ot">&lt;-</span> <span class="fu">hclust</span>(<span class="fu">dist</span>(luv_colours[, <span class="dv">1</span><span class="sc">:</span><span class="dv">3</span>]))</span>
-<span id="cb9-2"><a href=""></a>luv_graph <span class="ot">&lt;-</span> <span class="fu">as_tbl_graph</span>(luv_clust)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-</div>
+<p>The third column survived the conversion. <code>year</code> describes the nomination rather than either boy, so <code>tidygraph</code> attached it to the edge table. Anything extra in the input is kept the same way.</p>
+<p>Read the description line as well. There are 506 edges over 70 nodes, and the object is a multigraph, because the same pair of boys can be joined twice, once per year.</p>
 </section>
 <section class="slide level2">
 
-<div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb10"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb10-1"><a href=""></a>luv_graph</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p><strong>A clustering is a graph too</strong></p>
+<p><code>hclust()</code> returns a tree, and a tree is a graph. <code>as_tbl_graph()</code> knows how to read one.</p>
+<div class="cell" data-layout-align="center">
+<div class="sourceCode cell-code" id="cb8"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb8-1"><a href=""></a>luv_clust <span class="ot">&lt;-</span> <span class="fu">hclust</span>(<span class="fu">dist</span>(luv_colours[, <span class="dv">1</span><span class="sc">:</span><span class="dv">3</span>]))</span>
+<span id="cb8-2"><a href=""></a>luv_graph <span class="ot">&lt;-</span> <span class="fu">as_tbl_graph</span>(luv_clust)</span>
+<span id="cb8-3"><a href=""></a>luv_graph</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 <div class="cell-output cell-output-stdout">
 <pre><code># A tbl_graph: 1313 nodes and 1312 edges
 #
 # A rooted tree
 #
 # Node Data: 1,313 × 4 (active)
-   height leaf  label members
-    &lt;dbl&gt; &lt;lgl&gt; &lt;chr&gt;   &lt;int&gt;
- 1     0  TRUE  "101"       1
- 2     0  TRUE  "427"       1
- 3   778. FALSE ""          2
- 4     0  TRUE  "571"       1
- 5     0  TRUE  "426"       1
- 6     0  TRUE  "424"       1
- 7     0  TRUE  "425"       1
- 8     0  FALSE ""          2
- 9   590. FALSE ""          3
-10  1652. FALSE ""          4
-# ℹ 1,303 more rows
+  height leaf  label members
+   &lt;dbl&gt; &lt;lgl&gt; &lt;chr&gt;   &lt;int&gt;
+1     0  TRUE  "101"       1
+2     0  TRUE  "427"       1
+3   778. FALSE ""          2
+4     0  TRUE  "571"       1
+# ℹ 1,309 more rows
 #
 # Edge Data: 1,312 × 2
    from    to
@@ -415,45 +387,39 @@ Yu-You Liou
 </section>
 <section class="slide level2">
 
-<p>When converting, <code>tidygraph</code> preserves any additional columns present in the input data (e.g., the <code>year</code> column from <code>highschool</code>, and the <code>label</code> and <code>leaf</code> columns from the clustering result) and attaches them as node or edge attributes automatically.</p>
+<p>The node table gained four columns that were never in the distance matrix. <code>height</code> is the merge height, <code>leaf</code> marks the original observations, <code>label</code> carries their names and <code>members</code> counts the leaves below each node.</p>
+<p>Nothing asked for those columns. The conversion pulled them out of the <code>hclust</code> object, which is what makes the result immediately drawable.</p>
 </section>
 <section id="algorithms" class="slide level2">
 <h2>Algorithms</h2>
-<p>One of <code>tidygraph</code>’s most powerful features is its integrated library of <strong>graph algorithms</strong>. These include:</p>
+<p><code>tidygraph</code> ships a large library of graph algorithms, grouped by the question they answer.</p>
 <ul>
-<li><strong>Centrality</strong> — measures of node importance (e.g., degree, betweenness, PageRank, eigenvector).</li>
-<li><strong>Ranking</strong> — orderings that place well-connected nodes near one another.</li>
-<li><strong>Grouping / community detection</strong> — partitioning nodes into clusters based on edge density.</li>
+<li><p><strong>Centrality</strong> asks which nodes matter. Degree, betweenness, PageRank, eigenvector.</p></li>
+<li><p><strong>Ranking</strong> orders the nodes so that well connected ones end up near each other.</p></li>
+<li><p><strong>Grouping</strong> splits the nodes into communities using the density of the edges.</p></li>
 </ul>
-<p>All algorithm functions are designed to be called <strong>inside <code>mutate()</code></strong>. They return a vector whose length and ordering match the active node or edge table, and they infer the graph context implicitly — no need to pass the graph or node indices as arguments.</p>
+<p>They are all written to be called inside <code>mutate()</code>. They take no graph argument, work out the context for themselves, and return one value per row of the active table.</p>
 </section>
 <section class="slide level2">
 
-<p><strong>Example: PageRank centrality</strong></p>
-<p>The code below adds a <code>centrality</code> column to the node table of <code>graph</code>, computed using the PageRank algorithm, and sorts nodes in descending order of centrality:</p>
-<div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb12"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb12-1"><a href=""></a>graph <span class="sc">|&gt;</span></span>
-<span id="cb12-2"><a href=""></a>  <span class="fu">activate</span>(nodes) <span class="sc">|&gt;</span></span>
-<span id="cb12-3"><a href=""></a>  <span class="fu">mutate</span>(<span class="at">centrality =</span> <span class="fu">centrality_pagerank</span>()) <span class="sc">|&gt;</span></span>
-<span id="cb12-4"><a href=""></a>  <span class="fu">arrange</span>(<span class="fu">desc</span>(centrality))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell" data-layout-align="center">
+<div class="sourceCode cell-code" id="cb10"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb10-1"><a href=""></a>graph <span class="sc">|&gt;</span></span>
+<span id="cb10-2"><a href=""></a>  <span class="fu">activate</span>(nodes) <span class="sc">|&gt;</span></span>
+<span id="cb10-3"><a href=""></a>  <span class="fu">mutate</span>(<span class="at">centrality =</span> <span class="fu">centrality_pagerank</span>()) <span class="sc">|&gt;</span></span>
+<span id="cb10-4"><a href=""></a>  <span class="fu">arrange</span>(<span class="fu">desc</span>(centrality))</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 <div class="cell-output cell-output-stdout">
 <pre><code># A tbl_graph: 10 nodes and 26 edges
 #
 # A directed simple graph with 1 component
 #
 # Node Data: 10 × 2 (active)
-   class centrality
-   &lt;chr&gt;      &lt;dbl&gt;
- 1 a         0.249 
- 2 a         0.217 
- 3 d         0.128 
- 4 a         0.114 
- 5 a         0.0988
- 6 b         0.0711
- 7 a         0.0472
- 8 a         0.0352
- 9 d         0.0250
-10 c         0.015 
+  class centrality
+  &lt;chr&gt;      &lt;dbl&gt;
+1 a          0.249
+2 a          0.217
+3 d          0.128
+4 a          0.114
+# ℹ 6 more rows
 #
 # Edge Data: 26 × 2
    from    to
@@ -467,335 +433,391 @@ Yu-You Liou
 </section>
 <section class="slide level2">
 
-<p>Because algorithms are evaluated lazily inside <code>mutate()</code>, they can also be invoked directly inside <code>aes()</code> calls in <code>ggraph</code> — enabling on-the-fly computation during plotting without modifying the underlying graph object.</p>
+<p>The algorithm only runs when the verb around it runs. That is why the same call also works inside <code>aes()</code>. You can colour nodes by betweenness without ever adding a betweenness column, and the next section does exactly that.</p>
+<p>These slides show a small part of the package. The full catalogue of functions and algorithms is at <a href="https://tidygraph.data-imaginist.com" class="uri">https://tidygraph.data-imaginist.com</a>.</p>
+</section>
+<section id="exercises" class="slide level2">
+<h2>Exercises</h2>
+<ol type="1">
+<li><p>Build a graph with <code>play_gnp(n = 40, p = 0.08)</code> after setting a seed. Add both <code>centrality_degree()</code> and <code>centrality_betweenness()</code> to the node table. Is the top node the same under both measures? Say in one sentence what each one rewards.</p></li>
+<li><p>Activate the edges of <code>hs_graph</code> and count the nominations made in each <code>year</code>. Then keep only the 1958 edges and report how many boys end up with no edges at all.</p></li>
+<li><p>With the edges of <code>graph</code> active, add a logical column <code>same_class</code> that is <code>TRUE</code> when both endpoints share a <code>class</code>. You will need <code>.N()</code> twice. What fraction of edges stay inside a class, and is that what a random graph should give?</p></li>
+</ol>
 </section>
 <section class="slide level2">
 
-<p><strong>Further resources for <code>tidygraph</code></strong></p>
-<p>This section provides only a brief orientation to <code>tidygraph</code>. A comprehensive overview of all available functions and algorithms is available at <a href="https://tidygraph.data-imaginist.com" class="uri">https://tidygraph.data-imaginist.com</a>.</p>
+<ol start="4" type="1">
+<li><p>Count the leaves and the internal nodes of <code>luv_graph</code>. Check the counts against the rule that a binary merge tree on <span class="math inline">\(k\)</span> leaves has <span class="math inline">\(k - 1\)</span> internal nodes.</p></li>
+<li><p>Convert <code>highschool</code> again with <code>directed = TRUE</code> and compare the printed description with the one from <code>hs_graph</code>. Which line changed, and what does the change say about how the two nominations of a pair were treated?</p></li>
+<li><p>Run <code>group_louvain()</code> and <code>group_infomap()</code> on <code>hs_graph</code> and cross-tabulate the two partitions with <code>table()</code>. Do they agree? Write one sentence about what a disagreement between two community detection algorithms would tell you.</p></li>
+</ol>
 </section></section>
 <section>
 <section id="visualising-networks" class="title-slide slide level1 center">
 <h1>Visualising networks</h1>
 
 </section>
-<section id="visualising-networks-1" class="slide level2">
-<h2>Visualising networks</h2>
-<p><code>ggraph</code> extends the grammar of graphics to network data by sitting on top of both <code>tidygraph</code> and <code>ggplot2</code>. While its API is deliberately familiar, it differs from standard ggplot2 usage in one important respect: most network visualisations do <strong>not</strong> map variables directly to <code>x</code> and <code>y</code> aesthetics.</p>
-<p>Instead, node positions are determined by a <strong>layout algorithm</strong> that uses the graph’s topology to assign (often mathematically arbitrary) <code>x</code> and <code>y</code> coordinates. The positions communicate structural relationships — connectivity, hierarchy, clustering — rather than the values of any measured variable.</p>
+<section id="position-without-meaning" class="slide level2">
+<h2>Position without meaning</h2>
+<p><code>ggraph</code> sits on top of <code>tidygraph</code> and <code>ggplot2</code> and gives networks a full grammar of graphics. One habit has to be dropped first.</p>
+<p>In a scatterplot, <code>x</code> and <code>y</code> are variables you chose. In a network plot they are almost never variables at all. A <strong>layout</strong> algorithm reads the topology of the graph and returns a coordinate for every node.</p>
+<p>So position carries structure, not measurement. Two nodes drawn close together are close in the network. Asking what the x axis means is the wrong question.</p>
 </section>
-<section id="setting-up-the-visualisation" class="slide level2">
-<h2>Setting up the visualisation</h2>
-<p>A ggraph plot is initialised with <code>ggraph()</code> rather than <code>ggplot()</code>. The function signature is:</p>
-<div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb14"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb14-1"><a href=""></a><span class="fu">ggraph</span>(graph, <span class="at">layout =</span> <span class="st">"..."</span>, ...)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<section id="starting-a-plot" class="slide level2">
+<h2>Starting a plot</h2>
+<p>A network plot starts with <code>ggraph()</code> rather than <code>ggplot()</code>.</p>
+<div class="cell" data-layout-align="center">
+<div class="sourceCode cell-code" id="cb12"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb12-1"><a href=""></a><span class="fu">ggraph</span>(graph, <span class="at">layout =</span> <span class="st">"stress"</span>, ...)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 </div>
 <ul>
-<li><strong><code>graph</code></strong> — a <code>tbl_graph</code>, or any object that <code>as_tbl_graph()</code> can convert.</li>
-<li><strong><code>layout</code></strong> — either a string naming a built-in layout, or a custom function that accepts a <code>tbl_graph</code> and returns a data frame with at least <code>x</code> and <code>y</code> columns (one row per node).</li>
-<li><strong><code>...</code></strong> — additional arguments forwarded to the layout function.</li>
+<li><p>The first argument is the graph, or anything <code>as_tbl_graph()</code> can convert.</p></li>
+<li><p><code>layout</code> is the name of a built-in layout, or a function that takes a <code>tbl_graph</code> and returns a data frame with <code>x</code>, <code>y</code> and one row per node.</p></li>
+<li><p>Everything else is passed to the layout. Those arguments are evaluated inside the graph, so you can name a column.</p></li>
 </ul>
-<p>If <code>layout</code> is omitted, <code>ggraph</code> selects a sensible default based on the graph type.</p>
+<p>Leave <code>layout</code> out and <code>ggraph</code> picks one for you. Treat that as a starting point.</p>
 </section>
 <section class="slide level2">
 
-<p><strong>Specifying a layout</strong></p>
-<p>The three examples below illustrate: (1) using the default layout, (2) specifying a named layout explicitly, and (3) passing edge weights as a layout argument:</p>
+<p><strong>The default layout</strong></p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb15"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb15-1"><a href=""></a><span class="co"># Default layout (stress)</span></span>
-<span id="cb15-2"><a href=""></a><span class="fu">ggraph</span>(hs_graph) <span class="sc">+</span></span>
-<span id="cb15-3"><a href=""></a>  <span class="fu">geom_edge_link</span>() <span class="sc">+</span></span>
-<span id="cb15-4"><a href=""></a>  <span class="fu">geom_node_point</span>()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="sourceCode cell-code" id="cb13"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb13-1"><a href=""></a><span class="fu">ggraph</span>(hs_graph) <span class="sc">+</span></span>
+<span id="cb13-2"><a href=""></a>  <span class="fu">geom_edge_link</span>() <span class="sc">+</span></span>
+<span id="cb13-3"><a href=""></a>  <span class="fu">geom_node_point</span>()</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch7_files/figure-revealjs/unnamed-chunk-10-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:70.0%"></section>
-<section class="slide level2">
-
-<div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb16"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb16-1"><a href=""></a><span class="co"># Explicit layout: DrL force-directed</span></span>
-<span id="cb16-2"><a href=""></a><span class="fu">ggraph</span>(hs_graph, <span class="at">layout =</span> <span class="st">"drl"</span>) <span class="sc">+</span></span>
-<span id="cb16-3"><a href=""></a>  <span class="fu">geom_edge_link</span>() <span class="sc">+</span></span>
-<span id="cb16-4"><a href=""></a>  <span class="fu">geom_node_point</span>()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-
-</div>
-<img data-src="ch7_files/figure-revealjs/unnamed-chunk-11-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:70.0%"></section>
-<section class="slide level2">
-
-<div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb17"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb17-1"><a href=""></a><span class="co"># Layout with edge weights; edge alpha encodes weight</span></span>
-<span id="cb17-2"><a href=""></a>hs_graph <span class="ot">&lt;-</span> hs_graph <span class="sc">|&gt;</span></span>
-<span id="cb17-3"><a href=""></a>  <span class="fu">activate</span>(edges) <span class="sc">|&gt;</span></span>
-<span id="cb17-4"><a href=""></a>  <span class="fu">mutate</span>(<span class="at">edge_weights =</span> <span class="fu">runif</span>(<span class="fu">n</span>()))</span>
-<span id="cb17-5"><a href=""></a></span>
-<span id="cb17-6"><a href=""></a><span class="fu">ggraph</span>(hs_graph, <span class="at">layout =</span> <span class="st">"stress"</span>, <span class="at">weights =</span> edge_weights) <span class="sc">+</span></span>
-<span id="cb17-7"><a href=""></a>  <span class="fu">geom_edge_link</span>(<span class="fu">aes</span>(<span class="at">alpha =</span> edge_weights)) <span class="sc">+</span></span>
-<span id="cb17-8"><a href=""></a>  <span class="fu">geom_node_point</span>() <span class="sc">+</span></span>
-<span id="cb17-9"><a href=""></a>  <span class="fu">scale_edge_alpha_identity</span>()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-
-</div>
-<img data-src="ch7_files/figure-revealjs/unnamed-chunk-12-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:70.0%"></section>
-<section class="slide level2">
-
-<p><strong>A caution on layout choice</strong></p>
-<p>Network layouts are well-known for their ability to create the visual impression of structure — clusters, hierarchies, or dense hubs — that may not reflect true patterns in the data. The same graph can look dramatically different under different layouts. Always explore multiple layouts before settling on one for publication, and be sceptical of apparent patterns that only appear in a single layout.</p>
+<img data-src="ch7_files/figure-revealjs/unnamed-chunk-9-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:45.0%"><p><code>geom_edge_link()</code> draws each edge as a straight line and <code>geom_node_point()</code> draws each node as a point. Both are covered below.</p>
 </section>
 <section class="slide level2">
 
-<p><strong>Circularity</strong></p>
-<p>Some layouts support a <code>circular = TRUE</code> argument that arranges nodes in a ring rather than a flat plane. The correct way to achieve this in ggraph is via the layout parameter, <strong>not</strong> via <code>coord_polar()</code>. Using <code>coord_polar()</code> bends the <em>edges</em> as well as repositioning the nodes, which is almost never desirable:</p>
+<p><strong>Naming a layout</strong></p>
+<div class="cell" data-layout-align="center">
+<div class="sourceCode cell-code" id="cb14"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb14-1"><a href=""></a><span class="fu">ggraph</span>(hs_graph, <span class="at">layout =</span> <span class="st">"drl"</span>) <span class="sc">+</span></span>
+<span id="cb14-2"><a href=""></a>  <span class="fu">geom_edge_link</span>() <span class="sc">+</span></span>
+<span id="cb14-3"><a href=""></a>  <span class="fu">geom_node_point</span>()</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+
+</div>
+<img data-src="ch7_files/figure-revealjs/unnamed-chunk-10-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:45.0%"><p>DrL is a force directed layout built for large graphs. Same data, different picture.</p>
+</section>
+<section class="slide level2">
+
+<p><strong>Arguments for the layout</strong></p>
+<p>Extra arguments reach the layout function. The <code>stress</code> layout accepts edge weights, and a heavier edge pulls its two nodes closer together.</p>
+<div class="cell" data-layout-align="center">
+<div class="sourceCode cell-code" id="cb15"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb15-1"><a href=""></a>hs_graph <span class="ot">&lt;-</span> hs_graph <span class="sc">|&gt;</span></span>
+<span id="cb15-2"><a href=""></a>  <span class="fu">activate</span>(edges) <span class="sc">|&gt;</span></span>
+<span id="cb15-3"><a href=""></a>  <span class="fu">mutate</span>(<span class="at">edge_weights =</span> <span class="fu">runif</span>(<span class="fu">n</span>()))</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</div>
 </section>
 <section class="slide level2">
 
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb18"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb18-1"><a href=""></a><span class="fu">library</span>(patchwork)</span>
-<span id="cb18-2"><a href=""></a></span>
-<span id="cb18-3"><a href=""></a>p1 <span class="ot">&lt;-</span> <span class="fu">ggraph</span>(luv_graph, <span class="at">layout =</span> <span class="st">"dendrogram"</span>, <span class="at">circular =</span> <span class="cn">TRUE</span>) <span class="sc">+</span></span>
-<span id="cb18-4"><a href=""></a>  <span class="fu">geom_edge_link</span>() <span class="sc">+</span></span>
-<span id="cb18-5"><a href=""></a>  <span class="fu">coord_fixed</span>() <span class="sc">+</span></span>
-<span id="cb18-6"><a href=""></a>  <span class="fu">ggtitle</span>(<span class="st">"circular = TRUE (correct)"</span>)</span>
-<span id="cb18-7"><a href=""></a></span>
-<span id="cb18-8"><a href=""></a>p2 <span class="ot">&lt;-</span> <span class="fu">ggraph</span>(luv_graph, <span class="at">layout =</span> <span class="st">"dendrogram"</span>) <span class="sc">+</span></span>
-<span id="cb18-9"><a href=""></a>  <span class="fu">geom_edge_link</span>() <span class="sc">+</span></span>
-<span id="cb18-10"><a href=""></a>  <span class="fu">coord_polar</span>() <span class="sc">+</span></span>
-<span id="cb18-11"><a href=""></a>  <span class="fu">scale_y_reverse</span>() <span class="sc">+</span></span>
-<span id="cb18-12"><a href=""></a>  <span class="fu">ggtitle</span>(<span class="st">"coord_polar() (edges bent — avoid)"</span>)</span>
-<span id="cb18-13"><a href=""></a></span>
-<span id="cb18-14"><a href=""></a>p1 <span class="sc">|</span> p2</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="sourceCode cell-code" id="cb16"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb16-1"><a href=""></a><span class="fu">ggraph</span>(hs_graph, <span class="at">layout =</span> <span class="st">"stress"</span>, <span class="at">weights =</span> edge_weights) <span class="sc">+</span></span>
+<span id="cb16-2"><a href=""></a>  <span class="fu">geom_edge_link</span>(<span class="fu">aes</span>(<span class="at">alpha =</span> edge_weights)) <span class="sc">+</span></span>
+<span id="cb16-3"><a href=""></a>  <span class="fu">geom_node_point</span>() <span class="sc">+</span></span>
+<span id="cb16-4"><a href=""></a>  <span class="fu">scale_edge_alpha_identity</span>()</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch7_files/figure-revealjs/unnamed-chunk-13-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:65.0%"></section>
+<img data-src="ch7_files/figure-revealjs/unnamed-chunk-12-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:45.0%"></section>
+<section class="slide level2">
+
+<p><strong>Layouts can lie</strong></p>
+<p>A layout invents coordinates. Different algorithms invent different ones, and the same network can look tightly clustered under one and evenly spread under another.</p>
+<p>Any structure that shows up in only one layout is a property of the algorithm, not of the data. Run several before you believe a picture. This is the single most common way a network graphic misleads its reader, and it is easy to do by accident.</p>
+</section>
+<section id="circularity" class="slide level2">
+<h2>Circularity</h2>
+<p>Several layouts have a circular version. Switch it on inside the layout with <code>circular = TRUE</code>, not with <code>coord_polar()</code>.</p>
+<p>The difference matters. <code>circular = TRUE</code> moves the nodes onto a ring and leaves the edges alone. <code>coord_polar()</code> bends the edges as well, which is almost never what you want.</p>
+</section>
+<section class="slide level2">
+
+<div class="cell" data-layout-align="center">
+<div class="sourceCode cell-code" id="cb17"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb17-1"><a href=""></a>ring <span class="ot">&lt;-</span> <span class="fu">ggraph</span>(luv_graph, <span class="at">layout =</span> <span class="st">"dendrogram"</span>, <span class="at">circular =</span> <span class="cn">TRUE</span>) <span class="sc">+</span></span>
+<span id="cb17-2"><a href=""></a>  <span class="fu">geom_edge_link</span>() <span class="sc">+</span></span>
+<span id="cb17-3"><a href=""></a>  <span class="fu">coord_fixed</span>()</span>
+<span id="cb17-4"><a href=""></a>bent <span class="ot">&lt;-</span> <span class="fu">ggraph</span>(luv_graph, <span class="at">layout =</span> <span class="st">"dendrogram"</span>) <span class="sc">+</span></span>
+<span id="cb17-5"><a href=""></a>  <span class="fu">geom_edge_link</span>() <span class="sc">+</span></span>
+<span id="cb17-6"><a href=""></a>  <span class="fu">coord_polar</span>() <span class="sc">+</span></span>
+<span id="cb17-7"><a href=""></a>  <span class="fu">scale_y_reverse</span>()</span>
+<span id="cb17-8"><a href=""></a></span>
+<span id="cb17-9"><a href=""></a>ring <span class="sc">+</span> bent</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+
+</div>
+<img data-src="ch7_files/figure-revealjs/unnamed-chunk-13-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:62.0%"></section>
 <section id="drawing-nodes" class="slide level2">
 <h2>Drawing nodes</h2>
-<p>All node-drawing geoms in ggraph share the <code>geom_node_</code> prefix. The workhorse is <code>geom_node_point()</code>, which renders each node as a point — conceptually similar to <code>geom_point()</code>, but with three important differences shared by all node and edge geoms:</p>
+<p>Node geoms all start with <code>geom_node_</code>, and <code>geom_node_point()</code> is the one you will use most. It looks like <code>geom_point()</code> but differs in three ways, and those three differences apply to every node and edge geom in the package.</p>
 <ol type="1">
-<li><strong><code>x</code> and <code>y</code> are implicit</strong> — node positions are set by the layout and do not need to be specified in <code>aes()</code>.</li>
-<li><strong><code>filter</code> aesthetic</strong> — a logical aesthetic that suppresses the drawing of specific nodes when set to <code>FALSE</code>, without removing them from the graph structure used by edges.</li>
-<li><strong>In-<code>aes()</code> algorithm calls</strong> — any <code>tidygraph</code> algorithm can be called directly inside <code>aes()</code>, and it will be evaluated on the graph being visualised. This enables rapid iteration without modifying the underlying data.</li>
+<li><p><code>x</code> and <code>y</code> come from the layout. You never map them.</p></li>
+<li><p>A <code>filter</code> aesthetic switches individual nodes off. They stay in the graph, so the edges are unaffected.</p></li>
+<li><p>Any <code>tidygraph</code> algorithm can be called inside <code>aes()</code>, and it is evaluated on the graph being drawn.</p></li>
 </ol>
 </section>
 <section class="slide level2">
 
-<p><strong>Example: filtering and colouring nodes by centrality</strong></p>
-<p>The plot below renders the <code>hs_graph</code>, showing only nodes with more than 2 connections (filtered using <code>centrality_degree()</code>), and colours visible nodes by their power centrality:</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb19"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb19-1"><a href=""></a><span class="fu">ggraph</span>(hs_graph, <span class="at">layout =</span> <span class="st">"stress"</span>) <span class="sc">+</span></span>
-<span id="cb19-2"><a href=""></a>  <span class="fu">geom_edge_link</span>() <span class="sc">+</span></span>
-<span id="cb19-3"><a href=""></a>  <span class="fu">geom_node_point</span>(</span>
-<span id="cb19-4"><a href=""></a>    <span class="fu">aes</span>(<span class="at">filter =</span> <span class="fu">centrality_degree</span>() <span class="sc">&gt;</span> <span class="dv">2</span>,</span>
-<span id="cb19-5"><a href=""></a>        <span class="at">colour =</span> <span class="fu">centrality_power</span>()),</span>
-<span id="cb19-6"><a href=""></a>    <span class="at">size =</span> <span class="dv">4</span></span>
-<span id="cb19-7"><a href=""></a>  )</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="sourceCode cell-code" id="cb18"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb18-1"><a href=""></a><span class="fu">ggraph</span>(hs_graph, <span class="at">layout =</span> <span class="st">"stress"</span>) <span class="sc">+</span></span>
+<span id="cb18-2"><a href=""></a>  <span class="fu">geom_edge_link</span>() <span class="sc">+</span></span>
+<span id="cb18-3"><a href=""></a>  <span class="fu">geom_node_point</span>(</span>
+<span id="cb18-4"><a href=""></a>    <span class="fu">aes</span>(<span class="at">filter =</span> <span class="fu">centrality_degree</span>() <span class="sc">&gt;</span> <span class="dv">2</span>,</span>
+<span id="cb18-5"><a href=""></a>        <span class="at">colour =</span> <span class="fu">centrality_power</span>()),</span>
+<span id="cb18-6"><a href=""></a>    <span class="at">size =</span> <span class="dv">4</span></span>
+<span id="cb18-7"><a href=""></a>  )</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch7_files/figure-revealjs/unnamed-chunk-14-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:70.0%"></section>
+<img data-src="ch7_files/figure-revealjs/unnamed-chunk-14-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:45.0%"></section>
 <section class="slide level2">
 
-<p><strong>Specialised node geoms</strong></p>
-<p>Beyond <code>geom_node_point()</code>, ggraph provides layout-specific node geoms. For example, <code>geom_node_tile()</code> is used when the chosen layout is <code>"treemap"</code> — in this context, each node is rendered as a rectangular tile whose area is proportional to its weight in the hierarchy:</p>
-<div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb20"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb20-1"><a href=""></a><span class="fu">ggraph</span>(luv_graph, <span class="at">layout =</span> <span class="st">"treemap"</span>) <span class="sc">+</span></span>
-<span id="cb20-2"><a href=""></a>  <span class="fu">geom_node_tile</span>(<span class="fu">aes</span>(<span class="at">fill =</span> depth))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-
-</div>
-<img data-src="ch7_files/figure-revealjs/unnamed-chunk-15-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:70.0%"></section>
-<section id="drawing-edges" class="slide level2">
-<h2>Drawing edges</h2>
-<p>Edge geoms share the <code>geom_edge_</code> prefix and offer considerably more variety than node geoms, reflecting the many ways in which a connection between two entities can be rendered.</p>
+<p>Boys with two or fewer nominations are hidden, and the rest are coloured by power centrality. Neither quantity exists in <code>hs_graph</code>. Both were computed while the plot was being drawn.</p>
+<p>That is why iterating is cheap here. Swapping in a different centrality measure is a one word edit, and the graph object never changes.</p>
 </section>
 <section class="slide level2">
 
-<p><strong>Three variants of every edge geom</strong></p>
-<p>Every edge geom type in ggraph exists in three variants, distinguished by a numeric suffix:</p>
+<p><strong>Node geoms tied to a layout</strong></p>
+<p>Some node geoms only make sense with a particular layout. A treemap is made of nested rectangles, so it needs <code>geom_node_tile()</code>.</p>
+<div class="cell" data-layout-align="center">
+<div class="sourceCode cell-code" id="cb19"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb19-1"><a href=""></a><span class="fu">ggraph</span>(luv_graph, <span class="at">layout =</span> <span class="st">"treemap"</span>) <span class="sc">+</span></span>
+<span id="cb19-2"><a href=""></a>  <span class="fu">geom_node_tile</span>(<span class="fu">aes</span>(<span class="at">fill =</span> depth))</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+
+</div>
+<img data-src="ch7_files/figure-revealjs/unnamed-chunk-15-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:45.0%"></section>
+<section id="drawing-edges" class="slide level2">
+<h2>Drawing edges</h2>
+<p>Edge geoms start with <code>geom_edge_</code>, and there are far more of them than there are node geoms. Two points can be joined in a great many ways.</p>
+<p>Every edge geom comes in three variants.</p>
 <table class="caption-top">
 <colgroup>
-<col style="width: 32%">
-<col style="width: 28%">
-<col style="width: 39%">
+<col style="width: 19%">
+<col style="width: 30%">
+<col style="width: 50%">
 </colgroup>
 <thead>
 <tr class="header">
 <th>Variant</th>
-<th>Suffix</th>
-<th>Behaviour</th>
+<th>Example</th>
+<th>What it does</th>
 </tr>
 </thead>
 <tbody>
 <tr class="odd">
-<td>Standard</td>
-<td>(none)</td>
-<td>Splits each edge into sub-segments; supports gradients along the edge</td>
+<td>standard</td>
+<td><code>geom_edge_link()</code></td>
+<td>Cuts each edge into small pieces, so an aesthetic can vary along it</td>
 </tr>
 <tr class="even">
-<td>Simple</td>
-<td><code>0</code></td>
-<td>Draws the edge as a single primitive; faster but no gradient support</td>
+<td>simple</td>
+<td><code>geom_edge_link0()</code></td>
+<td>One drawing primitive per edge. Faster, but no gradients</td>
 </tr>
 <tr class="odd">
-<td>Interpolated</td>
-<td><code>2</code></td>
-<td>Interpolates between values at the two endpoints; accesses terminal node attributes via <code>node.</code> prefix</td>
+<td>interpolated</td>
+<td><code>geom_edge_link2()</code></td>
+<td>Varies an aesthetic between the values at the two ends</td>
 </tr>
 </tbody>
 </table>
 </section>
 <section class="slide level2">
 
-<p><strong><code>geom_edge_link()</code> — straight-line edges</strong></p>
-<p><code>geom_edge_link()</code> is the most commonly used edge geom. In its standard form, the edge is subdivided internally, enabling a gradient along its length. Mapping <code>after_stat(index)</code> to <code>alpha</code> produces a directional fade from source (transparent) to target (opaque):</p>
+<p><strong>A gradient along the edge</strong></p>
+<p><code>after_stat(index)</code> runs from 0 at the source to 1 at the target. Mapped to <code>alpha</code> it shows direction without an arrowhead.</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb21"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb21-1"><a href=""></a><span class="fu">ggraph</span>(graph, <span class="at">layout =</span> <span class="st">"stress"</span>) <span class="sc">+</span></span>
-<span id="cb21-2"><a href=""></a>  <span class="fu">geom_edge_link</span>(<span class="fu">aes</span>(<span class="at">alpha =</span> <span class="fu">after_stat</span>(index)))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="sourceCode cell-code" id="cb20"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb20-1"><a href=""></a><span class="fu">ggraph</span>(graph, <span class="at">layout =</span> <span class="st">"stress"</span>) <span class="sc">+</span></span>
+<span id="cb20-2"><a href=""></a>  <span class="fu">geom_edge_link</span>(<span class="fu">aes</span>(<span class="at">alpha =</span> <span class="fu">after_stat</span>(index)))</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch7_files/figure-revealjs/unnamed-chunk-16-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:70.0%"></section>
+<img data-src="ch7_files/figure-revealjs/unnamed-chunk-16-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:45.0%"></section>
 <section class="slide level2">
 
-<p><strong><code>geom_edge_link2()</code> — interpolating node attributes</strong></p>
-<p>The <code>2</code> variant allows the edge colour (or other aesthetic) to be interpolated between the values of an attribute at the two terminal nodes. Node attributes are accessed inside <code>aes()</code> with the <code>node.</code> prefix:</p>
+<p><strong>Interpolating between the two ends</strong></p>
+<p>The <code>2</code> variant reaches the endpoint nodes through the <code>node.</code> prefix and interpolates between their values.</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb22"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb22-1"><a href=""></a><span class="fu">ggraph</span>(graph, <span class="at">layout =</span> <span class="st">"stress"</span>) <span class="sc">+</span></span>
-<span id="cb22-2"><a href=""></a>  <span class="fu">geom_edge_link2</span>(</span>
-<span id="cb22-3"><a href=""></a>    <span class="fu">aes</span>(<span class="at">colour =</span> node.class),</span>
-<span id="cb22-4"><a href=""></a>    <span class="at">width =</span> <span class="dv">3</span>,</span>
-<span id="cb22-5"><a href=""></a>    <span class="at">lineend =</span> <span class="st">"round"</span></span>
-<span id="cb22-6"><a href=""></a>  )</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="sourceCode cell-code" id="cb21"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb21-1"><a href=""></a><span class="fu">ggraph</span>(graph, <span class="at">layout =</span> <span class="st">"stress"</span>) <span class="sc">+</span></span>
+<span id="cb21-2"><a href=""></a>  <span class="fu">geom_edge_link2</span>(</span>
+<span id="cb21-3"><a href=""></a>    <span class="fu">aes</span>(<span class="at">colour =</span> node.class),</span>
+<span id="cb21-4"><a href=""></a>    <span class="at">width =</span> <span class="dv">3</span>,</span>
+<span id="cb21-5"><a href=""></a>    <span class="at">lineend =</span> <span class="st">"round"</span></span>
+<span id="cb21-6"><a href=""></a>  )</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch7_files/figure-revealjs/unnamed-chunk-17-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:70.0%"><p>The <code>node1.</code> and <code>node2.</code> prefixes (available in the standard and <code>0</code> variants) give access to the source and target node attributes separately, while <code>node.</code> (used in the <code>2</code> variant) refers generically to the current endpoint being interpolated.</p>
+<img data-src="ch7_files/figure-revealjs/unnamed-chunk-17-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:45.0%"></section>
+<section class="slide level2">
+
+<p>The prefixes are worth learning.</p>
+<ul>
+<li><p>In the standard and <code>0</code> variants, <code>node1.</code> and <code>node2.</code> give you the source and the target separately.</p></li>
+<li><p>In the <code>2</code> variant, <code>node.</code> refers to whichever end is currently being interpolated.</p></li>
+</ul>
+<p>This works for every edge geom, not only <code>geom_edge_link()</code>.</p>
 </section>
 <section class="slide level2">
 
-<p><strong>Handling parallel edges</strong></p>
-<p>When multiple edges connect the same pair of nodes (a <em>multigraph</em>), drawing them as straight lines stacks them on top of one another and hides the multiplicity. Two geoms address this:</p>
+<p><strong>Parallel edges</strong></p>
+<p><code>hs_graph</code> has 506 edges over 70 nodes because a pair of boys can be joined twice. Straight lines put one edge exactly on top of the other, so the multiplicity vanishes from the picture.</p>
 <ul>
-<li><code>geom_edge_fan()</code> — spreads parallel edges into arcs that fan out between the two nodes.</li>
-<li><code>geom_edge_parallel()</code> — offsets parallel edges as parallel straight lines.</li>
+<li><p><code>geom_edge_fan()</code> bows parallel edges apart into a fan.</p></li>
+<li><p><code>geom_edge_parallel()</code> offsets them into parallel straight lines.</p></li>
 </ul>
 </section>
 <section class="slide level2">
 
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb23"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb23-1"><a href=""></a>p1 <span class="ot">&lt;-</span> <span class="fu">ggraph</span>(hs_graph, <span class="at">layout =</span> <span class="st">"stress"</span>) <span class="sc">+</span></span>
-<span id="cb23-2"><a href=""></a>  <span class="fu">geom_edge_fan</span>() <span class="sc">+</span> <span class="fu">ggtitle</span>(<span class="st">"geom_edge_fan()"</span>)</span>
-<span id="cb23-3"><a href=""></a></span>
-<span id="cb23-4"><a href=""></a>p2 <span class="ot">&lt;-</span> <span class="fu">ggraph</span>(hs_graph, <span class="at">layout =</span> <span class="st">"stress"</span>) <span class="sc">+</span></span>
-<span id="cb23-5"><a href=""></a>  <span class="fu">geom_edge_parallel</span>() <span class="sc">+</span> <span class="fu">ggtitle</span>(<span class="st">"geom_edge_parallel()"</span>)</span>
-<span id="cb23-6"><a href=""></a></span>
-<span id="cb23-7"><a href=""></a>p1 <span class="sc">|</span> p2</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="sourceCode cell-code" id="cb22"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb22-1"><a href=""></a>fanned <span class="ot">&lt;-</span> <span class="fu">ggraph</span>(hs_graph, <span class="at">layout =</span> <span class="st">"stress"</span>) <span class="sc">+</span> <span class="fu">geom_edge_fan</span>()</span>
+<span id="cb22-2"><a href=""></a>offset <span class="ot">&lt;-</span> <span class="fu">ggraph</span>(hs_graph, <span class="at">layout =</span> <span class="st">"stress"</span>) <span class="sc">+</span> <span class="fu">geom_edge_parallel</span>()</span>
+<span id="cb22-3"><a href=""></a></span>
+<span id="cb22-4"><a href=""></a>fanned <span class="sc">+</span> offset</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch7_files/figure-revealjs/unnamed-chunk-18-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:70.0%"><p>Both geoms increase visual clutter and are best reserved for relatively small graphs.</p>
+<img data-src="ch7_files/figure-revealjs/unnamed-chunk-18-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:70.0%"><p>Both add clutter, so keep them for small graphs.</p>
 </section>
 <section class="slide level2">
 
-<p><strong>Tree and dendrogram edges</strong></p>
-<p>For hierarchical layouts such as dendrograms, the conventional visual style uses right-angle connectors rather than straight diagonal lines. <code>geom_edge_elbow()</code> provides this:</p>
+<p><strong>Trees</strong></p>
+<p>Dendrograms are drawn with right angled connectors by convention rather than with diagonals. <code>geom_edge_elbow()</code> does that.</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb24"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb24-1"><a href=""></a><span class="fu">ggraph</span>(luv_graph, <span class="at">layout =</span> <span class="st">"dendrogram"</span>, <span class="at">height =</span> height) <span class="sc">+</span></span>
-<span id="cb24-2"><a href=""></a>  <span class="fu">geom_edge_elbow</span>()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="sourceCode cell-code" id="cb23"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb23-1"><a href=""></a><span class="fu">ggraph</span>(luv_graph, <span class="at">layout =</span> <span class="st">"dendrogram"</span>, <span class="at">height =</span> height) <span class="sc">+</span></span>
+<span id="cb23-2"><a href=""></a>  <span class="fu">geom_edge_elbow</span>()</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch7_files/figure-revealjs/unnamed-chunk-19-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:70.0%"><p>Smoother alternatives that produce curved connectors are <code>geom_edge_bend()</code> and <code>geom_edge_diagonal()</code>.</p>
+<img data-src="ch7_files/figure-revealjs/unnamed-chunk-19-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:70.0%"><p><code>geom_edge_bend()</code> and <code>geom_edge_diagonal()</code> are the rounded versions.</p>
 </section>
-<section class="slide level2">
-
-<p><strong>Clipping edges around nodes</strong></p>
-<p>When directional arrows are added to edges, a common problem arises: the arrowhead is hidden beneath the node point because the edge is drawn all the way to the node’s geometric centre. The <code>start_cap</code> and <code>end_cap</code> aesthetics solve this by defining a <strong>clipping region</strong> around each terminal node — the edge is terminated before it enters the clipping zone.</p>
-<p><em>Without clipping (arrowhead obscured):</em></p>
+<section id="clipping-edges-around-the-nodes" class="slide level2">
+<h2>Clipping edges around the nodes</h2>
+<p>An arrow shows direction, but an edge runs to the centre of its node, so the arrowhead ends up underneath the point.</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb25"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb25-1"><a href=""></a><span class="fu">ggraph</span>(graph, <span class="at">layout =</span> <span class="st">"stress"</span>) <span class="sc">+</span></span>
-<span id="cb25-2"><a href=""></a>  <span class="fu">geom_edge_link</span>(<span class="at">arrow =</span> <span class="fu">arrow</span>()) <span class="sc">+</span></span>
-<span id="cb25-3"><a href=""></a>  <span class="fu">geom_node_point</span>(<span class="fu">aes</span>(<span class="at">colour =</span> class), <span class="at">size =</span> <span class="dv">8</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="sourceCode cell-code" id="cb24"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb24-1"><a href=""></a><span class="fu">ggraph</span>(graph, <span class="at">layout =</span> <span class="st">"stress"</span>) <span class="sc">+</span></span>
+<span id="cb24-2"><a href=""></a>  <span class="fu">geom_edge_link</span>(<span class="at">arrow =</span> <span class="fu">arrow</span>()) <span class="sc">+</span></span>
+<span id="cb24-3"><a href=""></a>  <span class="fu">geom_node_point</span>(<span class="fu">aes</span>(<span class="at">colour =</span> class), <span class="at">size =</span> <span class="dv">8</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch7_files/figure-revealjs/unnamed-chunk-20-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:65.0%"></section>
+<img data-src="ch7_files/figure-revealjs/unnamed-chunk-20-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:42.0%"></section>
 <section class="slide level2">
 
-<p><em>With clipping (arrowhead visible):</em></p>
+<p><code>start_cap</code> and <code>end_cap</code> set a clipping region around each endpoint. The edge stops at the boundary and the arrowhead lands in open space.</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb26"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb26-1"><a href=""></a><span class="fu">ggraph</span>(graph, <span class="at">layout =</span> <span class="st">"stress"</span>) <span class="sc">+</span></span>
-<span id="cb26-2"><a href=""></a>  <span class="fu">geom_edge_link</span>(</span>
-<span id="cb26-3"><a href=""></a>    <span class="at">arrow     =</span> <span class="fu">arrow</span>(),</span>
-<span id="cb26-4"><a href=""></a>    <span class="at">start_cap =</span> <span class="fu">circle</span>(<span class="dv">5</span>, <span class="st">"mm"</span>),</span>
-<span id="cb26-5"><a href=""></a>    <span class="at">end_cap   =</span> <span class="fu">circle</span>(<span class="dv">5</span>, <span class="st">"mm"</span>)</span>
-<span id="cb26-6"><a href=""></a>  ) <span class="sc">+</span></span>
-<span id="cb26-7"><a href=""></a>  <span class="fu">geom_node_point</span>(<span class="fu">aes</span>(<span class="at">colour =</span> class), <span class="at">size =</span> <span class="dv">8</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="sourceCode cell-code" id="cb25"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb25-1"><a href=""></a><span class="fu">ggraph</span>(graph, <span class="at">layout =</span> <span class="st">"stress"</span>) <span class="sc">+</span></span>
+<span id="cb25-2"><a href=""></a>  <span class="fu">geom_edge_link</span>(</span>
+<span id="cb25-3"><a href=""></a>    <span class="at">arrow =</span> <span class="fu">arrow</span>(),</span>
+<span id="cb25-4"><a href=""></a>    <span class="at">start_cap =</span> <span class="fu">circle</span>(<span class="dv">5</span>, <span class="st">"mm"</span>),</span>
+<span id="cb25-5"><a href=""></a>    <span class="at">end_cap =</span> <span class="fu">circle</span>(<span class="dv">5</span>, <span class="st">"mm"</span>)</span>
+<span id="cb25-6"><a href=""></a>  ) <span class="sc">+</span></span>
+<span id="cb25-7"><a href=""></a>  <span class="fu">geom_node_point</span>(<span class="fu">aes</span>(<span class="at">colour =</span> class), <span class="at">size =</span> <span class="dv">8</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch7_files/figure-revealjs/unnamed-chunk-21-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:65.0%"><p><code>circle(5, "mm")</code> defines a circular clipping region of 5 mm radius centred on each terminal node. The <code>circle()</code> helper function is provided by ggraph; other geometry helpers (e.g., <code>square()</code>, <code>ellipsis()</code>) are also available.</p>
+<img data-src="ch7_files/figure-revealjs/unnamed-chunk-21-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:42.0%"></section>
+<section class="slide level2">
+
+<p><code>circle(5, "mm")</code> is a region of fixed physical size, so the clipping does not change when the plot is resized. Match the radius to the node size by hand.</p>
+<p><code>square()</code>, <code>rectangle()</code> and <code>ellipsis()</code> are there for nodes that are not round.</p>
 </section>
-<section class="slide level2">
-
-<p><strong>Edges as non-line objects</strong></p>
-<p>Edges do not have to be rendered as lines. In a <strong>matrix plot</strong> (also called an adjacency matrix plot), nodes are placed implicitly along both axes, and edges are shown as tiles or points at their row–column intersection. <code>geom_edge_point()</code> implements this for the matrix layout:</p>
+<section id="an-edge-is-not-always-a-line" class="slide level2">
+<h2>An edge is not always a line</h2>
+<p>Points joined by lines is one convention, not the definition of a network plot. In a matrix plot the nodes sit along both axes, and each edge becomes a mark where its two endpoints cross.</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb27"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb27-1"><a href=""></a><span class="fu">ggraph</span>(hs_graph, <span class="at">layout =</span> <span class="st">"matrix"</span>, <span class="at">sort.by =</span> <span class="fu">node_rank_traveller</span>()) <span class="sc">+</span></span>
-<span id="cb27-2"><a href=""></a>  <span class="fu">geom_edge_point</span>()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="sourceCode cell-code" id="cb26"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb26-1"><a href=""></a><span class="fu">ggraph</span>(hs_graph, <span class="at">layout =</span> <span class="st">"matrix"</span>, <span class="at">sort.by =</span> <span class="fu">node_rank_traveller</span>()) <span class="sc">+</span></span>
+<span id="cb26-2"><a href=""></a>  <span class="fu">geom_edge_point</span>()</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch7_files/figure-revealjs/unnamed-chunk-22-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:70.0%"><p>Matrix plots scale to much larger graphs than node–link diagrams and are particularly effective for revealing block-diagonal structure in ordered adjacency matrices.</p>
+<img data-src="ch7_files/figure-revealjs/unnamed-chunk-22-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:42.0%"></section>
+<section class="slide level2">
+
+<p>The ordering of the rows and columns is the whole point of the plot. <code>node_rank_traveller()</code> puts similar nodes next to each other, which pushes dense groups into blocks along the diagonal.</p>
+<p>A matrix plot also stays readable at sizes where a node and link diagram has already turned into a hairball.</p>
 </section>
 <section id="faceting" class="slide level2">
 <h2>Faceting</h2>
-<p>Faceting is conceptually as valuable for networks as it is for tabular data — and for much the same reasons: it enables direct visual comparison of the same structure across subsets. However, standard <code>facet_wrap()</code> and <code>facet_grid()</code> cannot be used directly with ggraph because they do not understand the dependency between node and edge tables.</p>
-<p>ggraph provides three specialised faceting functions:</p>
+<p>Splitting a plot into panels is as useful for a network as it is for a table. Plain <code>facet_wrap()</code> cannot do it. It would move nodes into panels and drag their edges along, even though the faceting variable is not in the edge table.</p>
+<p><code>ggraph</code> supplies three replacements.</p>
 <ul>
-<li><code>facet_edges(~ var)</code> — splits edges into panels by a variable in the edge table; <strong>nodes are repeated in all panels</strong>.</li>
-<li><code>facet_nodes(~ var)</code> — splits nodes into panels by a variable in the node table; <strong>edges whose endpoints are in different panels are dropped</strong>.</li>
-<li><code>facet_graph(row_var ~ col_var, rows = "edges"/"nodes", cols = "edges"/"nodes")</code> — a two-dimensional equivalent of <code>facet_grid()</code> that allows independent specification of which table drives the rows and which drives the columns.</li>
+<li><p><code>facet_edges()</code> splits the edge table. Every node is repeated in every panel.</p></li>
+<li><p><code>facet_nodes()</code> splits the node table. An edge whose two ends fall in different panels is dropped.</p></li>
+<li><p><code>facet_graph()</code> is the two way version. <code>row_type</code> and <code>col_type</code> say which table drives each direction.</p></li>
 </ul>
 </section>
 <section class="slide level2">
 
-<p><strong><code>facet_edges()</code> example: friendship evolution over time</strong></p>
-<p>The <code>highschool</code> data records friendships in two separate years. Using <code>facet_edges(~year)</code> splits the edge table by year while repeating all 70 nodes in each panel, making the structural evolution directly comparable:</p>
+<p><strong>Splitting the edges</strong></p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb28"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb28-1"><a href=""></a><span class="fu">ggraph</span>(hs_graph, <span class="at">layout =</span> <span class="st">"stress"</span>) <span class="sc">+</span></span>
-<span id="cb28-2"><a href=""></a>  <span class="fu">geom_edge_link</span>() <span class="sc">+</span></span>
-<span id="cb28-3"><a href=""></a>  <span class="fu">geom_node_point</span>() <span class="sc">+</span></span>
-<span id="cb28-4"><a href=""></a>  <span class="fu">facet_edges</span>(<span class="sc">~</span>year)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="sourceCode cell-code" id="cb27"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb27-1"><a href=""></a><span class="fu">ggraph</span>(hs_graph, <span class="at">layout =</span> <span class="st">"stress"</span>) <span class="sc">+</span></span>
+<span id="cb27-2"><a href=""></a>  <span class="fu">geom_edge_link</span>() <span class="sc">+</span></span>
+<span id="cb27-3"><a href=""></a>  <span class="fu">geom_node_point</span>() <span class="sc">+</span></span>
+<span id="cb27-4"><a href=""></a>  <span class="fu">facet_edges</span>(<span class="sc">~</span>year)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch7_files/figure-revealjs/unnamed-chunk-23-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:75.0%"><p>The faceted view makes it immediately apparent that the network transitions from two near-completely disconnected groups in 1957 to a more integrated, single-component structure in 1958.</p>
+<img data-src="ch7_files/figure-revealjs/unnamed-chunk-23-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:68.0%"></section>
+<section class="slide level2">
+
+<p>The node positions are identical in the two panels, so the comparison is a fair one. In 1957 the boys fall into two groups that barely nominate each other. A year later the two groups have merged into one.</p>
+<p>That is a claim about the data rather than about the drawing, because the only thing that differs between the panels is which edges were kept.</p>
 </section>
 <section class="slide level2">
 
-<p><strong><code>facet_nodes()</code> example: community detection</strong></p>
-<p>Because faceting accepts <code>tidygraph</code> algorithm calls directly, it is straightforward to visualise the result of a community detection algorithm without pre-computing and storing the partition:</p>
+<p><strong>Splitting the nodes</strong></p>
+<p>Facet specifications accept algorithms too, so a community detection can be checked without storing its output anywhere.</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb29"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb29-1"><a href=""></a><span class="fu">ggraph</span>(hs_graph, <span class="at">layout =</span> <span class="st">"stress"</span>) <span class="sc">+</span></span>
-<span id="cb29-2"><a href=""></a>  <span class="fu">geom_edge_link</span>() <span class="sc">+</span></span>
-<span id="cb29-3"><a href=""></a>  <span class="fu">geom_node_point</span>() <span class="sc">+</span></span>
-<span id="cb29-4"><a href=""></a>  <span class="fu">facet_nodes</span>(<span class="sc">~</span> <span class="fu">group_spinglass</span>())</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="sourceCode cell-code" id="cb28"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb28-1"><a href=""></a><span class="fu">ggraph</span>(hs_graph, <span class="at">layout =</span> <span class="st">"stress"</span>) <span class="sc">+</span></span>
+<span id="cb28-2"><a href=""></a>  <span class="fu">geom_edge_link</span>() <span class="sc">+</span></span>
+<span id="cb28-3"><a href=""></a>  <span class="fu">geom_node_point</span>() <span class="sc">+</span></span>
+<span id="cb28-4"><a href=""></a>  <span class="fu">facet_nodes</span>(<span class="sc">~</span> <span class="fu">group_spinglass</span>())</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch7_files/figure-revealjs/unnamed-chunk-24-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:75.0%"><p><code>group_spinglass()</code> partitions the nodes using the spin-glass community detection algorithm. Each panel displays the subgraph induced by one detected community; edges between communities are dropped. The result allows immediate assessment of whether the detected communities are genuinely well-separated.</p>
+<img data-src="ch7_files/figure-revealjs/unnamed-chunk-24-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:62.0%"></section>
+<section class="slide level2">
+
+<p>Each panel holds one detected community and only the edges that stay inside it. Edges running between communities are gone, and that absence is the test.</p>
+<p>A partition worth reporting leaves few edges unaccounted for. If the panels look sparse, the algorithm has cut through the middle of something real.</p>
+</section>
+<section id="exercises-1" class="slide level2">
+<h2>Exercises</h2>
+<ol type="1">
+<li><p>Draw <code>hs_graph</code> with the <code>"kk"</code>, <code>"fr"</code> and <code>"circle"</code> layouts. Which features survive all three? Name one feature that appears in only one of them, and say why you should distrust it.</p></li>
+<li><p>Redraw the filtered node plot using <code>centrality_betweenness()</code> for colour and <code>centrality_degree() &gt; 5</code> for the filter. Describe how the set of visible boys changes and what that says about the network.</p></li>
+<li><p>Filter the edges of <code>hs_graph</code> to 1958 only, then draw the result with <code>geom_edge_fan()</code>. Compare it with the same geom on the full graph. Where did the fanning go, and what does that tell you about the source of the multiplicity?</p></li>
+</ol>
+</section>
+<section class="slide level2">
+
+<ol start="4" type="1">
+<li><p>Repeat the arrow example with <code>circle(2, "mm")</code> and then with <code>circle(10, "mm")</code>. What happens when the clipping region is wider than the gap between two nodes?</p></li>
+<li><p>Draw <code>luv_graph</code> as a dendrogram with <code>height = height</code> and again without it. What is on the y axis in each case, and which version would you show a reader?</p></li>
+<li><p>Facet <code>hs_graph</code> with <code>facet_graph(group_louvain() ~ year, row_type = "node", col_type = "edge")</code>. Say in two sentences what a single panel contains and what an empty panel means.</p></li>
+<li><p><code>luv_graph</code> carries a <code>label</code> column on its nodes and <code>hs_graph</code> carries nothing at all. Add <code>geom_node_text(aes(label = label))</code> to a dendrogram of <code>luv_graph</code>, then say why the same line cannot work on <code>hs_graph</code> as it stands.</p></li>
+</ol>
 </section></section>
 <section>
 <section id="want-more" class="title-slide slide level1 center">
 <h1>Want more?</h1>
 
 </section>
-<section id="want-more-1" class="slide level2">
-<h2>Want more?</h2>
-<p>This chapter provides a practical introduction to network visualisation with <code>ggraph</code> and <code>tidygraph</code>. Many additional capabilities — including more layout algorithms, further edge and node geom types, legend handling for edges, and custom scale functions — are documented in the respective package websites:</p>
+<section id="where-to-read-next" class="slide level2">
+<h2>Where to read next</h2>
+<p>These slides cover a working subset. <code>ggraph</code> has more layouts, more node and edge geoms, scales and legends built specifically for edges, and a family of connection geoms that never came up here.</p>
 <ul>
-<li><strong>tidygraph</strong> documentation and vignettes: <a href="https://tidygraph.data-imaginist.com" class="uri">https://tidygraph.data-imaginist.com</a></li>
-<li><strong>ggraph</strong> documentation and getting-started guides:
-<ul>
-<li>Layouts: <a href="https://ggraph.data-imaginist.com/articles/Layouts.html" class="uri">https://ggraph.data-imaginist.com/articles/Layouts.html</a></li>
-<li>Nodes: <a href="https://ggraph.data-imaginist.com/articles/Nodes.html" class="uri">https://ggraph.data-imaginist.com/articles/Nodes.html</a></li>
-<li>Edges: <a href="https://ggraph.data-imaginist.com/articles/Edges.html" class="uri">https://ggraph.data-imaginist.com/articles/Edges.html</a></li>
-</ul></li>
+<li><p><code>tidygraph</code>: <a href="https://tidygraph.data-imaginist.com" class="uri">https://tidygraph.data-imaginist.com</a></p></li>
+<li><p>Layouts: <a href="https://ggraph.data-imaginist.com/articles/Layouts.html" class="uri">https://ggraph.data-imaginist.com/articles/Layouts.html</a></p></li>
+<li><p>Nodes: <a href="https://ggraph.data-imaginist.com/articles/Nodes.html" class="uri">https://ggraph.data-imaginist.com/articles/Nodes.html</a></p></li>
+<li><p>Edges: <a href="https://ggraph.data-imaginist.com/articles/Edges.html" class="uri">https://ggraph.data-imaginist.com/articles/Edges.html</a></p></li>
 </ul>
-<p>Understanding <code>tidygraph</code> deeply — particularly the <code>activate()</code> model and algorithm API — is the single most effective way to improve command of <code>ggraph</code>, since every visualisation decision ultimately rests on how the underlying graph data is structured and queried.</p>
+<p>Study the two packages together. Every drawing decision in <code>ggraph</code> comes back to how the graph is stored and queried in <code>tidygraph</code>.</p>
+</section>
+<section id="recap" class="slide level2">
+<h2>Recap</h2>
+<ul>
+<li><p>Network data needs two tables. <code>tidygraph</code> keeps them in one object, and <code>activate()</code> says which one the dplyr verbs are talking to.</p></li>
+<li><p><code>.N()</code>, <code>.E()</code> and <code>.G()</code> let one table read the other. That is how an edge gets at the attributes of its endpoints.</p></li>
+<li><p>Graph algorithms are called inside <code>mutate()</code> and inside <code>aes()</code>. Nothing has to be computed in advance.</p></li>
+<li><p>Position in a network plot comes from a layout, not from the data. Try several before you trust any structure you see.</p></li>
+<li><p>Node geoms start with <code>geom_node_</code>, edge geoms with <code>geom_edge_</code>, and every edge geom has a plain, a <code>0</code> and a <code>2</code> version.</p></li>
+<li><p>Facet with <code>facet_nodes()</code>, <code>facet_edges()</code> or <code>facet_graph()</code>. Plain <code>facet_wrap()</code> does not know the two tables belong together.</p></li>
+</ul>
 </section>
 <section id="acknowledgement" class="slide level2">
 <h2>Acknowledgement</h2>
 <ul>
-<li><p><strong>Copyright notice.</strong> These teaching materials have been adapted from <a href="https://ggplot2-book.org/networks.html"><strong>ggplot2: Elegant Graphics for Data Analysis (3e)</strong></a>. All rights are reserved by the original authors and publishers.</p></li>
-<li><p><strong>Non-commercial use only.</strong> These materials are strictly intended for educational purposes and must not be used for commercial gain or profit.</p></li>
-<li><p><strong>Proper attribution.</strong> Any reproduction, distribution, or use of these materials must provide proper attribution to the original source.</p></li>
+<li><p><strong>Source.</strong> These slides follow the structure and the teaching sequence of <a href="https://ggplot2-book.org/networks.html"><strong>ggplot2: Elegant Graphics for Data Analysis (3e)</strong></a> by Hadley Wickham, Danielle Navarro and Thomas Lin Pedersen. The explanations, examples and exercises here have been rewritten for this course; any errors in them are mine and not the book’s.</p></li>
+<li><p><strong>Copyright.</strong> All rights in the original work are reserved by its authors and publishers. Students are encouraged to read the book itself, which is freely available online.</p></li>
+<li><p><strong>Non-commercial use only.</strong> These materials are for teaching and must not be used for commercial gain.</p></li>
+<li><p><strong>Attribution.</strong> Any reuse or redistribution must credit both the original book and this course.</p></li>
 </ul>
 
 </section></section>
@@ -989,7 +1011,7 @@ Yu-You Liou
         margin: 0.1,
 
         math: {
-          mathjax: 'https://cdn.jsdelivr.net/npm/mathjax@2.7.9/MathJax.js',
+          mathjax: 'https://cdnjs.cloudflare.com/ajax/libs/mathjax/2.7.9/MathJax.js',
           config: 'TeX-AMS_HTML-full',
           tex2jax: {
             inlineMath: [['\\(','\\)']],
@@ -1101,14 +1123,13 @@ Yu-You Liou
           e.clearSelection();
         }
         const getTextToCopy = function(trigger) {
-          const outerScaffold = trigger.parentElement.cloneNode(true);
-          const codeEl = outerScaffold.querySelector('code');
-          for (const childEl of codeEl.children) {
-            if (isCodeAnnotation(childEl)) {
-              childEl.remove();
+            const codeEl = trigger.previousElementSibling.cloneNode(true);
+            for (const childEl of codeEl.children) {
+              if (isCodeAnnotation(childEl)) {
+                childEl.remove();
+              }
             }
-          }
-          return codeEl.innerText;
+            return codeEl.innerText;
         }
         const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
           text: getTextToCopy

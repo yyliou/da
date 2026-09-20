@@ -6,11 +6,11 @@
 <script src="ch15-zh_files/libs/quarto-html/tippy.umd.min.js"></script>
 <link href="ch15-zh_files/libs/quarto-html/tippy.css" rel="stylesheet">
 <link href="ch15-zh_files/libs/quarto-html/light-border.css" rel="stylesheet">
-<link href="ch15-zh_files/libs/quarto-html/quarto-syntax-highlighting-15634bcf2e68342d4ad2dfa704d543f6.css" rel="stylesheet" id="quarto-text-highlighting-styles"><meta charset="utf-8">
-  <meta name="generator" content="quarto-1.9.38">
+<link href="ch15-zh_files/libs/quarto-html/quarto-syntax-highlighting-37eea08aefeeee20ff55810ff984fec1.css" rel="stylesheet" id="quarto-text-highlighting-styles"><meta charset="utf-8">
+  <meta name="generator" content="quarto-1.7.32">
 
   <meta name="author" content="劉昱佑">
-  <meta name="dcterms.date" content="2026-08-03">
+  <meta name="dcterms.date" content="2026-09-20">
   <title>資料分析</title>
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -18,9 +18,6 @@
   <link rel="stylesheet" href="ch15-zh_files/libs/revealjs/dist/reset.css">
   <link rel="stylesheet" href="ch15-zh_files/libs/revealjs/dist/reveal.css">
   <style>
-    /* Default styles provided by pandoc.
-    ** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
-    */
     code{white-space: pre-wrap;}
     span.smallcaps{font-variant: small-caps;}
     div.columns{display: flex; gap: min(4vw, 1.5em);}
@@ -99,7 +96,7 @@
     code span.vs { color: #20794d; } /* VerbatimString */
     code span.wa { color: #5e5e5e; font-style: italic; } /* Warning */
   </style>
-  <link rel="stylesheet" href="ch15-zh_files/libs/revealjs/dist/theme/quarto-2abc1c5b7b5c7eecd6137558e106e4c3.css">
+  <link rel="stylesheet" href="ch15-zh_files/libs/revealjs/dist/theme/quarto-816793a8a4a837d14f6ea458e2f1c5cb.css">
   <link href="ch15-zh_files/libs/revealjs/plugin/quarto-line-highlight/line-highlight.css" rel="stylesheet">
   <link href="ch15-zh_files/libs/revealjs/plugin/reveal-menu/menu.css" rel="stylesheet">
   <link href="ch15-zh_files/libs/revealjs/plugin/reveal-menu/quarto-menu.css" rel="stylesheet">
@@ -211,204 +208,344 @@
     </div>
 </div>
 
-  <p class="date">2026-08-03</p>
+  <p class="date">2026-09-20</p>
 </section>
 <section>
 <section id="座標系統" class="title-slide slide level1 center">
 <h1>座標系統</h1>
 
 </section>
-<section id="概覽" class="slide level2">
-<h2>概覽</h2>
-<p>座標系統有兩項主要工作。其一，把兩個位置美學<strong>結合</strong>成圖上的 2D 位置——<code>x</code> 與 <code>y</code> 或許更該叫「位置 1」與「位置 2」，因為它們的意義取決於座標系統（極座標中是角度與半徑、地圖中是經度與緯度）。其二，與分面器協作，<strong>繪製軸與面板背景</strong>。</p>
-<p>座標系統有兩大類：</p>
+<section id="座標系統在做什麼" class="slide level2">
+<h2>座標系統在做什麼</h2>
+<p>到目前為止，<code>x</code> 與 <code>y</code> 一直是「水平」與「垂直」。那只是慣例，不是定律。決定這兩個位置美學真正代表什麼的，是座標系統這個元件。</p>
+<p>它有兩項工作。</p>
+<ol type="1">
+<li><p>把兩個位置美學<strong>結合</strong>成頁面上的一個位置。在極座標裡，其中一個變成角度，另一個變成半徑。在地圖上，它們變成經度與緯度。</p></li>
+<li><p><strong>繪製座標軸與面板背景</strong>，並與分面器協作。因為只有座標系統知道，在它造出來的空間裡，一條格線該長什麼樣子。</p></li>
+</ol>
+<p>比較公道的叫法，其實是「位置 1」與「位置 2」。</p>
+</section>
+<section class="slide level2">
+
+<p><strong>兩大類</strong></p>
+<p>真正要緊的分界，是這個系統會不會改變形狀。</p>
 <ul>
-<li><strong>線性</strong>系統保留 geom 的形狀：<code>coord_cartesian()</code>、<code>coord_flip()</code>、<code>coord_fixed()</code></li>
-<li><strong>非線性</strong>系統可改變形狀——直線未必保持筆直：<code>coord_polar()</code>、<code>coord_trans()</code>、<code>coord_map()</code> / <code>coord_quickmap()</code> / <code>coord_sf()</code></li>
+<li><p><strong>線性</strong>系統只會拉伸與交換。直線還是直線，矩形還是矩形。<code>coord_cartesian()</code>、<code>coord_flip()</code> 與 <code>coord_fixed()</code> 屬於這一類。</p></li>
+<li><p><strong>非線性</strong>系統則可能把任何東西掰彎。矩形可以變成圓的一塊楔形，兩點之間最短的路徑也未必是直線。<code>coord_trans()</code>、<code>coord_polar()</code> 與地圖座標屬於這一類。</p></li>
 </ul>
+<p>線性系統便宜又安全。非線性系統是這一章有趣的那一半，也是你可能在毫無自覺的情況下誤導讀者的那一半。</p>
 </section></section>
 <section>
 <section id="線性座標系統" class="title-slide slide level1 center">
 <h1>線性座標系統</h1>
 
 </section>
-<section id="以-coord_cartesian-縮放" class="slide level2">
-<h2>以 <code>coord_cartesian()</code> 縮放</h2>
-<p><code>coord_cartesian()</code> 接受 <code>xlim</code> 與 <code>ylim</code>。既然尺度已有 <code>limits</code> 引數，為何還需要它們？差別很根本：</p>
+<section id="用-coord_cartesian-縮放" class="slide level2">
+<h2>用 <code>coord_cartesian()</code> 縮放</h2>
+<p><code>coord_cartesian()</code> 就是預設的座標系統。只有在你想改點什麼的時候才會寫出它，而最常見的理由，是它的 <code>xlim</code> 與 <code>ylim</code> 引數。</p>
+<p>尺度本來就有 <code>limits</code> 引數，為什麼還要第二套設定範圍的方法？因為這兩者做的事真的不一樣，而這個差別會決定你算出來的數字對不對。</p>
 <ul>
-<li><strong>尺度界限</strong>在計算統計量<em>之前</em>就<em>丟棄</em>範圍外的資料。</li>
-<li><strong>座標界限</strong>保留所有資料，只<em>顯示較小的區域</em>——像放大鏡。</li>
+<li><p><strong>尺度界限</strong>是一道篩子。範圍外的資料會先被轉成 <code>NA</code> 再丟掉，這件事發生在<strong>任何</strong>統計量計算<strong>之前</strong>。</p></li>
+<li><p><strong>座標界限</strong>是一扇窗。每一列資料都還在、也都有被用到。圖只是讓你看到面板比較小的一塊。</p></li>
 </ul>
-<p>每當涉及 stat（如平滑器）時這就很重要：縮放保留配適，而裁切尺度則對倖存的資料重新配適。</p>
+</section>
+<section id="為什麼這個區別重要" class="slide level2">
+<h2>為什麼這個區別重要</h2>
+<p>第 2 章介紹 <code>xlim()</code> 與 <code>ylim()</code> 時提醒過它們會丟資料，第 10 章談尺度界限時也講了同一件事。這張投影片就是當時那兩個提醒指向的地方。</p>
+<p>如果你的圖裡沒有 stat，兩種做法結果一致，這個爭論純屬學術。但只要有圖層要從資料算東西，兩者就分道揚鑣。平滑線、盒鬚圖、密度、分箱次數與堆疊長條，算的全都是「在尺度篩選後倖存下來」的那些列。</p>
+<p>裁切尺度，你就是在倖存者身上重新配適。設定座標界限，配適還是原來那個，只是湊近看。</p>
 </section>
 <section class="slide level2">
 
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb1-1"><a href=""></a>base <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(mpg, <span class="fu">aes</span>(displ, hwy)) <span class="sc">+</span> <span class="fu">geom_point</span>() <span class="sc">+</span> <span class="fu">geom_smooth</span>()</span>
+<div class="sourceCode cell-code" id="cb1"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb1-1"><a href=""></a>base <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(mpg, <span class="fu">aes</span>(displ, hwy)) <span class="sc">+</span> <span class="fu">geom_point</span>() <span class="sc">+</span> <span class="fu">geom_smooth</span>()</span>
 <span id="cb1-2"><a href=""></a></span>
-<span id="cb1-3"><a href=""></a>a <span class="ot">&lt;-</span> base                                        <span class="co"># 全部資料</span></span>
-<span id="cb1-4"><a href=""></a>b <span class="ot">&lt;-</span> base <span class="sc">+</span> <span class="fu">scale_x_continuous</span>(<span class="at">limits =</span> <span class="fu">c</span>(<span class="dv">4</span>, <span class="dv">6</span>)) <span class="co"># 丟棄資料、重新配適平滑線</span></span>
-<span id="cb1-5"><a href=""></a>c <span class="ot">&lt;-</span> base <span class="sc">+</span> <span class="fu">coord_cartesian</span>(<span class="at">xlim =</span> <span class="fu">c</span>(<span class="dv">4</span>, <span class="dv">6</span>))      <span class="co"># 保留資料、放大</span></span></code></pre></div><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb1-3"><a href=""></a>everything <span class="ot">&lt;-</span> base</span>
+<span id="cb1-4"><a href=""></a>clipped <span class="ot">&lt;-</span> base <span class="sc">+</span> <span class="fu">scale_x_continuous</span>(<span class="at">limits =</span> <span class="fu">c</span>(<span class="dv">4</span>, <span class="dv">6</span>))</span>
+<span id="cb1-5"><a href=""></a>zoomed <span class="ot">&lt;-</span> base <span class="sc">+</span> <span class="fu">coord_cartesian</span>(<span class="at">xlim =</span> <span class="fu">c</span>(<span class="dv">4</span>, <span class="dv">6</span>))</span>
+<span id="cb1-6"><a href=""></a></span>
+<span id="cb1-7"><a href=""></a>everything <span class="sc">|</span> clipped <span class="sc">|</span> zoomed</span></code><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></pre></div>
+
 </div>
+<img data-src="ch15-zh_files/figure-revealjs/zoom-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
+<section class="slide level2">
+
+<p>把中間與右邊兩張放在一起看。它們涵蓋的引擎排氣量範圍相同，對趨勢的說法卻不一樣。</p>
+<p>中間那張把四公升以下與六公升以上的車全部丟掉，再對剩下的六十幾輛配適 loess 曲線。兩端沒有資料可以把曲線拉住，於是曲線在兩頭甩動，信賴帶也整個張開。</p>
+<p>右邊那張是對全部 234 輛車配適平滑線，再把視野裁小。它的曲線是完整配適的一個切片，而這幾乎永遠才是你想要的。</p>
+<p>規則很短。<strong>要改變「被分析的東西」，就設尺度。要改變「被看到的東西」，就設座標。</strong></p>
+</section>
+<section id="用-coord_flip-翻轉座標軸" class="slide level2">
+<h2>用 <code>coord_flip()</code> 翻轉座標軸</h2>
+<p><code>ggplot2</code> 的 stat 並不對稱。大多數 stat 是在給定 <code>x</code> 的條件下摘要 <code>y</code>，所以 <code>geom_smooth()</code> 是穿過「每個水平位置上的垂直分布」畫出曲線。</p>
+<p>這表示「把圖橫過來」其實有兩種意思。你可以交換變數，那會改變被建模的東西。你也可以讓模型維持不動，只把畫好的圖轉個方向，而後者才是 <code>coord_flip()</code> 做的事。</p>
 </section>
 <section class="slide level2">
 
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb2"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb2-1"><a href=""></a><span class="fu">library</span>(patchwork)</span>
-<span id="cb2-2"><a href=""></a>(a<span class="sc">|</span>b<span class="sc">|</span>c)</span></code></pre></div><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="sourceCode cell-code" id="cb2"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb2-1"><a href=""></a>fit_on_y <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(mpg, <span class="fu">aes</span>(displ, cty)) <span class="sc">+</span> <span class="fu">geom_point</span>() <span class="sc">+</span> <span class="fu">geom_smooth</span>()</span>
+<span id="cb2-2"><a href=""></a>fit_on_x <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(mpg, <span class="fu">aes</span>(cty, displ)) <span class="sc">+</span> <span class="fu">geom_point</span>() <span class="sc">+</span> <span class="fu">geom_smooth</span>()</span>
+<span id="cb2-3"><a href=""></a>rotated <span class="ot">&lt;-</span> fit_on_y <span class="sc">+</span> <span class="fu">coord_flip</span>()</span>
+<span id="cb2-4"><a href=""></a></span>
+<span id="cb2-5"><a href=""></a>fit_on_y <span class="sc">|</span> fit_on_x <span class="sc">|</span> rotated</span></code><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch15-zh_files/figure-revealjs/unnamed-chunk-2-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:32.0%"><p>中間面板會警告有列被移除、且平滑線在一小片資料上重新配適；右面板保留原始配適、僅放大。</p>
+<img data-src="ch15-zh_files/figure-revealjs/flip-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
+<section class="slide level2">
+
+<p>第一張與第三張是同一個配適，只是互相轉了九十度。第二張是另一個配適，因為交換映射等於在問平滑線一個不同的問題。它現在是用油耗去預測引擎排氣量。</p>
+<p>兩個問題都不算錯。它們只是不同的問題，而圖看起來卻像可以互換。</p>
+<p>當旋轉純粹是外觀考量時才用 <code>coord_flip()</code>，通常是為了讓冗長的類別標籤有水平的空間。較新版本的 <code>ggplot2</code> 多半可以直接把類別變數映射到 <code>y</code>，那樣更清楚。</p>
 </section>
-<section id="以-coord_flip-翻轉" class="slide level2">
-<h2>以 <code>coord_flip()</code> 翻轉</h2>
-<p>多數 stat 假設你想要 <code>y</code> 對 <code>x</code> 的條件關係。要交換兩者的角色——或只是旋轉 90°——用 <code>coord_flip()</code>。這與單純交換變數不同，因為 stat 是對<strong>原始</strong>資料配適，再把<em>輸出</em>旋轉：</p>
-<div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb3"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb3-1"><a href=""></a>a <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(mpg, <span class="fu">aes</span>(displ, cty)) <span class="sc">+</span> <span class="fu">geom_point</span>() <span class="sc">+</span> <span class="fu">geom_smooth</span>()</span>
-<span id="cb3-2"><a href=""></a>b <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(mpg, <span class="fu">aes</span>(cty, displ)) <span class="sc">+</span> <span class="fu">geom_point</span>() <span class="sc">+</span> <span class="fu">geom_smooth</span>()</span>
-<span id="cb3-3"><a href=""></a><span class="co"># 平滑線配適於旋轉後的資料</span></span>
-<span id="cb3-4"><a href=""></a>c <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(mpg, <span class="fu">aes</span>(displ, cty)) <span class="sc">+</span> <span class="fu">geom_point</span>() <span class="sc">+</span> <span class="fu">geom_smooth</span>() <span class="sc">+</span> <span class="fu">coord_flip</span>()</span></code></pre></div><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></div>
-</div>
+<section id="用-coord_fixed-等比例" class="slide level2">
+<h2>用 <code>coord_fixed()</code> 等比例</h2>
+<p><code>coord_fixed()</code> 把兩軸上「實體長度」之間的比例鎖住。在預設的 <code>ratio = 1</code> 之下，x 軸上一公分所涵蓋的資料單位，恰好等於 y 軸上一公分所涵蓋的量，而且不管輸出裝置是什麼形狀都成立。</p>
+<p>只要兩軸單位相同、而且讀者會用眼睛比較距離，你就需要它。市區與高速公路油耗都是每加侖英里數，固定比例後就能從對角線讀出兩者的差距。</p>
 </section>
 <section class="slide level2">
 
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb4"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb4-1"><a href=""></a><span class="fu">library</span>(patchwork)</span>
-<span id="cb4-2"><a href=""></a>(a<span class="sc">|</span>b<span class="sc">|</span>c)</span></code></pre></div><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="sourceCode cell-code" id="cb3"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb3-1"><a href=""></a>free <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(mpg, <span class="fu">aes</span>(cty, hwy)) <span class="sc">+</span></span>
+<span id="cb3-2"><a href=""></a>  <span class="fu">geom_point</span>() <span class="sc">+</span></span>
+<span id="cb3-3"><a href=""></a>  <span class="fu">geom_abline</span>(<span class="at">colour =</span> <span class="st">"red"</span>)</span>
+<span id="cb3-4"><a href=""></a>equal <span class="ot">&lt;-</span> free <span class="sc">+</span> <span class="fu">coord_fixed</span>()</span>
+<span id="cb3-5"><a href=""></a></span>
+<span id="cb3-6"><a href=""></a>free <span class="sc">|</span> equal</span></code><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch15-zh_files/figure-revealjs/unnamed-chunk-4-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:32.0%"></section>
-<section id="以-coord_fixed-等比例" class="slide level2">
-<h2>以 <code>coord_fixed()</code> 等比例</h2>
-<p><code>coord_fixed()</code> 固定 x 與 y 軸上實體長度之間的比例。預設的 <code>ratio = 1</code> 保證 x 軸上 1 公分所跨的資料範圍，等於 y 軸上 1 公分所跨的範圍，且無論輸出裝置形狀如何都維持此映射。</p>
+<img data-src="ch15-zh_files/figure-revealjs/fixed-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
+<section class="slide level2">
+
+<p>左邊的長寬比是面板碰巧長成的樣子，所以參考線不在四十五度，離線的距離也讀不出意義。右邊那條線是真正的對角線，垂直方向的落差就等於它看起來的意思。</p>
+<p>代價是浪費空間。固定的座標系統沒辦法填滿形狀不對的面板，於是你會拿到白邊。當距離本身帶有意義時就接受它，不然就別用 <code>coord_fixed()</code>。</p>
+</section>
+<section id="練習" class="slide level2">
+<h2>練習</h2>
+<ol type="1">
+<li><p>畫 <code>hwy</code> 對 <code>displ</code> 並加上 <code>geom_smooth()</code>，一次用 <code>ylim(20, 40)</code>，一次用 <code>coord_cartesian(ylim = c(20, 40))</code>。回報第一種做法移除了幾列，並用一句話描述兩條曲線在哪裡開始不一致。</p></li>
+<li><p>畫 <code>cty</code> 依 <code>class</code> 的盒鬚圖。先加 <code>scale_y_continuous(limits = c(15, 25))</code>，再換成 <code>coord_cartesian(ylim = c(15, 25))</code>。從兩張圖分別讀出 <code>suv</code> 這組的中位數。哪一個才是全部 SUV 的中位數？</p></li>
+</ol>
+</section>
+<section class="slide level2">
+
+<ol start="3" type="1">
+<li><p><code>ggplot(mpg, aes(class)) + geom_bar()</code> 的標籤會互相重疊。分別用 <code>coord_flip()</code> 與把 <code>class</code> 放到 <code>y</code> 來修好它。你比較願意把哪一段程式交給別人？為什麼？</p></li>
+<li><p>把 <code>class</code> 映射到 <code>x</code>、<code>hwy</code> 映射到 <code>y</code> 並用 <code>geom_violin()</code>，再加上 <code>coord_flip()</code>。小提琴是在旋轉前還是旋轉後算出來的？說明你從圖上的哪裡看出來。</p></li>
+<li><p>畫 <code>cty</code> 對 <code>hwy</code>，有加與沒加 <code>coord_fixed()</code> 各一張。再試 <code>coord_fixed(ratio = 3)</code>。說明比例 3 對讀者做了什麼承諾，並在 <code>mpg</code> 裡找出一組固定比例毫無意義的變數。</p></li>
+</ol>
 </section></section>
 <section>
 <section id="非線性座標系統" class="title-slide slide level1 center">
 <h1>非線性座標系統</h1>
 
 </section>
-<section id="改變形狀" class="slide level2">
-<h2>改變形狀</h2>
-<p>與線性座標不同，非線性座標可改變 geom 的<strong>形狀</strong>——矩形變成弧、兩點間最短路徑未必是直線：</p>
+<section id="形狀不再安全" class="slide level2">
+<h2>形狀不再安全</h2>
+<p>線性系統只是把 geom 搬來搬去。非線性系統可以改變它們是什麼。</p>
+<p>拿來測試的是一個方塊加一條直線。在笛卡兒座標下，方塊是方的、線是直的。把同樣兩個圖層送進極座標，這兩件事都不成立。</p>
+</section>
+<section class="slide level2">
+
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb5"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb5-1"><a href=""></a>rect <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(<span class="at">x =</span> <span class="dv">50</span>, <span class="at">y =</span> <span class="dv">50</span>)</span>
-<span id="cb5-2"><a href=""></a>line <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(<span class="at">x =</span> <span class="fu">c</span>(<span class="dv">1</span>, <span class="dv">200</span>), <span class="at">y =</span> <span class="fu">c</span>(<span class="dv">100</span>, <span class="dv">1</span>))</span>
-<span id="cb5-3"><a href=""></a>base <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(<span class="at">mapping =</span> <span class="fu">aes</span>(x, y)) <span class="sc">+</span></span>
-<span id="cb5-4"><a href=""></a>  <span class="fu">geom_tile</span>(<span class="at">data =</span> rect, <span class="fu">aes</span>(<span class="at">width =</span> <span class="dv">50</span>, <span class="at">height =</span> <span class="dv">50</span>)) <span class="sc">+</span></span>
-<span id="cb5-5"><a href=""></a>  <span class="fu">geom_line</span>(<span class="at">data =</span> line) <span class="sc">+</span> <span class="fu">xlab</span>(<span class="cn">NULL</span>) <span class="sc">+</span> <span class="fu">ylab</span>(<span class="cn">NULL</span>)</span>
-<span id="cb5-6"><a href=""></a>a <span class="ot">&lt;-</span> base</span>
-<span id="cb5-7"><a href=""></a>b <span class="ot">&lt;-</span> base <span class="sc">+</span> <span class="fu">coord_polar</span>(<span class="st">"x"</span>)</span>
-<span id="cb5-8"><a href=""></a>c <span class="ot">&lt;-</span> base <span class="sc">+</span> <span class="fu">coord_polar</span>(<span class="st">"y"</span>)</span></code></pre></div><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="sourceCode cell-code" id="cb4"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb4-1"><a href=""></a>rect <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(<span class="at">x =</span> <span class="dv">50</span>, <span class="at">y =</span> <span class="dv">50</span>)</span>
+<span id="cb4-2"><a href=""></a>line <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(<span class="at">x =</span> <span class="fu">c</span>(<span class="dv">1</span>, <span class="dv">200</span>), <span class="at">y =</span> <span class="fu">c</span>(<span class="dv">100</span>, <span class="dv">1</span>))</span>
+<span id="cb4-3"><a href=""></a>base <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(<span class="at">mapping =</span> <span class="fu">aes</span>(x, y)) <span class="sc">+</span></span>
+<span id="cb4-4"><a href=""></a>  <span class="fu">geom_tile</span>(<span class="at">data =</span> rect, <span class="fu">aes</span>(<span class="at">width =</span> <span class="dv">50</span>, <span class="at">height =</span> <span class="dv">50</span>)) <span class="sc">+</span></span>
+<span id="cb4-5"><a href=""></a>  <span class="fu">geom_line</span>(<span class="at">data =</span> line) <span class="sc">+</span> <span class="fu">xlab</span>(<span class="cn">NULL</span>) <span class="sc">+</span> <span class="fu">ylab</span>(<span class="cn">NULL</span>)</span>
+<span id="cb4-6"><a href=""></a></span>
+<span id="cb4-7"><a href=""></a>base <span class="sc">|</span> base <span class="sc">+</span> <span class="fu">coord_polar</span>(<span class="st">"x"</span>) <span class="sc">|</span> base <span class="sc">+</span> <span class="fu">coord_polar</span>(<span class="st">"y"</span>)</span></code><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></pre></div>
+
+</div>
+<img data-src="ch15-zh_files/figure-revealjs/shapes-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
+<section class="slide level2">
+
+<p>方塊變成了楔形，直線變成了螺線。你把兩個位置美學中的哪一個送去當角度，決定了彎曲的方向。</p>
+<p>在伸手拿極座標之前，這件事值得認真看待。讀者現在要比較的，是兩個不同半徑上、形狀也不同的區域面積，而眼睛對這件事很不在行。圖沒有說謊，但它把一個容易的比較變成了困難的比較。</p>
+</section>
+<section id="切細munching" class="slide level2">
+<h2>切細（munching）</h2>
+<p><code>ggplot2</code> 是怎麼把形狀掰彎的？分兩步。</p>
+<p>第一步，把每個 geom 重新參數化成純粹的位置。長條不再是「高度加寬度」，而是四個角。緞帶變成多邊形。這一步做完之後，圖裡除了點什麼都不是。</p>
+<p>第二步，把每個位置轉換到新的系統。</p>
+<p>點完全不受影響。點在任何座標系統裡都還是點。線與多邊形才是問題，因為「兩個轉換後端點之間的直線」，並不等於「原本那條直線轉換後的樣子」。</p>
+</section>
+<section class="slide level2">
+
+<p>解法建立在「轉換是平滑的」這個假設上。在夠短的距離內，任何平滑的轉換都接近線性，所以非常短的直線轉換後仍然幾乎是直的。</p>
+<p>於是 <code>ggplot2</code> 把長線剁成很多小段，每一段分開轉換。這就是<strong>切細（munching）</strong>。你可以手動做一次，親眼看看效果。</p>
+<div class="cell" data-layout-align="center">
+<div class="sourceCode cell-code" id="cb5"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb5-1"><a href=""></a>spiral <span class="ot">&lt;-</span> <span class="cf">function</span>(n) {</span>
+<span id="cb5-2"><a href=""></a>  r <span class="ot">&lt;-</span> <span class="fu">seq</span>(<span class="dv">0</span>, <span class="dv">1</span>, <span class="at">length.out =</span> n)</span>
+<span id="cb5-3"><a href=""></a>  theta <span class="ot">&lt;-</span> <span class="fu">seq</span>(<span class="dv">0</span>, <span class="dv">3</span> <span class="sc">/</span> <span class="dv">2</span> <span class="sc">*</span> pi, <span class="at">length.out =</span> n)</span>
+<span id="cb5-4"><a href=""></a>  <span class="fu">data.frame</span>(<span class="at">x =</span> r <span class="sc">*</span> <span class="fu">sin</span>(theta), <span class="at">y =</span> r <span class="sc">*</span> <span class="fu">cos</span>(theta))</span>
+<span id="cb5-5"><a href=""></a>}</span></code><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></pre></div>
 </div>
 </section>
 <section class="slide level2">
 
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb6"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb6-1"><a href=""></a><span class="fu">library</span>(patchwork)</span>
-<span id="cb6-2"><a href=""></a>(a<span class="sc">|</span>b<span class="sc">|</span>c)</span></code></pre></div><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="sourceCode cell-code" id="cb6"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb6-1"><a href=""></a>coarse <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(<span class="fu">spiral</span>(<span class="dv">2</span>), <span class="fu">aes</span>(x, y)) <span class="sc">+</span></span>
+<span id="cb6-2"><a href=""></a>  <span class="fu">geom_path</span>() <span class="sc">+</span> <span class="fu">geom_point</span>(<span class="at">size =</span> <span class="dv">2</span>, <span class="at">colour =</span> <span class="st">"red"</span>) <span class="sc">+</span></span>
+<span id="cb6-3"><a href=""></a>  <span class="fu">lims</span>(<span class="at">x =</span> <span class="fu">c</span>(<span class="sc">-</span><span class="dv">1</span>, <span class="dv">1</span>), <span class="at">y =</span> <span class="fu">c</span>(<span class="sc">-</span><span class="dv">1</span>, <span class="dv">1</span>)) <span class="sc">+</span> <span class="fu">coord_fixed</span>()</span>
+<span id="cb6-4"><a href=""></a>fine <span class="ot">&lt;-</span> coarse <span class="sc">%+%</span> <span class="fu">spiral</span>(<span class="dv">15</span>)</span>
+<span id="cb6-5"><a href=""></a></span>
+<span id="cb6-6"><a href=""></a>coarse <span class="sc">|</span> fine</span></code><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch15-zh_files/figure-revealjs/unnamed-chunk-6-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:32.0%"></section>
+<img data-src="ch15-zh_files/figure-revealjs/munch-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:58.0%"></section>
 <section class="slide level2">
 
-<h3 id="切細munching">切細（Munching）</h3>
-<p>ggplot2 如何轉換形狀？分兩步。首先它把每個 geom 重新參數化為純<strong>位置式</strong>的形式（長條的高與寬變成四角多邊形）。其次它把每個位置轉換到新系統。</p>
-<p>點很容易——點在哪裡都還是點。線與多邊形很難，因為直線可能彎曲。假設轉換是平滑的，ggplot2 把長線打散成許多短段、逐段轉換。這稱為<strong>切細（munching）</strong>：</p>
-<div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb7"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb7-1"><a href=""></a>df <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(<span class="at">r =</span> <span class="fu">c</span>(<span class="dv">0</span>, <span class="dv">1</span>), <span class="at">theta =</span> <span class="fu">c</span>(<span class="dv">0</span>, <span class="dv">3</span> <span class="sc">/</span> <span class="dv">2</span> <span class="sc">*</span> pi))</span>
-<span id="cb7-2"><a href=""></a>interp <span class="ot">&lt;-</span> <span class="cf">function</span>(rng, n) <span class="fu">seq</span>(rng[<span class="dv">1</span>], rng[<span class="dv">2</span>], <span class="at">length =</span> n)</span>
-<span id="cb7-3"><a href=""></a>munched <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(<span class="at">r =</span> <span class="fu">interp</span>(df<span class="sc">$</span>r, <span class="dv">15</span>), <span class="at">theta =</span> <span class="fu">interp</span>(df<span class="sc">$</span>theta, <span class="dv">15</span>))</span>
-<span id="cb7-4"><a href=""></a>transformed <span class="ot">&lt;-</span> <span class="fu">transform</span>(munched, <span class="at">x =</span> r <span class="sc">*</span> <span class="fu">sin</span>(theta), <span class="at">y =</span> r <span class="sc">*</span> <span class="fu">cos</span>(theta))</span>
-<span id="cb7-5"><a href=""></a><span class="fu">ggplot</span>(transformed, <span class="fu">aes</span>(x, y)) <span class="sc">+</span></span>
-<span id="cb7-6"><a href=""></a>  <span class="fu">geom_path</span>() <span class="sc">+</span> <span class="fu">geom_point</span>(<span class="at">size =</span> <span class="dv">2</span>, <span class="at">colour =</span> <span class="st">"red"</span>) <span class="sc">+</span> <span class="fu">coord_fixed</span>()</span></code></pre></div><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></div>
-
-</div>
-<img data-src="ch15-zh_files/figure-revealjs/unnamed-chunk-7-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:40.0%"></section>
-<section class="slide level2">
-
-<h3 id="coord_trans"><code>coord_trans()</code></h3>
-<p>如同界限，轉換可在<strong>兩處</strong>作用。在<strong>尺度</strong>層級，它發生在 stat <em>之前</em>、不改變 geom 形狀；在<strong>座標</strong>層級，它發生在 stat <em>之後</em>、<em>會</em>改變形狀。兩者並用，可讓你在轉換後的尺度上建模、再反轉換以利詮釋：</p>
-<div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb8"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb8-1"><a href=""></a>base <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(diamonds, <span class="fu">aes</span>(carat, price)) <span class="sc">+</span></span>
-<span id="cb8-2"><a href=""></a>  <span class="fu">stat_bin2d</span>() <span class="sc">+</span> <span class="fu">geom_smooth</span>(<span class="at">method =</span> <span class="st">"lm"</span>) <span class="sc">+</span></span>
-<span id="cb8-3"><a href=""></a>  <span class="fu">xlab</span>(<span class="cn">NULL</span>) <span class="sc">+</span> <span class="fu">ylab</span>(<span class="cn">NULL</span>) <span class="sc">+</span> <span class="fu">theme</span>(<span class="at">legend.position =</span> <span class="st">"none"</span>)</span>
-<span id="cb8-4"><a href=""></a>a <span class="ot">&lt;-</span> base                                        <span class="co"># 線性配適不佳</span></span>
-<span id="cb8-5"><a href=""></a>b <span class="ot">&lt;-</span> base <span class="sc">+</span> <span class="fu">scale_x_log10</span>() <span class="sc">+</span> <span class="fu">scale_y_log10</span>()    <span class="co"># 配適佳、但難讀</span></span>
-<span id="cb8-6"><a href=""></a>pow10 <span class="ot">&lt;-</span> scales<span class="sc">::</span><span class="fu">exp_trans</span>(<span class="dv">10</span>)</span>
-<span id="cb8-7"><a href=""></a>c <span class="ot">&lt;-</span> base <span class="sc">+</span> <span class="fu">scale_x_log10</span>() <span class="sc">+</span> <span class="fu">scale_y_log10</span>() <span class="sc">+</span> <span class="fu">coord_trans</span>(<span class="at">x =</span> pow10, <span class="at">y =</span> pow10)</span></code></pre></div><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></div>
-</div>
+<p>兩張圖在極座標的語言裡畫的是同一條曲線。它從原點往外走到半徑 1，同時角度掃過四分之三圈。</p>
+<p>只有兩個點時沒有東西可以內插，路徑就是兩端之間的弦，螺線整個不見了。十五個點時，每一段都短到讓形狀顯現出來。點再多會更平滑，代價是繪圖時間。</p>
+<p>你不會自己呼叫這套機制。它解釋的是：為什麼非線性座標在大資料集上很慢，以及為什麼粗糙的多邊形投影之後看起來會有稜有角。</p>
 </section>
-<section class="slide level2">
-
-<div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb9"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb9-1"><a href=""></a><span class="fu">library</span>(patchwork)</span>
-<span id="cb9-2"><a href=""></a>(a<span class="sc">|</span>b<span class="sc">|</span>c)</span></code></pre></div><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></div>
-
-</div>
-<img data-src="ch15-zh_files/figure-revealjs/unnamed-chunk-9-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:32.0%"></section>
-<section class="slide level2">
-
-<h3 id="coord_polar"><code>coord_polar()</code></h3>
-<p>極座標把長條 geom 變成<strong>圓餅圖</strong>與<strong>靶心圖</strong>，把線 geom 變成雷達圖。<code>theta</code> 引數選擇哪個位置映射到角度。要小心：角度比長度更難知覺，尤其在小半徑處。</p>
-<div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb10"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb10-1"><a href=""></a>base <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(mtcars, <span class="fu">aes</span>(<span class="fu">factor</span>(<span class="dv">1</span>), <span class="at">fill =</span> <span class="fu">factor</span>(cyl))) <span class="sc">+</span></span>
-<span id="cb10-2"><a href=""></a>  <span class="fu">geom_bar</span>(<span class="at">width =</span> <span class="dv">1</span>) <span class="sc">+</span> <span class="fu">theme</span>(<span class="at">legend.position =</span> <span class="st">"none"</span>) <span class="sc">+</span></span>
-<span id="cb10-3"><a href=""></a>  <span class="fu">scale_x_discrete</span>(<span class="cn">NULL</span>, <span class="at">expand =</span> <span class="fu">c</span>(<span class="dv">0</span>, <span class="dv">0</span>)) <span class="sc">+</span></span>
-<span id="cb10-4"><a href=""></a>  <span class="fu">scale_y_continuous</span>(<span class="cn">NULL</span>, <span class="at">expand =</span> <span class="fu">c</span>(<span class="dv">0</span>, <span class="dv">0</span>))</span>
-<span id="cb10-5"><a href=""></a>a <span class="ot">&lt;-</span> base                            <span class="co"># 堆疊長條</span></span>
-<span id="cb10-6"><a href=""></a>b <span class="ot">&lt;-</span> base <span class="sc">+</span> <span class="fu">coord_polar</span>(<span class="at">theta =</span> <span class="st">"y"</span>) <span class="co"># 圓餅圖</span></span>
-<span id="cb10-7"><a href=""></a>c <span class="ot">&lt;-</span> base <span class="sc">+</span> <span class="fu">coord_polar</span>()            <span class="co"># 靶心圖</span></span></code></pre></div><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></div>
-</div>
-</section>
-<section class="slide level2">
-
-<div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb11"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb11-1"><a href=""></a><span class="fu">library</span>(patchwork)</span>
-<span id="cb11-2"><a href=""></a>(a<span class="sc">|</span>b<span class="sc">|</span>c)</span></code></pre></div><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></div>
-
-</div>
-<img data-src="ch15-zh_files/figure-revealjs/unnamed-chunk-11-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:32.0%"></section>
-<section class="slide level2">
-
-<h3 id="地圖投影">地圖投影</h3>
-<p>地圖顯示的是球面資料，因此直接畫原始經緯度會誤導——你必須<strong>投影</strong>。ggplot2 提供兩種做法：</p>
+<section id="用-coord_trans-做轉換" class="slide level2">
+<h2>用 <code>coord_trans()</code> 做轉換</h2>
+<p>第 10 章轉換的是尺度，這一章轉換的是座標系統。兩者的函數長得很像，作用的位置卻在流程的兩端。</p>
 <ul>
-<li><code>coord_quickmap()</code>——正式投影的廉價近似：設定長寬比，使圖中央處南北方向 1 公尺與東西方向 1 公尺佔據相同的繪圖距離。適合小區域。</li>
-<li><code>coord_map()</code>——透過 <strong>mapproj</strong> 套件做正式投影，引數與 <code>mapproj::mapproject()</code> 相同。較慢，因為它必須切細並轉換每一片。</li>
+<li><p><strong>尺度轉換</strong>發生在 stat <strong>之前</strong>。圖層看到的是取過對數的值，配適也是對它們做的。geom 的形狀不受影響，因為對 geom 來說資料本來就長那樣。</p></li>
+<li><p><strong>座標轉換</strong>發生在 stat <strong>之後</strong>。配適早就算完了，轉換只是把畫面搬動。形狀會變。</p></li>
+</ul>
+<p>把兩者合用才是那個有用的把戲。在模型成立的尺度上建模，再用讀者看得懂的尺度呈現。</p>
+</section>
+<section class="slide level2">
+
+<div class="cell" data-layout-align="center">
+<div class="sourceCode cell-code" id="cb7"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb7-1"><a href=""></a>base <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(diamonds, <span class="fu">aes</span>(carat, price)) <span class="sc">+</span></span>
+<span id="cb7-2"><a href=""></a>  <span class="fu">stat_bin2d</span>() <span class="sc">+</span> <span class="fu">geom_smooth</span>(<span class="at">method =</span> <span class="st">"lm"</span>) <span class="sc">+</span></span>
+<span id="cb7-3"><a href=""></a>  <span class="fu">xlab</span>(<span class="cn">NULL</span>) <span class="sc">+</span> <span class="fu">ylab</span>(<span class="cn">NULL</span>) <span class="sc">+</span> <span class="fu">theme</span>(<span class="at">legend.position =</span> <span class="st">"none"</span>)</span>
+<span id="cb7-4"><a href=""></a>logged <span class="ot">&lt;-</span> base <span class="sc">+</span> <span class="fu">scale_x_log10</span>() <span class="sc">+</span> <span class="fu">scale_y_log10</span>(<span class="at">breaks =</span> <span class="fu">c</span>(<span class="dv">1000</span>, <span class="dv">5000</span>, <span class="dv">20000</span>))</span>
+<span id="cb7-5"><a href=""></a>back <span class="ot">&lt;-</span> logged <span class="sc">+</span> <span class="fu">coord_trans</span>(<span class="at">x =</span> scales<span class="sc">::</span><span class="fu">exp_trans</span>(<span class="dv">10</span>), <span class="at">y =</span> scales<span class="sc">::</span><span class="fu">exp_trans</span>(<span class="dv">10</span>))</span>
+<span id="cb7-6"><a href=""></a></span>
+<span id="cb7-7"><a href=""></a>base <span class="sc">|</span> logged <span class="sc">|</span> back</span></code><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></pre></div>
+
+</div>
+<img data-src="ch15-zh_files/figure-revealjs/trans-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
+<section class="slide level2">
+
+<p>左邊那張是對原始克拉數與價格配適一條直線。兩者的關係是彎的，所以這條線在中段跑到資料上方、在兩端又跑到下方。</p>
+<p>中間那張先把兩軸都取對數。現在關係真的是一條直線、配適也誠實，但座標軸變成十的次方，多數讀者沒辦法從上面讀出一顆鑽石值多少錢。</p>
+<p>右邊那張保留同一個配適，只在畫到頁面的路上把對數還原。<code>scales::exp_trans(10)</code> 是 <code>log10</code> 的反函數，所以軸標籤又變回克拉與美元。線之所以是彎的，是因為對數尺度上的直線，在原始尺度上是一條冪次曲線。</p>
+</section>
+<section class="slide level2">
+
+<p>兩點實務上的提醒。</p>
+<p><code>coord_trans()</code> 可以接受轉換物件（如上），也可以接受轉換的名稱字串，所以 <code>coord_trans(y = "log10")</code> 同樣可行。</p>
+<p>在 <code>ggplot2</code> 4.0.0 中，這個函數更名為 <code>coord_transform()</code>。<code>coord_trans()</code> 仍然可以執行，但會發出警告。新寫的程式請用新名字，同時也要預期在更早以前的程式碼裡遇到舊的那個。</p>
+</section>
+<section id="用-coord_polar-做極座標" class="slide level2">
+<h2>用 <code>coord_polar()</code> 做極座標</h2>
+<p><code>coord_polar()</code> 把一個位置美學映射到角度、另一個映射到半徑。<code>theta</code> 引數決定是哪一個。單單這個選擇，就能把一張堆疊長條圖變成兩種相當不同的圖。</p>
+<div class="cell" data-layout-align="center">
+<div class="sourceCode cell-code" id="cb8"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb8-1"><a href=""></a>base <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(mtcars, <span class="fu">aes</span>(<span class="fu">factor</span>(<span class="dv">1</span>), <span class="at">fill =</span> <span class="fu">factor</span>(cyl))) <span class="sc">+</span></span>
+<span id="cb8-2"><a href=""></a>  <span class="fu">geom_bar</span>(<span class="at">width =</span> <span class="dv">1</span>) <span class="sc">+</span> <span class="fu">theme</span>(<span class="at">legend.position =</span> <span class="st">"none"</span>) <span class="sc">+</span></span>
+<span id="cb8-3"><a href=""></a>  <span class="fu">scale_x_discrete</span>(<span class="cn">NULL</span>, <span class="at">expand =</span> <span class="fu">c</span>(<span class="dv">0</span>, <span class="dv">0</span>)) <span class="sc">+</span></span>
+<span id="cb8-4"><a href=""></a>  <span class="fu">scale_y_continuous</span>(<span class="cn">NULL</span>, <span class="at">expand =</span> <span class="fu">c</span>(<span class="dv">0</span>, <span class="dv">0</span>))</span>
+<span id="cb8-5"><a href=""></a></span>
+<span id="cb8-6"><a href=""></a>base <span class="sc">|</span> base <span class="sc">+</span> <span class="fu">coord_polar</span>(<span class="at">theta =</span> <span class="st">"y"</span>) <span class="sc">|</span> base <span class="sc">+</span> <span class="fu">coord_polar</span>()</span></code><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></pre></div>
+
+</div>
+<img data-src="ch15-zh_files/figure-revealjs/polar-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
+<section class="slide level2">
+
+<p>把次數送去當角度，得到圓餅圖。把類別送去當角度，得到靶心圖。三張圖底下是同一張長條圖。</p>
+<p>圓餅圖就是一根被掰成圓形的堆疊長條，而那正是它全部的問題。讀者現在得判斷角度而不是長度，而人判斷角度比較差。靠近圓心的部分最糟，因為很大的角度差，換算成畫出來的面積卻只差一點點。</p>
+<p>當變數本身就是循環的，極座標才真正划算，例如風向、一天中的時刻或一年中的月份。那種場合就放心用。至於「佔總數的幾成」，左邊那張堆疊長條本來就比較好。</p>
+</section>
+<section id="地圖投影" class="slide level2">
+<h2>地圖投影</h2>
+<p>地圖呈現的是球面上的資料。把原始的經緯度直接畫在平面板上，等於假設一度經度是固定的距離，而事實並非如此。一度經度在赤道約 111 公里，到了近極地幾乎等於零，所以未投影的地圖會把高緯度橫向拉開。</p>
+<p>對於存成 <code>long</code> 與 <code>lat</code> 兩欄的一般資料框，<code>ggplot2</code> 提供兩種解法。</p>
+<ul>
+<li><p><code>coord_quickmap()</code> 是便宜的那個。它調整長寬比，使圖的中心處南北方向一公尺與東西方向一公尺佔掉一樣的版面。這是近似，而且在「小到這項修正幾乎不隨位置改變」的區域上是個好近似。</p></li>
+<li><p><code>coord_map()</code> 是玩真的。它透過 <code>mapproj</code> 套件投影每一個點，引數與 <code>mapproj::mapproject()</code> 相同。</p></li>
 </ul>
 </section>
 <section class="slide level2">
 
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb12"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb12-1"><a href=""></a>nzmap <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(<span class="fu">map_data</span>(<span class="st">"nz"</span>), <span class="fu">aes</span>(long, lat, <span class="at">group =</span> group)) <span class="sc">+</span></span>
-<span id="cb12-2"><a href=""></a>  <span class="fu">geom_polygon</span>(<span class="at">fill =</span> <span class="st">"white"</span>, <span class="at">colour =</span> <span class="st">"black"</span>) <span class="sc">+</span> <span class="fu">xlab</span>(<span class="cn">NULL</span>) <span class="sc">+</span> <span class="fu">ylab</span>(<span class="cn">NULL</span>)</span>
-<span id="cb12-3"><a href=""></a>nzmap                     <span class="co"># 笛卡兒座標——變形</span></span>
-<span id="cb12-4"><a href=""></a>nzmap <span class="sc">+</span> <span class="fu">coord_quickmap</span>()  <span class="co"># 校正長寬比</span></span></code></pre></div><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="sourceCode cell-code" id="cb9"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb9-1"><a href=""></a>nzmap <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(<span class="fu">map_data</span>(<span class="st">"nz"</span>), <span class="fu">aes</span>(long, lat, <span class="at">group =</span> group)) <span class="sc">+</span></span>
+<span id="cb9-2"><a href=""></a>  <span class="fu">geom_polygon</span>(<span class="at">fill =</span> <span class="st">"white"</span>, <span class="at">colour =</span> <span class="st">"black"</span>) <span class="sc">+</span> <span class="fu">xlab</span>(<span class="cn">NULL</span>) <span class="sc">+</span> <span class="fu">ylab</span>(<span class="cn">NULL</span>)</span>
+<span id="cb9-3"><a href=""></a></span>
+<span id="cb9-4"><a href=""></a>nzmap <span class="sc">|</span> nzmap <span class="sc">+</span> <span class="fu">coord_quickmap</span>()</span></code><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></pre></div>
+
 </div>
+<img data-src="ch15-zh_files/figure-revealjs/quickmap-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
+<section class="slide level2">
+
+<p>紐西蘭位於南緯四十一度左右，那裡一度經度大約只有一度緯度的四分之三。左邊那張忽略了這件事，畫出來明顯太寬。右邊那張修正了長寬比，國土的形狀就回來了。</p>
+<p>對一個國家大小的區域，這樣就夠了，而且不花什麼成本。範圍再大一些，「只在中心修正一次」到了邊緣就不再正確，你需要的是一個會隨位置變化的投影。</p>
 </section>
-<section id="練習" class="slide level2">
+<section class="slide level2">
+
+<div class="cell" data-layout-align="center">
+<div class="sourceCode cell-code" id="cb10"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb10-1"><a href=""></a>world <span class="ot">&lt;-</span> <span class="fu">map_data</span>(<span class="st">"world"</span>)</span>
+<span id="cb10-2"><a href=""></a>worldmap <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(world, <span class="fu">aes</span>(long, lat, <span class="at">group =</span> group)) <span class="sc">+</span></span>
+<span id="cb10-3"><a href=""></a>  <span class="fu">geom_path</span>() <span class="sc">+</span></span>
+<span id="cb10-4"><a href=""></a>  <span class="fu">scale_y_continuous</span>(<span class="cn">NULL</span>, <span class="at">breaks =</span> (<span class="sc">-</span><span class="dv">2</span><span class="sc">:</span><span class="dv">3</span>) <span class="sc">*</span> <span class="dv">30</span>, <span class="at">labels =</span> <span class="cn">NULL</span>) <span class="sc">+</span></span>
+<span id="cb10-5"><a href=""></a>  <span class="fu">scale_x_continuous</span>(<span class="cn">NULL</span>, <span class="at">breaks =</span> (<span class="sc">-</span><span class="dv">4</span><span class="sc">:</span><span class="dv">4</span>) <span class="sc">*</span> <span class="dv">45</span>, <span class="at">labels =</span> <span class="cn">NULL</span>)</span>
+<span id="cb10-6"><a href=""></a></span>
+<span id="cb10-7"><a href=""></a>worldmap <span class="sc">+</span> <span class="fu">coord_map</span>(<span class="st">"ortho"</span>)</span></code><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></pre></div>
+
+</div>
+<img data-src="ch15-zh_files/figure-revealjs/worldmap-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
+<section class="slide level2">
+
+<p><code>coord_map()</code> 必須把資料裡每一個多邊形切細再轉換，所以在細緻的地圖上很慢。上面這張世界輪廓大約有十萬列，慢到你感覺得出來。</p>
+<p>每一種投影都是拿一種準確度換另一種。沒有任何平面地圖能同時保住面積、角度與距離。Mercator 保角，代價是把兩極吹得很大；<code>"ortho"</code> 畫的是從太空看地球，代價是藏起一半；等積投影保住面積，代價是形狀。依你的地圖要拿來做什麼來選。</p>
+</section>
+<section class="slide level2">
+
+<p><strong>空間資料與 <code>coord_sf()</code></strong></p>
+<p>現在的空間工作不會把地圖存成 <code>long</code> 與 <code>lat</code> 兩欄，而是用 <code>sf</code> 套件。那裡每一列自己帶著幾何，物件也記得自己的座標參考系統。</p>
+<p>這類物件對應的座標系統是 <code>coord_sf()</code>，而 <code>geom_sf()</code> 會替你加上它。它會從資料讀出參考系統，所以你不用開口，投影就是對的。第 6 章會好好談地圖。</p>
+<div class="cell" data-layout-align="center">
+<div class="sourceCode cell-code" id="cb11"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb11-1"><a href=""></a>nc <span class="ot">&lt;-</span> <span class="fu">st_read</span>(<span class="fu">system.file</span>(<span class="st">"shape/nc.shp"</span>, <span class="at">package =</span> <span class="st">"sf"</span>), <span class="at">quiet =</span> <span class="cn">TRUE</span>)</span>
+<span id="cb11-2"><a href=""></a></span>
+<span id="cb11-3"><a href=""></a><span class="fu">ggplot</span>(nc) <span class="sc">+</span> <span class="fu">geom_sf</span>(<span class="fu">aes</span>(<span class="at">fill =</span> BIR74)) <span class="sc">+</span> <span class="fu">coord_sf</span>(<span class="at">crs =</span> <span class="dv">3347</span>)</span></code><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></pre></div>
+
+</div>
+<img data-src="ch15-zh_files/figure-revealjs/sf-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
+<section id="練習-1" class="slide level2">
 <h2>練習</h2>
 <ol type="1">
-<li><p>在含 <code>geom_smooth()</code> 的 <code>mpg</code> 散佈圖上，對比 <code>scale_x_continuous(limits = c(4, 6))</code> 與 <code>coord_cartesian(xlim = c(4, 6))</code>。為什麼兩條平滑線不同？</p></li>
-<li><p>建立一張 <code>displ</code> vs <code>cty</code> 帶平滑線的圖，再用 <code>coord_flip()</code> 旋轉它。這與交換 <code>x</code>、<code>y</code> 映射有何不同？</p></li>
-<li><p>在散佈圖上用 <code>coord_fixed()</code>。預設的 <code>ratio = 1</code> 提供什麼保證？</p></li>
-<li><p>用 <code>coord_polar()</code> 把 <code>mtcars</code> 的 <code>cyl</code> 堆疊長條變成圓餅圖與靶心圖。為什麼圓餅圖在知覺上較弱？</p></li>
+<li><p>把方塊與直線那個例子分別送進 <code>coord_polar("x")</code> 與 <code>coord_polar("y")</code>。再把直線改成從 <code>(1, 1)</code> 走到 <code>(200, 200)</code>。描述這條線在兩種設定下各自變成什麼，並解釋原因。</p></li>
+<li><p>改寫 <code>spiral()</code>，讓它除了 <code>n</code> 之外也接受圈數。畫出三圈、分別用 5、20 與 200 個點。到哪個程度之後，加點就不再改變你看到的東西？這對「<code>ggplot2</code> 自己怎麼決定切細的細緻度」說明了什麼？</p></li>
+</ol>
+</section>
+<section class="slide level2">
+
+<ol start="3" type="1">
+<li><p>在 <code>sqrt</code> 尺度上對 <code>diamonds</code> 的 <code>depth</code> 與 <code>carat</code> 配適 <code>geom_smooth(method = "lm")</code>，再用 <code>coord_trans()</code> 把座標軸換回來。這條反轉換後的配適，比原始座標上的直線描述得更好還是更差？說明你怎麼判斷。</p></li>
+<li><p>畫 <code>mpg$class</code> 的長條圖並加上 <code>coord_polar(theta = "x")</code>，再做一次 <code>theta = "y"</code>。要回答「哪一類最常見」你會用哪一張？要回答「SUV 佔了幾成」又會用哪一張？</p></li>
 </ol>
 </section>
 <section class="slide level2">
 
 <ol start="5" type="1">
-<li><p>重現 <code>diamonds</code> 的反轉換範例：在對數尺度上配適線性模型，再用 <code>coord_trans()</code> 搭配 <code>scales::exp_trans(10)</code> 回到原始軸。這對大克拉鑽石揭示了什麼？</p></li>
-<li><p>用你自己的話解釋「切細（munching）」。為什麼點容易轉換，而線與多邊形困難？</p></li>
-<li><p>分別在笛卡兒座標與 <code>coord_quickmap()</code> 下繪製紐西蘭地圖。何時你會寧願付出代價使用 <code>coord_map()</code>？</p></li>
+<li><p><code>economics</code> 以月為單位記錄美國經濟。用 <code>format(date, "%m")</code> 取出月份，把每個月的 <code>psavert</code> 平均值畫成長條圖，再用 <code>coord_polar()</code> 把它掰成圓形。替這裡該不該用圓形寫一段論證。</p></li>
+<li><p>分別用笛卡兒座標、<code>coord_quickmap()</code> 與 <code>coord_map("mercator")</code> 畫 <code>map_data("italy")</code>。用 <code>system.time()</code> 量三者的時間。回報時間，並說明你會把哪一版拿去發表。</p></li>
+<li><p>讀 <code>?mapproj::mapproject</code>，挑一個投影片沒用過的投影。把它套到世界地圖上，並用一句話說明它保住了什麼、犧牲了什麼。</p></li>
 </ol>
+</section>
+<section id="重點回顧" class="slide level2">
+<h2>重點回顧</h2>
+<ul>
+<li><p>座標系統決定兩個位置美學代表什麼，也負責畫出讓讀者反推回去的座標軸與格線。</p></li>
+<li><p>尺度界限在 stat 執行前就篩掉資料，座標界限只改變視野。要縮放用 <code>coord_cartesian()</code>，要取子集用 <code>xlim()</code> 與 <code>ylim()</code>。</p></li>
+<li><p><code>coord_flip()</code> 旋轉的是畫好的圖，交換映射則是配適另一個模型。<code>coord_fixed()</code> 讓兩軸上的距離可以互相比較。</p></li>
+<li><p>非線性系統會改變 geom 的形狀。<code>ggplot2</code> 的做法是把長線切細成短線，這也是這類座標在大資料上很慢的原因。</p></li>
+<li><p>尺度轉換作用在 stat 之前，座標轉換作用在 stat 之後。兩者合用，就能在一個尺度上建模、在另一個尺度上呈現。</p></li>
+<li><p>極座標適合循環的變數。地圖需要投影，而每一種投影都放棄了某些東西。</p></li>
+</ul>
 </section>
 <section id="版權聲明" class="slide level2">
 <h2>版權聲明</h2>
 <ul>
-<li><p><strong>版權聲明。</strong> 本教材改編自 <a href="https://ggplot2-book.org/coord.html"><strong>ggplot2: Elegant Graphics for Data Analysis (3e)</strong></a>。所有權利均由原作者與出版者保留。</p></li>
-<li><p><strong>僅供非商業用途。</strong> 本教材嚴格限定用於教育目的，不得用於商業獲利。</p></li>
-<li><p><strong>適當標註出處。</strong> 任何對本教材的重製、散布或使用，都必須適當標註原始出處。</p></li>
+<li><p><strong>來源。</strong> 這份投影片依循 <a href="https://ggplot2-book.org/coord.html"><strong>ggplot2: Elegant Graphics for Data Analysis (3e)</strong></a>（Hadley Wickham、Danielle Navarro、Thomas Lin Pedersen 著）的架構與教學順序。其中的說明、範例與練習題皆為本課程重新撰寫，若有錯誤是我的責任，與原書無關。</p></li>
+<li><p><strong>著作權。</strong> 原書的一切權利由原作者與出版者保留。鼓勵同學直接閱讀原書，該書在網路上免費公開。</p></li>
+<li><p><strong>僅限非商業用途。</strong> 本教材僅供教學使用，不得用於營利。</p></li>
+<li><p><strong>出處標示。</strong> 任何重製或散布，都必須同時標明原書與本課程。</p></li>
 </ul>
 
 </section></section>
@@ -602,7 +739,7 @@
         margin: 0.1,
 
         math: {
-          mathjax: 'https://cdn.jsdelivr.net/npm/mathjax@2.7.9/MathJax.js',
+          mathjax: 'https://cdnjs.cloudflare.com/ajax/libs/mathjax/2.7.9/MathJax.js',
           config: 'TeX-AMS_HTML-full',
           tex2jax: {
             inlineMath: [['\\(','\\)']],
@@ -714,14 +851,13 @@
           e.clearSelection();
         }
         const getTextToCopy = function(trigger) {
-          const outerScaffold = trigger.parentElement.cloneNode(true);
-          const codeEl = outerScaffold.querySelector('code');
-          for (const childEl of codeEl.children) {
-            if (isCodeAnnotation(childEl)) {
-              childEl.remove();
+            const codeEl = trigger.previousElementSibling.cloneNode(true);
+            for (const childEl of codeEl.children) {
+              if (isCodeAnnotation(childEl)) {
+                childEl.remove();
+              }
             }
-          }
-          return codeEl.innerText;
+            return codeEl.innerText;
         }
         const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
           text: getTextToCopy

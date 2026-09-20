@@ -6,11 +6,11 @@
 <script src="ch9_files/libs/quarto-html/tippy.umd.min.js"></script>
 <link href="ch9_files/libs/quarto-html/tippy.css" rel="stylesheet">
 <link href="ch9_files/libs/quarto-html/light-border.css" rel="stylesheet">
-<link href="ch9_files/libs/quarto-html/quarto-syntax-highlighting-15634bcf2e68342d4ad2dfa704d543f6.css" rel="stylesheet" id="quarto-text-highlighting-styles"><meta charset="utf-8">
-  <meta name="generator" content="quarto-1.9.38">
+<link href="ch9_files/libs/quarto-html/quarto-syntax-highlighting-37eea08aefeeee20ff55810ff984fec1.css" rel="stylesheet" id="quarto-text-highlighting-styles"><meta charset="utf-8">
+  <meta name="generator" content="quarto-1.7.32">
 
   <meta name="author" content="Yu-You Liou">
-  <meta name="dcterms.date" content="2026-08-03">
+  <meta name="dcterms.date" content="2026-09-20">
   <title>Data Analysis</title>
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -18,9 +18,6 @@
   <link rel="stylesheet" href="ch9_files/libs/revealjs/dist/reset.css">
   <link rel="stylesheet" href="ch9_files/libs/revealjs/dist/reveal.css">
   <style>
-    /* Default styles provided by pandoc.
-    ** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
-    */
     code{white-space: pre-wrap;}
     span.smallcaps{font-variant: small-caps;}
     div.columns{display: flex; gap: min(4vw, 1.5em);}
@@ -99,7 +96,7 @@
     code span.vs { color: #20794d; } /* VerbatimString */
     code span.wa { color: #5e5e5e; font-style: italic; } /* Warning */
   </style>
-  <link rel="stylesheet" href="ch9_files/libs/revealjs/dist/theme/quarto-2abc1c5b7b5c7eecd6137558e106e4c3.css">
+  <link rel="stylesheet" href="ch9_files/libs/revealjs/dist/theme/quarto-816793a8a4a837d14f6ea458e2f1c5cb.css">
   <link href="ch9_files/libs/revealjs/plugin/quarto-line-highlight/line-highlight.css" rel="stylesheet">
   <link href="ch9_files/libs/revealjs/plugin/reveal-menu/menu.css" rel="stylesheet">
   <link href="ch9_files/libs/revealjs/plugin/reveal-menu/quarto-menu.css" rel="stylesheet">
@@ -211,378 +208,541 @@ Yu-You Liou
     </div>
 </div>
 
-  <p class="date">2026-08-03</p>
+  <p class="date">2026-09-20</p>
 </section>
 <section>
 <section id="arranging-plots" class="title-slide slide level1 center">
 <h1>Arranging plots</h1>
 
 </section>
-<section id="arranging-plots-1" class="slide level2">
-<h2>Arranging plots</h2>
-<p>The grammar underlying ggplot2 is designed around the construction of a <strong>single plot</strong>. Faceting provides a mechanism for embedding multiple sub-views within one visualisation, but all facet panels share the same data, layers, and scales. In practice, many analytical narratives require placing entirely independent plots side by side or stacked to tell a coherent story.</p>
-<p>While plots can always be assembled manually in a layout application, doing so is neither reproducible nor efficient. Several R packages address this need; this chapter focuses on the <strong>patchwork</strong> package, which provides the most expressive and ggplot2-consistent API. Related packages offering overlapping functionality include <code>cowplot</code>, <code>gridExtra</code>, and <code>ggpubr</code>.</p>
+<section id="where-the-grammar-stops" class="slide level2">
+<h2>Where the grammar stops</h2>
+<p>Everything so far has been about one plot. The grammar describes a single set of data, a single set of mappings and a set of layers drawn on top of each other.</p>
+<p>Faceting looks like an exception, but it is not. Every facet panel comes from the same data, the same layers and the same scales. Faceting splits one plot up. It does not put two different plots together.</p>
+<p>Real analyses need the second thing. A distribution beside the model that was fitted to it, a map beside the time series it summarises, a small detail view dropped on top of an overview. None of these can be expressed as one <code>ggplot()</code> call.</p>
 </section>
 <section class="slide level2">
 
-<p><strong>Chapter roadmap</strong></p>
+<p>You could export each plot and arrange them in a drawing program. Do not. The moment the data change you have to redo the arrangement by hand, and the figure stops being reproducible.</p>
+<p>The <code>patchwork</code> package does the job in R instead. It takes finished ggplot objects and composes them, and it keeps working when you rerun the script.</p>
+<p>Other packages solve parts of the same problem. <code>cowplot</code>, <code>gridExtra</code> and <code>ggpubr</code> all arrange plots. These slides use <code>patchwork</code> because its interface is the one that feels most like <code>ggplot2</code> itself.</p>
+</section>
+<section id="what-this-chapter-covers" class="slide level2">
+<h2>What this chapter covers</h2>
 <ul>
-<li><strong>§9.1</strong> — Laying out plots side by side: the <code>+</code>, <code>|</code>, and <code>/</code> operators; <code>plot_layout()</code>; modifying assembled plots; and <code>plot_annotation()</code>.</li>
-<li><strong>§9.2</strong> — Overlaying plots as insets with <code>inset_element()</code>.</li>
-<li><strong>§9.3</strong> — Summary and further resources.</li>
+<li><p><strong>Side by side.</strong> Combining plots with <code>+</code>, <code>|</code> and <code>/</code>, and taking control of the result with <code>plot_layout()</code>.</p></li>
+<li><p><strong>Modifying an assembly.</strong> Reaching into a single panel, and broadcasting a change to all of them.</p></li>
+<li><p><strong>Annotation.</strong> Titles and captions that belong to the whole figure, and automatic panel tags.</p></li>
+<li><p><strong>Insets.</strong> Putting one plot on top of another with <code>inset_element()</code>.</p></li>
 </ul>
+<p>The package is loaded once, in the setup chunk, alongside <code>ggplot2</code>.</p>
+</section>
+<section id="four-plots-to-work-with" class="slide level2">
+<h2>Four plots to work with</h2>
+<p>Every example below reuses the same four plots of <code>mpg</code>, so that the code on each slide is about the arrangement and nothing else.</p>
+<div class="cell" data-layout-align="center">
+<div class="sourceCode cell-code" id="cb1"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb1-1"><a href=""></a>economy <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(mpg, <span class="fu">aes</span>(displ, hwy)) <span class="sc">+</span></span>
+<span id="cb1-2"><a href=""></a>  <span class="fu">geom_point</span>()</span>
+<span id="cb1-3"><a href=""></a></span>
+<span id="cb1-4"><a href=""></a>counts <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(mpg, <span class="fu">aes</span>(<span class="fu">as.character</span>(year), <span class="at">fill =</span> drv)) <span class="sc">+</span></span>
+<span id="cb1-5"><a href=""></a>  <span class="fu">geom_bar</span>(<span class="at">position =</span> <span class="st">"dodge"</span>) <span class="sc">+</span></span>
+<span id="cb1-6"><a href=""></a>  <span class="fu">labs</span>(<span class="at">x =</span> <span class="st">"year"</span>)</span>
+<span id="cb1-7"><a href=""></a></span>
+<span id="cb1-8"><a href=""></a>densities <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(mpg, <span class="fu">aes</span>(hwy, <span class="at">fill =</span> drv)) <span class="sc">+</span></span>
+<span id="cb1-9"><a href=""></a>  <span class="fu">geom_density</span>(<span class="at">colour =</span> <span class="cn">NA</span>) <span class="sc">+</span></span>
+<span id="cb1-10"><a href=""></a>  <span class="fu">facet_grid</span>(<span class="at">rows =</span> <span class="fu">vars</span>(drv))</span>
+<span id="cb1-11"><a href=""></a></span>
+<span id="cb1-12"><a href=""></a>means <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(mpg, <span class="fu">aes</span>(drv, hwy)) <span class="sc">+</span></span>
+<span id="cb1-13"><a href=""></a>  <span class="fu">stat_summary</span>(<span class="fu">aes</span>(<span class="at">fill =</span> drv), <span class="at">geom =</span> <span class="st">"col"</span>, <span class="at">fun.data =</span> mean_se) <span class="sc">+</span></span>
+<span id="cb1-14"><a href=""></a>  <span class="fu">stat_summary</span>(<span class="at">geom =</span> <span class="st">"errorbar"</span>, <span class="at">fun.data =</span> mean_se, <span class="at">width =</span> <span class="fl">0.5</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</div>
 </section>
 <section class="slide level2">
 
-<p><strong>Preparing the example plots</strong></p>
-<p>Four plots of the <code>mpg</code> dataset will be used throughout this chapter:</p>
-<div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb1-1"><a href=""></a><span class="fu">library</span>(ggplot2)</span>
-<span id="cb1-2"><a href=""></a><span class="fu">library</span>(patchwork)</span>
-<span id="cb1-3"><a href=""></a></span>
-<span id="cb1-4"><a href=""></a>p1 <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(mpg) <span class="sc">+</span></span>
-<span id="cb1-5"><a href=""></a>  <span class="fu">geom_point</span>(<span class="fu">aes</span>(<span class="at">x =</span> displ, <span class="at">y =</span> hwy))</span>
-<span id="cb1-6"><a href=""></a></span>
-<span id="cb1-7"><a href=""></a>p2 <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(mpg) <span class="sc">+</span></span>
-<span id="cb1-8"><a href=""></a>  <span class="fu">geom_bar</span>(<span class="fu">aes</span>(<span class="at">x =</span> <span class="fu">as.character</span>(year), <span class="at">fill =</span> drv), <span class="at">position =</span> <span class="st">"dodge"</span>) <span class="sc">+</span></span>
-<span id="cb1-9"><a href=""></a>  <span class="fu">labs</span>(<span class="at">x =</span> <span class="st">"year"</span>)</span>
-<span id="cb1-10"><a href=""></a></span>
-<span id="cb1-11"><a href=""></a>p3 <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(mpg) <span class="sc">+</span></span>
-<span id="cb1-12"><a href=""></a>  <span class="fu">geom_density</span>(<span class="fu">aes</span>(<span class="at">x =</span> hwy, <span class="at">fill =</span> drv), <span class="at">colour =</span> <span class="cn">NA</span>) <span class="sc">+</span></span>
-<span id="cb1-13"><a href=""></a>  <span class="fu">facet_grid</span>(<span class="at">rows =</span> <span class="fu">vars</span>(drv))</span>
-<span id="cb1-14"><a href=""></a></span>
-<span id="cb1-15"><a href=""></a>p4 <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(mpg) <span class="sc">+</span></span>
-<span id="cb1-16"><a href=""></a>  <span class="fu">stat_summary</span>(<span class="fu">aes</span>(<span class="at">x =</span> drv, <span class="at">y =</span> hwy, <span class="at">fill =</span> drv),</span>
-<span id="cb1-17"><a href=""></a>               <span class="at">geom =</span> <span class="st">"col"</span>, <span class="at">fun.data =</span> mean_se) <span class="sc">+</span></span>
-<span id="cb1-18"><a href=""></a>  <span class="fu">stat_summary</span>(<span class="fu">aes</span>(<span class="at">x =</span> drv, <span class="at">y =</span> hwy),</span>
-<span id="cb1-19"><a href=""></a>               <span class="at">geom =</span> <span class="st">"errorbar"</span>, <span class="at">fun.data =</span> mean_se, <span class="at">width =</span> <span class="fl">0.5</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-</div>
+<p>The four differ in ways that will matter later.</p>
+<ul>
+<li><p><code>economy</code> is a plain scatterplot with no legend.</p></li>
+<li><p><code>counts</code> and <code>means</code> carry a <code>drv</code> legend.</p></li>
+<li><p><code>densities</code> carries a <code>drv</code> legend <strong>and</strong> is faceted, so it has strip labels down its right edge.</p></li>
+</ul>
+<p>Building them once and reusing them is also the habit worth copying. A <code>ggplot</code> object is an ordinary value, and an assembly is built out of values.</p>
 </section></section>
 <section>
 <section id="laying-out-plots-side-by-side" class="title-slide slide level1 center">
 <h1>Laying out plots side by side</h1>
 
 </section>
-<section id="laying-out-plots-side-by-side-1" class="slide level2">
-<h2>Laying out plots side by side</h2>
-<p>At its core, patchwork overloads the <code>+</code> operator to combine ggplot objects. Placing two plots on either side of <code>+</code> assembles them into a joint display:</p>
+<section id="two-plots-one-operator" class="slide level2">
+<h2>Two plots, one operator</h2>
+<p><code>patchwork</code> gives <code>+</code> a second meaning. Add a plot to a plot and you get an assembly rather than an error.</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb2"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb2-1"><a href=""></a>p1 <span class="sc">+</span> p2</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="sourceCode cell-code" id="cb2"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb2-1"><a href=""></a>economy <span class="sc">+</span> counts</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch9_files/figure-revealjs/unnamed-chunk-2-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:75.0%"></section>
+<img data-src="ch9_files/figure-revealjs/two-plots-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
 <section class="slide level2">
 
-<p>When no layout is specified explicitly, patchwork applies the same heuristic used by <code>facet_wrap()</code> to determine the number of rows and columns. Adding three plots produces a 1 × 3 grid; four plots produce a 2 × 2 grid:</p>
+<p>Nothing about either plot changed. Each one still has its own axes, its own scales and its own legend. What changed is that the two are now one object, which prints as one figure and can be saved with a single <code>ggsave()</code>.</p>
+<p>That is the whole idea. Build each plot so that it is correct on its own, then compose.</p>
+</section>
+<section id="more-than-two" class="slide level2">
+<h2>More than two</h2>
+<p>Keep adding. With no further instructions, <code>patchwork</code> chooses the grid for you, using the same rule that <code>facet_wrap()</code> uses to decide rows and columns.</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb3"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb3-1"><a href=""></a>p1 <span class="sc">+</span> p2 <span class="sc">+</span> p3 <span class="sc">+</span> p4</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="sourceCode cell-code" id="cb3"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb3-1"><a href=""></a>economy <span class="sc">+</span> counts <span class="sc">+</span> densities <span class="sc">+</span> means</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch9_files/figure-revealjs/unnamed-chunk-3-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:80.0%"></section>
+<img data-src="ch9_files/figure-revealjs/four-plots-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:58.0%"></section>
 <section class="slide level2">
 
-<p><strong>Automatic alignment</strong></p>
-<p>patchwork aligns the plotting regions across all assembled panels. In the 2 × 2 example above, notice that:</p>
+<p>Three plots would have come out in a single row of three. Four come out as two by two. The rule is to stay as close to square as possible.</p>
+<p>Look at the edges rather than at the plots. The two left panels start at exactly the same horizontal position even though <code>densities</code> has wider tick labels than <code>economy</code>. The two top panels have the same height even though only one of them has a legend.</p>
+</section>
+<section id="alignment-is-the-point" class="slide level2">
+<h2>Alignment is the point</h2>
+<p>Getting that right by hand is tedious and it breaks every time the data change. <code>patchwork</code> recomputes it on every draw.</p>
 <ul>
-<li>All four plot panels share aligned left and right edges.</li>
-<li>The y-axis titles of the two left panels are aligned vertically, even though the axis tick labels in <code>p3</code> are wider than those in <code>p1</code>.</li>
-<li>Faceted plots (such as <code>p3</code>) are treated correctly without any manual adjustment.</li>
+<li><p>Panels in the same column share left and right edges.</p></li>
+<li><p>Panels in the same row share top and bottom edges.</p></li>
+<li><p>Axis titles line up with each other, not with whatever the tick labels happened to need.</p></li>
+<li><p>Faceted plots and legends are absorbed into the grid without special handling.</p></li>
 </ul>
-<p>This automatic alignment is one of patchwork’s key advantages over manual layout approaches.</p>
+<p>Alignment is most of what you are buying. The operators are just how you ask for it.</p>
 </section>
-<section id="taking-control-of-the-layout" class="slide level2">
-<h2>Taking control of the layout</h2>
-<p><strong><code>plot_layout()</code> — explicit grid specification</strong></p>
-<p>The most direct way to override the default layout is to append <code>plot_layout()</code> to the assembled plot. Its <code>ncol</code> and <code>nrow</code> arguments set the number of columns and rows respectively:</p>
+<section id="setting-rows-and-columns" class="slide level2">
+<h2>Setting rows and columns</h2>
+<p>The automatic grid is a guess. <code>plot_layout()</code> replaces it. Add it to the assembly and set <code>ncol</code> or <code>nrow</code>.</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb4"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb4-1"><a href=""></a>p1 <span class="sc">+</span> p2 <span class="sc">+</span> p3 <span class="sc">+</span> <span class="fu">plot_layout</span>(<span class="at">ncol =</span> <span class="dv">2</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="sourceCode cell-code" id="cb4"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb4-1"><a href=""></a>economy <span class="sc">+</span> counts <span class="sc">+</span> densities <span class="sc">+</span> <span class="fu">plot_layout</span>(<span class="at">ncol =</span> <span class="dv">2</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch9_files/figure-revealjs/unnamed-chunk-4-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:75.0%"></section>
+<img data-src="ch9_files/figure-revealjs/plot-layout-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:58.0%"></section>
 <section class="slide level2">
 
-<p><strong>The <code>|</code> and <code>/</code> operators — single row and column shortcuts</strong></p>
-<p>Two dedicated operators make common arrangements more readable:</p>
+<p>Three plots in two columns leaves the last cell empty, and <code>patchwork</code> gives the three panels the space anyway rather than stretching one of them to fill the hole.</p>
+<p><code>plot_layout()</code> is added with <code>+</code>, like any other ggplot component. It attaches to the assembly, not to the plot immediately before it.</p>
+</section>
+<section id="forcing-a-row-or-a-column" class="slide level2">
+<h2>Forcing a row or a column</h2>
+<p>Two extra operators cover the common cases. <code>|</code> puts everything in one row and <code>/</code> stacks everything in one column.</p>
+<div class="cell" data-layout-align="center">
+<div class="sourceCode cell-code" id="cb5"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb5-1"><a href=""></a>economy <span class="sc">/</span> counts</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+
+</div>
+<img data-src="ch9_files/figure-revealjs/stack-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:45.0%"></section>
+<section class="slide level2">
+
+<div class="cell" data-layout-align="center">
+<div class="sourceCode cell-code" id="cb6"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb6-1"><a href=""></a>densities <span class="sc">|</span> means</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+
+</div>
+<img data-src="ch9_files/figure-revealjs/row-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
+<section class="slide level2">
+
+<p><code>|</code> and <code>/</code> do no more than <code>plot_layout(nrow = 1)</code> and <code>plot_layout(ncol = 1)</code>. Use them anyway. A reader can see the shape of the figure in the shape of the expression, which is not true of a layout buried in an argument.</p>
+<p>Note that <code>/</code> binds more tightly than <code>|</code>, exactly as division binds more tightly than the vertical bar would suggest. When you are unsure, add brackets.</p>
+</section>
+<section id="relative-sizes" class="slide level2">
+<h2>Relative sizes</h2>
+<p>Panels share the space equally unless you say otherwise. <code>widths</code> and <code>heights</code> take a vector of relative sizes.</p>
+<div class="cell" data-layout-align="center">
+<div class="sourceCode cell-code" id="cb7"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb7-1"><a href=""></a>economy <span class="sc">+</span> means <span class="sc">+</span> <span class="fu">plot_layout</span>(<span class="at">widths =</span> <span class="fu">c</span>(<span class="dv">2</span>, <span class="dv">1</span>))</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+
+</div>
+<img data-src="ch9_files/figure-revealjs/widths-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
+<section class="slide level2">
+
+<p>The numbers are ratios, not units. <code>c(2, 1)</code> says the first column gets twice the width of the second, whatever the figure size turns out to be.</p>
+<p>This is the fix for a figure in which one panel is genuinely the point and the other is supporting evidence. Give the argument the space and the reader will follow.</p>
+</section>
+<section id="nesting-the-operators" class="slide level2">
+<h2>Nesting the operators</h2>
+<p><code>|</code> and <code>/</code> combine. Put brackets around a sub-assembly and it behaves as a single plot in the level above.</p>
+<div class="cell" data-layout-align="center">
+<div class="sourceCode cell-code" id="cb8"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb8-1"><a href=""></a>densities <span class="sc">|</span> (counts <span class="sc">/</span> (economy <span class="sc">|</span> means))</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+
+</div>
+<img data-src="ch9_files/figure-revealjs/nested-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:62.0%"></section>
+<section class="slide level2">
+
+<p>Read it from the outside in. The top level is two things side by side. The right hand thing is two things stacked. The lower of those is again two things side by side.</p>
+<p>This handles most non-uniform layouts. It does not handle a panel that spans two rows of a three row grid, which is what the next slide is for.</p>
+</section>
+<section id="freeform-layouts" class="slide level2">
+<h2>Freeform layouts</h2>
+<p><code>plot_layout()</code> also takes a <code>design</code> argument. Write the grid out as a block of text, one line per row, one character per cell.</p>
+<p>Each distinct letter is one plot. <code>#</code> marks a cell that stays empty. A letter repeated over several cells makes that plot span them.</p>
+<p>The letters are assigned in the order the plots were added, so <code>A</code> is the first plot in the expression, <code>B</code> the second, and so on.</p>
+</section>
+<section class="slide level2">
+
+<div class="cell" data-layout-align="center">
+<div class="sourceCode cell-code" id="cb9"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb9-1"><a href=""></a>layout <span class="ot">&lt;-</span> <span class="st">"</span></span>
+<span id="cb9-2"><a href=""></a><span class="st">AAB</span></span>
+<span id="cb9-3"><a href=""></a><span class="st">C#B</span></span>
+<span id="cb9-4"><a href=""></a><span class="st">CDD</span></span>
+<span id="cb9-5"><a href=""></a><span class="st">"</span></span>
+<span id="cb9-6"><a href=""></a></span>
+<span id="cb9-7"><a href=""></a>economy <span class="sc">+</span> counts <span class="sc">+</span> densities <span class="sc">+</span> means <span class="sc">+</span> <span class="fu">plot_layout</span>(<span class="at">design =</span> layout)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+
+</div>
+<img data-src="ch9_files/figure-revealjs/design-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:52.0%"></section>
+<section class="slide level2">
+
+<p>So <code>economy</code> takes the top two cells of the first row, <code>counts</code> runs down the right column of the first two rows, <code>densities</code> runs down the left column of the last two, and <code>means</code> takes the bottom right pair.</p>
+<p>The block of text is a picture of the figure. That is the reason to prefer it over counting rows and columns in your head.</p>
+</section>
+<section id="collecting-legends" class="slide level2">
+<h2>Collecting legends</h2>
+<p>Three of the four plots map <code>drv</code> to <code>fill</code>, so three of them draw the same legend. Three copies of one legend is wasted space and it invites the reader to look for a difference that is not there.</p>
+<p><code>guides = "collect"</code> pulls the guides out of the panels and places them once.</p>
+<div class="cell" data-layout-align="center">
+<div class="sourceCode cell-code" id="cb10"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb10-1"><a href=""></a>counts <span class="sc">+</span> densities <span class="sc">+</span> means <span class="sc">+</span> <span class="fu">plot_layout</span>(<span class="at">ncol =</span> <span class="dv">2</span>, <span class="at">guides =</span> <span class="st">"collect"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+
+</div>
+<img data-src="ch9_files/figure-revealjs/collect-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:55.0%"></section>
+<section class="slide level2">
+
+<p>Two things are worth knowing about how the collection works.</p>
+<p><code>patchwork</code> compares the guides as they are drawn, not the scales behind them. Two legends that look identical are merged into one even if they came from different scales in different plots. Two that differ in any visible way are both kept.</p>
+<p>The collected guide is placed according to the global theme of the assembly. Add <code>&amp; theme(legend.position = "bottom")</code> and it moves, without touching where the panels sit.</p>
+</section>
+<section id="giving-the-guides-a-home" class="slide level2">
+<h2>Giving the guides a home</h2>
+<p>When the layout leaves a hole, the legend can go in it instead of outside the figure. <code>guide_area()</code> claims a cell for that purpose.</p>
+<div class="cell" data-layout-align="center">
+<div class="sourceCode cell-code" id="cb11"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb11-1"><a href=""></a>counts <span class="sc">+</span> densities <span class="sc">+</span> means <span class="sc">+</span> <span class="fu">guide_area</span>() <span class="sc">+</span></span>
+<span id="cb11-2"><a href=""></a>  <span class="fu">plot_layout</span>(<span class="at">ncol =</span> <span class="dv">2</span>, <span class="at">guides =</span> <span class="st">"collect"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+
+</div>
+<img data-src="ch9_files/figure-revealjs/guide-area-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:55.0%"></section>
+<section class="slide level2">
+
+<p><code>guide_area()</code> occupies a position in the layout like a plot does, so it can be placed with <code>design</code> as well. Without <code>guides = "collect"</code> it does nothing, because there is nothing to put in it.</p>
+<p>This is usually the best use of the empty cell in a two by two grid built from three plots. The figure gets wider panels and the legend stops competing with them.</p>
+</section>
+<section id="collecting-axes" class="slide level2">
+<h2>Collecting axes</h2>
+<p>Duplicate axes are the other kind of repetition. When panels share a scale, the labels only need to appear once.</p>
+<div class="cell" data-layout-align="center">
+<div class="sourceCode cell-code" id="cb12"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb12-1"><a href=""></a>economy <span class="sc">+</span> means <span class="sc">+</span> <span class="fu">plot_layout</span>(<span class="at">axis_titles =</span> <span class="st">"collect"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+
+</div>
+<img data-src="ch9_files/figure-revealjs/axis-titles-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"><p>Both panels show <code>hwy</code> on the vertical axis, so one title is enough. <code>axes = "collect"</code> goes further and drops the duplicated tick labels too, which is only honest when the scales really are identical.</p>
+</section>
+<section id="exercises" class="slide level2">
+<h2>Exercises</h2>
+<ol type="1">
+<li><p>Build <code>economy | counts</code> and <code>economy + counts</code>. Print both. Explain in one sentence why they look the same here, and give a case where they would not.</p></li>
+<li><p>Assemble all four plots with <code>plot_layout(nrow = 2, byrow = FALSE)</code>. Say where each plot ended up and what <code>byrow</code> controls.</p></li>
+<li><p>Draw <code>economy + densities</code> twice, once with <code>widths = c(1, 2)</code> and once with <code>widths = c(3, 1)</code>. Which version makes the density panels readable, and what did you give up to get it?</p></li>
+</ol>
+</section>
+<section class="slide level2">
+
+<ol start="4" type="1">
+<li><p>Write a <code>design</code> string that puts <code>means</code> across the whole bottom row and <code>economy</code>, <code>counts</code> and <code>densities</code> side by side above it. Check your answer by rendering it.</p></li>
+<li><p>Take the three plots that carry a <code>drv</code> legend and combine them with <code>guides = "collect"</code>. Then change one of them to use <code>colour</code> instead of <code>fill</code> and combine again. Does the collection still produce a single legend, and why?</p></li>
+<li><p>Replace the empty cell of a two by two layout with <code>guide_area()</code>, then remove <code>guides = "collect"</code>. Describe what happens and say what that tells you about the order in which the two arguments take effect.</p></li>
+</ol>
+</section>
+<section id="reaching-into-one-panel" class="slide level2">
+<h2>Reaching into one panel</h2>
+<p>An assembly keeps its plots as plots until it is drawn. Double brackets index them in the order they were added.</p>
+<div class="cell" data-layout-align="center">
+<div class="sourceCode cell-code" id="cb13"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb13-1"><a href=""></a>pair <span class="ot">&lt;-</span> economy <span class="sc">+</span> means</span>
+<span id="cb13-2"><a href=""></a>pair[[<span class="dv">2</span>]] <span class="ot">&lt;-</span> pair[[<span class="dv">2</span>]] <span class="sc">+</span> <span class="fu">theme_light</span>()</span>
+<span id="cb13-3"><a href=""></a>pair</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+
+</div>
+<img data-src="ch9_files/figure-revealjs/index-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
+<section class="slide level2">
+
+<p>The line reads as a normal R replacement. Take element two, add something to it, put it back. The plot in position two is now a different plot, and the assembly is otherwise untouched.</p>
+<p>Use this when one panel genuinely needs different treatment. A different theme for a map, a different legend position for the one panel that has a legend, a caption on the panel it belongs to.</p>
+</section>
+<section id="changing-every-panel-at-once" class="slide level2">
+<h2>Changing every panel at once</h2>
+<p>Doing that panel by panel gets long. The <code>&amp;</code> operator adds the same thing to every plot in the assembly.</p>
+<div class="cell" data-layout-align="center">
+<div class="sourceCode cell-code" id="cb14"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb14-1"><a href=""></a>economy <span class="sc">+</span> means <span class="sc">&amp;</span> <span class="fu">theme_minimal</span>()</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+
+</div>
+<img data-src="ch9_files/figure-revealjs/amp-theme-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
+<section class="slide level2">
+
+<p>The difference between <code>+</code> and <code>&amp;</code> is worth memorising, because the mistake is easy to make and the result is a figure that is nearly right.</p>
 <ul>
-<li><code>p1 | p2</code> — forces a single <strong>row</strong> (all plots placed horizontally).</li>
-<li><code>p1 / p2</code> — forces a single <strong>column</strong> (all plots stacked vertically).</li>
+<li><p><code>+</code> adds to the <strong>last plot</strong> in the assembly. Only that panel changes.</p></li>
+<li><p><code>&amp;</code> adds to <strong>every plot</strong>, and to the assembly’s own theme.</p></li>
 </ul>
+<p>Try <code>economy + means + theme_minimal()</code> and compare. The scatterplot keeps its grey background and the bar chart does not, which is almost never what anyone wanted.</p>
+</section>
+<section id="making-scales-comparable" class="slide level2">
+<h2>Making scales comparable</h2>
+<p>The most useful thing to broadcast is a scale. Panels that share a variable should share its range, otherwise two bars of the same height mean two different numbers.</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb5"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb5-1"><a href=""></a>p1 <span class="sc">/</span> p2</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="sourceCode cell-code" id="cb15"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb15-1"><a href=""></a>economy <span class="sc">+</span> means <span class="sc">&amp;</span> <span class="fu">scale_y_continuous</span>(<span class="at">limits =</span> <span class="fu">c</span>(<span class="dv">0</span>, <span class="dv">45</span>))</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch9_files/figure-revealjs/unnamed-chunk-5-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:70.0%"></section>
+<img data-src="ch9_files/figure-revealjs/amp-scale-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
 <section class="slide level2">
 
+<p>Both axes now run from 0 to 45, and the panels can be compared directly.</p>
+<p>One warning carries over from Chapter 2. <code>limits</code> drops observations outside the range rather than zooming, so anything a layer computes is computed on what is left. If a panel contains a smoother or a summary, use <code>coord_cartesian()</code> and broadcast that instead.</p>
+</section>
+<section id="titles-for-the-whole-figure" class="slide level2">
+<h2>Titles for the whole figure</h2>
+<p>Once plots are assembled they are read as one figure, so the title belongs to the assembly rather than to any panel. <code>plot_annotation()</code> attaches it.</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb6"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb6-1"><a href=""></a>p3 <span class="sc">|</span> p4</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="sourceCode cell-code" id="cb16"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb16-1"><a href=""></a>annotated <span class="ot">&lt;-</span> densities <span class="sc">+</span> means <span class="sc">+</span> <span class="fu">plot_annotation</span>(</span>
+<span id="cb16-2"><a href=""></a>  <span class="at">title =</span> <span class="st">"Drivetrain and highway fuel economy"</span>,</span>
+<span id="cb16-3"><a href=""></a>  <span class="at">caption =</span> <span class="st">"Source: the mpg data in ggplot2"</span></span>
+<span id="cb16-4"><a href=""></a>)</span>
+<span id="cb16-5"><a href=""></a>annotated</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch9_files/figure-revealjs/unnamed-chunk-6-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:75.0%"><p>Under the hood, <code>|</code> and <code>/</code> are syntactic sugar for <code>plot_layout(nrow = 1)</code> and <code>plot_layout(ncol = 1)</code> respectively, but using them makes the intended structure of the layout immediately clear when reading the code.</p>
+<img data-src="ch9_files/figure-revealjs/annotation-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
+<section class="slide level2">
+
+<p><code>plot_annotation()</code> takes <code>title</code>, <code>subtitle</code> and <code>caption</code>, and they behave like their <code>labs()</code> counterparts one level up. The title sits above everything, the caption below everything, and neither is tied to a panel.</p>
+<p>A panel that still needs its own title keeps it. The two levels coexist, which is exactly how a published figure is usually labelled.</p>
+</section>
+<section id="styling-the-annotation" class="slide level2">
+<h2>Styling the annotation</h2>
+<p>The <code>theme</code> argument of <code>plot_annotation()</code> controls the assembly’s own text and nothing else.</p>
+<div class="cell" data-layout-align="center">
+<div class="sourceCode cell-code" id="cb17"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb17-1"><a href=""></a>annotated <span class="sc">+</span> <span class="fu">plot_annotation</span>(</span>
+<span id="cb17-2"><a href=""></a>  <span class="at">theme =</span> <span class="fu">theme</span>(<span class="at">plot.title =</span> <span class="fu">element_text</span>(<span class="at">face =</span> <span class="st">"bold"</span>, <span class="at">hjust =</span> <span class="fl">0.5</span>))</span>
+<span id="cb17-3"><a href=""></a>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+
+</div>
+<img data-src="ch9_files/figure-revealjs/annotation-theme-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"><p>The panels are untouched. Only the composite title moved and changed weight.</p>
 </section>
 <section class="slide level2">
 
-<p><strong>Nested layouts</strong></p>
-<p>The <code>|</code> and <code>/</code> operators can be nested inside parentheses to construct complex, non-uniform layouts:</p>
+<p>To reach the panels as well, broadcast with <code>&amp;</code>. It hits every plot and the assembly’s theme at the same time.</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb7"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb7-1"><a href=""></a>p3 <span class="sc">|</span> (p2 <span class="sc">/</span> (p1 <span class="sc">|</span> p4))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="sourceCode cell-code" id="cb18"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb18-1"><a href=""></a>annotated <span class="sc">&amp;</span> <span class="fu">theme</span>(<span class="at">text =</span> <span class="fu">element_text</span>(<span class="at">face =</span> <span class="st">"bold"</span>))</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch9_files/figure-revealjs/unnamed-chunk-7-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:80.0%"><p>Reading this expression left-to-right: <code>p3</code> occupies the left half of the plot; the right half is split vertically into <code>p2</code> on top and a side-by-side arrangement of <code>p1</code> and <code>p4</code> on the bottom.</p>
+<img data-src="ch9_files/figure-revealjs/annotation-amp-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"><p>The title is bold because the assembly’s theme changed. The axis labels are bold because every panel’s theme changed too.</p>
+</section>
+<section id="tagging-the-panels" class="slide level2">
+<h2>Tagging the panels</h2>
+<p>Published multi-panel figures label their panels, so that the caption can refer to one of them. <code>tag_levels</code> does the labelling for you, in the order the plots were added.</p>
+<div class="cell" data-layout-align="center">
+<div class="sourceCode cell-code" id="cb19"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb19-1"><a href=""></a>tagged <span class="ot">&lt;-</span> economy <span class="sc">|</span> (densities <span class="sc">/</span> means)</span>
+<span id="cb19-2"><a href=""></a>tagged <span class="sc">+</span> <span class="fu">plot_annotation</span>(<span class="at">tag_levels =</span> <span class="st">"I"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+
+</div>
+<img data-src="ch9_files/figure-revealjs/tags-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:62.0%"></section>
+<section class="slide level2">
+
+<p><code>"I"</code> gives upper case Roman numerals. The other options are <code>"A"</code>, <code>"a"</code> and <code>"1"</code>.</p>
+<p><code>tag_prefix</code>, <code>tag_suffix</code> and <code>tag_sep</code> decorate the result, so <code>tag_prefix = "Fig. "</code> produces <code>Fig. I</code> and <code>Fig. II</code>.</p>
+<p>The point of automatic tags is that they survive editing. Move a panel, rerun, and the tags renumber themselves. Hand written labels do not.</p>
+</section>
+<section id="two-levels-of-tags" class="slide level2">
+<h2>Two levels of tags</h2>
+<p>A nested assembly can be tagged at two levels. Mark the inner assembly with <code>plot_layout(tag_level = "new")</code>, then give <code>tag_levels</code> one scheme per level.</p>
+<div class="cell" data-layout-align="center">
+<div class="sourceCode cell-code" id="cb20"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb20-1"><a href=""></a>tagged[[<span class="dv">2</span>]] <span class="ot">&lt;-</span> tagged[[<span class="dv">2</span>]] <span class="sc">+</span> <span class="fu">plot_layout</span>(<span class="at">tag_level =</span> <span class="st">"new"</span>)</span>
+<span id="cb20-2"><a href=""></a>tagged <span class="sc">+</span> <span class="fu">plot_annotation</span>(<span class="at">tag_levels =</span> <span class="fu">c</span>(<span class="st">"I"</span>, <span class="st">"a"</span>))</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+
+</div>
+<img data-src="ch9_files/figure-revealjs/nested-tags-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:62.0%"></section>
+<section class="slide level2">
+
+<p>The outer level counts in Roman numerals and the inner level in letters, so the two stacked panels become <code>IIa</code> and <code>IIb</code>.</p>
+<p>That is the notation a journal caption expects when a figure has a group of related sub-panels. Getting it from two arguments rather than from careful typing is a good trade.</p>
+</section>
+<section id="exercises-1" class="slide level2">
+<h2>Exercises</h2>
+<ol type="1">
+<li><p>Build <code>economy + counts + densities</code>, then give only the middle panel a horizontal legend using double bracket indexing. Say why <code>&amp;</code> would be the wrong tool here.</p></li>
+<li><p>Apply <code>theme_minimal()</code> to the same assembly twice, once with <code>+</code> and once with <code>&amp;</code>. Describe the difference in one sentence, then state a rule for choosing between them.</p></li>
+<li><p>Combine <code>economy</code> and <code>means</code> and broadcast <code>coord_cartesian(ylim = c(10, 45))</code>. Then do it again with <code>scale_y_continuous(limits = c(10, 45))</code>. Which panel changes its message, and why?</p></li>
+</ol>
 </section>
 <section class="slide level2">
 
-<p><strong><code>design</code> — freeform layout specification</strong></p>
-<p>For layouts that cannot be described as nested rows and columns, <code>plot_layout()</code> accepts a <code>design</code> argument — a multi-line character string in which each letter identifies a plot and <code>#</code> marks an empty cell:</p>
-</section>
-<section class="slide level2">
-
-<div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb8"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb8-1"><a href=""></a>layout <span class="ot">&lt;-</span> <span class="st">"</span></span>
-<span id="cb8-2"><a href=""></a><span class="st">AAB</span></span>
-<span id="cb8-3"><a href=""></a><span class="st">C#B</span></span>
-<span id="cb8-4"><a href=""></a><span class="st">CDD</span></span>
-<span id="cb8-5"><a href=""></a><span class="st">"</span></span>
-<span id="cb8-6"><a href=""></a></span>
-<span id="cb8-7"><a href=""></a>p1 <span class="sc">+</span> p2 <span class="sc">+</span> p3 <span class="sc">+</span> p4 <span class="sc">+</span> <span class="fu">plot_layout</span>(<span class="at">design =</span> layout)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-
-</div>
-<img data-src="ch9_files/figure-revealjs/unnamed-chunk-8-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:80.0%"><p>Each letter maps to a plot in the order they were added with <code>+</code>. Here: <code>p1</code> spans the top-left two cells, <code>p2</code> occupies the right column across rows 1 and 2, <code>p3</code> spans the left column of rows 2 and 3, and <code>p4</code> spans the bottom-right two cells.</p>
-</section>
-<section class="slide level2">
-
-<p><strong>Collecting legends — <code>guides = "collect"</code></strong></p>
-<p>When multiple panels share the same aesthetic mapping, their legends are identical and displaying all of them wastes space. Setting <code>guides = "collect"</code> in <code>plot_layout()</code> gathers all guides into a single location, removes exact duplicates, and positions them according to the global theme:</p>
-<div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb9"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb9-1"><a href=""></a>p1 <span class="sc">+</span> p2 <span class="sc">+</span> p3 <span class="sc">+</span> <span class="fu">plot_layout</span>(<span class="at">ncol =</span> <span class="dv">2</span>, <span class="at">guides =</span> <span class="st">"collect"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-
-</div>
-<img data-src="ch9_files/figure-revealjs/unnamed-chunk-9-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:80.0%"></section>
-<section class="slide level2">
-
-<p><strong><code>guide_area()</code> — placing collected guides in empty space</strong></p>
-<p>If the layout contains an empty cell (a <code>#</code> in the design string), that space can be used to house the collected guides instead of placing them outside the plot boundary. <code>guide_area()</code> reserves a plot-sized slot specifically for this purpose:</p>
-<div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb10"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb10-1"><a href=""></a>p1 <span class="sc">+</span> p2 <span class="sc">+</span> p3 <span class="sc">+</span> <span class="fu">guide_area</span>() <span class="sc">+</span> <span class="fu">plot_layout</span>(<span class="at">ncol =</span> <span class="dv">2</span>, <span class="at">guides =</span> <span class="st">"collect"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-
-</div>
-<img data-src="ch9_files/figure-revealjs/unnamed-chunk-10-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:80.0%"><p>The fourth position in the 2 × 2 grid is now occupied by the collected legend rather than empty whitespace.</p>
-</section>
-<section id="modifying-subplots" class="slide level2">
-<h2>Modifying subplots</h2>
-<p><strong>Indexing individual panels with <code>[[]]</code></strong></p>
-<p>Because assembled plots remain standard ggplot objects until rendered, individual sub-plots can be extracted, modified, and reinserted using <code>[[]]</code> double-bracket indexing. The index corresponds to the plot’s position in the assembly (left-to-right, top-to-bottom):</p>
-<div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb11"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb11-1"><a href=""></a>p12 <span class="ot">&lt;-</span> p1 <span class="sc">+</span> p2</span>
-<span id="cb11-2"><a href=""></a>p12[[<span class="dv">2</span>]] <span class="ot">&lt;-</span> p12[[<span class="dv">2</span>]] <span class="sc">+</span> <span class="fu">theme_light</span>()</span>
-<span id="cb11-3"><a href=""></a>p12</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-
-</div>
-<img data-src="ch9_files/figure-revealjs/unnamed-chunk-11-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:75.0%"><p><code>p12[[2]]</code> retrieves the second plot (<code>p2</code>), applies <code>theme_light()</code>, and stores the modified version back in position 2.</p>
-</section>
-<section class="slide level2">
-
-<p><strong>The <code>&amp;</code> operator — applying a modification to all subplots</strong></p>
-<p>Modifying each subplot individually is verbose. The <code>&amp;</code> operator broadcasts any ggplot2 addition — a theme, a scale, a coordinate system — to <strong>every subplot</strong> in the assembly simultaneously:</p>
-<div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb12"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb12-1"><a href=""></a>p1 <span class="sc">+</span> p4 <span class="sc">&amp;</span> <span class="fu">theme_minimal</span>()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-
-</div>
-<img data-src="ch9_files/figure-revealjs/unnamed-chunk-12-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:75.0%"></section>
-<section class="slide level2">
-
-<p><strong>Synchronising axes with <code>&amp;</code></strong></p>
-<p><code>&amp;</code> is particularly useful for enforcing a shared axis range across panels that display the same variable. Applying the same <code>scale_y_continuous()</code> to all plots ensures the y-axes are directly comparable:</p>
-<div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb13"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb13-1"><a href=""></a>p1 <span class="sc">+</span> p4 <span class="sc">&amp;</span> <span class="fu">scale_y_continuous</span>(<span class="at">limits =</span> <span class="fu">c</span>(<span class="dv">0</span>, <span class="dv">45</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-
-</div>
-<img data-src="ch9_files/figure-revealjs/unnamed-chunk-13-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:75.0%"></section>
-<section id="adding-annotation" class="slide level2">
-<h2>Adding annotation</h2>
-<p><strong><code>plot_annotation()</code> — titles and captions for the whole assembly</strong></p>
-<p>Once multiple plots are combined, they function as a single visual unit. Titles, subtitles, and captions that describe the composite figure — rather than any individual panel — should be attached to the assembly using <code>plot_annotation()</code>:</p>
-<div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb14"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb14-1"><a href=""></a>p34 <span class="ot">&lt;-</span> p3 <span class="sc">+</span> p4 <span class="sc">+</span> <span class="fu">plot_annotation</span>(</span>
-<span id="cb14-2"><a href=""></a>  <span class="at">title   =</span> <span class="st">"A closer look at the effect of drive train in cars"</span>,</span>
-<span id="cb14-3"><a href=""></a>  <span class="at">caption =</span> <span class="st">"Source: mpg dataset in ggplot2"</span></span>
-<span id="cb14-4"><a href=""></a>)</span>
-<span id="cb14-5"><a href=""></a>p34</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-
-</div>
-<img data-src="ch9_files/figure-revealjs/unnamed-chunk-14-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:75.0%"></section>
-<section class="slide level2">
-
-<p><strong>Applying a theme to the annotation text</strong></p>
-<p>The <code>theme</code> argument of <code>plot_annotation()</code> controls the typographic style of the composite-level title, subtitle, and caption independently of the subplot themes:</p>
-<div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb15"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb15-1"><a href=""></a>p34 <span class="sc">+</span> <span class="fu">plot_annotation</span>(<span class="at">theme =</span> <span class="fu">theme_gray</span>(<span class="at">base_family =</span> <span class="st">"mono"</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-
-</div>
-<img data-src="ch9_files/figure-revealjs/unnamed-chunk-15-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:75.0%"></section>
-<section class="slide level2">
-
-<p>To apply the same theme to both the annotation text and all subplot panels in one step, use <code>&amp;</code> with a theme object. This modifies the global theme (which governs annotation typography) and each subplot’s theme simultaneously:</p>
-<div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb16"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb16-1"><a href=""></a>p34 <span class="sc">&amp;</span> <span class="fu">theme_gray</span>(<span class="at">base_family =</span> <span class="st">"mono"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-
-</div>
-<img data-src="ch9_files/figure-revealjs/unnamed-chunk-16-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:75.0%"></section>
-<section class="slide level2">
-
-<p><strong><code>tag_levels</code> — automatic subplot labels</strong></p>
-<p>In scientific publications, multi-panel figures are conventionally labelled with letters or numerals (A, B, C… or I, II, III…) so that figure captions can refer to specific panels. patchwork automates this with the <code>tag_levels</code> argument of <code>plot_annotation()</code>:</p>
-<div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb17"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb17-1"><a href=""></a>p123 <span class="ot">&lt;-</span> p1 <span class="sc">|</span> (p2 <span class="sc">/</span> p3)</span>
-<span id="cb17-2"><a href=""></a>p123 <span class="sc">+</span> <span class="fu">plot_annotation</span>(<span class="at">tag_levels =</span> <span class="st">"I"</span>)   <span class="co"># Uppercase Roman numerals</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-
-</div>
-<img data-src="ch9_files/figure-revealjs/unnamed-chunk-17-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:75.0%"><p>Other accepted values are <code>"A"</code> (uppercase Latin), <code>"a"</code> (lowercase Latin), and <code>"1"</code> (Arabic numerals).</p>
-</section>
-<section class="slide level2">
-
-<p><strong>Nested tag levels</strong></p>
-<p>For assemblies that contain nested patchworks, a second tagging level can be activated on the inner assembly using <code>plot_layout(tag_level = "new")</code>. The <code>tag_levels</code> argument of <code>plot_annotation()</code> then accepts a vector specifying the scheme for each level:</p>
-<div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb18"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb18-1"><a href=""></a>p123[[<span class="dv">2</span>]] <span class="ot">&lt;-</span> p123[[<span class="dv">2</span>]] <span class="sc">+</span> <span class="fu">plot_layout</span>(<span class="at">tag_level =</span> <span class="st">"new"</span>)</span>
-<span id="cb18-2"><a href=""></a>p123 <span class="sc">+</span> <span class="fu">plot_annotation</span>(<span class="at">tag_levels =</span> <span class="fu">c</span>(<span class="st">"I"</span>, <span class="st">"a"</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-
-</div>
-<img data-src="ch9_files/figure-revealjs/unnamed-chunk-18-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:75.0%"><p>The outer level uses uppercase Roman numerals (I, II, …) and the inner level uses lowercase Latin letters (a, b, …), producing tags such as “IIa” and “IIb” for the two nested panels.</p>
+<ol start="4" type="1">
+<li><p>Give an assembly a title with <code>plot_annotation()</code> and a second title with <code>labs()</code> on one of its panels. Render it and describe how a reader is meant to tell the two apart.</p></li>
+<li><p>Tag a four panel assembly with <code>"1"</code>, then with <code>"A"</code>, then with <code>tag_levels = "a"</code> and <code>tag_prefix = "("</code> and <code>tag_suffix = ")"</code>. Which version would you use in a report, and what made you choose it?</p></li>
+<li><p>Reorder the plots inside a tagged assembly without touching the <code>plot_annotation()</code> call. Confirm that the tags follow the new order, and say what that implies about when tags are computed.</p></li>
+</ol>
 </section></section>
 <section>
 <section id="arranging-plots-on-top-of-each-other" class="title-slide slide level1 center">
 <h1>Arranging plots on top of each other</h1>
 
 </section>
-<section id="arranging-plots-on-top-of-each-other-1" class="slide level2">
-<h2>Arranging plots on top of each other</h2>
-<p>Side-by-side layouts place plots in non-overlapping regions of the page. A distinct use case is <strong>insets</strong> — small auxiliary plots placed <em>on top of</em> a larger background plot. patchwork handles this through the <code>inset_element()</code> function.</p>
-<p><code>inset_element()</code> marks a plot as an inset to be overlaid on the <strong>immediately preceding</strong> plot in the assembly. Its four required arguments specify the inset’s boundaries:</p>
+<section id="insets" class="slide level2">
+<h2>Insets</h2>
+<p>A side by side layout gives every plot its own territory. An inset does the opposite. It puts a small plot on top of a larger one, inside the larger one’s area.</p>
+<p>Insets earn their place when the small plot is context rather than a separate result. An overview map beside a detail, a full range axis beside a zoomed one, a sample size beside the estimates computed from it.</p>
+<p><code>inset_element()</code> marks a plot as an inset on the plot immediately before it, and its four position arguments say where the inset goes.</p>
 </section>
 <section class="slide level2">
 
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb19"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb19-1"><a href=""></a>p1 <span class="sc">+</span> <span class="fu">inset_element</span>(p2, <span class="at">left =</span> <span class="fl">0.5</span>, <span class="at">bottom =</span> <span class="fl">0.4</span>, <span class="at">right =</span> <span class="fl">0.9</span>, <span class="at">top =</span> <span class="fl">0.95</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="sourceCode cell-code" id="cb21"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb21-1"><a href=""></a>economy <span class="sc">+</span> <span class="fu">inset_element</span>(means, <span class="at">left =</span> <span class="fl">0.5</span>, <span class="at">bottom =</span> <span class="fl">0.45</span>, <span class="at">right =</span> <span class="fl">0.98</span>, <span class="at">top =</span> <span class="fl">0.98</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch9_files/figure-revealjs/unnamed-chunk-19-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:75.0%"></section>
+<img data-src="ch9_files/figure-revealjs/inset-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
 <section class="slide level2">
 
-<p><strong>Position units and the <code>align_to</code> argument</strong></p>
-<p>By default, <code>left</code>, <code>right</code>, <code>top</code>, and <code>bottom</code> are expressed in <code>npc</code> (Normalised Parent Coordinates), which run from 0 to 1 across the <strong>panel area</strong> of the background plot. To position the inset relative to the <strong>full plot area</strong> (including axis titles and labels), set <code>align_to = "full"</code>.</p>
-<p>Any <code>grid::unit()</code> type is accepted, enabling exact metric positioning. The example below places the inset exactly 15 mm from the top-right corner of the full plot:</p>
+<p><strong>What the numbers mean</strong></p>
+<p>By default the four numbers are fractions of the background plot’s <strong>panel</strong>, the grey rectangle inside the axes. Zero is the left or bottom edge, one is the right or top edge.</p>
+<p>Set <code>align_to = "full"</code> to measure against the whole plot instead, axis labels and titles included. Use it when the inset should sit in the figure’s corner rather than in the data’s corner.</p>
+<p>Any <code>grid::unit()</code> works in place of a fraction, which is how you place an inset a fixed distance from an edge whatever the figure size.</p>
 </section>
 <section class="slide level2">
 
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb20"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb20-1"><a href=""></a>p1 <span class="sc">+</span></span>
-<span id="cb20-2"><a href=""></a>  <span class="fu">inset_element</span>(</span>
-<span id="cb20-3"><a href=""></a>    p2,</span>
-<span id="cb20-4"><a href=""></a>    <span class="at">left   =</span> <span class="fl">0.4</span>,</span>
-<span id="cb20-5"><a href=""></a>    <span class="at">bottom =</span> <span class="fl">0.4</span>,</span>
-<span id="cb20-6"><a href=""></a>    <span class="at">right  =</span> <span class="fu">unit</span>(<span class="dv">1</span>, <span class="st">"npc"</span>) <span class="sc">-</span> <span class="fu">unit</span>(<span class="dv">15</span>, <span class="st">"mm"</span>),</span>
-<span id="cb20-7"><a href=""></a>    <span class="at">top    =</span> <span class="fu">unit</span>(<span class="dv">1</span>, <span class="st">"npc"</span>) <span class="sc">-</span> <span class="fu">unit</span>(<span class="dv">15</span>, <span class="st">"mm"</span>),</span>
-<span id="cb20-8"><a href=""></a>    <span class="at">align_to =</span> <span class="st">"full"</span></span>
-<span id="cb20-9"><a href=""></a>  )</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="sourceCode cell-code" id="cb22"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb22-1"><a href=""></a>economy <span class="sc">+</span></span>
+<span id="cb22-2"><a href=""></a>  <span class="fu">inset_element</span>(</span>
+<span id="cb22-3"><a href=""></a>    means,</span>
+<span id="cb22-4"><a href=""></a>    <span class="at">left =</span> <span class="fl">0.45</span>,</span>
+<span id="cb22-5"><a href=""></a>    <span class="at">bottom =</span> <span class="fl">0.45</span>,</span>
+<span id="cb22-6"><a href=""></a>    <span class="at">right =</span> <span class="fu">unit</span>(<span class="dv">1</span>, <span class="st">"npc"</span>) <span class="sc">-</span> <span class="fu">unit</span>(<span class="dv">10</span>, <span class="st">"mm"</span>),</span>
+<span id="cb22-7"><a href=""></a>    <span class="at">top =</span> <span class="fu">unit</span>(<span class="dv">1</span>, <span class="st">"npc"</span>) <span class="sc">-</span> <span class="fu">unit</span>(<span class="dv">10</span>, <span class="st">"mm"</span>),</span>
+<span id="cb22-8"><a href=""></a>    <span class="at">align_to =</span> <span class="st">"full"</span></span>
+<span id="cb22-9"><a href=""></a>  )</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch9_files/figure-revealjs/unnamed-chunk-20-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:75.0%"></section>
+<img data-src="ch9_files/figure-revealjs/inset-units-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
+<section id="an-inset-can-be-an-assembly" class="slide level2">
+<h2>An inset can be an assembly</h2>
+<p>The inset does not have to be a single plot. Anything <code>wrap_elements()</code> can take works, including a <code>patchwork</code> assembly.</p>
+<div class="cell" data-layout-align="center">
+<div class="sourceCode cell-code" id="cb23"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb23-1"><a href=""></a>stacked <span class="ot">&lt;-</span> counts <span class="sc">/</span> means <span class="sc">+</span> <span class="fu">plot_layout</span>(<span class="at">guides =</span> <span class="st">"collect"</span>)</span>
+<span id="cb23-2"><a href=""></a></span>
+<span id="cb23-3"><a href=""></a>economy <span class="sc">+</span> <span class="fu">inset_element</span>(stacked, <span class="at">left =</span> <span class="fl">0.45</span>, <span class="at">bottom =</span> <span class="fl">0.05</span>, <span class="at">right =</span> <span class="fl">0.98</span>, <span class="at">top =</span> <span class="fl">0.95</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+
+</div>
+<img data-src="ch9_files/figure-revealjs/inset-patchwork-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
 <section class="slide level2">
 
-<p><strong>Insets are not limited to single ggplots</strong></p>
-<p>Any graphics object that <code>wrap_elements()</code> can handle — including a nested patchwork assembly — can serve as the inset. The example below insets a stacked two-panel patchwork (<code>p2 / p4</code>) onto <code>p1</code>:</p>
+<p>Two arrangements are nested here. The inset is a two panel column with its own collected legend, and that whole thing sits on top of the scatterplot.</p>
+<p>Be careful with this. Nesting is easy to do and easy to overdo, and an inset that needs its own legend is often a plot that deserves its own panel.</p>
+</section>
+<section id="insets-stay-live" class="slide level2">
+<h2>Insets stay live</h2>
+<p>An inset is a subplot like any other until the figure is drawn, so <code>&amp;</code> reaches it.</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb21"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb21-1"><a href=""></a>p24 <span class="ot">&lt;-</span> p2 <span class="sc">/</span> p4 <span class="sc">+</span> <span class="fu">plot_layout</span>(<span class="at">guides =</span> <span class="st">"collect"</span>)</span>
-<span id="cb21-2"><a href=""></a>p1 <span class="sc">+</span> <span class="fu">inset_element</span>(p24, <span class="at">left =</span> <span class="fl">0.5</span>, <span class="at">bottom =</span> <span class="fl">0.05</span>, <span class="at">right =</span> <span class="fl">0.95</span>, <span class="at">top =</span> <span class="fl">0.9</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="sourceCode cell-code" id="cb24"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb24-1"><a href=""></a>with_inset <span class="ot">&lt;-</span> economy <span class="sc">+</span></span>
+<span id="cb24-2"><a href=""></a>  <span class="fu">inset_element</span>(means, <span class="at">left =</span> <span class="fl">0.5</span>, <span class="at">bottom =</span> <span class="fl">0.5</span>, <span class="at">right =</span> <span class="fl">0.98</span>, <span class="at">top =</span> <span class="fl">0.98</span>)</span>
+<span id="cb24-3"><a href=""></a></span>
+<span id="cb24-4"><a href=""></a>with_inset <span class="sc">&amp;</span> <span class="fu">theme_bw</span>()</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch9_files/figure-revealjs/unnamed-chunk-21-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:75.0%"></section>
+<img data-src="ch9_files/figure-revealjs/inset-theme-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"><p>Background and inset change together, which is what keeps the two looking like one figure.</p>
+</section>
 <section class="slide level2">
 
-<p><strong>Modifying insets after assembly</strong></p>
-<p>Insets remain as live patchwork subplots until rendering, so the <code>&amp;</code> operator applies modifications to both the background plot and the inset simultaneously:</p>
+<p>Tagging reaches insets too.</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb22"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb22-1"><a href=""></a>p12 <span class="ot">&lt;-</span> p1 <span class="sc">+</span> <span class="fu">inset_element</span>(p2, <span class="at">left =</span> <span class="fl">0.5</span>, <span class="at">bottom =</span> <span class="fl">0.5</span>, <span class="at">right =</span> <span class="fl">0.9</span>, <span class="at">top =</span> <span class="fl">0.95</span>)</span>
-<span id="cb22-2"><a href=""></a>p12 <span class="sc">&amp;</span> <span class="fu">theme_bw</span>()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="sourceCode cell-code" id="cb25"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb25-1"><a href=""></a>with_inset <span class="sc">+</span> <span class="fu">plot_annotation</span>(<span class="at">tag_levels =</span> <span class="st">"A"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch9_files/figure-revealjs/unnamed-chunk-22-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:75.0%"></section>
+<img data-src="ch9_files/figure-revealjs/inset-tags-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"><p>Both the background plot and the inset get a tag, so a caption can talk about <code>B</code> without describing where on the page it sits. Pass <code>ignore_tag = TRUE</code> to <code>inset_element()</code> when the inset is decoration and should not be counted.</p>
+</section>
+<section id="exercises-2" class="slide level2">
+<h2>Exercises</h2>
+<ol type="1">
+<li><p>Inset <code>densities</code> into <code>economy</code> at <code>left = 0.5, bottom = 0.5, right = 1, top = 1</code>, once with the default <code>align_to</code> and once with <code>align_to = "full"</code>. Measure the difference and explain where it comes from.</p></li>
+<li><p>Place an inset 5 mm from the top right corner of <code>economy</code> using <code>unit()</code>. Render the figure at two different <code>fig.width</code> values and say what stayed fixed.</p></li>
+<li><p>Give an inset a white background with <code>theme(plot.background = element_rect(fill = "white"))</code>. Why does an inset usually need this and a side by side panel not?</p></li>
+</ol>
+</section>
 <section class="slide level2">
 
-<p><strong>Auto-tagging works with insets</strong></p>
-<p>Subplot tags assigned through <code>plot_annotation(tag_levels = ...)</code> apply to insets in the same way as to regular side-by-side panels:</p>
-<div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb23"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb23-1"><a href=""></a>p12 <span class="sc">+</span> <span class="fu">plot_annotation</span>(<span class="at">tag_levels =</span> <span class="st">"A"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-
-</div>
-<img data-src="ch9_files/figure-revealjs/unnamed-chunk-23-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:75.0%"><p>Both the background plot and the inset receive a tag, enabling them to be referenced individually in a figure caption.</p>
+<ol start="4" type="1">
+<li><p>Build <code>economy + inset_element(means, ...)</code> and then broadcast <code>scale_y_continuous(limits = c(0, 45))</code> with <code>&amp;</code>. Is the result still readable, and what does that tell you about broadcasting scales onto insets?</p></li>
+<li><p>Take any inset figure and tag it with <code>tag_levels = "A"</code>, then add <code>ignore_tag = TRUE</code> to the <code>inset_element()</code> call. Describe both results and name a figure where you would want the second.</p></li>
+<li><p>Argue the case against one of the inset figures on these slides. Redraw it as a side by side assembly and say which version you would publish.</p></li>
+</ol>
 </section></section>
 <section>
 <section id="wrapping-up" class="title-slide slide level1 center">
 <h1>Wrapping up</h1>
 
 </section>
-<section id="wrapping-up-1" class="slide level2">
-<h2>Wrapping up</h2>
-<p>This chapter has introduced the principal tools provided by the <code>patchwork</code> package for composing multi-panel figures:</p>
+<section id="the-toolkit" class="slide level2">
+<h2>The toolkit</h2>
 <table class="caption-top">
+<colgroup>
+<col style="width: 50%">
+<col style="width: 50%">
+</colgroup>
 <thead>
 <tr class="header">
-<th>Operator / Function</th>
-<th>Purpose</th>
+<th>What you write</th>
+<th>What it does</th>
 </tr>
 </thead>
 <tbody>
 <tr class="odd">
-<td><code>p1 + p2</code></td>
-<td>Place plots together (auto layout)</td>
+<td><code>a + b</code></td>
+<td>Combine, layout chosen automatically</td>
 </tr>
 <tr class="even">
-<td><code>p1 \| p2</code></td>
-<td>Force single row</td>
+<td><code>a \| b</code>, <code>a / b</code></td>
+<td>Force one row, force one column</td>
 </tr>
 <tr class="odd">
-<td><code>p1 / p2</code></td>
-<td>Force single column</td>
-</tr>
-<tr class="even">
 <td><code>plot_layout()</code></td>
-<td>Control <code>ncol</code>, <code>nrow</code>, <code>design</code>, <code>guides</code></td>
+<td><code>ncol</code>, <code>nrow</code>, <code>widths</code>, <code>heights</code>, <code>design</code>, <code>guides</code>, <code>axes</code></td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td><code>guide_area()</code></td>
-<td>Reserve a cell for collected guides</td>
-</tr>
-<tr class="even">
-<td><code>p[[i]]</code></td>
-<td>Extract / replace individual subplots</td>
+<td>Reserve a cell for the collected legend</td>
 </tr>
 <tr class="odd">
+<td><code>x[[i]] &lt;- ...</code></td>
+<td>Replace one panel</td>
+</tr>
+<tr class="even">
 <td><code>&amp;</code></td>
-<td>Broadcast a modification to all subplots</td>
-</tr>
-<tr class="even">
-<td><code>plot_annotation()</code></td>
-<td>Add titles, captions, and auto-tags</td>
+<td>Add to every panel and to the assembly</td>
 </tr>
 <tr class="odd">
+<td><code>plot_annotation()</code></td>
+<td>Title, caption and automatic tags</td>
+</tr>
+<tr class="even">
 <td><code>inset_element()</code></td>
-<td>Overlay a plot as an inset</td>
+<td>Overlay one plot on another</td>
 </tr>
 </tbody>
 </table>
 </section>
-<section class="slide level2">
-
-<p>patchwork additionally supports non-ggplot graphic objects (base R graphics, grid grobs) through <code>wrap_elements()</code>, and provides an alternative layout constructor <code>area()</code> for programmatic generation of complex designs. Full documentation and worked examples for all these features are available at <a href="https://patchwork.data-imaginist.com" class="uri">https://patchwork.data-imaginist.com</a>.</p>
+<section id="what-is-left" class="slide level2">
+<h2>What is left</h2>
+<p><code>patchwork</code> is not limited to ggplot objects. <code>wrap_elements()</code> accepts base R graphics and grid grobs, which is how a legend, a table or a drawing gets into the same aligned grid as the plots.</p>
+<p>Complex designs can also be built with <code>area()</code> instead of the text block, which matters when the layout is generated by code rather than typed out.</p>
+<p>Everything else lives at <a href="https://patchwork.data-imaginist.com" class="uri">https://patchwork.data-imaginist.com</a>, including the corners this chapter skipped.</p>
+</section>
+<section id="recap" class="slide level2">
+<h2>Recap</h2>
+<ul>
+<li><p>Faceting splits one plot. <code>patchwork</code> joins several. They solve different problems.</p></li>
+<li><p><code>+</code> guesses a layout, <code>|</code> and <code>/</code> state one, <code>plot_layout()</code> controls it in detail, and <code>design</code> draws it as a picture.</p></li>
+<li><p>Alignment across panels is the hard part, and it is the part you get for free.</p></li>
+<li><p><code>+</code> changes the last panel, <code>&amp;</code> changes all of them. Nearly every surprising result comes from confusing the two.</p></li>
+<li><p>Collect legends and axis titles so the figure spends its space on data.</p></li>
+<li><p><code>plot_annotation()</code> labels the figure as a whole, and <code>inset_element()</code> puts one plot inside another.</p></li>
+</ul>
 </section>
 <section id="acknowledgement" class="slide level2">
 <h2>Acknowledgement</h2>
 <ul>
-<li><p><strong>Copyright notice.</strong> These teaching materials have been adapted from <a href="https://ggplot2-book.org/arranging-plots.html"><strong>ggplot2: Elegant Graphics for Data Analysis (3e)</strong></a>. All rights are reserved by the original authors and publishers.</p></li>
-<li><p><strong>Non-commercial use only.</strong> These materials are strictly intended for educational purposes and must not be used for commercial gain or profit.</p></li>
-<li><p><strong>Proper attribution.</strong> Any reproduction, distribution, or use of these materials must provide proper attribution to the original source.</p></li>
+<li><p><strong>Source.</strong> These slides follow the structure and the teaching sequence of <a href="https://ggplot2-book.org/arranging-plots.html"><strong>ggplot2: Elegant Graphics for Data Analysis (3e)</strong></a> by Hadley Wickham, Danielle Navarro and Thomas Lin Pedersen. The explanations, examples and exercises here have been rewritten for this course; any errors in them are mine and not the book’s.</p></li>
+<li><p><strong>Copyright.</strong> All rights in the original work are reserved by its authors and publishers. Students are encouraged to read the book itself, which is freely available online.</p></li>
+<li><p><strong>Non-commercial use only.</strong> These materials are for teaching and must not be used for commercial gain.</p></li>
+<li><p><strong>Attribution.</strong> Any reuse or redistribution must credit both the original book and this course.</p></li>
 </ul>
 
 </section></section>
@@ -776,7 +936,7 @@ Yu-You Liou
         margin: 0.1,
 
         math: {
-          mathjax: 'https://cdn.jsdelivr.net/npm/mathjax@2.7.9/MathJax.js',
+          mathjax: 'https://cdnjs.cloudflare.com/ajax/libs/mathjax/2.7.9/MathJax.js',
           config: 'TeX-AMS_HTML-full',
           tex2jax: {
             inlineMath: [['\\(','\\)']],
@@ -888,14 +1048,13 @@ Yu-You Liou
           e.clearSelection();
         }
         const getTextToCopy = function(trigger) {
-          const outerScaffold = trigger.parentElement.cloneNode(true);
-          const codeEl = outerScaffold.querySelector('code');
-          for (const childEl of codeEl.children) {
-            if (isCodeAnnotation(childEl)) {
-              childEl.remove();
+            const codeEl = trigger.previousElementSibling.cloneNode(true);
+            for (const childEl of codeEl.children) {
+              if (isCodeAnnotation(childEl)) {
+                childEl.remove();
+              }
             }
-          }
-          return codeEl.innerText;
+            return codeEl.innerText;
         }
         const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
           text: getTextToCopy

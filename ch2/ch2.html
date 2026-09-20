@@ -6,11 +6,11 @@
 <script src="ch2_files/libs/quarto-html/tippy.umd.min.js"></script>
 <link href="ch2_files/libs/quarto-html/tippy.css" rel="stylesheet">
 <link href="ch2_files/libs/quarto-html/light-border.css" rel="stylesheet">
-<link href="ch2_files/libs/quarto-html/quarto-syntax-highlighting-15634bcf2e68342d4ad2dfa704d543f6.css" rel="stylesheet" id="quarto-text-highlighting-styles"><meta charset="utf-8">
-  <meta name="generator" content="quarto-1.9.38">
+<link href="ch2_files/libs/quarto-html/quarto-syntax-highlighting-37eea08aefeeee20ff55810ff984fec1.css" rel="stylesheet" id="quarto-text-highlighting-styles"><meta charset="utf-8">
+  <meta name="generator" content="quarto-1.7.32">
 
   <meta name="author" content="Yu-You Liou">
-  <meta name="dcterms.date" content="2026-08-03">
+  <meta name="dcterms.date" content="2026-09-20">
   <title>Data Analysis</title>
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -18,9 +18,6 @@
   <link rel="stylesheet" href="ch2_files/libs/revealjs/dist/reset.css">
   <link rel="stylesheet" href="ch2_files/libs/revealjs/dist/reveal.css">
   <style>
-    /* Default styles provided by pandoc.
-    ** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
-    */
     code{white-space: pre-wrap;}
     span.smallcaps{font-variant: small-caps;}
     div.columns{display: flex; gap: min(4vw, 1.5em);}
@@ -99,7 +96,7 @@
     code span.vs { color: #20794d; } /* VerbatimString */
     code span.wa { color: #5e5e5e; font-style: italic; } /* Warning */
   </style>
-  <link rel="stylesheet" href="ch2_files/libs/revealjs/dist/theme/quarto-2abc1c5b7b5c7eecd6137558e106e4c3.css">
+  <link rel="stylesheet" href="ch2_files/libs/revealjs/dist/theme/quarto-816793a8a4a837d14f6ea458e2f1c5cb.css">
   <link href="ch2_files/libs/revealjs/plugin/quarto-line-highlight/line-highlight.css" rel="stylesheet">
   <link href="ch2_files/libs/revealjs/plugin/reveal-menu/menu.css" rel="stylesheet">
   <link href="ch2_files/libs/revealjs/plugin/reveal-menu/quarto-menu.css" rel="stylesheet">
@@ -211,41 +208,50 @@ Yu-You Liou
     </div>
 </div>
 
-  <p class="date">2026-08-03</p>
+  <p class="date">2026-09-20</p>
 </section>
 <section>
 <section id="introduction" class="title-slide slide level1 center">
 <h1>Introduction</h1>
 
 </section>
-<section id="introduction-1" class="slide level2">
-<h2>Introduction</h2>
-<p>The goal of this chapter is to teach you how to produce useful graphics with <code>ggplot2</code> as quickly as possible. You’ll learn the basics of <code>ggplot()</code> along with some useful “recipes” to make the most important plots. <code>ggplot()</code> allows you to make complex plots with just a few lines of code because it’s based on a rich underlying theory, the grammar of graphics. Here we’ll skip the theory and focus on the practice, and in later chapters you’ll learn how to use the full expressive power of the grammar.</p>
+<section id="what-this-chapter-is-for" class="slide level2">
+<h2>What this chapter is for</h2>
+<p>This chapter gets you drawing useful graphics as fast as possible.</p>
+<p><code>ggplot2</code> is built on the grammar of graphics, a theory that describes a plot as a combination of a few independent parts. The payoff of that theory is that a handful of rules generate a very large number of plots. The cost is that the rules take a while to absorb.</p>
+<p>So we postpone the theory. Here you learn the working parts of <code>ggplot()</code> and a small set of recipes that cover most of what you will actually draw. Later chapters go back and explain why the recipes work.</p>
 </section>
 <section class="slide level2">
 
-<p>In this chapter you’ll learn:</p>
+<p>By the end of the chapter you should be able to:</p>
 <ul>
-<li><p>About the <code>mpg</code> dataset included with <code>ggplot2</code>, §2.2.</p></li>
-<li><p>The three key components of every plot: data, aesthetics and geoms, §2.3.</p></li>
-<li><p>How to add additional variables to a plot with aesthetics, §2.4.</p></li>
-<li><p>How to display additional categorical variables in a plot using small multiples created by faceting, §2.5.</p></li>
-<li><p>A variety of different geoms that you can use to create different types of plots, §2.6.</p></li>
-<li><p>How to modify the axes, §2.7.</p></li>
-<li><p>Things you can do with a plot object other than display it, like save it to disk, §2.8.</p></li>
+<li><p>describe the <code>mpg</code> data set and inspect a data set you have never seen before;</p></li>
+<li><p>name the three parts every plot needs, and write them as a <code>ggplot()</code> call;</p></li>
+<li><p>add a third or fourth variable with colour, shape or size;</p></li>
+<li><p>split a plot into small multiples with <code>facet_wrap()</code>;</p></li>
+<li><p>choose among the common geoms for scatterplots, distributions, categories and time;</p></li>
+<li><p>relabel and restrict the axes;</p></li>
+<li><p>store a plot in an object, print it, describe it and save it to a file.</p></li>
 </ul>
+</section>
+<section id="how-to-work-through-the-slides" class="slide level2">
+<h2>How to work through the slides</h2>
+<p>The code on these slides is meant to be run, not read.</p>
+<p>Keep an R session open beside them. Type each example yourself, then change one argument and look at what moves. Most of what you need to learn here is which knob controls which part of the picture, and that is faster to discover than to memorise.</p>
+<p>Every section ends with exercises. They are the point of the chapter; the slides are only the setup.</p>
 </section></section>
 <section>
 <section id="fuel-economy-data" class="title-slide slide level1 center">
 <h1>Fuel economy data</h1>
 
 </section>
-<section id="fuel-economy-data-1" class="slide level2">
-<h2>Fuel economy data</h2>
-<p>In this chapter, we’ll mostly use one data set that’s bundled with <code>ggplot2</code>: <code>mpg</code>. It includes information about the fuel economy of popular car models in 1999 and 2008, collected by the US Environmental Protection Agency, http://fueleconomy.gov. You can access the data by loading <code>ggplot2</code>:</p>
-<div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb1-1"><a href=""></a><span class="fu">library</span>(ggplot2)</span>
-<span id="cb1-2"><a href=""></a>mpg</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<section id="the-mpg-data-set" class="slide level2">
+<h2>The <code>mpg</code> data set</h2>
+<p>Nearly every example in this chapter uses <code>mpg</code>, a data set that ships with <code>ggplot2</code>. It records fuel economy for popular car models sold in the United States in 1999 and 2008, as measured by the US Environmental Protection Agency (<a href="https://fueleconomy.gov" class="uri">https://fueleconomy.gov</a>).</p>
+<p>Loading the package makes the data available:</p>
+<div class="cell" data-layout-align="center">
+<div class="sourceCode cell-code" id="cb1"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb1-1"><a href=""></a><span class="fu">library</span>(ggplot2)</span>
+<span id="cb1-2"><a href=""></a>mpg</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 <div class="cell-output cell-output-stdout">
 <pre><code># A tibble: 234 × 11
    manufacturer model      displ  year   cyl trans drv     cty   hwy fl    class
@@ -264,26 +270,72 @@ Yu-You Liou
 </div>
 </div>
 </section>
+<section id="the-variables" class="slide level2">
+<h2>The variables</h2>
+<table class="caption-top">
+<colgroup>
+<col style="width: 23%">
+<col style="width: 76%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Variable</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>manufacturer</code>, <code>model</code></td>
+<td>Maker and model name; 38 models, each sold in both 1999 and 2008</td>
+</tr>
+<tr class="even">
+<td><code>displ</code></td>
+<td>Engine displacement, in litres</td>
+</tr>
+<tr class="odd">
+<td><code>year</code></td>
+<td>1999 or 2008</td>
+</tr>
+<tr class="even">
+<td><code>cyl</code></td>
+<td>Number of cylinders</td>
+</tr>
+<tr class="odd">
+<td><code>trans</code>, <code>drv</code></td>
+<td>Transmission; drivetrain: front (<code>f</code>), rear (<code>r</code>), four wheel (<code>4</code>)</td>
+</tr>
+<tr class="even">
+<td><code>cty</code>, <code>hwy</code></td>
+<td>Miles per gallon in city and highway driving</td>
+</tr>
+<tr class="odd">
+<td><code>fl</code>, <code>class</code></td>
+<td>Fuel type; type of car (compact, SUV, and so on)</td>
+</tr>
+</tbody>
+</table>
+<p>Two conventions are worth noting. Fuel economy is reported as distance per unit of fuel, so <strong>bigger is better</strong>. And the 38 models were chosen precisely because they survived the full decade, which is a selected sample rather than a random one.</p>
+</section>
 <section class="slide level2">
 
-<p><strong>Variables in <code>mpg</code></strong></p>
-<p>The variables are mostly self-explanatory:</p>
+<p><strong>Questions the data can answer</strong></p>
+<p>A data set is only interesting if it settles an argument. <code>mpg</code> can speak to several:</p>
 <ul>
-<li><p><code>cty</code> and <code>hwy</code> record miles per gallon (mpg) for city and highway driving.</p></li>
-<li><p><code>displ</code> is the engine displacement in litres.</p></li>
-<li><p><code>drv</code> is the drivetrain: front wheel (f), rear wheel (r) or four wheel (4).</p></li>
-<li><p><code>model</code> is the model of car. There are 38 models, selected because they had a new edition every year between 1999 and 2008.</p></li>
-<li><p><code>class</code> is a categorical variable describing the “type” of car: two seater, SUV, compact, etc.</p></li>
+<li><p>Does a larger engine always cost you fuel economy?</p></li>
+<li><p>Are some manufacturers systematically more efficient than the rest?</p></li>
+<li><p>Did anything improve between 1999 and 2008?</p></li>
+<li><p>Does the drivetrain matter once you account for engine size?</p></li>
 </ul>
-<p>This dataset suggests many interesting questions. How are engine size and fuel economy related? Do certain manufacturers care more about fuel economy than others? Has fuel economy improved in the last ten years? We will try to answer some of these questions, and in the process learn how to create some basic plots with ggplot2.</p>
+<p>We will not answer all of them. We will, however, draw the plots you would need in order to start.</p>
 </section>
 <section id="exercises" class="slide level2">
 <h2>Exercises</h2>
 <ol type="1">
-<li><p>List five functions that you could use to get more information about the mpg dataset.</p></li>
-<li><p>How can you find out what other datasets are included with <code>ggplot2</code>?</p></li>
-<li><p>Apart from the US, most countries use fuel consumption (fuel consumed over fixed distance) rather than fuel economy (distance travelled with fixed amount of fuel). How could you convert cty and hwy into the European standard of l/100km?</p></li>
-<li><p>Which manufacturer has the most models in this dataset? Which model has the most variations? Does your answer change if you remove the redundant specification of drive train (e.g.&nbsp;“pathfinder 4wd”, “a4 quattro”) from the model name?</p></li>
+<li><p>Report the number of rows and columns in <code>mpg</code> in one line of code, and the type of every column in another. Name three more functions that tell you something about a data set you have just been handed.</p></li>
+<li><p><code>class</code> and <code>drv</code> are both categorical. Cross-tabulate them with <code>table()</code>. Which combinations never occur, and does that surprise you?</p></li>
+<li><p>One US gallon is 3.785 litres and one mile is 1.609 kilometres. Add a column <code>hwy_l100km</code> holding highway fuel consumption in litres per 100 km. Is the car with the largest <code>hwy</code> also the car with the smallest <code>hwy_l100km</code>? Explain why that has to be so.</p></li>
+<li><p>How many distinct values does <code>trans</code> take? Collapse it into just <code>"auto"</code> and <code>"manual"</code> and count how many cars fall into each. (<code>substr()</code> or <code>grepl()</code> will do the job.)</p></li>
+<li><p>Find out which other data sets <code>ggplot2</code> ships with, and pick one you might use later in the course.</p></li>
 </ol>
 </section></section>
 <section>
@@ -291,112 +343,142 @@ Yu-You Liou
 <h1>Key components</h1>
 
 </section>
-<section id="key-components-1" class="slide level2">
-<h2>Key components</h2>
-<p>Every <code>ggplot2</code> plot has three key components:</p>
+<section id="three-parts-one-plot" class="slide level2">
+<h2>Three parts, one plot</h2>
+<p>Every <code>ggplot2</code> plot is assembled from three things:</p>
 <ol type="1">
-<li><p><strong>data</strong>,</p></li>
-<li><p>A set of <strong>aesthetic mappings</strong> between variables in the data and visual properties, and</p></li>
-<li><p>At least one layer which describes how to render each observation. Layers are usually created with a <strong>geom</strong> function.</p></li>
+<li><p><strong>Data</strong> — a data frame.</p></li>
+<li><p><strong>Aesthetic mappings</strong> — which variable is shown by which visual property (position, colour, size, shape).</p></li>
+<li><p><strong>At least one layer</strong> — how each observation is drawn. Layers come from <code>geom_</code> functions.</p></li>
 </ol>
+<p>Miss any one of them and you do not have a plot. Supply all three and you do, no matter how unusual the combination.</p>
 </section>
 <section class="slide level2">
 
-<p>Here’s a simple example:</p>
+<p>Here is the smallest useful example:</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb3"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb3-1"><a href=""></a><span class="fu">ggplot</span>(mpg, <span class="fu">aes</span>(<span class="at">x =</span> displ, <span class="at">y =</span> hwy)) <span class="sc">+</span> </span>
-<span id="cb3-2"><a href=""></a>  <span class="fu">geom_point</span>()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="sourceCode cell-code" id="cb3"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb3-1"><a href=""></a><span class="fu">ggplot</span>(mpg, <span class="fu">aes</span>(<span class="at">x =</span> displ, <span class="at">y =</span> hwy)) <span class="sc">+</span></span>
+<span id="cb3-2"><a href=""></a>  <span class="fu">geom_point</span>()</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch2_files/figure-revealjs/unnamed-chunk-2-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:80.0%"></section>
+<img data-src="ch2_files/figure-revealjs/unnamed-chunk-3-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
 <section class="slide level2">
 
-<p>This produces a scatterplot defined by:</p>
+<p>Read the call back against the three parts:</p>
 <ol type="1">
-<li><p>Data: mpg.</p></li>
-<li><p>Aesthetic mapping: engine size mapped to x position, fuel economy to y position.</p></li>
-<li><p>Layer: points.</p></li>
+<li><p>Data: <code>mpg</code>.</p></li>
+<li><p>Mapping: engine size to horizontal position, highway economy to vertical position.</p></li>
+<li><p>Layer: one point per car.</p></li>
 </ol>
-<p>Pay attention to the structure of this function call: data and aesthetic mappings are supplied in <code>ggplot()</code>, then layers are added on with <code>+</code>. This is an important pattern, and as you learn more about <code>ggplot2</code> you’ll construct increasingly sophisticated plots by adding on more types of components.</p>
+<p>The shape of the call matters as much as its content. Data and mappings go inside <code>ggplot()</code>, layers are attached afterwards with <code>+</code>. Every plot in the rest of the course is that same skeleton with more pieces bolted on.</p>
 </section>
 <section class="slide level2">
 
-<p>Almost every plot maps a variable to <code>x</code> and <code>y</code>, so naming these aesthetics is tedious, so the first two unnamed arguments to <code>aes()</code> will be mapped to <code>x</code> and <code>y</code>. This means that the following code is identical to the example above:</p>
+<p>The first two unnamed arguments of <code>aes()</code> are <code>x</code> and <code>y</code>, so the names can be dropped:</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb4"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb4-1"><a href=""></a><span class="fu">ggplot</span>(mpg, <span class="fu">aes</span>(displ, hwy)) <span class="sc">+</span> </span>
-<span id="cb4-2"><a href=""></a>  <span class="fu">geom_point</span>()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="sourceCode cell-code" id="cb4"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb4-1"><a href=""></a><span class="fu">ggplot</span>(mpg, <span class="fu">aes</span>(displ, hwy)) <span class="sc">+</span></span>
+<span id="cb4-2"><a href=""></a>  <span class="fu">geom_point</span>()</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch2_files/figure-revealjs/unnamed-chunk-3-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:80.0%"></section>
+<img data-src="ch2_files/figure-revealjs/unnamed-chunk-4-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"><p>We use the short form from here on. Note also that each command sits on its own line. Write your own code that way: a plot specification is much easier to scan when the layers are stacked vertically.</p>
+</section>
 <section class="slide level2">
 
-<p>We’ll stick to that style throughout the book, so don’t forget that the first two arguments to <code>aes()</code> are <code>x</code> and <code>y</code>. Note that we’ve put each command on a new line. We recommend doing this in your own code, so it’s easy to scan a plot specification and see exactly what’s there. In this chapter, we’ll sometimes use just one line per plot, because it makes it easier to see the differences between plot variations.</p>
-<p>The plot shows a strong correlation: as the engine size gets bigger, the fuel economy gets worse. There are also some interesting outliers: some cars with large engines get higher fuel economy than average. What sort of cars do you think they are?</p>
+<p><strong>What the plot says</strong></p>
+<p>The relationship is strong and negative. Bigger engines burn more fuel, and a two litre difference in displacement costs roughly ten miles per gallon.</p>
+<p>The interesting part is the disagreement. A handful of cars sit well above the cloud at four litres and beyond, managing highway figures that their engine size does not predict. Hold that observation; the next section identifies them.</p>
 </section>
 <section id="exercises-1" class="slide level2">
 <h2>Exercises</h2>
 <ol type="1">
-<li><p>How would you describe the relationship between cty and hwy? Do you have any concerns about drawing conclusions from that plot?</p></li>
-<li><p>What does <code>ggplot(mpg, aes(model, manufacturer)) + geom_point()</code> show? Is it useful? How could you modify the data to make it more informative?</p></li>
-<li><p>Describe the data, aesthetic mappings and layers used for each of the following plots. You’ll need to guess a little because you haven’t seen all the datasets and functions yet, but use your common sense! See if you can predict what the plot will look like before running the code.</p></li>
-</ol>
+<li><p>Draw <code>cty</code> against <code>cyl</code>. Why is this plot harder to read than <code>cty</code> against <code>displ</code>, even though the two predictors measure much the same thing?</p></li>
+<li><p>Two of the following three calls draw the same plot and one fails. Predict which before running them, then explain the failure.</p>
 <ul>
-<li><p><code>ggplot(mpg, aes(cty, hwy)) + geom_point()</code></p></li>
-<li><p><code>ggplot(diamonds, aes(carat, price)) + geom_point()</code></p></li>
-<li><p><code>ggplot(economics, aes(date, unemploy)) + geom_line()</code></p></li>
-<li><p><code>ggplot(mpg, aes(cty)) + geom_histogram()</code></p></li>
-</ul>
+<li><p><code>ggplot(mpg, aes(displ, hwy)) + geom_point()</code></p></li>
+<li><p><code>ggplot(mpg) + aes(displ, hwy) + geom_point()</code></p></li>
+<li><p><code>ggplot(mpg, aes(displ, hwy)) + geom_point</code></p></li>
+</ul></li>
+</ol>
+</section>
+<section class="slide level2">
+
+<ol start="3" type="1">
+<li><p>For each call below, name the data, the mapping and the layer, and sketch the result on paper before you run it.</p>
+<ul>
+<li><p><code>ggplot(mpg, aes(cty, displ)) + geom_point()</code></p></li>
+<li><p><code>ggplot(diamonds, aes(carat, depth)) + geom_point()</code></p></li>
+<li><p><code>ggplot(economics, aes(date, psavert)) + geom_line()</code></p></li>
+<li><p><code>ggplot(mpg, aes(class)) + geom_bar()</code></p></li>
+</ul></li>
+<li><p><code>ggplot(mpg, aes(model, manufacturer)) + geom_point()</code> technically works. Why is it useless, and what would you have to change about the data to make a plot of those two variables informative?</p></li>
+</ol>
 </section></section>
 <section>
-<section id="colour-size-shape-and-other-aesthetic-attributes" class="title-slide slide level1 center">
-<h1>Colour, size, shape and other aesthetic attributes</h1>
+<section id="colour-size-shape-and-other-aesthetics" class="title-slide slide level1 center">
+<h1>Colour, size, shape and other aesthetics</h1>
 
 </section>
-<section id="colour-size-shape-and-other-aesthetic-attributes-1" class="slide level2">
-<h2>Colour, size, shape and other aesthetic attributes</h2>
-<p>To add additional variables to a plot, we can use other aesthetics like colour, shape, and size (NB: while we use British spelling throughout this book, <code>ggplot2</code> also accepts American spellings). These work in the same way as the <code>x</code> and <code>y</code> aesthetics, and are added into the call to <code>aes()</code>:</p>
+<section id="beyond-x-and-y" class="slide level2">
+<h2>Beyond x and y</h2>
+<p>Position is only the most obvious aesthetic. Colour, shape, size, transparency and fill work exactly the same way: name a variable inside <code>aes()</code> and <code>ggplot2</code> finds a visual value for every observation.</p>
 <ul>
 <li><p><code>aes(displ, hwy, colour = class)</code></p></li>
 <li><p><code>aes(displ, hwy, shape = drv)</code></p></li>
 <li><p><code>aes(displ, hwy, size = cyl)</code></p></li>
 </ul>
+<p>The translation from data values to visual values is done by a <strong>scale</strong>, one per aesthetic. The scale also produces the <strong>guide</strong> — the axis or the legend — that lets a reader run the translation backwards. Defaults are fine for now; Chapter 11 shows how to take them over.</p>
 </section>
 <section class="slide level2">
 
-<p><code>ggplot2</code> takes care of the details of converting data (e.g., ‘f’, ‘r’, ‘4’) into aesthetics (e.g., ‘red’, ‘yellow’, ‘green’) with a scale. There is one scale for each aesthetic mapping in a plot. The scale is also responsible for creating a guide, an axis or legend, that allows you to read the plot, converting aesthetic values back into data values. For now, we’ll stick with the default scales provided by <code>ggplot2</code>. You’ll learn how to override them in Chapter 11.</p>
-</section>
-<section class="slide level2">
-
-<p><strong>Map the class variable to colour</strong></p>
-<p>To learn more about those outlying variables in the previous scatterplot, we could map the class variable to colour:</p>
+<p><strong>Identifying the outliers</strong></p>
+<p>The cars that beat the trend at large engine sizes are worth a colour:</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb5"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb5-1"><a href=""></a><span class="fu">ggplot</span>(mpg, <span class="fu">aes</span>(displ, hwy, <span class="at">colour =</span> class)) <span class="sc">+</span> </span>
-<span id="cb5-2"><a href=""></a>  <span class="fu">geom_point</span>()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="sourceCode cell-code" id="cb5"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb5-1"><a href=""></a><span class="fu">ggplot</span>(mpg, <span class="fu">aes</span>(displ, hwy, <span class="at">colour =</span> class)) <span class="sc">+</span></span>
+<span id="cb5-2"><a href=""></a>  <span class="fu">geom_point</span>()</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch2_files/figure-revealjs/unnamed-chunk-4-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:80.0%"><p>This gives each point a unique colour corresponding to its class. The legend allows us to read data values from the colour, showing us that the group of cars with unusually high fuel economy for their engine size are two seaters: cars with big engines, but lightweight bodies.</p>
+<img data-src="ch2_files/figure-revealjs/unnamed-chunk-5-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
+<section class="slide level2">
+
+<p>The legend answers the question. They are two seaters: sports cars carrying a large engine in a very light body. The efficiency they gain is a weight effect, not an engine effect, which is exactly the kind of confounding that a single scatterplot hides and a colour reveals.</p>
+<p>Notice how little work that took. One argument turned a two variable plot into a three variable plot, and the legend appeared without being asked for.</p>
 </section>
 <section class="slide level2">
 
-<p>If you want to set an aesthetic to a fixed value, without scaling it, do so in the individual layer outside of <code>aes()</code>. Compare the following two plots:</p>
-<div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb6"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb6-1"><a href=""></a><span class="fu">ggplot</span>(mpg, <span class="fu">aes</span>(displ, hwy)) <span class="sc">+</span> <span class="fu">geom_point</span>(<span class="fu">aes</span>(<span class="at">colour =</span> <span class="st">"blue"</span>))</span>
-<span id="cb6-2"><a href=""></a><span class="fu">ggplot</span>(mpg, <span class="fu">aes</span>(displ, hwy)) <span class="sc">+</span> <span class="fu">geom_point</span>(<span class="at">colour =</span> <span class="st">"blue"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-</div>
+<p><strong>Mapping versus setting</strong></p>
+<p>There are two ways to give points a colour, and they do different things. Inside <code>aes()</code> you <em>map</em> a variable; outside it, in the layer, you <em>set</em> a constant.</p>
+<div class="cell" data-layout-align="center">
+<div class="sourceCode cell-code" id="cb6"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb6-1"><a href=""></a>mapped <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(mpg, <span class="fu">aes</span>(displ, hwy)) <span class="sc">+</span> <span class="fu">geom_point</span>(<span class="fu">aes</span>(<span class="at">colour =</span> <span class="st">"blue"</span>))</span>
+<span id="cb6-2"><a href=""></a>set_directly <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(mpg, <span class="fu">aes</span>(displ, hwy)) <span class="sc">+</span> <span class="fu">geom_point</span>(<span class="at">colour =</span> <span class="st">"blue"</span>)</span>
+<span id="cb6-3"><a href=""></a></span>
+<span id="cb6-4"><a href=""></a>mapped <span class="sc">+</span> set_directly</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
-<img data-src="ch2_files/figure-revealjs/unnamed-chunk-6-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:80.0%"><p>In the first plot, the value “blue” is scaled to a pinkish colour, and a legend is added. In the second plot, the points are given the R colour blue. This is an important technique and you’ll learn more about it in §13.4.2. See <code>vignette("ggplot2-specs")</code> for the values needed for colour and other aesthetics.</p>
+</div>
+<img data-src="ch2_files/figure-revealjs/unnamed-chunk-6-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
+<section class="slide level2">
+
+<p>On the left, <code>"blue"</code> is treated as data: a variable with one value, which the scale maps to the first colour in the palette, along with a legend nobody wanted. On the right, <code>"blue"</code> is treated as an instruction, and the points come out blue.</p>
+<p>The rule is short. <strong>Inside <code>aes()</code> goes a variable name. Outside <code>aes()</code> goes a value.</strong> Chapter 13 returns to this, and <code>vignette("ggplot2-specs")</code> lists the legal values for colours, shapes and line types.</p>
 </section>
 <section class="slide level2">
 
-<p>Different types of aesthetic attributes work better with different types of variables. For example, colour and shape work well with categorical variables, while size works well for continuous variables. The amount of data also makes a difference: if there is a lot of data it can be hard to distinguish different groups. An alternative solution is to use faceting, as described next.</p>
-<p>When using aesthetics in a plot, less is usually more. It’s difficult to see the simultaneous relationships among colour and shape and size, so exercise restraint when using aesthetics. Instead of trying to make one very complex plot that shows everything at once, see if you can create a series of simple plots that tell a story, leading the reader from ignorance to knowledge.</p>
+<p><strong>Choosing an aesthetic</strong></p>
+<p>Different aesthetics suit different variables:</p>
+<ul>
+<li><p><strong>Colour and shape</strong> handle categorical variables, and only a few categories at a time. Past about seven colours a reader stops matching them to the legend.</p></li>
+<li><p><strong>Size</strong> handles continuous variables, but area is judged poorly, so read it as “roughly bigger” rather than “twice as much”.</p></li>
+<li><p><strong>Transparency</strong> (<code>alpha</code>) handles crowding rather than a variable.</p></li>
+</ul>
+<p>Restraint pays. Colour, shape and size all at once produces a plot that is impressive and unreadable. A sequence of simple plots that each make one point will teach your reader more than one exhaustive plot that makes none.</p>
 </section>
 <section id="exercises-2" class="slide level2">
 <h2>Exercises</h2>
 <ol type="1">
-<li><p>Experiment with the colour, shape and size aesthetics. What happens when you map them to continuous values? What about categorical values? What happens when you use more than one aesthetic in a plot?</p></li>
-<li><p>What happens if you map a continuous variable to shape? Why? What happens if you map trans to shape? Why?</p></li>
-<li><p>How is drive train related to fuel economy? How is drive train related to engine size and class?</p></li>
+<li><p>Map <code>cyl</code> to colour, then map <code>factor(cyl)</code> to colour. Describe how the legend and the palette change, and say which version you would put in a report.</p></li>
+<li><p>Compare <code>aes(displ, hwy, size = cty)</code> with <code>geom_point(size = 3)</code>. Both change the size of the points. Why does only one of them produce a legend?</p></li>
+<li><p>Map <code>drv</code> to shape and <code>year</code> to colour in the same plot. Is the result readable? If you had to drop one of the two, which would you keep, and what does that cost?</p></li>
+<li><p>What happens if you map <code>cty</code> — a continuous variable — to <code>shape</code>? Read the error message and say, in your own words, what it is objecting to.</p></li>
+<li><p>Use colour and <code>alpha</code> together to show how drivetrain relates to engine size and fuel economy. Write one sentence stating what the plot shows about four wheel drive cars.</p></li>
 </ol>
 </section></section>
 <section>
@@ -404,28 +486,38 @@ Yu-You Liou
 <h1>Faceting</h1>
 
 </section>
-<section id="faceting-1" class="slide level2">
-<h2>Faceting</h2>
-<p>Another technique for displaying additional categorical variables on a plot is faceting. Faceting creates tables of graphics by splitting the data into subsets and displaying the same graph for each subset. You’ll learn more about faceting in Chapter 16, but it’s such a useful technique that you need to know it right away.</p>
-<p>There are two types of faceting: grid and wrapped. Wrapped is the most useful, so we’ll discuss it here, and you can learn about grid faceting later. To facet a plot you simply add a faceting specification with <code>facet_wrap()</code>, which takes the name of a variable preceded by <code>~</code>.</p>
+<section id="small-multiples" class="slide level2">
+<h2>Small multiples</h2>
+<p>Faceting is the other way to add a categorical variable. Instead of crowding every group into one panel, it splits the data into subsets and draws the same plot for each of them, on shared axes.</p>
+<p><code>facet_wrap()</code> takes a variable preceded by <code>~</code> and lays the panels out in a strip that wraps onto the next row when it runs out of width. There is also <code>facet_grid()</code> for crossing two variables, which Chapter 16 covers.</p>
 </section>
 <section class="slide level2">
 
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb7"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb7-1"><a href=""></a><span class="fu">ggplot</span>(mpg, <span class="fu">aes</span>(displ, hwy)) <span class="sc">+</span> </span>
-<span id="cb7-2"><a href=""></a>  <span class="fu">geom_point</span>() <span class="sc">+</span> </span>
-<span id="cb7-3"><a href=""></a>  <span class="fu">facet_wrap</span>(<span class="sc">~</span>class)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="sourceCode cell-code" id="cb7"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb7-1"><a href=""></a><span class="fu">ggplot</span>(mpg, <span class="fu">aes</span>(displ, hwy)) <span class="sc">+</span></span>
+<span id="cb7-2"><a href=""></a>  <span class="fu">geom_point</span>() <span class="sc">+</span></span>
+<span id="cb7-3"><a href=""></a>  <span class="fu">facet_wrap</span>(<span class="sc">~</span>class)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch2_files/figure-revealjs/unnamed-chunk-7-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:80.0%"><p>You might wonder when to use faceting and when to use aesthetics. You’ll learn more about the relative advantages and disadvantages of each in §16.5.</p>
+<img data-src="ch2_files/figure-revealjs/unnamed-chunk-7-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
+<section class="slide level2">
+
+<p><strong>Faceting or colour?</strong></p>
+<p>Both display a categorical variable, and the choice is about the comparison you want to make easy.</p>
+<ul>
+<li><p><strong>Colour</strong> keeps everything in one panel, so overlapping groups can be compared point by point. It fails when there are many groups or heavy overplotting.</p></li>
+<li><p><strong>Faceting</strong> gives each group room, so the shape within a group is clear. It costs you the direct comparison, because the eye has to travel between panels.</p></li>
+</ul>
+<p>A useful default: colour when you are comparing groups, facets when you are describing them.</p>
 </section>
 <section id="exercises-3" class="slide level2">
 <h2>Exercises</h2>
 <ol type="1">
-<li><p>What happens if you try to facet by a continuous variable like <code>hwy</code>? What about <code>cyl</code>? What’s the key difference?</p></li>
-<li><p>Use faceting to explore the 3-way relationship between fuel economy, engine size, and number of cylinders. How does faceting by number of cylinders change your assessement of the relationship between engine size and fuel economy?</p></li>
-<li><p>Read the documentation for <code>facet_wrap()</code>. What arguments can you use to control how many rows and columns appear in the output?</p></li>
-<li><p>What does the scales argument to <code>facet_wrap()</code> do? When might you use it?</p></li>
+<li><p>Facet the <code>displ</code>–<code>hwy</code> scatterplot by <code>drv</code>, then by <code>cyl</code>, then by <code>cty</code>. What does <code>facet_wrap()</code> do with a variable that takes many distinct numeric values, and why is that rarely what you want?</p></li>
+<li><p>Facet by <code>class</code> with <code>nrow = 2</code> and then with <code>ncol = 2</code>. Which layout reads better for seven categories? State the rule you used to decide.</p></li>
+<li><p>Add <code>scales = "free_y"</code> to a plot faceted by <code>drv</code>. What becomes easier to see, and what comparison have you just given up?</p></li>
+<li><p>Draw the same three way relationship twice: once with <code>cyl</code> as colour, once with <code>cyl</code> as a facet. Which version would you use to argue that engine size matters <em>within</em> a cylinder count?</p></li>
+<li><p>Read <code>?facet_wrap</code> and find the argument that controls whether the panel labels appear at the top or on the right.</p></li>
 </ol>
 </section></section>
 <section>
@@ -433,236 +525,254 @@ Yu-You Liou
 <h1>Plot geoms</h1>
 
 </section>
-<section id="plot-geoms-1" class="slide level2">
-<h2>Plot geoms</h2>
-<p>You might guess that by substituting <code>geom_point()</code> for a different geom function, you’d get a different type of plot. That’s a great guess! In the following sections, you’ll learn about some of the other important geoms provided in <code>ggplot2</code>. This isn’t an exhaustive list, but should cover the most commonly used plot types. You’ll learn more in Chapter 3 and Chapter 4.</p>
+<section id="swapping-the-layer" class="slide level2">
+<h2>Swapping the layer</h2>
+<p>The three part skeleton stays fixed; changing the geom changes the plot. These are the ones worth knowing now:</p>
 <ul>
-<li><p><code>geom_smooth()</code> fits a smoother to the data and displays the smooth and its standard error.</p></li>
-<li><p><code>geom_boxplot()</code> produces a box-and-whisker plot to summarise the distribution of a set of points.</p></li>
-<li><p><code>geom_histogram()</code> and <code>geom_freqpoly()</code> show the distribution of continuous variables.</p></li>
-<li><p><code>geom_bar()</code> shows the distribution of categorical variables.</p></li>
-<li><p><code>geom_path()</code> and <code>geom_line()</code> draw lines between the data points. A line plot is constrained to produce lines that travel from left to right, while paths can go in any direction. Lines are typically used to explore how things change over time.</p></li>
+<li><p><code>geom_smooth()</code> adds a fitted curve with a confidence band.</p></li>
+<li><p><code>geom_jitter()</code>, <code>geom_boxplot()</code>, <code>geom_violin()</code> show a continuous variable across the levels of a categorical one.</p></li>
+<li><p><code>geom_histogram()</code>, <code>geom_freqpoly()</code>, <code>geom_density()</code> show the distribution of a continuous variable.</p></li>
+<li><p><code>geom_bar()</code> and <code>geom_col()</code> show counts and summaries across categories.</p></li>
+<li><p><code>geom_line()</code> and <code>geom_path()</code> connect observations; lines run left to right, paths follow the order of the rows.</p></li>
 </ul>
+<p>Chapters 3 and 4 work through the full catalogue.</p>
 </section>
-<section id="adding-a-smoother-to-a-plot" class="slide level2">
-<h2>Adding a smoother to a plot</h2>
-<p>If you have a scatterplot with a lot of noise, it can be hard to see the dominant pattern. In this case it’s useful to add a smoothed line to the plot with <code>geom_smooth()</code>:</p>
+<section id="adding-a-smoother" class="slide level2">
+<h2>Adding a smoother</h2>
+<p>A scatterplot with a lot of scatter hides its own trend. <code>geom_smooth()</code> draws the trend and an assessment of how well it is pinned down:</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb8"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb8-1"><a href=""></a><span class="fu">ggplot</span>(mpg, <span class="fu">aes</span>(displ, hwy)) <span class="sc">+</span> </span>
-<span id="cb8-2"><a href=""></a>  <span class="fu">geom_point</span>() <span class="sc">+</span> </span>
-<span id="cb8-3"><a href=""></a>  <span class="fu">geom_smooth</span>()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="sourceCode cell-code" id="cb8"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb8-1"><a href=""></a><span class="fu">ggplot</span>(mpg, <span class="fu">aes</span>(displ, hwy)) <span class="sc">+</span></span>
+<span id="cb8-2"><a href=""></a>  <span class="fu">geom_point</span>() <span class="sc">+</span></span>
+<span id="cb8-3"><a href=""></a>  <span class="fu">geom_smooth</span>()</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch2_files/figure-revealjs/unnamed-chunk-8-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:80.0%"><p>This overlays the scatterplot with a smooth curve, including an assessment of uncertainty in the form of point-wise confidence intervals shown in grey. If you’re not interested in the confidence interval, turn it off with <code>geom_smooth(se = FALSE)</code>.</p>
+<img data-src="ch2_files/figure-revealjs/unnamed-chunk-8-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"><p>The grey band is a pointwise confidence interval. Turn it off with <code>geom_smooth(se = FALSE)</code> when it distracts more than it informs.</p>
 </section>
 <section class="slide level2">
 
-<p>An important argument to <code>geom_smooth()</code> is the method, which allows you to choose which type of model is used to fit the smooth curve:</p>
-<p><strong>Locally estimated scatterplot smoothing (<code>loess</code>)</strong></p>
-<ul>
-<li><code>method = "loess"</code>, the default for small n, uses a smooth local regression (as described in <code>?loess</code>). The wiggliness of the line is controlled by the <code>span</code> parameter, which ranges from 0 (exceedingly wiggly) to 1 (not so wiggly).</li>
-</ul>
-</section>
-<section class="slide level2">
-
-<div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb9"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb9-1"><a href=""></a><span class="fu">ggplot</span>(mpg, <span class="fu">aes</span>(displ, hwy)) <span class="sc">+</span> </span>
-<span id="cb9-2"><a href=""></a>  <span class="fu">geom_point</span>() <span class="sc">+</span> </span>
-<span id="cb9-3"><a href=""></a>  <span class="fu">geom_smooth</span>(<span class="at">span =</span> <span class="fl">0.2</span>)</span>
-<span id="cb9-4"><a href=""></a></span>
-<span id="cb9-5"><a href=""></a><span class="fu">ggplot</span>(mpg, <span class="fu">aes</span>(displ, hwy)) <span class="sc">+</span> </span>
-<span id="cb9-6"><a href=""></a>  <span class="fu">geom_point</span>() <span class="sc">+</span> </span>
-<span id="cb9-7"><a href=""></a>  <span class="fu">geom_smooth</span>(<span class="at">span =</span> <span class="dv">1</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-</div>
-
-<img data-src="ch2_files/figure-revealjs/unnamed-chunk-10-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:80.0%"><p>Loess does not work well for large datasets (it’s <span class="math inline">\(O(n^2)\)</span> in memory), so an alternative smoothing algorithm is used when <span class="math inline">\(n\)</span> is greater than <span class="math inline">\(1,000\)</span>.</p>
-</section>
-<section class="slide level2">
-
-<p><strong>Generalized additive model (<code>gam</code>)</strong></p>
-<ul>
-<li><code>method = "gam"</code> fits a generalised additive model provided by the <code>mgcv</code> package. You need to first load <code>mgcv</code>, then use a formula like formula = <code>y ~ s(x)</code> or <code>y ~ s(x, bs = "cs")</code> (for large data). This is what <code>ggplot2</code> uses when there are more than 1,000 points.</li>
-</ul>
+<p><strong>Local regression (<code>loess</code>)</strong></p>
+<p>The default for small samples. It fits many tiny regressions in overlapping windows, and <code>span</code> sets how wide each window is: near 0 the curve chases every point, near 1 it is almost a straight line.</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb10"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb10-1"><a href=""></a><span class="fu">library</span>(mgcv)</span>
-<span id="cb10-2"><a href=""></a><span class="fu">ggplot</span>(mpg, <span class="fu">aes</span>(displ, hwy)) <span class="sc">+</span> </span>
-<span id="cb10-3"><a href=""></a>  <span class="fu">geom_point</span>() <span class="sc">+</span> </span>
-<span id="cb10-4"><a href=""></a>  <span class="fu">geom_smooth</span>(<span class="at">method =</span> <span class="st">"gam"</span>, <span class="at">formula =</span> y <span class="sc">~</span> <span class="fu">s</span>(x))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="sourceCode cell-code" id="cb9"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb9-1"><a href=""></a>wiggly <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(mpg, <span class="fu">aes</span>(displ, hwy)) <span class="sc">+</span> <span class="fu">geom_point</span>() <span class="sc">+</span> <span class="fu">geom_smooth</span>(<span class="at">span =</span> <span class="fl">0.2</span>)</span>
+<span id="cb9-2"><a href=""></a>smooth <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(mpg, <span class="fu">aes</span>(displ, hwy)) <span class="sc">+</span> <span class="fu">geom_point</span>() <span class="sc">+</span> <span class="fu">geom_smooth</span>(<span class="at">span =</span> <span class="dv">1</span>)</span>
+<span id="cb9-3"><a href=""></a></span>
+<span id="cb9-4"><a href=""></a>wiggly <span class="sc">+</span> smooth</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch2_files/figure-revealjs/unnamed-chunk-11-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:80.0%"></section>
+<img data-src="ch2_files/figure-revealjs/unnamed-chunk-9-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
+<section class="slide level2">
+
+<p>Neither extreme is honest. A span of 0.2 turns sampling noise into features; a span of 1 flattens the genuine curvature at small engine sizes. Try several before you believe any of them.</p>
+<p><code>loess</code> is <span class="math inline">\(O(n^2)\)</span> in memory, so <code>geom_smooth()</code> switches method automatically once <span class="math inline">\(n\)</span> exceeds <span class="math inline">\(1{,}000\)</span>.</p>
+</section>
+<section class="slide level2">
+
+<p><strong>Generalised additive model (<code>gam</code>)</strong></p>
+<p>The automatic replacement for large samples, supplied by the <code>mgcv</code> package. The formula <code>y ~ s(x)</code> asks for a smooth term in <code>x</code>; use <code>y ~ s(x, bs = "cs")</code> when the data are large.</p>
+<div class="cell" data-layout-align="center">
+<div class="sourceCode cell-code" id="cb10"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb10-1"><a href=""></a><span class="fu">library</span>(mgcv)</span>
+<span id="cb10-2"><a href=""></a><span class="fu">ggplot</span>(mpg, <span class="fu">aes</span>(displ, hwy)) <span class="sc">+</span></span>
+<span id="cb10-3"><a href=""></a>  <span class="fu">geom_point</span>() <span class="sc">+</span></span>
+<span id="cb10-4"><a href=""></a>  <span class="fu">geom_smooth</span>(<span class="at">method =</span> <span class="st">"gam"</span>, <span class="at">formula =</span> y <span class="sc">~</span> <span class="fu">s</span>(x))</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+
+</div>
+<img data-src="ch2_files/figure-revealjs/unnamed-chunk-10-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
 <section class="slide level2">
 
 <p><strong>Linear model (<code>lm</code>)</strong></p>
-<ul>
-<li><code>method = "lm"</code> fits a linear model, giving the line of best fit.</li>
-</ul>
+<p>A straight line, fitted by least squares. Use it when you want to report a slope, and look at the scatterplot first to check that a slope is a fair summary.</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb11"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb11-1"><a href=""></a><span class="fu">ggplot</span>(mpg, <span class="fu">aes</span>(displ, hwy)) <span class="sc">+</span> </span>
-<span id="cb11-2"><a href=""></a>  <span class="fu">geom_point</span>() <span class="sc">+</span> </span>
-<span id="cb11-3"><a href=""></a>  <span class="fu">geom_smooth</span>(<span class="at">method =</span> <span class="st">"lm"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="sourceCode cell-code" id="cb11"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb11-1"><a href=""></a><span class="fu">ggplot</span>(mpg, <span class="fu">aes</span>(displ, hwy)) <span class="sc">+</span></span>
+<span id="cb11-2"><a href=""></a>  <span class="fu">geom_point</span>() <span class="sc">+</span></span>
+<span id="cb11-3"><a href=""></a>  <span class="fu">geom_smooth</span>(<span class="at">method =</span> <span class="st">"lm"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch2_files/figure-revealjs/unnamed-chunk-12-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:80.0%"></section>
+<img data-src="ch2_files/figure-revealjs/unnamed-chunk-11-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"><p>Compare it against the loess curve above. The line understates fuel economy at both ends of the range, which is a hint that displacement enters non-linearly.</p>
+</section>
 <section id="boxplots-and-jittered-points" class="slide level2">
 <h2>Boxplots and jittered points</h2>
-<p>When a set of data includes a categorical variable and one or more continuous variables, you will probably be interested to know how the values of the continuous variables vary with the levels of the categorical variable. Say we’re interested in seeing how fuel economy varies within cars that have the same kind of drivetrain. We might start with a scatterplot like this:</p>
+<p>Suppose we want fuel economy broken down by drivetrain. The obvious plot disappoints:</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb12"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb12-1"><a href=""></a><span class="fu">ggplot</span>(mpg, <span class="fu">aes</span>(drv, hwy)) <span class="sc">+</span> </span>
-<span id="cb12-2"><a href=""></a>  <span class="fu">geom_point</span>()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="sourceCode cell-code" id="cb12"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb12-1"><a href=""></a><span class="fu">ggplot</span>(mpg, <span class="fu">aes</span>(drv, hwy)) <span class="sc">+</span></span>
+<span id="cb12-2"><a href=""></a>  <span class="fu">geom_point</span>()</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch2_files/figure-revealjs/unnamed-chunk-13-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:80.0%"></section>
+<img data-src="ch2_files/figure-revealjs/unnamed-chunk-12-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
 <section class="slide level2">
 
-<p>Because there are few unique values of both <code>drv</code> and <code>hwy</code>, there is a lot of overplotting. Many points are plotted in the same location, and it’s difficult to see the distribution. There are three useful techniques that help alleviate the problem:</p>
+<p>Both variables take few distinct values, so the 234 cars land on a few dozen positions and everything else is hidden underneath. Three geoms deal with this in different ways:</p>
 <ul>
-<li><p>Jittering, <code>geom_jitter()</code>, adds a little random noise to the data which can help avoid overplotting.</p></li>
-<li><p>Boxplots, <code>geom_boxplot()</code>, summarise the shape of the distribution with a handful of summary statistics.</p></li>
-<li><p>Violin plots, <code>geom_violin()</code>, show a compact representation of the “density” of the distribution, highlighting the areas where more points are found.</p></li>
+<li><p><code>geom_jitter()</code> nudges each point by a small random amount, so that overlapping observations become visible. Every observation is still drawn.</p></li>
+<li><p><code>geom_boxplot()</code> replaces the points with five summary numbers and the outliers.</p></li>
+<li><p><code>geom_violin()</code> draws a density estimate, mirrored, so the width of the shape tracks how many observations sit at that value.</p></li>
 </ul>
 </section>
 <section class="slide level2">
 
-<p>These are illustrated below:</p>
-<div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb13"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb13-1"><a href=""></a><span class="fu">ggplot</span>(mpg, <span class="fu">aes</span>(drv, hwy)) <span class="sc">+</span> <span class="fu">geom_jitter</span>()</span>
-<span id="cb13-2"><a href=""></a><span class="fu">ggplot</span>(mpg, <span class="fu">aes</span>(drv, hwy)) <span class="sc">+</span> <span class="fu">geom_boxplot</span>()</span>
-<span id="cb13-3"><a href=""></a><span class="fu">ggplot</span>(mpg, <span class="fu">aes</span>(drv, hwy)) <span class="sc">+</span> <span class="fu">geom_violin</span>()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-</div>
+<div class="cell" data-layout-align="center">
+<div class="sourceCode cell-code" id="cb13"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb13-1"><a href=""></a>by_drv <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(mpg, <span class="fu">aes</span>(drv, hwy))</span>
+<span id="cb13-2"><a href=""></a></span>
+<span id="cb13-3"><a href=""></a>by_drv <span class="sc">+</span> <span class="fu">geom_jitter</span>(<span class="at">width =</span> <span class="fl">0.2</span>) <span class="sc">|</span></span>
+<span id="cb13-4"><a href=""></a>  by_drv <span class="sc">+</span> <span class="fu">geom_boxplot</span>() <span class="sc">|</span></span>
+<span id="cb13-5"><a href=""></a>  by_drv <span class="sc">+</span> <span class="fu">geom_violin</span>()</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
-<img data-src="ch2_files/figure-revealjs/unnamed-chunk-15-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:80.0%"></section>
+</div>
+<img data-src="ch2_files/figure-revealjs/unnamed-chunk-13-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
 <section class="slide level2">
 
-<p>Each method has its strengths and weaknesses. Boxplots summarise the bulk of the distribution with only five numbers, while jittered plots show every point but only work with relatively small datasets. Violin plots give the richest display, but rely on the calculation of a density estimate, which can be hard to interpret.</p>
-<p>For jittered points, <code>geom_jitter()</code> offers the same control over aesthetics as <code>geom_point()</code>: size, colour, and shape. For <code>geom_boxplot()</code> and <code>geom_violin()</code>, you can control the outline colour or the internal fill colour.</p>
+<p>Each has a failure mode. Jittering is honest but collapses once the sample is large. Boxplots are compact but will happily report a tidy five number summary for a bimodal distribution. Violins show the most, at the cost of a density estimate whose smoothness you chose rather than measured.</p>
+<p>Here all three agree on the headline: front wheel drive cars are clearly the most economical, and four wheel drive the least.</p>
+<p><code>geom_jitter()</code> takes the same aesthetics as <code>geom_point()</code>. For boxplots and violins, <code>colour</code> controls the outline and <code>fill</code> the interior.</p>
 </section>
 <section id="histograms-and-frequency-polygons" class="slide level2">
 <h2>Histograms and frequency polygons</h2>
-<p>Both histograms and frequency polygons work in the same way: they bin the data, then count the number of observations in each bin. The only difference is the display: histograms use bars and frequency polygons use lines.</p>
-<p>You can control the width of the bins with the <code>binwidth</code> argument (if you don’t want evenly spaced bins you can use the <code>breaks</code> argument). It is <strong>very important</strong> to experiment with the bin width. The default just splits your data into 30 bins, which is unlikely to be the best choice. You should always try many bin widths, and you may find you need multiple bin widths to tell the full story of your data.</p>
+<p>Both bin a continuous variable and count the observations per bin. The only difference is the drawing: bars for the histogram, a connected line for the frequency polygon.</p>
+<p><code>ggplot2</code> picks 30 bins when you do not say otherwise, and warns you about it, because 30 is a placeholder and not a recommendation.</p>
+<div class="cell" data-layout-align="center">
+<div class="sourceCode cell-code" id="cb14"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb14-1"><a href=""></a>default_hist <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(mpg, <span class="fu">aes</span>(hwy)) <span class="sc">+</span> <span class="fu">geom_histogram</span>()</span>
+<span id="cb14-2"><a href=""></a>default_poly <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(mpg, <span class="fu">aes</span>(hwy)) <span class="sc">+</span> <span class="fu">geom_freqpoly</span>()</span>
+<span id="cb14-3"><a href=""></a></span>
+<span id="cb14-4"><a href=""></a>default_hist <span class="sc">+</span> default_poly</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+
+</div>
+<img data-src="ch2_files/figure-revealjs/unnamed-chunk-14-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
+<section class="slide level2">
+
+<p><strong>Bin width is a choice, not a detail</strong></p>
+<p>Set it with <code>binwidth</code> (or give explicit <code>breaks</code>). Different widths tell different stories, and it is worth looking at several before deciding which one is the story.</p>
+<div class="cell" data-layout-align="center">
+<div class="sourceCode cell-code" id="cb15"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb15-1"><a href=""></a>fine <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(mpg, <span class="fu">aes</span>(hwy)) <span class="sc">+</span> <span class="fu">geom_freqpoly</span>(<span class="at">binwidth =</span> <span class="dv">1</span>)</span>
+<span id="cb15-2"><a href=""></a>coarse <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(mpg, <span class="fu">aes</span>(hwy)) <span class="sc">+</span> <span class="fu">geom_freqpoly</span>(<span class="at">binwidth =</span> <span class="dv">5</span>)</span>
+<span id="cb15-3"><a href=""></a></span>
+<span id="cb15-4"><a href=""></a>fine <span class="sc">+</span> coarse</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+
+</div>
+<img data-src="ch2_files/figure-revealjs/unnamed-chunk-15-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
+<section class="slide level2">
+
+<p>At a width of 1 the data look spiky, because highway figures are recorded as whole numbers and some values are simply more common. At a width of 5 the second mode around 40 mpg has been absorbed into its neighbour. The truth is somewhere in between, and you only find it by trying.</p>
+<p><code>geom_density()</code> offers a smooth alternative, but it assumes the underlying variable is continuous, unbounded and smooth. Fuel economy is bounded below by zero, so a density plot will put mass where no car can exist.</p>
 </section>
 <section class="slide level2">
 
-<div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb14"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb14-1"><a href=""></a><span class="fu">ggplot</span>(mpg, <span class="fu">aes</span>(hwy)) <span class="sc">+</span> </span>
-<span id="cb14-2"><a href=""></a>  <span class="fu">geom_freqpoly</span>(<span class="at">binwidth =</span> <span class="fl">2.5</span>)</span>
-<span id="cb14-3"><a href=""></a><span class="fu">ggplot</span>(mpg, <span class="fu">aes</span>(hwy)) <span class="sc">+</span> </span>
-<span id="cb14-4"><a href=""></a>  <span class="fu">geom_freqpoly</span>(<span class="at">binwidth =</span> <span class="dv">1</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p><strong>Comparing subgroups</strong></p>
+<p>Map the grouping variable to <code>colour</code> for a frequency polygon, or to <code>fill</code> plus a facet for a histogram.</p>
+<div class="cell" data-layout-align="center">
+<div class="sourceCode cell-code" id="cb16"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb16-1"><a href=""></a>overlaid <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(mpg, <span class="fu">aes</span>(displ, <span class="at">colour =</span> drv)) <span class="sc">+</span></span>
+<span id="cb16-2"><a href=""></a>  <span class="fu">geom_freqpoly</span>(<span class="at">binwidth =</span> <span class="fl">0.5</span>)</span>
+<span id="cb16-3"><a href=""></a>stacked <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(mpg, <span class="fu">aes</span>(displ, <span class="at">fill =</span> drv)) <span class="sc">+</span></span>
+<span id="cb16-4"><a href=""></a>  <span class="fu">geom_histogram</span>(<span class="at">binwidth =</span> <span class="fl">0.5</span>) <span class="sc">+</span></span>
+<span id="cb16-5"><a href=""></a>  <span class="fu">facet_wrap</span>(<span class="sc">~</span>drv, <span class="at">ncol =</span> <span class="dv">1</span>)</span>
+<span id="cb16-6"><a href=""></a></span>
+<span id="cb16-7"><a href=""></a>overlaid <span class="sc">+</span> stacked</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+
 </div>
-
-<img data-src="ch2_files/figure-revealjs/unnamed-chunk-17-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:80.0%"></section>
-<section class="slide level2">
-
-<p><strong>Density plot</strong></p>
-<p>An alternative to the frequency polygon is the density plot, <code>geom_density()</code>. A little care is required if you’re using density plots: compared to frequency polygons they are harder to interpret since the underlying computations are more complex. They also make assumptions that are not true for all data, namely that the underlying distribution is continuous, unbounded, and smooth.</p>
+<img data-src="ch2_files/figure-revealjs/unnamed-chunk-16-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"><p>Overlaid lines make the groups easy to compare and hard to read individually; the facets do the opposite.</p>
 </section>
-<section class="slide level2">
-
-<p><strong>Distributions of different subgroups</strong></p>
-<p>To compare the distributions of different subgroups, you can map a categorical variable to either fill (for <code>geom_histogram()</code>) or colour (for <code>geom_freqpoly()</code>). It’s easier to compare distributions using the frequency polygon because the underlying perceptual task is easier. You can also use faceting: this makes comparisons a little harder, but it’s easier to see the distribution of each group.</p>
-<div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb15"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb15-1"><a href=""></a><span class="fu">ggplot</span>(mpg, <span class="fu">aes</span>(displ, <span class="at">colour =</span> drv)) <span class="sc">+</span> </span>
-<span id="cb15-2"><a href=""></a>  <span class="fu">geom_freqpoly</span>(<span class="at">binwidth =</span> <span class="fl">0.5</span>)</span>
-<span id="cb15-3"><a href=""></a><span class="fu">ggplot</span>(mpg, <span class="fu">aes</span>(displ, <span class="at">fill =</span> drv)) <span class="sc">+</span> </span>
-<span id="cb15-4"><a href=""></a>  <span class="fu">geom_histogram</span>(<span class="at">binwidth =</span> <span class="fl">0.5</span>) <span class="sc">+</span> </span>
-<span id="cb15-5"><a href=""></a>  <span class="fu">facet_wrap</span>(<span class="sc">~</span>drv, <span class="at">ncol =</span> <span class="dv">1</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-</div>
-
-<img data-src="ch2_files/figure-revealjs/unnamed-chunk-19-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:80.0%"></section>
 <section id="bar-charts" class="slide level2">
 <h2>Bar charts</h2>
-<p>The discrete analogue of the histogram is the bar chart, <code>geom_bar()</code>. It’s easy to use:</p>
+<p><code>geom_bar()</code> is the categorical counterpart of the histogram: it counts rows.</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb16"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb16-1"><a href=""></a><span class="fu">ggplot</span>(mpg, <span class="fu">aes</span>(manufacturer)) <span class="sc">+</span> </span>
-<span id="cb16-2"><a href=""></a>  <span class="fu">geom_bar</span>()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="sourceCode cell-code" id="cb17"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb17-1"><a href=""></a><span class="fu">ggplot</span>(mpg, <span class="fu">aes</span>(manufacturer)) <span class="sc">+</span></span>
+<span id="cb17-2"><a href=""></a>  <span class="fu">geom_bar</span>()</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch2_files/figure-revealjs/unnamed-chunk-20-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:80.0%"><p>(You’ll learn how to fix the labels in §17.4.2).</p>
+<img data-src="ch2_files/figure-revealjs/unnamed-chunk-17-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
+<section class="slide level2">
+
+<p>The labels collide. The quickest fix is to put the categorical variable on the <code>y</code> axis, which also frees up room for long names:</p>
+<div class="cell" data-layout-align="center">
+<div class="sourceCode cell-code" id="cb18"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb18-1"><a href=""></a><span class="fu">ggplot</span>(mpg, <span class="fu">aes</span>(<span class="at">y =</span> manufacturer)) <span class="sc">+</span></span>
+<span id="cb18-2"><a href=""></a>  <span class="fu">geom_bar</span>()</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+
+</div>
+<img data-src="ch2_files/figure-revealjs/unnamed-chunk-18-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"><p>Chapter 17 covers the other route, rotating the text through the theme.</p>
 </section>
 <section class="slide level2">
 
-<p>Bar charts can be confusing because there are two rather different plots that are both commonly called bar charts. The above form expects you to have unsummarised data, and each observation contributes one unit to the height of each bar. The other form of bar chart is used for presummarised data. For example, you might have three drugs with their average effect:</p>
-<div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb17"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb17-1"><a href=""></a>drugs <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(</span>
-<span id="cb17-2"><a href=""></a>  <span class="at">drug =</span> <span class="fu">c</span>(<span class="st">"a"</span>, <span class="st">"b"</span>, <span class="st">"c"</span>),</span>
-<span id="cb17-3"><a href=""></a>  <span class="at">effect =</span> <span class="fu">c</span>(<span class="fl">4.2</span>, <span class="fl">9.7</span>, <span class="fl">6.1</span>)</span>
-<span id="cb17-4"><a href=""></a>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p><strong>Counting versus plotting a number you already have</strong></p>
+<p>Two different plots share the name “bar chart”. The one above counts raw observations. The other draws a value that has already been computed:</p>
+<div class="cell" data-layout-align="center">
+<div class="sourceCode cell-code" id="cb19"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb19-1"><a href=""></a>hwy_by_class <span class="ot">&lt;-</span> <span class="fu">aggregate</span>(hwy <span class="sc">~</span> class, <span class="at">data =</span> mpg, <span class="at">FUN =</span> mean)</span>
+<span id="cb19-2"><a href=""></a>hwy_by_class</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>       class      hwy
+1    2seater 24.80000
+2    compact 28.29787
+3    midsize 27.29268
+4    minivan 22.36364
+5     pickup 16.87879
+6 subcompact 28.14286
+7        suv 18.12903</code></pre>
+</div>
 </div>
 </section>
 <section class="slide level2">
 
-<p>To display this sort of data, you need to tell <code>geom_bar()</code> to not run the default stat which bins and counts the data. However, we think it’s even better to use <code>geom_point()</code> because points take up less space than bars, and don’t require that the y axis includes 0.</p>
-<div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb18"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb18-1"><a href=""></a><span class="fu">ggplot</span>(drugs, <span class="fu">aes</span>(drug, effect)) <span class="sc">+</span> <span class="fu">geom_bar</span>(<span class="at">stat =</span> <span class="st">"identity"</span>)</span>
-<span id="cb18-2"><a href=""></a><span class="fu">ggplot</span>(drugs, <span class="fu">aes</span>(drug, effect)) <span class="sc">+</span> <span class="fu">geom_point</span>()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-</div>
+<p>For pre-summarised data use <code>geom_col()</code>, which draws the value as it stands. <code>geom_bar(stat = "identity")</code> does the same thing and is what you will see in older code.</p>
+<p>Often <code>geom_point()</code> is the better choice: a point needs less ink than a bar, and it does not oblige you to start the axis at zero.</p>
+<div class="cell" data-layout-align="center">
+<div class="sourceCode cell-code" id="cb21"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb21-1"><a href=""></a>bars <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(hwy_by_class, <span class="fu">aes</span>(hwy, class)) <span class="sc">+</span> <span class="fu">geom_col</span>()</span>
+<span id="cb21-2"><a href=""></a>dots <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(hwy_by_class, <span class="fu">aes</span>(hwy, class)) <span class="sc">+</span> <span class="fu">geom_point</span>()</span>
+<span id="cb21-3"><a href=""></a></span>
+<span id="cb21-4"><a href=""></a>bars <span class="sc">+</span> dots</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
-<img data-src="ch2_files/figure-revealjs/unnamed-chunk-23-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:80.0%"></section>
-<section id="time-series-with-line-and-path-plots" class="slide level2">
-<h2>Time series with line and path plots</h2>
-<p>Line and path plots are typically used for time series data. Line plots join the points from left to right, while path plots join them in the order that they appear in the dataset (in other words, a line plot is a path plot of the data sorted by x value). Line plots usually have time on the x-axis, showing how a single variable has changed over time. Path plots show how two variables have simultaneously changed over time, with time encoded in the way that observations are connected.</p>
+</div>
+<img data-src="ch2_files/figure-revealjs/unnamed-chunk-20-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
+<section id="time-series-lines-and-paths" class="slide level2">
+<h2>Time series: lines and paths</h2>
+<p><code>geom_line()</code> joins observations from left to right. <code>geom_path()</code> joins them in the order they appear in the data. A line plot is therefore a path plot of data sorted by <code>x</code>.</p>
+<p>Use a line to follow one variable through time. Use a path to follow two variables at once, with time encoded in the route rather than in an axis.</p>
+<p><code>mpg</code> has only two years, so these examples switch to <code>economics</code>, a monthly record of the US economy.</p>
 </section>
 <section class="slide level2">
 
-<p><strong>Time series</strong></p>
-<p>Because the year variable in the <code>mpg</code> dataset only has two values, we’ll show some time series plots using the <code>economics</code> dataset, which contains economic data on the US measured over the last 40 years. The figure below shows two plots of unemployment over time, both produced using <code>geom_line()</code>. The first shows the unemployment rate while the second shows the median number of weeks unemployed. We can already see some differences in these two variables, particularly in the last peak, where the unemployment percentage is lower than it was in the preceding peaks, but the length of unemployment is high.</p>
+<div class="cell" data-layout-align="center">
+<div class="sourceCode cell-code" id="cb22"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb22-1"><a href=""></a>rate <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(economics, <span class="fu">aes</span>(date, unemploy <span class="sc">/</span> pop)) <span class="sc">+</span> <span class="fu">geom_line</span>()</span>
+<span id="cb22-2"><a href=""></a>duration <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(economics, <span class="fu">aes</span>(date, uempmed)) <span class="sc">+</span> <span class="fu">geom_line</span>()</span>
+<span id="cb22-3"><a href=""></a></span>
+<span id="cb22-4"><a href=""></a>rate <span class="sc">+</span> duration</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+
+</div>
+<img data-src="ch2_files/figure-revealjs/unnamed-chunk-21-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"><p>The two series move together for most of the record and then part company at the last peak: a smaller share of the population is unemployed than in earlier recessions, but those who are stay unemployed for much longer.</p>
 </section>
 <section class="slide level2">
 
-<div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb19"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb19-1"><a href=""></a><span class="fu">ggplot</span>(economics, <span class="fu">aes</span>(date, unemploy <span class="sc">/</span> pop)) <span class="sc">+</span></span>
-<span id="cb19-2"><a href=""></a>  <span class="fu">geom_line</span>()</span>
-<span id="cb19-3"><a href=""></a><span class="fu">ggplot</span>(economics, <span class="fu">aes</span>(date, uempmed)) <span class="sc">+</span></span>
-<span id="cb19-4"><a href=""></a>  <span class="fu">geom_line</span>()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p><strong>Putting both on one plot</strong></p>
+<p>A scatterplot of the two would show the relationship and lose the chronology. Joining consecutive months with a path keeps both.</p>
+<div class="cell" data-layout-align="center">
+<div class="sourceCode cell-code" id="cb23"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb23-1"><a href=""></a>plain <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(economics, <span class="fu">aes</span>(unemploy <span class="sc">/</span> pop, uempmed)) <span class="sc">+</span></span>
+<span id="cb23-2"><a href=""></a>  <span class="fu">geom_path</span>() <span class="sc">+</span></span>
+<span id="cb23-3"><a href=""></a>  <span class="fu">geom_point</span>()</span>
+<span id="cb23-4"><a href=""></a>timed <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(economics, <span class="fu">aes</span>(unemploy <span class="sc">/</span> pop, uempmed)) <span class="sc">+</span></span>
+<span id="cb23-5"><a href=""></a>  <span class="fu">geom_path</span>(<span class="at">colour =</span> <span class="st">"grey50"</span>) <span class="sc">+</span></span>
+<span id="cb23-6"><a href=""></a>  <span class="fu">geom_point</span>(<span class="fu">aes</span>(<span class="at">colour =</span> date))</span>
+<span id="cb23-7"><a href=""></a></span>
+<span id="cb23-8"><a href=""></a>plain <span class="sc">+</span> timed</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+
 </div>
-
-<img data-src="ch2_files/figure-revealjs/unnamed-chunk-25-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:80.0%"></section>
+<img data-src="ch2_files/figure-revealjs/unnamed-chunk-22-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
 <section class="slide level2">
 
-<p><strong>Path plots</strong></p>
-<p>To examine this relationship in greater detail, we would like to draw both time series on the same plot. We could draw a scatterplot of unemployment rate vs.&nbsp;length of unemployment, but then we could no longer see the evolution over time. The solution is to join points adjacent in time with line segments, forming a <em>path</em> plot.</p>
-<p>Below we plot unemployment rate vs.&nbsp;length of unemployment and join the individual observations with a path. Because of the many line crossings, the direction in which time flows isn’t easy to see in the first plot. In the second plot, we colour the points to make it easier to see the direction of time.</p>
-</section>
-<section class="slide level2">
-
-<div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb20"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb20-1"><a href=""></a><span class="fu">ggplot</span>(economics, <span class="fu">aes</span>(unemploy <span class="sc">/</span> pop, uempmed)) <span class="sc">+</span> </span>
-<span id="cb20-2"><a href=""></a>  <span class="fu">geom_path</span>() <span class="sc">+</span></span>
-<span id="cb20-3"><a href=""></a>  <span class="fu">geom_point</span>()</span>
-<span id="cb20-4"><a href=""></a></span>
-<span id="cb20-5"><a href=""></a>year <span class="ot">&lt;-</span> <span class="cf">function</span>(x) <span class="fu">as.POSIXlt</span>(x)<span class="sc">$</span>year <span class="sc">+</span> <span class="dv">1900</span></span>
-<span id="cb20-6"><a href=""></a><span class="fu">ggplot</span>(economics, <span class="fu">aes</span>(unemploy <span class="sc">/</span> pop, uempmed)) <span class="sc">+</span> </span>
-<span id="cb20-7"><a href=""></a>  <span class="fu">geom_path</span>(<span class="at">colour =</span> <span class="st">"grey50"</span>) <span class="sc">+</span></span>
-<span id="cb20-8"><a href=""></a>  <span class="fu">geom_point</span>(<span class="fu">aes</span>(<span class="at">colour =</span> <span class="fu">year</span>(date)))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-</div>
-
-<img data-src="ch2_files/figure-revealjs/unnamed-chunk-27-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:80.0%"></section>
-<section class="slide level2">
-
-<p>We can see that unemployment rate and length of unemployment are highly correlated, but in recent years the length of unemployment has been increasing relative to the unemployment rate.</p>
-<p>With longitudinal data, you often want to display multiple time series on each plot, each series representing one individual. To do this you need to map the group aesthetic to a variable encoding the group membership of each observation. This is explained in more depth in Chapter 4.</p>
+<p>The first plot is a tangle: the path crosses itself often enough that you cannot tell which way time runs. Colouring the points by <code>date</code> fixes that at no cost, and the colour bar doubles as a key.</p>
+<p>Read the second plot from dark to light. The loops are business cycles, and they have been drifting upwards: the same unemployment rate now comes with longer spells out of work than it did in the 1970s.</p>
+<p>When each row belongs to one of several units followed over time, map the <code>group</code> aesthetic to the unit identifier so that the lines do not run into each other. Chapter 4 covers grouped data properly.</p>
 </section>
 <section id="exercises-4" class="slide level2">
 <h2>Exercises</h2>
 <ol type="1">
-<li><p>What’s the problem with the plot created by <code>ggplot(mpg, aes(cty, hwy)) + geom_point()</code>? Which of the geoms described above is most effective at remedying the problem?</p></li>
-<li><p>One challenge with <code>ggplot(mpg, aes(class, hwy)) + geom_boxplot()</code> is that the ordering of <code>class</code> is alphabetical, which is not terribly useful. How could you change the factor levels to be more informative?</p></li>
-</ol>
-<ul>
-<li>Rather than reordering the factor by hand, you can do it automatically based on the data: <code>ggplot(mpg, aes(reorder(class, hwy), hwy)) + geom_boxplot()</code>. What does <code>reorder()</code> do? Read the documentation.</li>
-</ul>
-<ol start="3" type="1">
-<li>Explore the distribution of the carat variable in the <code>diamonds</code> dataset. What binwidth reveals the most interesting patterns?</li>
+<li><p><code>ggplot(mpg, aes(cty, hwy)) + geom_point()</code> hides how many cars sit at each pair of values. Fix it twice, once with <code>alpha</code> and once with <code>geom_jitter()</code>. Which fix would you use for these data, and why?</p></li>
+<li><p>Boxplots of <code>hwy</code> by <code>class</code> come out in alphabetical order, which carries no information. Redraw them with <code>reorder(class, hwy)</code> and explain what <code>reorder()</code> returns.</p></li>
+<li><p>Draw <code>hwy</code> as a histogram with binwidths of 1, 2 and 5. Which one would you put on a slide? Name one feature the narrowest shows that the widest hides.</p></li>
+<li><p>Compare the <code>hwy</code> distribution of four wheel drive cars against the other two drivetrains, first with <code>geom_freqpoly()</code> and colour, then with <code>geom_histogram()</code> and facets. State one thing each version makes easier.</p></li>
 </ol>
 </section>
 <section class="slide level2">
 
-<ol start="4" type="1">
-<li><p>Explore the distribution of the price variable in the <code>diamonds</code> data. How does the distribution vary by cut?</p></li>
-<li><p>You now know (at least) three ways to compare the distributions of subgroups: <code>geom_violin()</code>, <code>geom_freqpoly()</code> and the colour aesthetic, or <code>geom_histogram()</code> and faceting. What are the strengths and weaknesses of each approach? What other approaches could you try?</p></li>
-<li><p>Read the documentation for <code>geom_bar()</code>. What does the <code>weight</code> aesthetic do?</p></li>
-<li><p>Using the techniques already discussed in this chapter, come up with three ways to visualise a 2d categorical distribution. Try them out by visualising the distribution of <code>model</code> and <code>manufacturer</code>, <code>trans</code> and <code>class</code>, and <code>cyl</code> and <code>trans</code>.</p></li>
+<ol start="5" type="1">
+<li><p>Read <code>?geom_bar</code> and find the <code>weight</code> aesthetic. Use it to draw bars whose height is total <code>cty</code> per <code>class</code> rather than a count. What question does the weighted chart answer that the count chart does not?</p></li>
+<li><p>Using <code>economics</code>, plot <code>psavert</code> against <code>date</code> with <code>geom_line()</code>, then <code>psavert</code> against <code>uempmed</code> with <code>geom_path()</code>. What does the path show that the two separate series do not?</p></li>
+<li><p><code>drv</code> and <code>class</code> are both categorical. Produce three different plots of their joint distribution using only geoms from this chapter, and say which one you would show first.</p></li>
 </ol>
 </section></section>
 <section>
@@ -670,117 +780,145 @@ Yu-You Liou
 <h1>Modifying the axes</h1>
 
 </section>
-<section id="modifying-the-axes-1" class="slide level2">
-<h2>Modifying the axes</h2>
-<p>You’ll learn the full range of options available in later chapters, but two families of useful helpers let you make the most common modifications. <code>xlab()</code> and <code>ylab()</code> modify the x- and y-axis labels:</p>
+<section id="labels" class="slide level2">
+<h2>Labels</h2>
+<p>Later chapters cover scales in full. Two families of helpers handle the common cases.</p>
+<p><code>xlab()</code> and <code>ylab()</code> replace the axis labels, and <code>NULL</code> removes them. Variable names are rarely what a reader needs to see.</p>
+<div class="cell" data-layout-align="center">
+<div class="sourceCode cell-code" id="cb24"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb24-1"><a href=""></a>raw <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(mpg, <span class="fu">aes</span>(cty, hwy)) <span class="sc">+</span></span>
+<span id="cb24-2"><a href=""></a>  <span class="fu">geom_point</span>(<span class="at">alpha =</span> <span class="dv">1</span> <span class="sc">/</span> <span class="dv">3</span>)</span>
+<span id="cb24-3"><a href=""></a>labelled <span class="ot">&lt;-</span> raw <span class="sc">+</span></span>
+<span id="cb24-4"><a href=""></a>  <span class="fu">xlab</span>(<span class="st">"City driving (mpg)"</span>) <span class="sc">+</span></span>
+<span id="cb24-5"><a href=""></a>  <span class="fu">ylab</span>(<span class="st">"Highway driving (mpg)"</span>)</span>
+<span id="cb24-6"><a href=""></a>bare <span class="ot">&lt;-</span> raw <span class="sc">+</span></span>
+<span id="cb24-7"><a href=""></a>  <span class="fu">xlab</span>(<span class="cn">NULL</span>) <span class="sc">+</span></span>
+<span id="cb24-8"><a href=""></a>  <span class="fu">ylab</span>(<span class="cn">NULL</span>)</span>
+<span id="cb24-9"><a href=""></a></span>
+<span id="cb24-10"><a href=""></a>raw <span class="sc">+</span> labelled <span class="sc">+</span> bare</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+
+</div>
+<img data-src="ch2_files/figure-revealjs/unnamed-chunk-23-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
+<section class="slide level2">
+
+<p>Two things to notice in that code. <code>alpha = 1 / 3</code> makes each point one third opaque, so that repeated observations show up as darker spots — the fix for the overplotting this pair of variables suffers from.</p>
+<p>And the plot object <code>raw</code> was reused three times instead of being retyped. A <code>ggplot</code> object is an ordinary R value: build it once, then add to it.</p>
 </section>
-<section class="slide level2">
+<section id="limits" class="slide level2">
+<h2>Limits</h2>
+<p><code>xlim()</code> and <code>ylim()</code> restrict the range. For a discrete axis, list the levels to keep; for a continuous one, give two numbers, using <code>NA</code> where you want the default.</p>
+<div class="cell" data-layout-align="center">
+<div class="sourceCode cell-code" id="cb25"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb25-1"><a href=""></a>full <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(mpg, <span class="fu">aes</span>(drv, hwy)) <span class="sc">+</span></span>
+<span id="cb25-2"><a href=""></a>  <span class="fu">geom_jitter</span>(<span class="at">width =</span> <span class="fl">0.25</span>)</span>
+<span id="cb25-3"><a href=""></a>both_limits <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(mpg, <span class="fu">aes</span>(drv, hwy)) <span class="sc">+</span></span>
+<span id="cb25-4"><a href=""></a>  <span class="fu">geom_jitter</span>(<span class="at">width =</span> <span class="fl">0.25</span>, <span class="at">na.rm =</span> <span class="cn">TRUE</span>) <span class="sc">+</span></span>
+<span id="cb25-5"><a href=""></a>  <span class="fu">xlim</span>(<span class="st">"f"</span>, <span class="st">"r"</span>) <span class="sc">+</span></span>
+<span id="cb25-6"><a href=""></a>  <span class="fu">ylim</span>(<span class="dv">20</span>, <span class="dv">30</span>)</span>
+<span id="cb25-7"><a href=""></a>upper_only <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(mpg, <span class="fu">aes</span>(drv, hwy)) <span class="sc">+</span></span>
+<span id="cb25-8"><a href=""></a>  <span class="fu">geom_jitter</span>(<span class="at">width =</span> <span class="fl">0.25</span>, <span class="at">na.rm =</span> <span class="cn">TRUE</span>) <span class="sc">+</span></span>
+<span id="cb25-9"><a href=""></a>  <span class="fu">ylim</span>(<span class="cn">NA</span>, <span class="dv">30</span>)</span>
+<span id="cb25-10"><a href=""></a></span>
+<span id="cb25-11"><a href=""></a>full <span class="sc">+</span> both_limits <span class="sc">+</span> upper_only</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
-<div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb21"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb21-1"><a href=""></a><span class="fu">ggplot</span>(mpg, <span class="fu">aes</span>(cty, hwy)) <span class="sc">+</span></span>
-<span id="cb21-2"><a href=""></a>  <span class="fu">geom_point</span>(<span class="at">alpha =</span> <span class="dv">1</span> <span class="sc">/</span> <span class="dv">3</span>)</span>
-<span id="cb21-3"><a href=""></a></span>
-<span id="cb21-4"><a href=""></a><span class="fu">ggplot</span>(mpg, <span class="fu">aes</span>(cty, hwy)) <span class="sc">+</span></span>
-<span id="cb21-5"><a href=""></a>  <span class="fu">geom_point</span>(<span class="at">alpha =</span> <span class="dv">1</span> <span class="sc">/</span> <span class="dv">3</span>) <span class="sc">+</span> </span>
-<span id="cb21-6"><a href=""></a>  <span class="fu">xlab</span>(<span class="st">"city driving (mpg)"</span>) <span class="sc">+</span> </span>
-<span id="cb21-7"><a href=""></a>  <span class="fu">ylab</span>(<span class="st">"highway driving (mpg)"</span>)</span>
-<span id="cb21-8"><a href=""></a></span>
-<span id="cb21-9"><a href=""></a><span class="co"># Remove the axis labels with NULL</span></span>
-<span id="cb21-10"><a href=""></a><span class="fu">ggplot</span>(mpg, <span class="fu">aes</span>(cty, hwy)) <span class="sc">+</span></span>
-<span id="cb21-11"><a href=""></a>  <span class="fu">geom_point</span>(<span class="at">alpha =</span> <span class="dv">1</span> <span class="sc">/</span> <span class="dv">3</span>) <span class="sc">+</span> </span>
-<span id="cb21-12"><a href=""></a>  <span class="fu">xlab</span>(<span class="cn">NULL</span>) <span class="sc">+</span> </span>
-<span id="cb21-13"><a href=""></a>  <span class="fu">ylab</span>(<span class="cn">NULL</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-
-<img data-src="ch2_files/figure-revealjs/unnamed-chunk-29-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:80.0%"></section>
+<img data-src="ch2_files/figure-revealjs/unnamed-chunk-24-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
 <section class="slide level2">
 
-<p><code>xlim()</code> and <code>ylim()</code> modify the limits of axes:</p>
-<div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb22"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb22-1"><a href=""></a><span class="fu">ggplot</span>(mpg, <span class="fu">aes</span>(drv, hwy)) <span class="sc">+</span></span>
-<span id="cb22-2"><a href=""></a>  <span class="fu">geom_jitter</span>(<span class="at">width =</span> <span class="fl">0.25</span>)</span>
-<span id="cb22-3"><a href=""></a></span>
-<span id="cb22-4"><a href=""></a><span class="fu">ggplot</span>(mpg, <span class="fu">aes</span>(drv, hwy)) <span class="sc">+</span></span>
-<span id="cb22-5"><a href=""></a>  <span class="fu">geom_jitter</span>(<span class="at">width =</span> <span class="fl">0.25</span>) <span class="sc">+</span> </span>
-<span id="cb22-6"><a href=""></a>  <span class="fu">xlim</span>(<span class="st">"f"</span>, <span class="st">"r"</span>) <span class="sc">+</span> </span>
-<span id="cb22-7"><a href=""></a>  <span class="fu">ylim</span>(<span class="dv">20</span>, <span class="dv">30</span>)</span>
-<span id="cb22-8"><a href=""></a><span class="co">#&gt; Warning: Removed 138 rows containing missing values or values outside the scale range</span></span>
-<span id="cb22-9"><a href=""></a><span class="co">#&gt; (`geom_point()`).</span></span>
-<span id="cb22-10"><a href=""></a>  </span>
-<span id="cb22-11"><a href=""></a><span class="co"># For continuous scales, use NA to set only one limit</span></span>
-<span id="cb22-12"><a href=""></a><span class="fu">ggplot</span>(mpg, <span class="fu">aes</span>(drv, hwy)) <span class="sc">+</span></span>
-<span id="cb22-13"><a href=""></a>  <span class="fu">geom_jitter</span>(<span class="at">width =</span> <span class="fl">0.25</span>, <span class="at">na.rm =</span> <span class="cn">TRUE</span>) <span class="sc">+</span> </span>
-<span id="cb22-14"><a href=""></a>  <span class="fu">ylim</span>(<span class="cn">NA</span>, <span class="dv">30</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-</div>
-
-<img data-src="ch2_files/figure-revealjs/unnamed-chunk-31-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:80.0%"></section>
-<section class="slide level2">
-
-<p>Changing the axes limits sets values outside the range to <code>NA</code>. You can suppress the associated warning with <code>na.rm = TRUE</code>, but be careful. If your plot calculates summary statistics (e.g., sample mean), this conversion to <code>NA</code> occurs before the summary statistics are computed, and may lead to undesirable results in some situations.</p>
+<p><strong>A warning worth reading</strong></p>
+<p>Setting limits does not zoom. It converts every observation outside the range to <code>NA</code> and then drops it, which is why <code>ggplot2</code> prints a message telling you how many rows went missing. <code>na.rm = TRUE</code> silences the message; it does not keep the data.</p>
+<p>That distinction matters as soon as a layer computes something. A boxplot or a smoother fitted after <code>ylim()</code> is fitted to the surviving subset, so the median you read off is the median of the cars that happened to fall inside the window. When you want to zoom without discarding data, use <code>coord_cartesian()</code> instead — Chapter 15 explains why it behaves differently.</p>
+</section>
+<section id="exercises-5" class="slide level2">
+<h2>Exercises</h2>
+<ol type="1">
+<li><p>Draw <code>cty</code> against <code>hwy</code> with <code>ylim(20, 40)</code> and again with <code>coord_cartesian(ylim = c(20, 40))</code>. Add <code>geom_smooth()</code> to both. Where do the two fitted curves disagree, and why?</p></li>
+<li><p>Rewrite one of the plots in this section using <code>labs()</code> instead of <code>xlab()</code> and <code>ylab()</code>. What else can <code>labs()</code> set that the older helpers cannot?</p></li>
+<li><p>Build a base plot and store it, then produce three variants from it by adding different layers. Confirm that the stored object is unchanged afterwards.</p></li>
+</ol>
 </section></section>
 <section>
 <section id="output" class="title-slide slide level1 center">
 <h1>Output</h1>
 
 </section>
-<section id="output-1" class="slide level2">
-<h2>Output</h2>
-<p>Most of the time you create a plot object and immediately plot it, but you can also save a plot to a variable and manipulate it:</p>
-<div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb23"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb23-1"><a href=""></a>p <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(mpg, <span class="fu">aes</span>(displ, hwy, <span class="at">colour =</span> <span class="fu">factor</span>(cyl))) <span class="sc">+</span></span>
-<span id="cb23-2"><a href=""></a>  <span class="fu">geom_point</span>()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-</div>
-</section>
-<section class="slide level2">
-
-<p>Once you have a plot object, there are a few things you can do with it:</p>
-<p><strong>Render on screen</strong></p>
-<ul>
-<li>Render it on screen with <code>print()</code>. This happens automatically when running interactively, but inside a loop or function, you’ll need to <code>print()</code> it yourself.</li>
-</ul>
+<section id="a-plot-is-an-object" class="slide level2">
+<h2>A plot is an object</h2>
+<p>Usually you type a plot and look at it. But <code>ggplot()</code> returns a value like any other function, and you can keep it:</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb24"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb24-1"><a href=""></a><span class="fu">print</span>(p)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-
+<div class="sourceCode cell-code" id="cb26"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb26-1"><a href=""></a>p <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(mpg, <span class="fu">aes</span>(displ, hwy, <span class="at">colour =</span> <span class="fu">factor</span>(cyl))) <span class="sc">+</span></span>
+<span id="cb26-2"><a href=""></a>  <span class="fu">geom_point</span>()</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 </div>
-<img data-src="ch2_files/figure-revealjs/unnamed-chunk-33-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:80.0%"></section>
-<section class="slide level2">
-
-<p><strong>Save to disk</strong></p>
-<ul>
-<li>Save it to disk with <code>ggsave()</code>, described in §17.5.</li>
-</ul>
-<div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb25"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb25-1"><a href=""></a><span class="co"># Save png to disk</span></span>
-<span id="cb25-2"><a href=""></a><span class="fu">ggsave</span>(<span class="st">"plot.png"</span>, p, <span class="at">width =</span> <span class="dv">5</span>, <span class="at">height =</span> <span class="dv">5</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-</div>
+<p>Nothing is drawn. The object holds the recipe; drawing happens when it is printed.</p>
 </section>
 <section class="slide level2">
 
-<p><strong>Briefly describe</strong></p>
-<ul>
-<li>Briefly describe its structure with <code>summary()</code>.</li>
-</ul>
-<div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb26"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb26-1"><a href=""></a><span class="fu">summary</span>(p)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p><strong>Print it</strong></p>
+<p>At the console, printing is automatic. Inside a loop, a function or an <code>if</code> block it is not, which is the usual explanation for a script that produces no plots.</p>
+<div class="cell" data-layout-align="center">
+<div class="sourceCode cell-code" id="cb27"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb27-1"><a href=""></a><span class="fu">print</span>(p)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+
+</div>
+<img data-src="ch2_files/figure-revealjs/unnamed-chunk-26-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
+<section class="slide level2">
+
+<p><strong>Save it</strong></p>
+<p><code>ggsave()</code> writes the last plot, or a named one, to a file. It picks the format from the extension and the resolution from the size you ask for.</p>
+<div class="cell" data-layout-align="center">
+<div class="sourceCode cell-code" id="cb28"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb28-1"><a href=""></a><span class="fu">ggsave</span>(<span class="st">"fuel-economy.png"</span>, p, <span class="at">width =</span> <span class="dv">5</span>, <span class="at">height =</span> <span class="dv">5</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</div>
+<p>Set <code>width</code> and <code>height</code> in inches rather than resizing afterwards: scaling an image after the fact shrinks the text along with the plot, which is how figures end up with unreadable axis labels. Chapter 17 covers this in more detail.</p>
+</section>
+<section class="slide level2">
+
+<p><strong>Inspect it</strong></p>
+<p><code>summary()</code> reports the data, the mappings and the layers, which is a quick way to check what a plot you inherited actually does.</p>
+<div class="cell" data-layout-align="center">
+<div class="sourceCode cell-code" id="cb29"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb29-1"><a href=""></a><span class="fu">summary</span>(p)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>data: manufacturer, model, displ, year, cyl, trans, drv, cty, hwy, fl,
   class [234x11]
 mapping:  x = ~displ, y = ~hwy, colour = ~factor(cyl)
-faceting:  &lt;empty&gt; 
+faceting: &lt;ggproto object: Class FacetNull, Facet, gg&gt;
+    compute_layout: function
+    draw_back: function
+    draw_front: function
+    draw_labels: function
+    draw_panels: function
+    finish_data: function
+    init_scales: function
+    map_data: function
+    params: list
+    setup_data: function
+    setup_params: function
+    shrink: TRUE
+    train_scales: function
+    vars: function
+    super:  &lt;ggproto object: Class FacetNull, Facet, gg&gt;
 -----------------------------------
 geom_point: na.rm = FALSE
 stat_identity: na.rm = FALSE
 position_identity </code></pre>
 </div>
 </div>
-<p>You’ll learn more about how to manipulate these objects in Chapter 18.</p>
+<p>Chapter 18 goes further, treating plot objects as things a programme can build and modify.</p>
+</section>
+<section id="recap" class="slide level2">
+<h2>Recap</h2>
+<ul>
+<li><p>Data, mappings and at least one layer. Every plot, every time.</p></li>
+<li><p>Inside <code>aes()</code> you name a variable; outside it you give a value.</p></li>
+<li><p>Extra categorical variables go in as colour, shape or a facet. Colour to compare groups, facets to describe them.</p></li>
+<li><p>The geom is the only thing that changes between a scatterplot, a boxplot and a histogram. Learn the skeleton once and the rest is vocabulary.</p></li>
+<li><p>Bin widths, smoother spans and axis limits are choices you make, and each of them can manufacture a pattern that is not in the data.</p></li>
+<li><p>A plot is an R object. Build it once, reuse it, and save it with <code>ggsave()</code>.</p></li>
+</ul>
 </section>
 <section id="acknowledgement" class="slide level2">
 <h2>Acknowledgement</h2>
 <ul>
-<li><p><strong>Copyright notice.</strong> These teaching materials have been adapted from <a href="https://ggplot2-book.org/getting-started.html"><strong>ggplot2: Elegant Graphics for Data Analysis (3e)</strong></a>. All rights are reserved by the original authors and publishers.</p></li>
-<li><p><strong>Non-commercial use only.</strong> These materials are strictly intended for educational purposes and must not be used for commercial gain or profit.</p></li>
-<li><p><strong>Proper attribution.</strong> Any reproduction, distribution, or use of these materials must provide proper attribution to the original source.</p></li>
+<li><p><strong>Source.</strong> These slides follow the structure and the teaching sequence of <a href="https://ggplot2-book.org/getting-started.html"><strong>ggplot2: Elegant Graphics for Data Analysis (3e)</strong></a> by Hadley Wickham, Danielle Navarro and Thomas Lin Pedersen. The explanations, examples and exercises here have been rewritten for this course; any errors in them are mine and not the book’s.</p></li>
+<li><p><strong>Copyright.</strong> All rights in the original work are reserved by its authors and publishers. Students are encouraged to read the book itself, which is freely available online.</p></li>
+<li><p><strong>Non-commercial use only.</strong> These materials are for teaching and must not be used for commercial gain.</p></li>
+<li><p><strong>Attribution.</strong> Any reuse or redistribution must credit both the original book and this course.</p></li>
 </ul>
 
 </section></section>
@@ -974,7 +1112,7 @@ position_identity </code></pre>
         margin: 0.1,
 
         math: {
-          mathjax: 'https://cdn.jsdelivr.net/npm/mathjax@2.7.9/MathJax.js',
+          mathjax: 'https://cdnjs.cloudflare.com/ajax/libs/mathjax/2.7.9/MathJax.js',
           config: 'TeX-AMS_HTML-full',
           tex2jax: {
             inlineMath: [['\\(','\\)']],
@@ -1086,14 +1224,13 @@ position_identity </code></pre>
           e.clearSelection();
         }
         const getTextToCopy = function(trigger) {
-          const outerScaffold = trigger.parentElement.cloneNode(true);
-          const codeEl = outerScaffold.querySelector('code');
-          for (const childEl of codeEl.children) {
-            if (isCodeAnnotation(childEl)) {
-              childEl.remove();
+            const codeEl = trigger.previousElementSibling.cloneNode(true);
+            for (const childEl of codeEl.children) {
+              if (isCodeAnnotation(childEl)) {
+                childEl.remove();
+              }
             }
-          }
-          return codeEl.innerText;
+            return codeEl.innerText;
         }
         const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
           text: getTextToCopy

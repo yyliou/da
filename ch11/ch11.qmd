@@ -36,88 +36,176 @@ include-after-body:
     </script>
 ---
 
+```{r}
+#| label: setup
+#| include: false
+library(ggplot2)
+library(patchwork)
+library(dplyr)
+
+knitr::opts_chunk$set(
+  echo = TRUE,
+  message = FALSE,
+  warning = FALSE,
+  fig.align = "center",
+  fig.width = 9,
+  fig.height = 3.6,
+  out.width = "72%"
+)
+```
+
 # Colour Scales and Legends
 
-## Overview
+## What colour is for
 
-After position, **colour** is the most frequently used aesthetic in data visualisation. `ggplot2` offers an extensive toolkit for mapping data values to colours, and the chapter is organised to cover the full range of scenarios:
+Position carries most of the information in a plot. Colour is the next most useful
+channel, and it is the one that goes wrong most often.
 
-- **§11.1** — Foundational colour theory and colour-blindness considerations
-- **§11.2** — Continuous colour scales: palettes, gradients, missing values, limits/breaks/labels, and colour-bar legends
-- **§11.3** — Discrete colour scales: Brewer, hue, grey, paletteer, and manual palettes, plus legend customisation
+The reason is that colour is a perceptual quantity, not a numeric one. Two colours
+the same numeric distance apart can look almost identical in one part of the colour
+space and obviously different in another. A palette that ignores this will hide
+structure that is really in your data, or invent structure that is not.
+
+So Chapter 11 starts with a little theory. Everything after it follows from that
+theory.
 
 ---
 
-- **§11.4** — Binned colour scales: stepped gradients and step-legend guides
-- **§11.5** — Date-time colour scales
-- **§11.6** — Alpha (transparency) scales
-- **§11.7** — Legend position and layout
+`ggplot2` gives you three families of colour scale, one for each kind of variable.
 
-Throughout this chapter, `scale_fill_*()` functions are used in most code examples, but every concept applies equally to `scale_colour_*()` (or `scale_color_*()` in US spelling).
-
-# A Little Colour Theory
-
-## A Little Colour Theory
-
-Colour is physically produced by a mixture of light wavelengths. Although a complete characterisation of a colour requires the full wavelength spectrum, the human visual system possesses only **three types of cone receptor**, so any perceived colour can be encoded with just three numbers.
-
-The familiar **RGB** colour space encodes colours as red, green, and blue intensities. A key drawback of RGB is that it is **not perceptually uniform**: two pairs of colours separated by the same numeric distance may look very similar or very different, depending on where they fall in the space.
-
-A more principled alternative is the **HCL colour space**, defined by three perceptually meaningful dimensions:
-
-| Dimension | Range | Perceptual meaning |
+| Variable | Scale family | Default legend |
 |---|---|---|
-| **H**ue | 0–360° | The "colour" of the colour (red, blue, green, …) |
-| **C**hroma | 0–max | Colour purity: 0 = grey, max = vivid |
-| **L**uminance | 0–1 | Lightness: 0 = black, 1 = white |
+| Continuous | `scale_*_continuous()`, `scale_*_gradient()` | Colour bar |
+| Discrete | `scale_*_discrete()`, `scale_*_brewer()` | Key table |
+| Binned | `scale_*_binned()`, `scale_*_steps()` | Colour steps |
+
+Most examples on these slides map a variable to `fill`. Every one of them works the
+same way for `colour`. Replace `scale_fill_` with `scale_colour_` and change nothing
+else. The American spelling `scale_color_` is accepted everywhere.
+
+# A little colour theory
+
+## Three numbers are enough
+
+A colour is physically a whole spectrum of wavelengths. Your eye does not measure the
+spectrum. It has three kinds of cone cell, so it compresses whatever arrives into
+three numbers. That is why three numbers are enough to name any colour you can see.
+
+The usual three are red, green and blue intensity. RGB is how screens are built, so it
+is convenient, but it describes hardware rather than perception. Step a fixed distance
+through RGB and the colour sometimes jumps and sometimes barely moves.
+
+A better choice is the HCL space, whose three axes were chosen to match what people
+actually see.
+
+## The HCL axes
+
+| Axis | Range | What it controls |
+|---|---|---|
+| Hue | 0–360° | Which colour it is: red, blue, green |
+| Chroma | 0 to a maximum | How pure it is: 0 is grey, high is vivid |
+| Luminance | 0–1 | How light it is: 0 is black, 1 is white |
+
+The maximum chroma depends on hue and luminance, so the space is not a cube. Very
+light yellows can be extremely vivid. Very light blues cannot.
 
 ---
 
-Key perceptual properties of the HCL dimensions:
+Hue is not perceived as ordered. Nobody looking at a chart reads green as larger than
+red. Chroma and luminance are perceived as ordered. Lighter reads as more, darker
+reads as less, and readers do this without being told.
 
-- **Hue** is *not* perceived as ordered — green is not "greater than" red.
-- **Chroma** and **Luminance** *are* perceived as ordered — more saturated or lighter colours appear systematically different from desaturated or darker ones.
+Three palette families follow directly:
 
-This distinction has direct consequences for palette design:
+-   **Sequential** palettes hold hue fixed and move through chroma and luminance. Use
+    them for data that runs from low to high.
 
-- **Sequential** palettes (for ordered data) vary chroma and/or luminance while keeping hue constant.
-- **Diverging** palettes (for data with a meaningful midpoint) use two hues that diverge from a neutral centre.
-- **Qualitative** palettes (for unordered categories) vary hue while keeping chroma and luminance roughly constant.
+-   **Diverging** palettes run from one hue through a neutral middle to a second hue.
+    Use them when a particular value, usually zero, is the reference point.
 
----
+-   **Qualitative** palettes vary hue and hold chroma and luminance roughly constant.
+    Use them for unordered categories.
 
-### Colour Blindness
+## Colour blindness
 
-A meaningful proportion of the population has reduced colour discrimination due to atypical colour-receptor complements. The most common form affects the ability to distinguish red from green. Practical guidelines:
+Around one man in twelve has reduced colour discrimination, most commonly between red
+and green. If your only cue is a red-to-green contrast, that part of your audience
+gets nothing.
 
-- Avoid relying solely on **red–green contrasts**.
-- Verify your palette using simulation tools (e.g., <https://www.vischeck.com/>) or R packages such as `dichromat` or `colorBlindness`.
+Two habits fix most of this. Do not build a palette whose whole message is red versus
+green. Give colour a backup whenever you can, so that shape, line type or a direct
+label says the same thing colour is saying.
 
----
+You can also check a palette instead of guessing. `dichromat::dichromat()` takes a
+vector of colours and returns how they appear to a colour-blind reader. The
+`colorBlindness` package does the same job with ready-made display functions.
 
-The `colorBlindness::displayAllColors()` function approximates how a palette appears under different forms of colour blindness. For example, `rainbow()` colours are problematic:
+## Checking a palette
 
-```{r, echo=TRUE, eval=FALSE}
-colorBlindness::displayAllColors(rainbow(6))
+Build both palettes and their simulated versions as one data frame of colour strings.
+
+```{r}
+#| label: cb-data
+shown <- c(rainbow(6), viridis::viridis(6))
+
+palettes <- data.frame(
+  colour = c(shown, dichromat::dichromat(shown)),
+  family = rep(rep(c("rainbow", "viridis"), each = 6), times = 2),
+  vision = rep(c("normal", "deuteranopia"), each = 12),
+  key = 1:6
+)
 ```
 
-By contrast, `viridis` palettes are designed to be discriminable under the most prevalent forms of colour blindness **and** to reproduce well in greyscale:
+---
 
-```{r, echo=TRUE, eval=FALSE}
-colorBlindness::displayAllColors(viridis::viridis(6))
+`scale_fill_identity()` tells `ggplot2` that the column already holds colours and must
+not be mapped again.
+
+```{r}
+#| label: cb-plot
+ggplot(palettes, aes(key, vision, fill = colour)) +
+  geom_tile() +
+  facet_wrap(~family, ncol = 1) +
+  scale_fill_identity() +
+  labs(x = NULL, y = NULL)
 ```
 
-Where possible, supplement colour with a **redundant aesthetic** (shape, line type, or size) to assist colour-blind readers.
+---
 
-# Continuous Colour Scales
+The rainbow palette loses its middle entirely. Two pairs of keys collapse onto almost
+the same colour, so a reader with deuteranopia cannot tell those categories apart.
 
-## Continuous Colour Scales
+The viridis palette keeps its order. It was built by varying luminance monotonically,
+which is exactly the property that survives both colour blindness and a black and
+white printer.
 
-A 2D density surface of the `faithful` dataset—recording the waiting time between and duration of eruptions of Old Faithful—serves as the running example throughout this section. The `erupt` base plot hides the legend and removes axis expansion to focus on palette appearance:
+## Exercises
 
-```{r, echo=TRUE, warning=FALSE, message=FALSE, out.width="55%", fig.align='center'}
-library(ggplot2)
+1.  Run the check above on `RColorBrewer::brewer.pal(6, "Set1")` and on
+    `RColorBrewer::brewer.pal(6, "Dark2")`. Which of the two would you trust in a
+    printed report, and which two keys are the risky pair?
 
+2.  Convert `viridis::viridis(6)` to greyscale with
+    `grDevices::col2rgb()` and average the three rows. Do the same for `rainbow(6)`.
+    Report the two sets of numbers and say which palette survives a photocopier.
+
+3.  `scale_fill_hue()` holds chroma and luminance fixed. Using the previous exercise,
+    explain in one sentence what that guarantees about its greyscale behaviour.
+
+4.  Pick a plot you have made in an earlier chapter that relies on colour alone.
+    Describe one redundant cue you could add, and say what it would cost the reader.
+
+# Continuous colour scales
+
+## A surface to colour
+
+`faithfuld` holds a two-dimensional density estimate for the Old Faithful eruption
+data. It is a good test object because a density surface makes any flaw in a palette
+visible at once.
+
+```{r}
+#| label: erupt
+#| fig.height: 3.2
 erupt <- ggplot(faithfuld, aes(waiting, eruptions, fill = density)) +
   geom_raster() +
   scale_x_continuous(NULL, expand = c(0, 0)) +
@@ -127,672 +215,804 @@ erupt <- ggplot(faithfuld, aes(waiting, eruptions, fill = density)) +
 erupt
 ```
 
----
+## Viridis
 
-### Particular Palettes
+The viridis palettes are the safe default. They are perceptually uniform, they work
+under colour blindness, and they survive greyscale printing.
 
-`ggplot2` bundles two families of pre-specified continuous colour palettes.
+```{r}
+#| label: viridis
+#| fig.height: 2.8
+viridis <- erupt + scale_fill_viridis_c()
+magma <- erupt + scale_fill_viridis_c(option = "magma")
+plasma <- erupt + scale_fill_viridis_c(option = "plasma")
 
-**Viridis scales** (`scale_fill_viridis_c()`) are perceptually uniform under both full colour vision and greyscale reproduction, and are safe for common forms of colour blindness. Several named options are available:
+viridis | magma | plasma
+```
 
-```{r, echo=TRUE, warning=FALSE, out.width="55%", fig.align='center'}
-library(patchwork)
-p1 <- erupt + scale_fill_viridis_c()
-p2 <- erupt + scale_fill_viridis_c(option = "magma")
-p3 <- erupt + scale_fill_viridis_c(option = "plasma")
-p1 | p2 | p3
+## ColorBrewer for continuous data
+
+The ColorBrewer palettes were designed for maps, where large blocks of colour sit next
+to each other. `scale_fill_distiller()` interpolates one of them into a smooth
+gradient.
+
+```{r}
+#| label: distiller
+#| fig.height: 2.8
+default <- erupt + scale_fill_distiller()
+purple <- erupt + scale_fill_distiller(palette = "RdPu")
+brown <- erupt + scale_fill_distiller(palette = "YlOrBr")
+
+default | purple | brown
 ```
 
 ---
 
-**ColorBrewer** scales are also available for continuous data via `scale_fill_distiller()`, which interpolates between hand-selected sequential or diverging Brewer palettes:
+Use `RColorBrewer::display.brewer.all()` once, at the console, to see the whole
+catalogue. Do not put it in a report.
 
-```{r, echo=TRUE, warning=FALSE, out.width="55%", fig.align='center'}
-p4 <- erupt + scale_fill_distiller()
-p5 <- erupt + scale_fill_distiller(palette = "RdPu")
-p6 <- erupt + scale_fill_distiller(palette = "YlOrBr")
-p4 | p5 | p6
-```
+The catalogue is split into the three families from the theory section. Sequential
+palettes such as `"YlOrBr"` fit ordered data. Diverging palettes such as `"RdBu"` fit
+data with a meaningful centre. Qualitative palettes such as `"Set1"` are for
+categories and should never be used for a continuous variable.
 
----
+## Palettes from other packages
 
-The `paletteer` package provides a unified interface to a very large collection of palettes from numerous R packages. The `_c` suffix indicates continuous palettes:
+`paletteer` collects several hundred palettes from dozens of packages behind one
+naming convention, `"package::palette"`. The `_c` suffix means continuous.
 
-```{r, echo=TRUE, warning=FALSE, eval=FALSE}
-library(paletteer)
-erupt + paletteer::scale_fill_paletteer_c("viridis::plasma")
+```{r}
+#| label: paletteer-c
+#| fig.height: 2.8
 erupt + paletteer::scale_fill_paletteer_c("scico::tokyo")
 ```
 
-The `scico` package offers additional perceptually uniform, scientific palettes:
+The `scico` package is worth knowing on its own. Its palettes were built for
+scientific publication and are perceptually uniform by construction.
 
-```{r, echo=TRUE, warning=FALSE, eval=FALSE}
-erupt + scico::scale_fill_scico(palette = "bilbao")
-erupt + scico::scale_fill_scico(palette = "vik")
-erupt + scico::scale_fill_scico(palette = "lajolla")
-```
+## Building a gradient by hand
 
----
+When no ready-made palette fits, interpolate between colours you choose.
 
-### Robust Recipes
-
-The default continuous fill scale is `scale_fill_continuous()`, which itself defaults to `scale_fill_gradient()`. These three calls are therefore identical:
-
-```{r, echo=TRUE, warning=FALSE, eval=FALSE}
-erupt
-erupt + scale_fill_continuous()
-erupt + scale_fill_gradient()
-```
-
-Gradient scales interpolate linearly between two or more reference colours. Three functions cover different use cases:
-
-| Function | Description |
+| Function | What you supply |
 |---|---|
-| `scale_fill_gradient()` | Two-colour gradient (`low` → `high`) |
-| `scale_fill_gradient2()` | Three-colour gradient with a user-defined `midpoint` colour |
-| `scale_fill_gradientn()` | n-colour gradient from a vector of reference colours |
+| `scale_fill_gradient()` | `low` and `high` |
+| `scale_fill_gradient2()` | `low`, `mid`, `high` and a `midpoint` |
+| `scale_fill_gradientn()` | a vector of `colours` |
+
+The default continuous fill scale is `scale_fill_continuous()`, which is itself
+`scale_fill_gradient()`. So the plain `erupt` plot is already a two-colour gradient.
 
 ---
 
-```{r, echo=TRUE, warning=FALSE, out.width="55%", fig.align='center'}
-p_2c <- erupt + scale_fill_gradient(low = "grey", high = "brown")
-p_3c <- erupt +
-  scale_fill_gradient2(
-    low = "grey", mid = "white", high = "brown",
-    midpoint = .02
-  )
-p_nc <- erupt + scale_fill_gradientn(colours = terrain.colors(7))
-p_2c | p_3c | p_nc
+```{r}
+#| label: gradients
+#| fig.height: 2.8
+two <- erupt + scale_fill_gradient(low = "grey", high = "brown")
+three <- erupt + scale_fill_gradient2(
+  low = "grey", mid = "white", high = "brown", midpoint = 0.02
+)
+many <- erupt + scale_fill_gradientn(colours = terrain.colors(7))
+
+two | three | many
 ```
 
 ---
 
-**Designing sequential palettes with Munsell**
+The three-colour version needs a `midpoint` in data units, and it is your job to pick
+one that means something. Here `0.02` is roughly the middle of the density range, so
+the scale reads as low, typical and high.
 
-For a perceptually clean sequential scale, hold hue constant and vary chroma and luminance. The `munsell` package provides colour specification by HCL-like components:
+The `terrain.colors()` version shows the trap in `gradientn()`. The palette has bands
+of similar luminance, so the surface gains contour lines that are not in the data.
+Every colour you add is another chance to invent an edge.
 
-```{r, echo=TRUE, warning=FALSE, eval=FALSE}
-# Inspect a hue slice to choose end-point colours
+## Choosing endpoints that work
+
+A clean sequential gradient keeps hue fixed and moves luminance. The Munsell system
+makes that easy because its notation separates the three axes. `"5P 2/12"` means hue
+`5P`, value `2` and chroma `12`.
+
+```{r}
+#| label: munsell-slice
+#| fig.height: 3.2
 munsell::hue_slice("5P")
+```
 
-# Build the scale from chosen Munsell colours
+---
+
+Read the endpoints off the slice, then hand them to `scale_fill_gradient()`.
+
+```{r}
+#| label: munsell-gradient
+#| fig.height: 3.0
 erupt + scale_fill_gradient(
-  low  = munsell::mnsl("5P 2/12"),
+  low = munsell::mnsl("5P 2/12"),
   high = munsell::mnsl("5P 7/12")
 )
 ```
 
-The Munsell notation `"5P 2/12"` means: hue 5P, value (luminance) 2, chroma 12. Keeping hue and chroma constant while varying value produces a clean sequential gradient.
+## Diverging by hand
 
----
+For a diverging scale, pick two hues at the same value and chroma and a neutral grey
+for the middle. Matching value and chroma is what keeps either side from shouting
+louder than the other.
 
-**Designing diverging and n-colour palettes**
+```{r}
+#| label: munsell-diverging
+#| fig.height: 2.8
+munsell_div <- erupt + scale_fill_gradient2(
+  low = munsell::mnsl("5B 7/8"),
+  mid = munsell::mnsl("N 7/0"),
+  high = munsell::mnsl("5Y 7/8"),
+  midpoint = 0.02
+)
+hcl_div <- erupt + scale_fill_gradientn(colours = colorspace::diverge_hcl(7))
 
-For a diverging scale (one with a meaningful midpoint, such as zero), two distinct hues radiate outward from a neutral centre. The `colorspace` package provides perceptually grounded multi-hue palettes:
-
-```{r, echo=TRUE, warning=FALSE, out.width="55%", fig.align='center'}
-p_div  <- erupt +
-  scale_fill_gradient2(
-    low      = munsell::mnsl("5B 7/8"),
-    high     = munsell::mnsl("5Y 7/8"),
-    mid      = munsell::mnsl("N 7/0"),
-    midpoint = .02
-  )
-p_heat <- erupt +
-  scale_fill_gradientn(colours = colorspace::heat_hcl(7))
-p_div2 <- erupt +
-  scale_fill_gradientn(colours = colorspace::diverge_hcl(7))
-p_div | p_heat | p_div2
+munsell_div | hcl_div
 ```
 
----
+## Missing values
 
-### Missing Values
+Every continuous colour scale has an `na.value` argument. It colours genuine `NA`
+values and also anything that falls outside the scale limits, which is a common source
+of surprise.
 
-All continuous colour scales accept an `na.value` argument that determines the colour rendered for `NA` observations and for values that fall outside the declared scale limits. The default is grey; set it to `NA` to render missing values as transparent, or supply any valid colour string:
-
----
-
-```{r, echo=TRUE, warning=FALSE, out.width="55%", fig.align='center'}
-df <- data.frame(x = 1, y = 1:5, z = c(1, 3, 2, NA, 5))
-base_na <- ggplot(df, aes(x, y)) +
+```{r}
+#| label: na-value
+#| fig.height: 2.6
+gaps <- data.frame(x = 1, y = 1:5, z = c(1, 3, 2, NA, 5))
+tiles <- ggplot(gaps, aes(x, y)) +
   geom_tile(aes(fill = z), linewidth = 5) +
   labs(x = NULL, y = NULL) +
   scale_x_continuous(labels = NULL)
 
-p_def <- base_na
-p_inv <- base_na + scale_fill_gradient(na.value = NA)
-p_yel <- base_na + scale_fill_gradient(na.value = "yellow")
-p_def | p_inv | p_yel
+tiles | tiles + scale_fill_gradient(na.value = NA)
 ```
 
 ---
 
-### Limits, Breaks, and Labels
+The default grey is deliberate. It says "no value here" without competing with the
+palette, and it makes the gap countable.
 
-Colour scales support the same `limits`, `breaks`, and `labels` arguments as position scales (§10.1). Extending the toy dataset example from §10.1.4:
+Setting `na.value = NA` deletes the tile instead. That is the right choice when the
+background already means "no data", such as sea around a coastline. It is the wrong
+choice when the reader needs to know that a measurement was attempted and failed.
 
----
+## Limits, breaks and labels
 
-```{r, echo=TRUE, warning=FALSE, out.width="55%", fig.align='center'}
-toy <- data.frame(
-  const = 1, up = 1:4, txt = letters[1:4],
-  big = (1:4) * 1000, log = c(2, 5, 10, 2000)
-)
+These behave exactly as they do for position scales in Chapter 10. `limits` sets the
+span of the scale, `breaks` picks the values that get a label, and `labels` controls
+how those values are printed.
 
-base_c <- ggplot(toy, aes(up, up, fill = big)) +
-  geom_tile() + labs(x = NULL, y = NULL)
+```{r}
+#| label: continuous-lbl
+#| fig.height: 2.6
+money <- data.frame(x = 1:4, y = 1, cost = (1:4) * 1000)
+bill <- ggplot(money, aes(x, y, fill = cost)) +
+  geom_tile() +
+  labs(x = NULL, y = NULL)
 
-p_def   <- base_c
-p_lim   <- base_c + scale_fill_continuous(limits = c(0, 10000))
-p_brk   <- base_c + scale_fill_continuous(breaks = c(1000, 2000, 4000))
-p_lbl   <- base_c + scale_fill_continuous(labels = scales::label_dollar())
-(p_def | p_lim) / (p_brk | p_lbl)
+bill + scale_fill_continuous(limits = c(0, 10000)) |
+  bill + scale_fill_continuous(labels = scales::label_dollar())
 ```
 
-Setting `breaks = NULL` removes the legend keys and labels entirely.
-
 ---
 
-### Legends
+Widening the limits to `c(0, 10000)` compresses all four tiles into the bottom of the
+palette. The values did not change but the picture now says they are all small. Limits
+are a claim about what range matters, so set them on purpose.
 
-For continuous colour scales, the default legend takes the form of a **colour bar** — a smooth gradient strip. Its appearance is controlled by `guide_colourbar()`, passed either through `guides()` or through the `guide` argument of the scale function directly.
+`breaks = NULL` removes the keys and their labels but keeps the colour mapping. That
+is useful when the colours are decoration and the numbers are given elsewhere.
 
-```{r, echo=TRUE, warning=FALSE, out.width="65%", fig.align='center'}
-base_pt <- ggplot(mpg, aes(cyl, displ, colour = hwy)) +
+## Colour bar legends
+
+A continuous scale gets a colour bar, drawn by `guide_colourbar()`. Pass it through
+`guides()`.
+
+```{r}
+#| label: colourbar
+#| fig.height: 2.6
+engines <- ggplot(mpg, aes(cyl, displ, colour = hwy)) +
   geom_point(size = 2)
-base_pt
+
+engines + guides(colour = guide_colourbar(reverse = TRUE)) |
+  engines + guides(colour = guide_colourbar(direction = "horizontal"))
 ```
 
 ---
 
-Key arguments of `guide_colourbar()`:
+`barwidth` and `barheight` resize the bar, in grid units. A taller bar makes small
+differences readable, which matters when the reader has to estimate a value rather
+than just rank two points.
 
-| Argument | Effect |
-|---|---|
-| `reverse` | Flip the bar (lowest values at the top) |
-| `barwidth` / `barheight` | Resize the bar using grid units |
-| `direction` | `"horizontal"` or `"vertical"` |
-
----
-
-```{r, echo=TRUE, warning=FALSE, out.width="55%", fig.align='center'}
-p_rev  <- base_pt + guides(colour = guide_colourbar(reverse = TRUE))
-p_ht   <- base_pt + guides(colour = guide_colourbar(barheight = unit(2, "cm")))
-p_horiz <- base_pt + guides(colour = guide_colourbar(direction = "horizontal"))
-p_rev | p_ht | p_horiz
+```{r}
+#| label: colourbar-size
+#| fig.height: 2.6
+engines + guides(colour = guide_colourbar(barheight = unit(4, "cm")))
 ```
 
 ---
 
-The `guides()` function and the `guide` argument to the scale function are fully equivalent:
+There are two routes to the same guide and they are equivalent. Use `guides()` when
+you are adjusting the legend and the scale is otherwise fine. Use the `guide` argument
+when you are already writing out the scale.
 
-```{r, echo=TRUE, warning=FALSE, out.width="55%", fig.align='center'}
-# These two are identical
-a <- base_pt + guides(colour = guide_colourbar(reverse = TRUE))
-b <- base_pt + scale_colour_continuous(guide = guide_colourbar(reverse = TRUE))
-a | b
+```{r}
+#| label: guide-routes
+#| eval: false
+engines + guides(colour = guide_colourbar(ticks = FALSE))
+engines + scale_colour_continuous(guide = guide_colourbar(ticks = FALSE))
 ```
 
-# Discrete Colour Scales
+## Exercises
 
-## Discrete Colour Scales
+1.  Draw `erupt` with `scale_fill_viridis_c()` and with
+    `scale_fill_gradientn(colours = rainbow(7))`. Describe one feature of the density
+    surface that the rainbow version appears to show and the viridis version does not.
 
-Discrete colour and fill scales are used whenever a categorical variable is mapped to colour. A bar chart that encodes both position and fill to the same variable serves as the running example:
+2.  Map `cty` to colour in a scatterplot of `displ` against `hwy`. Set
+    `limits = c(20, 30)` and look at what happens to the cars outside that range.
+    Change `na.value` to `"red"` and say what the plot now tells you.
 
-```{r, echo=TRUE, warning=FALSE, out.width="55%", fig.align='center'}
-df_bar <- data.frame(x = c("a", "b", "c", "d"), y = c(3, 4, 1, 2))
-bars <- ggplot(df_bar, aes(x, y, fill = x)) +
-  geom_bar(stat = "identity") +
+3.  Use `munsell::hue_slice("5R")` to choose a light and a dark red, then build a
+    sequential gradient from them for `faithfuld`. Compare it with
+    `scale_fill_distiller(palette = "Reds")` and say which you would ship.
+
+---
+
+4.  Build a diverging fill scale for `faithfuld` with `midpoint` set to the median
+    density, then to the mean. Which one splits the surface more evenly, and why does
+    the choice of midpoint matter more here than the choice of colours?
+
+5.  Take the `engines` plot and give the colour bar a horizontal direction and a
+    `barwidth` of 6 cm. Where does the bar end up, and what does that tell you about
+    how legends are allocated space?
+
+6.  `scale_fill_continuous()` and `scale_fill_gradient()` produce the same plot.
+    Explain what the first one is actually doing, and name one situation where writing
+    the second is clearer.
+
+# Discrete colour scales
+
+## Four bars
+
+For categorical data, map the variable to `fill` and let a discrete scale pick the
+colours. A bar chart with four categories is enough to judge a palette.
+
+```{r}
+#| label: bars
+#| fig.height: 2.8
+counts <- data.frame(x = c("a", "b", "c", "d"), y = c(3, 4, 1, 2))
+bars <- ggplot(counts, aes(x, y, fill = x)) +
+  geom_col() +
   labs(x = NULL, y = NULL) +
   theme(legend.position = "none")
+
 bars
 ```
 
-The default scale is `scale_fill_discrete()`, which delegates to `scale_fill_hue()`. These three calls produce identical output.
+The default is `scale_fill_discrete()`, which is `scale_fill_hue()`.
 
----
+## Brewer palettes
 
-### Brewer Scales
+`scale_fill_brewer()` gives you the ColorBrewer catalogue for categories. These
+palettes were chosen by hand rather than generated, which is why they usually look
+better than anything you will mix yourself.
 
-`scale_fill_brewer()` accesses the **ColorBrewer** palettes from <https://colorbrewer2.org/> — a collection of hand-crafted palettes designed for maps but widely applicable in other contexts. The full palette catalogue can be viewed with:
+```{r}
+#| label: brewer-bars
+#| fig.height: 2.6
+set1 <- bars + scale_fill_brewer(palette = "Set1")
+set2 <- bars + scale_fill_brewer(palette = "Set2")
+accent <- bars + scale_fill_brewer(palette = "Accent")
 
-```{r, echo=TRUE, eval=FALSE}
-RColorBrewer::display.brewer.all()
+set1 | set2 | accent
 ```
 
-Three palette families are available:
+## Match the palette to the geom
 
-- **Sequential** — for ordered discrete data (also available via `scale_fill_distiller()` for continuous data)
-- **Diverging** — for data with a meaningful midpoint
-- **Qualitative** — for unordered categories; `"Set1"`, `"Dark2"` suit points; `"Set2"`, `"Pastel1"`, `"Pastel2"`, `"Accent"` suit filled areas
+How much area the colour covers should decide how vivid it is. Points are small, so
+they need strong colours to be told apart. Bars and polygons are large, so strong
+colours become noise.
 
----
+```{r}
+#| label: geom-match
+#| fig.height: 2.6
+dots <- ggplot(mpg, aes(displ, hwy, colour = drv)) +
+  geom_point() +
+  theme(legend.position = "none")
 
-```{r, echo=TRUE, warning=FALSE, out.width="55%", fig.align='center'}
-p_s1 <- bars + scale_fill_brewer(palette = "Set1")
-p_s2 <- bars + scale_fill_brewer(palette = "Set2")
-p_ac <- bars + scale_fill_brewer(palette = "Accent")
-p_s1 | p_s2 | p_ac
-```
-
----
-
-Palette choice should match the geometry. **Scatter plots** use small markers, so vivid colours improve discriminability:
-
-```{r, echo=TRUE, warning=FALSE, out.width="55%", fig.align='center'}
-df_pt <- data.frame(
-  x = 1:3 + runif(30), y = runif(30), z = c("a", "b", "c")
-)
-point <- ggplot(df_pt, aes(x, y)) +
-  geom_point(aes(colour = z)) +
-  theme(legend.position = "none") + labs(x = NULL, y = NULL)
-
-point + scale_colour_brewer(palette = "Set1") |
-point + scale_colour_brewer(palette = "Set2") |
-point + scale_colour_brewer(palette = "Pastel1")
+dots + scale_colour_brewer(palette = "Set1") |
+  dots + scale_colour_brewer(palette = "Pastel1")
 ```
 
 ---
 
-**Bar charts** cover large colour areas, so subtle, muted palettes tend to look cleaner:
+`"Set1"` and `"Dark2"` are the usual choices for points and lines. `"Set2"`,
+`"Pastel1"` and `"Accent"` suit filled areas.
 
-```{r, echo=TRUE, warning=FALSE, out.width="55%", fig.align='center'}
-df_area <- data.frame(x = 1:3, y = 3:1, z = c("a", "b", "c"))
-area <- ggplot(df_area, aes(x, y)) +
-  geom_bar(aes(fill = z), stat = "identity") +
-  theme(legend.position = "none") + labs(x = NULL, y = NULL)
+The same rule applied to the bars is the reverse of the scatterplot. Look back at the
+previous comparison and the vivid `"Set1"` bars are the ones that are hard to read for
+any length of time.
 
-area + scale_fill_brewer(palette = "Set1") |
-area + scale_fill_brewer(palette = "Set2") |
-area + scale_fill_brewer(palette = "Pastel1")
+## Hue scales
+
+The default scale spaces hues evenly around the colour wheel and holds chroma and
+luminance fixed. `h` restricts the range of hues, `c` sets the chroma and `l` the
+luminance.
+
+```{r}
+#| label: hue
+#| fig.height: 2.6
+default <- bars
+muted <- bars + scale_fill_hue(c = 40)
+narrow <- bars + scale_fill_hue(h = c(180, 300))
+
+default | muted | narrow
 ```
 
 ---
 
-### Hue and Grey Scales
+Even hue spacing keeps working up to about eight categories. Past that the colours are
+too close together to name, and you should be using facets or a different encoding
+instead.
 
-The default `scale_fill_hue()` distributes colours at equal angular intervals around the HCL hue wheel, holding chroma and luminance constant. This works reliably for up to about eight categories. Three arguments allow customisation:
+The hue scale has two known failures, and both come from holding luminance fixed. Print
+it in black and white and every bar becomes the same grey. Show it to a red-green
+colour-blind reader and some pairs merge. Neither problem is a bug. It is the price of
+a palette whose only ordered axis is switched off.
 
-- `h` — range of hues (a numeric vector of length 2, angles 0–360)
-- `c` — chroma level (colour saturation)
-- `l` — luminance level (lightness)
+## Grey scales
 
----
+When the output really will be printed in black and white, say so with
+`scale_fill_grey()`. `start` and `end` set the two ends of the range, from 0 for black
+to 1 for white.
 
-```{r, echo=TRUE, warning=FALSE, out.width="55%", fig.align='center'}
-p_def <- bars
-p_lc  <- bars + scale_fill_hue(c = 40)
-p_rng <- bars + scale_fill_hue(h = c(180, 300))
-p_def | p_lc | p_rng
+```{r}
+#| label: grey
+#| fig.height: 2.6
+full <- bars + scale_fill_grey()
+light <- bars + scale_fill_grey(start = 0.5, end = 1)
+dark <- bars + scale_fill_grey(start = 0, end = 0.5)
+
+full | light | dark
 ```
 
----
+## Paletteer palettes
 
-Two limitations of `scale_fill_hue()` are worth noting:
+The discrete half of `paletteer` works the same way as the continuous half, with a
+`_d` suffix. It is the fastest way to try a palette you saw somewhere and liked.
 
-1. Because all colours share the same luminance and chroma, they **collapse to identical greys** when printed in black and white.
-2. The palette is **not colour-blind safe**.
-
-When black-and-white reproduction is required, use `scale_fill_grey()`, which maps categories to a range of grey tones from light to dark:
-
----
-
-```{r, echo=TRUE, warning=FALSE, out.width="55%", fig.align='center'}
-p_g1 <- bars + scale_fill_grey()
-p_g2 <- bars + scale_fill_grey(start = 0.5, end = 1)
-p_g3 <- bars + scale_fill_grey(start = 0, end = 0.5)
-p_g1 | p_g2 | p_g3
-```
-
-The `start` and `end` arguments (range 0–1) define the grey range, where 0 is black and 1 is white.
-
----
-
-### Paletteer Scales
-
-The `paletteer` package aggregates palettes from dozens of R packages into a single consistent interface. For discrete scales, use `scale_fill_paletteer_d()` (the `_d` suffix denotes discrete):
-
-```{r, echo=TRUE, warning=FALSE, eval=FALSE}
-library(paletteer)
-bars + paletteer::scale_fill_paletteer_d("rtist::vangogh")
+```{r}
+#| label: paletteer-d
+#| fig.height: 2.6
 bars + paletteer::scale_fill_paletteer_d("colorBlindness::paletteMartin")
-bars + paletteer::scale_fill_paletteer_d("wesanderson::FantasticFox1")
 ```
 
-Palette identifiers follow the `"package::palette_name"` convention. The full catalogue is searchable at <https://pmassicotte.github.io/paletteer_gallery/>.
+Browse the catalogue at <https://pmassicotte.github.io/paletteer_gallery/>. Check any
+palette you pick from it, because most were designed to look pleasant rather than to
+be read.
 
----
+## Manual scales
 
-### Manual Scales
+When the colours carry meaning of their own, set them yourself with
+`scale_fill_manual()`. The `values` vector is matched to the levels in order.
 
-When none of the pre-built palettes meets your requirements—or when specific colour choices carry semantic meaning—use `scale_fill_manual()` to assign colours by hand.
+```{r}
+#| label: manual
+#| fig.height: 2.6
+paired <- bars + scale_fill_manual(
+  values = c("sienna1", "sienna4", "hotpink1", "hotpink4")
+)
+shaded <- bars + scale_fill_manual(
+  values = c("tomato1", "tomato2", "tomato3", "tomato4")
+)
 
-```{r, echo=TRUE, warning=FALSE, out.width="55%", fig.align='center'}
-p_m1 <- bars +
-  scale_fill_manual(values = c("sienna1", "sienna4", "hotpink1", "hotpink4"))
-p_m2 <- bars +
-  scale_fill_manual(values = c("tomato1", "tomato2", "tomato3", "tomato4"))
-p_m3 <- bars +
-  scale_fill_manual(values = c("grey", "black", "grey", "grey"))
-p_m1 | p_m2 | p_m3
+paired | shaded
 ```
 
 ---
 
-A **named vector** allows you to decouple the ordering of colour assignments from the order of factor levels. Only the category whose name matches `"b"` receives black:
+The first palette says the four categories are two pairs. The second says they are one
+ordered run. Neither claim is in the data, and both are what a reader will take away.
+That is the power and the danger of a manual scale.
 
-```{r, echo=TRUE, warning=FALSE, out.width="55%", fig.align='center'}
-bars +
-  scale_fill_manual(
-    values = c(d = "grey", c = "grey", b = "black", a = "grey")
-  )
+## Highlighting one category
+
+Name the entries of `values` and the order stops mattering. This is the standard way to
+push one group forward and let the rest recede.
+
+```{r}
+#| label: highlight
+#| fig.height: 2.6
+bars + scale_fill_manual(
+  values = c(a = "grey70", b = "black", c = "grey70", d = "grey70")
+)
 ```
 
-Named vectors are particularly useful when a specific group needs to be highlighted, or when the colours must remain stable across plots that show different subsets of the data.
+A named vector also keeps colours stable when a plot is redrawn on a subset that
+happens to be missing a level.
 
----
+## Keeping colours stable across plots
 
-### Limits, Breaks, and Labels
+Two plots of different subsets will assign different colours to the same category,
+because each scale only sees the levels present in its own data. Fix it by declaring
+the full set of levels with `lims()`.
 
-When the same categorical variable is plotted across multiple panels or plots, it is essential that colours are mapped consistently. The `lims()` helper function accepts discrete aesthetic limits as a character vector specifying **all allowable values in display order**:
-
----
-
-```{r, echo=TRUE, warning=FALSE, out.width="55%", fig.align='center'}
-library(dplyr)
+```{r}
+#| label: lims-setup
 mpg_99 <- mpg |> filter(year == 1999)
 mpg_08 <- mpg |> filter(year == 2008)
 
-base_99c <- ggplot(mpg_99, aes(displ, hwy, colour = fl)) + geom_point()
-base_08c <- ggplot(mpg_08, aes(displ, hwy, colour = fl)) + geom_point()
-
-base_99c + lims(colour = c("c", "d", "e", "p", "r")) |
-base_08c + lims(colour = c("c", "d", "e", "p", "r"))
+fuel_99 <- ggplot(mpg_99, aes(displ, hwy, colour = fl)) + geom_point()
+fuel_08 <- ggplot(mpg_08, aes(displ, hwy, colour = fl)) + geom_point()
 ```
 
 ---
 
-`lims()` can synchronise multiple aesthetics in a single call:
+```{r}
+#| label: lims
+#| fig.height: 2.6
+fuel_99 + lims(colour = c("c", "d", "e", "p", "r")) |
+  fuel_08 + lims(colour = c("c", "d", "e", "p", "r"))
+```
 
-```{r, echo=TRUE, warning=FALSE, out.width="55%", fig.align='center'}
-shared_lims <- list(x = c(1, 7), y = c(10, 45),
-                    colour = c("c", "d", "e", "p", "r"))
+`lims()` sets limits for several aesthetics at once, so
+`lims(x = c(1, 7), y = c(10, 45), colour = ...)` locks all three and makes the two
+panels genuinely comparable.
 
-p99_all <- base_99c + lims(x = shared_lims$x, y = shared_lims$y,
-                            colour = shared_lims$colour)
-p08_all <- base_08c + lims(x = shared_lims$x, y = shared_lims$y,
-                            colour = shared_lims$colour)
-p99_all | p08_all
+## Limits, breaks and labels
+
+`limits` decides which levels get a colour. `breaks` decides which of them appear in
+the legend. `labels` decides what those entries are called.
+
+```{r}
+#| label: discrete-lbl
+#| fig.height: 2.6
+fuel_99 + scale_colour_discrete(
+  limits = c("c", "d", "e", "p", "r"),
+  breaks = c("d", "p", "r"),
+  labels = c("diesel", "premium", "regular")
+)
 ```
 
 ---
 
-When finer control is needed—for example, showing labels only for the fuel types present in a particular year's data—use `scale_colour_discrete()` directly:
+Splitting the three arguments is what makes a shared palette readable. `limits` is
+shared across every plot in the report so the colours never move. `breaks` is set per
+plot so each legend lists only the fuel types that plot actually contains. `labels`
+turns codes into words for the reader.
 
-```{r, echo=TRUE, warning=FALSE, out.width="60%", fig.align='center'}
-base_99c +
-  lims(x = c(1, 7), y = c(10, 45)) +
-  scale_color_discrete(
-    limits = c("c", "d", "e", "p", "r"),
-    breaks = c("d", "p", "r"),
-    labels = c("diesel", "premium", "regular")
-  )
+Note that `labels` lines up with `breaks`, not with `limits`. Get that wrong and you
+will silently mislabel a category.
+
+## Legend layout
+
+A discrete legend is a table of keys, laid out by `guide_legend()`. `nrow` and `ncol`
+set its shape, `byrow` fills across instead of down, and `reverse` flips the order.
+
+```{r}
+#| label: guide-legend
+#| fig.height: 2.6
+cylinders <- ggplot(mpg, aes(drv, fill = factor(cyl))) + geom_bar()
+
+cylinders + guides(fill = guide_legend(ncol = 2)) |
+  cylinders + guides(fill = guide_legend(reverse = TRUE))
 ```
 
-The `limits` argument controls which values receive a colour mapping; `breaks` controls which values appear in the legend; `labels` customises the display text for each break.
+## Overriding the legend keys
 
----
+Settings that make the plot readable often make the legend unreadable. Transparency is
+the usual culprit. `override.aes` changes the keys without touching the layer.
 
-```{r, echo=TRUE, warning=FALSE, out.width="60%", fig.align='center'}
-base_08c +
-  lims(x = c(1, 7), y = c(10, 45)) +
-  scale_color_discrete(
-    limits = c("c", "d", "e", "p", "r"),
-    labels = c("compressed", "diesel", "ethanol", "premium", "regular")
-  )
-```
+```{r}
+#| label: override-aes
+#| fig.height: 2.6
+faded <- ggplot(mpg, aes(displ, hwy, colour = drv)) +
+  geom_point(size = 4, alpha = 0.2, stroke = 0)
 
----
-
-### Legends
-
-Discrete colour legends are customised with `guide_legend()`. The most useful arguments are:
-
-| Argument | Effect |
-|---|---|
-| `nrow` / `ncol` | Set legend table dimensions |
-| `byrow` | Fill legend by row (`TRUE`) or column (`FALSE`, default) |
-| `reverse` | Reverse the key order |
-| `override.aes` | Override geom aesthetics within the legend only |
-| `keywidth` / `keyheight` | Resize legend keys (grid units) |
-
----
-
-```{r, echo=TRUE, warning=FALSE, out.width="55%", fig.align='center'}
-base_bar <- ggplot(mpg, aes(drv, fill = factor(cyl))) + geom_bar()
-p_ncol <- base_bar + guides(fill = guide_legend(ncol = 2))
-p_byrow <- base_bar + guides(fill = guide_legend(ncol = 2, byrow = TRUE))
-p_rev   <- base_bar + guides(fill = guide_legend(reverse = TRUE))
-(p_ncol | p_byrow) / p_rev
+faded | faded + guides(colour = guide_legend(override.aes = list(alpha = 1)))
 ```
 
 ---
 
-`override.aes` is particularly important when the plot uses transparency or small sizes that make legend keys hard to see:
+In the left panel the keys inherit `alpha = 0.2` from the layer, so the reader is asked
+to identify three washed-out dots. In the right panel the keys are opaque and the plot
+is unchanged.
 
-```{r, echo=TRUE, warning=FALSE, out.width="60%", fig.align='center'}
-base_alpha <- ggplot(mpg, aes(displ, hwy, colour = drv)) +
-  geom_point(size = 4, alpha = .2, stroke = 0)
+`keywidth` and `keyheight` do the same kind of job for size. Use them when a line type
+or a small point needs more room than the default key allows.
 
-p_noo <- base_alpha + guides(colour = guide_legend())
-p_oo  <- base_alpha + guides(colour = guide_legend(override.aes = list(alpha = 1)))
-p_noo | p_oo
-```
+## Exercises
 
-The right panel sets `alpha = 1` in the legend keys only, making them fully opaque and clearly readable even though the plot points are semi-transparent.
+1.  Draw `mpg` as a scatterplot of `displ` against `hwy` coloured by `class`, once with
+    `scale_colour_brewer(palette = "Set1")` and once with the default. `class` has
+    seven levels. Which categories become hard to separate, and in which version?
 
-# Binned Colour Scales
+2.  Build the same plot as a filled bar chart of `class` by `drv` and try `"Set1"` and
+    `"Pastel1"` on it. State the rule you would give a colleague about picking between
+    them.
 
-## Binned Colour Scales
-
-Binned colour scales discretise a continuous variable into a fixed number of colour steps. This can improve perception of gradients, because the human visual system detects sharp colour boundaries (edges) more readily than smooth gradients.
-
-The default binned scale is `scale_fill_binned()`, which delegates to `scale_fill_steps()`. The `n.breaks` argument controls the number of colour steps:
-
-```{r, echo=TRUE, warning=FALSE, out.width="55%", fig.align='center'}
-p_b1 <- erupt + scale_fill_binned()
-p_b2 <- erupt + scale_fill_steps()
-p_b3 <- erupt + scale_fill_steps(n.breaks = 8)
-p_b1 | p_b2 | p_b3
-```
+3.  Using `scale_fill_manual()` with a named vector, colour only the `"suv"` class and
+    grey out the rest. Then do the same for `"2seater"`. What does the second plot show
+    that the first one hides?
 
 ---
 
-`scale_fill_steps()` mirrors the API of `scale_fill_gradient()`. Two-colour, three-colour, and n-colour variants are available:
+4.  Filter `mpg` to `drv == "f"` and to `drv == "4"`, then draw both coloured by
+    `class`. Without `lims()`, name a class that gets a different colour in the two
+    plots, and explain why.
 
-```{r, echo=TRUE, warning=FALSE, out.width="55%", fig.align='center'}
-p_2s <- erupt + scale_fill_steps(low = "grey", high = "brown")
-p_3s <- erupt +
-  scale_fill_steps2(
-    low = "grey", mid = "white", high = "brown",
-    midpoint = .02
-  )
-p_ns <- erupt + scale_fill_stepsn(n.breaks = 12, colours = terrain.colors(12))
-p_2s | p_3s | p_ns
-```
+5.  Take the legend from exercise 1 and arrange it in two columns with the keys filled
+    by row. Then reverse the key order. Which of the three versions would you use for a
+    slide, and which for a printed page?
 
----
+6.  `scale_fill_grey()` and `scale_fill_hue(c = 0)` both produce grey bars. Draw both
+    and say what the difference is.
 
-Viridis palettes can be applied to binned scales by passing the palette-generating function directly to the `colours` argument of `scale_fill_stepsn()`:
+# Binned colour scales
 
-```{r, echo=TRUE, warning=FALSE, out.width="55%", fig.align='center'}
-p_v1 <- erupt + scale_fill_stepsn(n.breaks = 9, colours = viridis::viridis(9))
-p_v2 <- erupt + scale_fill_stepsn(n.breaks = 9, colours = viridis::magma(9))
-p_v3 <- erupt + scale_fill_stepsn(n.breaks = 9, colours = viridis::inferno(9))
-p_v1 | p_v2 | p_v3
+## Cutting a gradient into steps
+
+A binned scale takes a continuous variable, cuts it into intervals, and gives each
+interval one colour. It sounds like a loss of information, and it often reads better
+than the gradient it replaces.
+
+```{r}
+#| label: binned
+#| fig.height: 2.8
+smooth <- erupt
+stepped <- erupt + scale_fill_binned()
+
+smooth | stepped
 ```
 
 ---
 
-`scale_fill_fermenter()` is the binned counterpart of the Brewer family:
+The reason is that eyes are good at edges and poor at slow gradients. In the stepped
+version you can trace a single band and see where the density level goes. In the smooth
+version you cannot, because there is no boundary to follow.
 
-```{r, echo=TRUE, warning=FALSE, out.width="55%", fig.align='center'}
-p_f1 <- erupt + scale_fill_fermenter(n.breaks = 9)
-p_f2 <- erupt + scale_fill_fermenter(n.breaks = 9, palette = "Oranges")
-p_f3 <- erupt + scale_fill_fermenter(n.breaks = 9, palette = "PuOr")
-p_f1 | p_f2 | p_f3
+The cost is that the boundaries are arbitrary. A reader will treat them as real
+thresholds, so either choose the breaks to mean something or accept that you are
+making the picture easier at the cost of a small fiction.
+
+## The stepped family
+
+Each gradient function has a stepped twin with the same arguments. `n.breaks` asks for
+a number of steps, and the scale picks nearby round numbers.
+
+```{r}
+#| label: steps
+#| fig.height: 2.6
+eight <- erupt + scale_fill_steps(n.breaks = 8)
+two <- erupt + scale_fill_steps(low = "grey", high = "brown")
+many <- erupt + scale_fill_stepsn(n.breaks = 9, colours = viridis::viridis(9))
+
+eight | two | many
 ```
 
-**Note:** unlike `scale_fill_distiller()`, `scale_fill_fermenter()` does not interpolate between Brewer colours. If `n.breaks` exceeds the number of colours in the palette, a warning is issued and some steps will be suppressed.
+## Brewer steps
 
----
+`scale_fill_fermenter()` is the binned member of the Brewer family, alongside
+`scale_fill_brewer()` for categories and `scale_fill_distiller()` for gradients.
 
-### Limits, Breaks, and Labels
+```{r}
+#| label: fermenter
+#| fig.height: 2.6
+orange <- erupt + scale_fill_fermenter(n.breaks = 9, palette = "Oranges")
+purple <- erupt + scale_fill_fermenter(n.breaks = 9, palette = "PuOr")
 
-Setting limits, breaks, and labels for binned scales follows the same conventions as for continuous scales (§11.2.4). The important difference is that the `breaks` argument defines the **edges of bins**, not just tick-mark positions. Since the breaks are the interior boundaries between bins, the number of bins equals the number of breaks plus one.
-
-Both the `limits` and `breaks` arguments accept functions in addition to fixed vectors, as described in §10.1.
-
----
-
-### Legends
-
-Binned colour scales use a **colour step legend** by default, rendered as a series of discrete colour blocks. This is customised through `guide_coloursteps()`, which extends the arguments of `guide_colourbar()` with binned-specific options:
-
-| Argument | Effect |
-|---|---|
-| `show.limits` | Show values at the extremes of the colour bar |
-| `ticks` | Show/hide tick marks adjacent to labels |
-| `even.steps` | Whether bins are displayed at equal widths (`TRUE`) or at widths proportional to the span of each bin in data space (`FALSE`) |
-
----
-
-```{r, echo=TRUE, warning=FALSE, out.width="60%", fig.align='center'}
-base_bin <- ggplot(mpg, aes(cyl, displ, colour = hwy)) +
-  geom_point(size = 2) + scale_color_binned()
-
-base_bin |
-base_bin + guides(colour = guide_coloursteps(show.limits = TRUE))
+orange | purple
 ```
 
-# Date-Time & Alpha Scales
+`fermenter()` does not interpolate. Ask for more breaks than the palette has colours
+and you get a warning and missing steps.
 
-## Date-Time Colour Scales
+## Limits, breaks and labels
 
-When a date or date-time variable is mapped to `colour` or `fill`, `ggplot2` automatically selects `scale_colour_date()` or `scale_colour_datetime()`. These scales mirror the behaviour of date-time position scales (§10.2) and expose `date_breaks` and `date_labels` arguments for human-friendly control:
+`limits` works as it does for a continuous scale, a pair of numbers marking the ends.
+
+`breaks` is different and this is the thing to remember. For a binned scale the breaks
+are the boundaries between bins, not tick positions. Give it three breaks and you get
+four bins.
+
+All three arguments also accept a function, which is how you make a scale that adapts
+to whatever data it is handed. Chapter 10 covers that pattern.
+
+## Colour step legends
+
+A binned scale is drawn with `guide_coloursteps()`. By default the endpoints of the
+scale are not labelled, which hides the range. `show.limits = TRUE` puts them back.
+
+```{r}
+#| label: coloursteps
+#| fig.height: 2.6
+binned_pts <- ggplot(mpg, aes(cyl, displ, colour = hwy)) +
+  geom_point(size = 2) +
+  scale_colour_binned()
+
+binned_pts | binned_pts + guides(colour = guide_coloursteps(show.limits = TRUE))
+```
 
 ---
 
-```{r, echo=TRUE, warning=FALSE, out.width="60%", fig.align='center'}
-base_dt <- ggplot(economics, aes(psavert, uempmed, colour = date)) +
+Two more arguments are worth knowing. `ticks` draws tick marks beside the labels, which
+helps when the bins are narrow.
+
+`even.steps` decides whether the blocks in the legend are drawn at equal size or in
+proportion to the data range each one covers. The default is equal size, which is
+easier to read. Set it to `FALSE` when the widths themselves are part of the message.
+
+# Date-time and alpha scales
+
+## Dates mapped to colour
+
+Map a date to `colour` and `ggplot2` reaches for `scale_colour_date()`. The date-time
+version is `scale_colour_datetime()`. Both take `date_breaks` and `date_labels`, just
+like the position scales in Chapter 10.
+
+```{r}
+#| label: date-colour
+#| fig.height: 2.6
+savings <- ggplot(economics, aes(psavert, uempmed, colour = date)) +
   geom_point()
 
-p_auto <- base_dt
-p_fmt  <- base_dt +
-  scale_colour_date(
-    date_breaks = "142 months",
-    date_labels = "%b %Y"
-  )
-p_auto | p_fmt
+savings | savings + scale_colour_date(
+  date_breaks = "20 years", date_labels = "%Y"
+)
 ```
-
-The `date_labels` argument accepts `strptime`-style format strings (see §10.2.3 for the full table).
-
-## Alpha Scales
-
-The `alpha` aesthetic controls the **transparency** of rendered elements, where 0 is fully transparent and 1 is fully opaque. Mapping alpha to a data variable creates a visual down-weighting effect, drawing the eye towards high-alpha (more opaque) observations.
-
-`scale_alpha()` is an alias for `scale_alpha_continuous()`, saving a few keystrokes in the most common use case:
 
 ---
 
-```{r, echo=TRUE, warning=FALSE, out.width="60%", fig.align='center'}
+The default legend labels a date scale with full dates, which are long and force the
+legend wider. `date_labels` takes the same format codes as `strptime()`, so `"%Y"`
+gives you bare years and `"%b %Y"` gives month and year.
+
+Colour is a weak channel for time. It is worth using when time is a secondary variable
+and the two axes are already spoken for, as here. When time is the point of the plot,
+put it on an axis.
+
+## Alpha scales
+
+`scale_alpha()` maps a variable to transparency. It is a weak encoding and a poor first
+choice, but it is good at pushing observations into the background.
+
+```{r}
+#| label: alpha
+#| fig.height: 2.8
 ggplot(faithfuld, aes(waiting, eruptions, alpha = density)) +
   geom_raster(fill = "maroon") +
   scale_x_continuous(expand = c(0, 0)) +
   scale_y_continuous(expand = c(0, 0))
 ```
 
-Regions of high density are rendered fully opaque in dark maroon, while low-density regions fade towards transparency. Alpha scales are most effective when paired with a visually distinctive fill colour.
-
-# Legend Position
-
-## Legend Position
-
-The overall placement of the legend is controlled through the **theme system** via the `legend.position` setting. Accepted values are the strings `"right"` (default), `"left"`, `"top"`, `"bottom"`, and `"none"` (suppresses all legends):
-
 ---
 
-```{r, echo=TRUE, warning=FALSE, out.width="55%", fig.align='center'}
-toy <- data.frame(
-  const = 1, up = 1:4, txt = letters[1:4],
-  big = (1:4) * 1000, log = c(2, 5, 10, 2000)
-)
-base_lg <- ggplot(toy, aes(up, up)) +
-  geom_point(aes(colour = txt), size = 3) + xlab(NULL) + ylab(NULL)
+Alpha only reads against a known background. On white, a transparent maroon looks pink,
+and the reader has no way to separate "pale colour" from "see-through colour". Overlap
+two transparent layers and the problem doubles.
 
-p_l <- base_lg + theme(legend.position = "left")
-p_r <- base_lg + theme(legend.position = "right")
-p_b <- base_lg + theme(legend.position = "bottom")
-p_n <- base_lg + theme(legend.position = "none")
-(p_l | p_r) / (p_b | p_n)
+Use it for one job. Map alpha to a measure of confidence or weight so that uncertain
+observations recede, and carry the real variable on colour or position.
+
+# Legend position
+
+## Moving the legend
+
+Legend placement is a theme setting, not a scale setting. `legend.position` takes
+`"right"` (the default), `"left"`, `"top"`, `"bottom"` or `"none"`.
+
+```{r}
+#| label: legend-position
+#| fig.height: 2.6
+drives <- ggplot(mpg, aes(displ, hwy, colour = drv)) + geom_point()
+
+drives + theme(legend.position = "bottom") |
+  drives + theme(legend.position = "none")
 ```
 
 ---
 
-Three additional theme settings provide finer control over legend layout when multiple legends are present:
+`"bottom"` and `"top"` are worth reaching for more often than people do. A legend on
+the right steals width from the panel, and width is usually the scarce direction in a
+slide or a journal column.
+
+`"none"` is not a way to hide a mistake. Use it when the colour is already explained by
+a facet strip or by a label in the plot, so the legend would only repeat it.
+
+## Several legends at once
+
+Three more theme settings control layout when a plot has more than one legend.
 
 | Setting | Values | Effect |
 |---|---|---|
-| `legend.direction` | `"horizontal"` / `"vertical"` | Direction of key layout within each legend |
-| `legend.box` | `"horizontal"` / `"vertical"` | How multiple legends are stacked relative to each other |
-| `legend.box.just` | `"top"`, `"bottom"`, `"left"`, `"right"` | Justification of each legend within the overall legend box |
+| `legend.direction` | `"horizontal"`, `"vertical"` | How keys run inside one legend |
+| `legend.box` | `"horizontal"`, `"vertical"` | How the legends stack against each other |
+| `legend.box.just` | `"top"`, `"left"`, … | How the legends line up with each other |
 
----
+`legend.margin = unit(0, "mm")` removes the padding around the legend box, which is
+sometimes the only way to fit everything into a fixed-size figure.
 
-**Placing the legend inside the panel**
+## Putting the legend inside the panel
 
-When the plot has substantial blank space, positioning the legend *within* the panel area can be more compact. Provide `legend.position` as a numeric vector of length 2, where `c(0, 0)` is the bottom-left corner and `c(1, 1)` is the top-right corner. The `legend.justification` setting controls which corner of the legend box is anchored to the specified position:
+Give `legend.position` two numbers between 0 and 1 and the legend moves inside the
+panel. `c(0, 0)` is the bottom left corner and `c(1, 1)` the top right.
 
----
+`legend.justification` says which corner of the legend box is pinned to that point.
+Setting the two to the same value is what keeps the legend from hanging off the edge.
 
-```{r, echo=TRUE, warning=FALSE, out.width="55%", fig.align='center'}
-base_lg2 <- ggplot(toy, aes(up, up)) +
-  geom_point(aes(colour = txt), size = 3)
-
-p_tl <- base_lg2 +
-  theme(legend.position = c(0, 1), legend.justification = c(0, 1))
-p_cc <- base_lg2 +
-  theme(legend.position = c(0.5, 0.5), legend.justification = c(0.5, 0.5))
-p_br <- base_lg2 +
-  theme(legend.position = c(1, 0), legend.justification = c(1, 0))
-p_tl | p_cc | p_br
+```{r}
+#| label: legend-inside
+#| fig.height: 2.4
+drives + theme(legend.position = c(1, 1), legend.justification = c(1, 1)) |
+  drives + theme(legend.position = c(0, 0), legend.justification = c(0, 0))
 ```
 
-Use `legend.margin = unit(0, "mm")` to remove the padding around the legend box if needed.
+---
+
+An inside legend only works when the data leaves a corner empty. Check that it does
+before you move it, and check again after you change the data, because the empty corner
+is a property of this particular data set and not of the plot.
 
 ## Exercises
 
-1. Using `faithfuld`, apply three different viridis palette options (`"viridis"`, `"magma"`, `"inferno"`) to the `erupt` base plot and compare how well each communicates the density surface.
+1.  Draw `mpg` coloured by `class` and put the legend at the bottom. Compare the width
+    of the panel with the default version and say which you would use on a slide.
 
-2. Build a scatterplot of `mpg` with `colour = drv`. Apply (a) `scale_colour_brewer(palette = "Set1")`, (b) `scale_colour_grey()`, and (c) a manual palette of your choice. Which works best for a colour-blind reader and why?
+2.  Move the same legend inside the panel at the top right, with matching
+    `legend.justification`. Then try it at the top left. One of the two covers data.
+    Which, and why could you not have predicted it without drawing the plot?
 
-3. Demonstrate the difference between `scale_fill_gradient()`, `scale_fill_gradient2()`, and `scale_fill_gradientn()` using the `faithfuld` dataset. Choose colour endpoints that would be appropriate for a scientific publication.
+3.  Add `size = cty` to that plot so it has two legends. Set
+    `legend.box = "horizontal"` and then `"vertical"`, and say which reads faster.
 
 ---
 
-4. Using `ggplot(mpg, aes(displ, hwy, colour = cty)) + geom_point()`, compare `scale_colour_continuous()` with `scale_colour_binned(n.breaks = 6)`. Under what conditions does the binned version give a clearer picture of the data?
+4.  Combine `guide_legend(ncol = 2)` with an inside legend position for the `class`
+    plot. Does the two-column shape make the legend fit better, or just differently?
 
-5. For the discrete colour example with fuel type (`fl`), explain why setting `limits` alone is insufficient for ensuring a clean legend in the 1999 subset, and show how combining `limits`, `breaks`, and `labels` arguments resolves the issue.
+5.  Take any plot from this chapter, set `legend.position = "none"`, and add the
+    information back with a facet or a direct text label. Describe what you gained and
+    what you lost.
 
-6. Place the legend for `ggplot(mpg, aes(displ, hwy, colour = class)) + geom_point()` inside the plot panel at the top-right corner. Use `guide_legend(ncol = 2)` to arrange the keys in two columns.
+## Recap
+
+-   Hue is unordered, luminance and chroma are ordered. Almost every palette rule in
+    this chapter follows from that one fact.
+
+-   Viridis is the safe default for continuous data. It survives colour blindness and a
+    black and white printer, and nothing you mix by hand is likely to beat it.
+
+-   Continuous, discrete and binned data each get their own scale family and their own
+    legend guide. Pick the family from the variable, not from the look you want.
+
+-   `limits`, `breaks` and `labels` do three different jobs. Use `limits` to fix the
+    colours across plots, `breaks` to choose what the legend lists, `labels` to write
+    it in words.
+
+-   Binning a gradient is a real improvement in readability, paid for with boundaries
+    the reader will believe. Choose the breaks deliberately.
+
+-   Legends are a theme matter. Move them, shrink them, override their keys, or drop
+    them when a facet already says the same thing.
 
 ## Acknowledgement
 
--   **Copyright notice.** These teaching materials have been adapted from [**ggplot2: Elegant Graphics for Data Analysis (3e)**](https://ggplot2-book.org/scales-colour.html). All rights are reserved by the original authors and publishers.
+-   **Source.** These slides follow the structure and the teaching sequence of
+    [**ggplot2: Elegant Graphics for Data Analysis (3e)**](https://ggplot2-book.org/scales-colour.html)
+    by Hadley Wickham, Danielle Navarro and Thomas Lin Pedersen. The explanations,
+    examples and exercises here have been rewritten for this course; any errors in
+    them are mine and not the book's.
 
--   **Non-commercial use only.** These materials are strictly intended for educational purposes and must not be used for commercial gain or profit.
+-   **Copyright.** All rights in the original work are reserved by its authors and
+    publishers. Students are encouraged to read the book itself, which is freely
+    available online.
 
--   **Proper attribution.** Any reproduction, distribution, or use of these materials must provide proper attribution to the original source.
+-   **Non-commercial use only.** These materials are for teaching and must not be used
+    for commercial gain.
 
+-   **Attribution.** Any reuse or redistribution must credit both the original book and
+    this course.

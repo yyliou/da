@@ -36,100 +36,147 @@ include-after-body:
     </script>
 ---
 
-```{r setup, include=FALSE}
+```{r}
+#| label: setup
+#| include: false
 library(ggplot2)
+library(patchwork)
+library(dplyr)
 library(showtext)
 
-# 載入中文字型，讓圖內中文正常顯示
 font_add_google("Noto Sans TC", "noto")
 showtext_auto()
-theme_update(text = element_text(family = "noto"))
+theme_set(theme_grey(base_family = "noto"))
 
-knitr::opts_chunk$set(fig.align = "center")
+knitr::opts_chunk$set(
+  echo = TRUE,
+  message = FALSE,
+  warning = FALSE,
+  fig.align = "center",
+  fig.width = 9,
+  fig.height = 3.6,
+  out.width = "72%"
+)
 ```
 
 # 顏色尺度與圖例
 
-## 概覽
+## 顏色要做的事
 
-繼位置之後，**顏色**是資料視覺化中最常使用的美學。`ggplot2` 提供了一套廣泛的工具，把資料值映射到顏色，本章的組織涵蓋了所有的情境：
+一張圖的資訊多半靠位置傳達，顏色是第二有用的通道，也是最容易出錯的那一個。
 
-- **§11.1**——基礎的顏色理論與色盲的考量
-- **§11.2**——連續顏色尺度：調色盤、漸層、缺失值、範圍界限／刻度／標籤，以及色條圖例
-- **§11.3**——離散顏色尺度：Brewer、色相、灰階、paletteer 與手動調色盤，外加圖例客製化
+原因在於顏色是知覺上的量，不是數值上的量。數值距離相同的兩組顏色，在色彩空間的某一區看起來幾乎一樣，在另一區卻明顯不同。調色盤若忽略這件事，就會蓋掉資料裡真正存在的結構，或是憑空做出根本不存在的結構。
+
+所以第十一章先談一點顏色理論。後面所有的做法都是從這點理論推出來的。
 
 ---
 
-- **§11.4**——分箱顏色尺度：階梯式漸層與階梯圖例指引
-- **§11.5**——日期時間顏色尺度
-- **§11.6**——Alpha（透明度）尺度
-- **§11.7**——圖例位置與版面
+`ggplot2` 依變數的型態提供三組顏色尺度。
 
-本章全程在大多數程式碼範例中使用 `scale_fill_*()` 函式，但每個概念都同樣適用於 `scale_colour_*()`（或美式拼法的 `scale_color_*()`）。
+| 變數 | 尺度家族 | 預設圖例 |
+|---|---|---|
+| 連續 | `scale_*_continuous()`、`scale_*_gradient()` | 色條 |
+| 離散 | `scale_*_discrete()`、`scale_*_brewer()` | 鍵值表 |
+| 分箱 | `scale_*_binned()`、`scale_*_steps()` | 色階 |
+
+這份投影片的範例多半把變數映射到 `fill`，但每一個換成 `colour` 都照樣成立。把 `scale_fill_` 換成 `scale_colour_`，其他都不用動。美式拼法 `scale_color_` 也一樣可以用。
 
 # 一點顏色理論
 
-## 一點顏色理論
+## 三個數字就夠了
 
-顏色在物理上是由多種光波長的混合產生的。雖然完整刻畫一個顏色需要整個波長光譜，但人類的視覺系統只擁有**三種類型的視錐受器**，因此任何被感知的顏色都可以只用三個數字編碼。
+顏色在物理上是一整段波長的混合。眼睛並不測量整段光譜，它只有三種錐狀細胞，會把進來的光壓縮成三個數字。這就是為什麼三個數字足以指定任何你看得見的顏色。
 
-熟悉的 **RGB** 顏色空間把顏色編碼為紅、綠、藍的強度。RGB 的一個關鍵缺點是它**並非知覺均勻**：兩對被相同數值距離分隔的顏色，看起來可能很相似或很不同，取決於它們落在空間中的何處。
+最常見的三個數字是紅、綠、藍的強度。RGB 是螢幕的運作方式，用起來很方便，但它描述的是硬體，不是知覺。在 RGB 裡走固定的距離，顏色有時候跳很大，有時候幾乎不動。
 
-一個更有原則的替代是 **HCL 顏色空間**，由三個具知覺意義的維度定義：
+比較好的選擇是 HCL 空間，它的三個軸是照著人真正看到的東西挑出來的。
 
-| 維度 | 範圍 | 知覺意義 |
+## HCL 的三個軸
+
+| 軸 | 範圍 | 控制什麼 |
 |---|---|---|
-| 色相（**H**ue） | 0–360° | 顏色的「顏色」（紅、藍、綠……） |
-| 彩度（**C**hroma） | 0–最大 | 顏色純度：0 = 灰，最大 = 鮮明 |
-| 明度（**L**uminance） | 0–1 | 亮度：0 = 黑，1 = 白 |
+| Hue（色相） | 0–360° | 是哪一種顏色，紅、藍、綠 |
+| Chroma（彩度） | 0 到某個上限 | 有多純，0 是灰色，高的很鮮豔 |
+| Luminance（明度） | 0–1 | 有多亮，0 是黑，1 是白 |
+
+彩度的上限會隨色相與明度而變，所以這個空間不是一個立方體。很亮的黃色可以非常鮮豔，很亮的藍色卻做不到。
 
 ---
 
-HCL 各維度的關鍵知覺性質：
+色相在知覺上沒有順序，沒有人看圖會覺得綠色比紅色大。彩度與明度則有順序，亮的讀成多，暗的讀成少，讀者不必人教就會這樣讀。
 
-- **色相***並不*被知覺為有序——綠並不「大於」紅。
-- **彩度**與**明度***確實*被知覺為有序——較飽和或較亮的顏色，與去飽和或較暗的顏色顯得有系統地不同。
+三種調色盤家族就是從這裡來的。
 
-這個區別對調色盤設計有直接的後果：
+-   **序列型**固定色相，只在彩度與明度上移動。用在從低到高的資料。
 
-- **循序（Sequential）**調色盤（用於有序資料）變化彩度和／或明度，同時保持色相固定。
-- **發散（Diverging）**調色盤（用於有意義中點的資料）使用從中性中心向兩端發散的兩個色相。
-- **定性（Qualitative）**調色盤（用於無序類別）變化色相，同時讓彩度與明度大致保持固定。
+-   **發散型**從一個色相經過中性的灰，走到另一個色相。用在有一個參考值的資料，通常是零。
 
----
+-   **質性型**改變色相，彩度與明度大致固定。用在沒有順序的類別。
 
-### 色盲
+## 色盲
 
-由於非典型的色受器組合，相當比例的人口有降低的顏色辨別力。最常見的形式影響區分紅綠的能力。實務指引：
+大約每十二位男性就有一位色彩辨識能力較弱，最常見的是分不出紅與綠。如果你的圖唯一的線索就是紅綠對比，這部分讀者等於什麼都沒看到。
 
-- 避免僅仰賴**紅綠對比**。
-- 用模擬工具（例如 <https://www.vischeck.com/>）或諸如 `dichromat`、`colorBlindness` 等 R 套件來驗證你的調色盤。
+有兩個習慣可以解決大半問題。第一，不要做一張訊息全靠紅對綠的調色盤。第二，盡量給顏色一個備援，讓形狀、線型或直接標註說出跟顏色一樣的話。
 
----
+調色盤也可以直接檢查，不必用猜的。`dichromat::dichromat()` 收一組顏色，傳回色盲讀者看到的樣子。`colorBlindness` 套件則提供現成的顯示函式做同一件事。
 
-`colorBlindness::displayAllColors()` 函式近似一個調色盤在不同形式色盲下的呈現。例如，`rainbow()` 的顏色就有問題：
+## 檢查一組調色盤
 
-```{r, echo=TRUE, eval=FALSE}
-colorBlindness::displayAllColors(rainbow(6))
+把兩組調色盤與它們的模擬結果，做成一個裝顏色字串的資料框。
+
+```{r}
+#| label: cb-data
+shown <- c(rainbow(6), viridis::viridis(6))
+
+palettes <- data.frame(
+  colour = c(shown, dichromat::dichromat(shown)),
+  family = rep(rep(c("rainbow", "viridis"), each = 6), times = 2),
+  vision = rep(c("一般色覺", "紅綠色盲"), each = 12),
+  key = 1:6
+)
 ```
 
-相對地，`viridis` 調色盤的設計，使其在最普遍的色盲形式下可被辨別，**並**能在灰階中良好重現：
+---
 
-```{r, echo=TRUE, eval=FALSE}
-colorBlindness::displayAllColors(viridis::viridis(6))
+`scale_fill_identity()` 告訴 `ggplot2` 這個欄位裝的已經是顏色，不要再映射一次。
+
+```{r}
+#| label: cb-plot
+ggplot(palettes, aes(key, vision, fill = colour)) +
+  geom_tile() +
+  facet_wrap(~family, ncol = 1) +
+  scale_fill_identity() +
+  labs(x = NULL, y = NULL)
 ```
 
-在可能的情況下，用一個**冗餘的美學**（形狀、線型或大小）來輔助顏色，以協助色盲讀者。
+---
+
+rainbow 的中段整個垮掉，有兩對鍵值塌到幾乎同一個顏色，紅綠色盲的讀者分不出那幾個類別。
+
+viridis 則保住了順序。它是靠明度單調變化做出來的，而這個性質正好同時扛得住色盲，也扛得住黑白印表機。
+
+## 練習
+
+1.  把上面的檢查套到 `RColorBrewer::brewer.pal(6, "Set1")` 與
+    `RColorBrewer::brewer.pal(6, "Dark2")` 上。哪一組你敢用在紙本報告裡，又是哪兩個鍵值最危險。
+
+2.  用 `grDevices::col2rgb()` 把 `viridis::viridis(6)` 轉成 RGB，再把三列平均起來當成灰階值。
+    對 `rainbow(6)` 做同一件事。寫出兩組數字，並說明哪一組撐得過影印機。
+
+3.  `scale_fill_hue()` 固定彩度與明度。接著上一題的結果，用一句話說明這件事保證了它在灰階下會發生什麼。
+
+4.  找一張你在前面章節畫過、而且完全靠顏色分組的圖。說出一個你可以補上的冗餘線索，以及它會讓讀者付出什麼代價。
 
 # 連續顏色尺度
 
-## 連續顏色尺度
+## 一個拿來上色的曲面
 
-`faithful` 資料集——記錄老忠實泉噴發之間的等待時間與噴發持續時間——的一個 2D 密度曲面，作為本節全程的範例。`erupt` 基礎圖隱藏圖例並移除軸擴展，以聚焦於調色盤的外觀：
+`faithfuld` 存的是 Old Faithful 噴發資料的二維密度估計。它很適合當測試對象，因為密度曲面會讓調色盤的任何缺陷立刻現形。
 
-```{r, echo=TRUE, warning=FALSE, message=FALSE, out.width="55%", fig.align='center'}
-library(ggplot2)
-
+```{r}
+#| label: erupt
+#| fig.height: 3.2
 erupt <- ggplot(faithfuld, aes(waiting, eruptions, fill = density)) +
   geom_raster() +
   scale_x_continuous(NULL, expand = c(0, 0)) +
@@ -139,672 +186,669 @@ erupt <- ggplot(faithfuld, aes(waiting, eruptions, fill = density)) +
 erupt
 ```
 
----
+## Viridis
 
-### 特定的調色盤
+viridis 系列是最安全的預設值。它在知覺上均勻，在色盲下仍然可讀，印成灰階也活得下來。
 
-`ggplot2` 附帶了兩族預先指定的連續顏色調色盤。
+```{r}
+#| label: viridis
+#| fig.height: 2.8
+viridis <- erupt + scale_fill_viridis_c()
+magma <- erupt + scale_fill_viridis_c(option = "magma")
+plasma <- erupt + scale_fill_viridis_c(option = "plasma")
 
-**Viridis 尺度**（`scale_fill_viridis_c()`）在全色覺與灰階重現下都是知覺均勻的，並對常見的色盲形式安全。有數個命名選項可用：
+viridis | magma | plasma
+```
 
-```{r, echo=TRUE, warning=FALSE, out.width="55%", fig.align='center'}
-library(patchwork)
-p1 <- erupt + scale_fill_viridis_c()
-p2 <- erupt + scale_fill_viridis_c(option = "magma")
-p3 <- erupt + scale_fill_viridis_c(option = "plasma")
-p1 | p2 | p3
+## 把 ColorBrewer 用在連續資料
+
+ColorBrewer 的調色盤原本是為地圖設計的，那種場合會有大塊顏色彼此相鄰。`scale_fill_distiller()` 把其中一組內插成連續的漸層。
+
+```{r}
+#| label: distiller
+#| fig.height: 2.8
+default <- erupt + scale_fill_distiller()
+purple <- erupt + scale_fill_distiller(palette = "RdPu")
+brown <- erupt + scale_fill_distiller(palette = "YlOrBr")
+
+default | purple | brown
 ```
 
 ---
 
-**ColorBrewer** 尺度也可透過 `scale_fill_distiller()` 用於連續資料，它在精心挑選的循序或發散 Brewer 調色盤之間內插：
+在主控台跑一次 `RColorBrewer::display.brewer.all()` 就能看完整份目錄，但不要把它放進報告裡。
 
-```{r, echo=TRUE, warning=FALSE, out.width="55%", fig.align='center'}
-p4 <- erupt + scale_fill_distiller()
-p5 <- erupt + scale_fill_distiller(palette = "RdPu")
-p6 <- erupt + scale_fill_distiller(palette = "YlOrBr")
-p4 | p5 | p6
-```
+目錄本身就是照前面講的三個家族分的。像 `"YlOrBr"` 這類序列型配有順序的資料，像 `"RdBu"` 這類發散型配有中心點的資料，像 `"Set1"` 這類質性型是給類別用的，絕對不要拿來配連續變數。
 
----
+## 其他套件的調色盤
 
-`paletteer` 套件為來自眾多 R 套件的龐大調色盤集合，提供一個統一的介面。`_c` 後綴表示連續調色盤：
+`paletteer` 把數十個套件、好幾百組調色盤收在同一套命名規則底下，格式是 `"package::palette"`。字尾 `_c` 代表連續。
 
-```{r, echo=TRUE, warning=FALSE, eval=FALSE}
-library(paletteer)
-erupt + paletteer::scale_fill_paletteer_c("viridis::plasma")
+```{r}
+#| label: paletteer-c
+#| fig.height: 2.8
 erupt + paletteer::scale_fill_paletteer_c("scico::tokyo")
 ```
 
-`scico` 套件提供額外的、知覺均勻的科學調色盤：
+`scico` 這個套件本身也值得記住。它的調色盤是為了科學出版做的，在知覺上本來就均勻。
 
-```{r, echo=TRUE, warning=FALSE, eval=FALSE}
-erupt + scico::scale_fill_scico(palette = "bilbao")
-erupt + scico::scale_fill_scico(palette = "vik")
-erupt + scico::scale_fill_scico(palette = "lajolla")
-```
+## 自己做一個漸層
 
----
+現成的調色盤都不合用時，就在你自己挑的顏色之間做內插。
 
-### 穩健的做法
-
-預設的連續 fill 尺度是 `scale_fill_continuous()`，它本身又預設為 `scale_fill_gradient()`。因此這三個呼叫完全相同：
-
-```{r, echo=TRUE, warning=FALSE, eval=FALSE}
-erupt
-erupt + scale_fill_continuous()
-erupt + scale_fill_gradient()
-```
-
-漸層尺度在兩個或更多個參考顏色之間線性內插。三個函式涵蓋不同的使用情境：
-
-| 函式 | 說明 |
+| 函式 | 你要給什麼 |
 |---|---|
-| `scale_fill_gradient()` | 雙色漸層（`low` → `high`） |
-| `scale_fill_gradient2()` | 帶有使用者定義 `midpoint` 顏色的三色漸層 |
-| `scale_fill_gradientn()` | 由一個參考顏色向量構成的 n 色漸層 |
+| `scale_fill_gradient()` | `low` 與 `high` |
+| `scale_fill_gradient2()` | `low`、`mid`、`high` 與一個 `midpoint` |
+| `scale_fill_gradientn()` | 一個 `colours` 向量 |
+
+連續填色的預設尺度是 `scale_fill_continuous()`，而它本身就是 `scale_fill_gradient()`。所以最原始的 `erupt` 早就是一個雙色漸層了。
 
 ---
 
-```{r, echo=TRUE, warning=FALSE, out.width="55%", fig.align='center'}
-p_2c <- erupt + scale_fill_gradient(low = "grey", high = "brown")
-p_3c <- erupt +
-  scale_fill_gradient2(
-    low = "grey", mid = "white", high = "brown",
-    midpoint = .02
-  )
-p_nc <- erupt + scale_fill_gradientn(colours = terrain.colors(7))
-p_2c | p_3c | p_nc
+```{r}
+#| label: gradients
+#| fig.height: 2.8
+two <- erupt + scale_fill_gradient(low = "grey", high = "brown")
+three <- erupt + scale_fill_gradient2(
+  low = "grey", mid = "white", high = "brown", midpoint = 0.02
+)
+many <- erupt + scale_fill_gradientn(colours = terrain.colors(7))
+
+two | three | many
 ```
 
 ---
 
-**用 Munsell 設計循序調色盤**
+三色版本需要一個以資料單位表示的 `midpoint`，而挑一個有意義的值是你的責任。這裡的 `0.02` 大約落在密度範圍的中間，所以整個尺度讀起來就是低、普通、高。
 
-要做出知覺乾淨的循序尺度，保持色相固定、變化彩度與明度。`munsell` 套件以類 HCL 的成分提供顏色規格：
+`terrain.colors()` 那一版則露出了 `gradientn()` 的陷阱。那組調色盤裡有幾段明度接近，於是曲面上多出了資料裡沒有的等高線。你每多加一個顏色，就多一次捏造邊界的機會。
 
-```{r, echo=TRUE, warning=FALSE, eval=FALSE}
-# 檢視一個色相切片以選擇端點顏色
+## 挑出有用的端點
+
+乾淨的序列漸層要固定色相、只動明度。Munsell 系統把三個軸分開記，做這件事特別方便。`"5P 2/12"` 的意思是色相 `5P`、明度 `2`、彩度 `12`。
+
+```{r}
+#| label: munsell-slice
+#| fig.height: 3.2
 munsell::hue_slice("5P")
+```
 
-# 從選定的 Munsell 顏色建構尺度
+---
+
+從切片上讀出兩個端點，再交給 `scale_fill_gradient()`。
+
+```{r}
+#| label: munsell-gradient
+#| fig.height: 3.0
 erupt + scale_fill_gradient(
-  low  = munsell::mnsl("5P 2/12"),
+  low = munsell::mnsl("5P 2/12"),
   high = munsell::mnsl("5P 7/12")
 )
 ```
 
-Munsell 記號 `"5P 2/12"` 意指：色相 5P、明值（luminance）2、彩度 12。保持色相與彩度固定、僅變化明值，會產生乾淨的循序漸層。
+## 自己做發散型
 
----
+做發散型尺度時，挑兩個明度與彩度相同的色相，中間放一個中性灰。明度與彩度要對齊，才不會有一邊講話比另一邊大聲。
 
-**設計發散與 n 色調色盤**
+```{r}
+#| label: munsell-diverging
+#| fig.height: 2.8
+munsell_div <- erupt + scale_fill_gradient2(
+  low = munsell::mnsl("5B 7/8"),
+  mid = munsell::mnsl("N 7/0"),
+  high = munsell::mnsl("5Y 7/8"),
+  midpoint = 0.02
+)
+hcl_div <- erupt + scale_fill_gradientn(colours = colorspace::diverge_hcl(7))
 
-對於發散尺度（有意義中點，例如零的尺度），兩個不同的色相從中性中心向外輻射。`colorspace` 套件提供有知覺根據的多色相調色盤：
-
-```{r, echo=TRUE, warning=FALSE, out.width="55%", fig.align='center'}
-p_div  <- erupt +
-  scale_fill_gradient2(
-    low      = munsell::mnsl("5B 7/8"),
-    high     = munsell::mnsl("5Y 7/8"),
-    mid      = munsell::mnsl("N 7/0"),
-    midpoint = .02
-  )
-p_heat <- erupt +
-  scale_fill_gradientn(colours = colorspace::heat_hcl(7))
-p_div2 <- erupt +
-  scale_fill_gradientn(colours = colorspace::diverge_hcl(7))
-p_div | p_heat | p_div2
+munsell_div | hcl_div
 ```
 
----
+## 遺漏值
 
-### 缺失值
+每一個連續顏色尺度都有 `na.value` 參數。它負責真正的 `NA`，也負責落在尺度範圍之外的值，後面這件事常常讓人意外。
 
-所有連續顏色尺度都接受一個 `na.value` 引數，它決定為 `NA` 觀測值、以及落在所宣告尺度界限之外的值所呈現的顏色。預設是灰色；把它設為 `NA` 會把缺失值呈現為透明，或提供任何有效的顏色字串：
-
----
-
-```{r, echo=TRUE, warning=FALSE, out.width="55%", fig.align='center'}
-df <- data.frame(x = 1, y = 1:5, z = c(1, 3, 2, NA, 5))
-base_na <- ggplot(df, aes(x, y)) +
+```{r}
+#| label: na-value
+#| fig.height: 2.6
+gaps <- data.frame(x = 1, y = 1:5, z = c(1, 3, 2, NA, 5))
+tiles <- ggplot(gaps, aes(x, y)) +
   geom_tile(aes(fill = z), linewidth = 5) +
   labs(x = NULL, y = NULL) +
   scale_x_continuous(labels = NULL)
 
-p_def <- base_na
-p_inv <- base_na + scale_fill_gradient(na.value = NA)
-p_yel <- base_na + scale_fill_gradient(na.value = "yellow")
-p_def | p_inv | p_yel
+tiles | tiles + scale_fill_gradient(na.value = NA)
 ```
 
 ---
 
-### 範圍界限、刻度與標籤
+預設的灰色是刻意的。它說「這裡沒有值」，又不會跟調色盤搶戲，而且讓讀者數得出來缺了幾格。
 
-顏色尺度支援與位置尺度（§10.1）相同的 `limits`、`breaks` 與 `labels` 引數。延伸 §10.1.4 的玩具資料集範例：
+把 `na.value` 設成 `NA` 則是直接把方塊拿掉。當背景本身已經代表沒有資料時，這樣做才對，例如海岸線外的海面。當讀者需要知道「有測但測不到」時，這樣做就錯了。
 
----
+## 範圍、斷點與標籤
 
-```{r, echo=TRUE, warning=FALSE, out.width="55%", fig.align='center'}
-toy <- data.frame(
-  const = 1, up = 1:4, txt = letters[1:4],
-  big = (1:4) * 1000, log = c(2, 5, 10, 2000)
-)
+這三個參數的行為跟第十章的位置尺度完全一樣。`limits` 決定尺度的跨幅，`breaks` 挑出哪些值要有標籤，`labels` 決定那些值怎麼印出來。
 
-base_c <- ggplot(toy, aes(up, up, fill = big)) +
-  geom_tile() + labs(x = NULL, y = NULL)
+```{r}
+#| label: continuous-lbl
+#| fig.height: 2.6
+money <- data.frame(x = 1:4, y = 1, cost = (1:4) * 1000)
+bill <- ggplot(money, aes(x, y, fill = cost)) +
+  geom_tile() +
+  labs(x = NULL, y = NULL)
 
-p_def   <- base_c
-p_lim   <- base_c + scale_fill_continuous(limits = c(0, 10000))
-p_brk   <- base_c + scale_fill_continuous(breaks = c(1000, 2000, 4000))
-p_lbl   <- base_c + scale_fill_continuous(labels = scales::label_dollar())
-(p_def | p_lim) / (p_brk | p_lbl)
+bill + scale_fill_continuous(limits = c(0, 10000)) |
+  bill + scale_fill_continuous(labels = scales::label_dollar())
 ```
 
-設定 `breaks = NULL` 會完全移除圖例的鍵與標籤。
-
 ---
 
-### 圖例
+把範圍放寬到 `c(0, 10000)`，四個方塊就全部被擠進調色盤的底端。資料一個字都沒改，但圖現在說的是它們全都很小。範圍是你對「哪一段才重要」所下的主張，要有意識地設。
 
-對於連續顏色尺度，預設的圖例採取**色條（colour bar）**的形式——一條平滑的漸層帶。它的外觀由 `guide_colourbar()` 控制，可透過 `guides()` 或直接透過尺度函式的 `guide` 引數傳入。
+`breaks = NULL` 會移除鍵值與標籤，但保留顏色映射。當顏色只是裝飾、數字另外寫在別處時，這招很好用。
 
-```{r, echo=TRUE, warning=FALSE, out.width="65%", fig.align='center'}
-base_pt <- ggplot(mpg, aes(cyl, displ, colour = hwy)) +
+## 色條圖例
+
+連續尺度配到的是色條，由 `guide_colourbar()` 畫出來，透過 `guides()` 傳進去。
+
+```{r}
+#| label: colourbar
+#| fig.height: 2.6
+engines <- ggplot(mpg, aes(cyl, displ, colour = hwy)) +
   geom_point(size = 2)
-base_pt
+
+engines + guides(colour = guide_colourbar(reverse = TRUE)) |
+  engines + guides(colour = guide_colourbar(direction = "horizontal"))
 ```
 
 ---
 
-`guide_colourbar()` 的關鍵引數：
+`barwidth` 與 `barheight` 用 grid 單位調整色條大小。色條拉高，細微的差異才讀得出來，讀者要估數值而不只是比大小時，這件事就很重要。
 
-| 引數 | 效果 |
-|---|---|
-| `reverse` | 翻轉色條（最低值在頂端） |
-| `barwidth` / `barheight` | 用 grid 單位調整色條大小 |
-| `direction` | `"horizontal"` 或 `"vertical"` |
-
----
-
-```{r, echo=TRUE, warning=FALSE, out.width="55%", fig.align='center'}
-p_rev  <- base_pt + guides(colour = guide_colourbar(reverse = TRUE))
-p_ht   <- base_pt + guides(colour = guide_colourbar(barheight = unit(2, "cm")))
-p_horiz <- base_pt + guides(colour = guide_colourbar(direction = "horizontal"))
-p_rev | p_ht | p_horiz
+```{r}
+#| label: colourbar-size
+#| fig.height: 2.6
+engines + guides(colour = guide_colourbar(barheight = unit(4, "cm")))
 ```
 
 ---
 
-`guides()` 函式與傳給尺度函式的 `guide` 引數完全等價：
+要設定同一個 guide 有兩條路，兩者完全等價。只是要調圖例、尺度本身沒問題時，用 `guides()`。本來就要把尺度寫出來時，用 `guide` 參數。
 
-```{r, echo=TRUE, warning=FALSE, out.width="55%", fig.align='center'}
-# 以下兩者相同
-a <- base_pt + guides(colour = guide_colourbar(reverse = TRUE))
-b <- base_pt + scale_colour_continuous(guide = guide_colourbar(reverse = TRUE))
-a | b
+```{r}
+#| label: guide-routes
+#| eval: false
+engines + guides(colour = guide_colourbar(ticks = FALSE))
+engines + scale_colour_continuous(guide = guide_colourbar(ticks = FALSE))
 ```
+
+## 練習
+
+1.  用 `scale_fill_viridis_c()` 與 `scale_fill_gradientn(colours = rainbow(7))` 各畫一次 `erupt`。
+    說出一個彩虹版看起來有、而 viridis 版沒有的密度曲面特徵。
+
+2.  畫 `displ` 對 `hwy` 的散佈圖，把 `cty` 映射到顏色。設 `limits = c(20, 30)`，看看落在範圍外的車發生了什麼事。
+    再把 `na.value` 改成 `"red"`，說明這張圖現在告訴你什麼。
+
+3.  用 `munsell::hue_slice("5R")` 挑一個淺紅與一個深紅，為 `faithfuld` 做一個序列漸層。
+    和 `scale_fill_distiller(palette = "Reds")` 比較，說明你會交出哪一個。
+
+---
+
+4.  為 `faithfuld` 做一個發散型填色尺度，`midpoint` 先設成密度的中位數，再設成平均數。
+    哪一個把曲面切得比較平均，又為什麼在這裡中點的選擇比顏色的選擇更要緊。
+
+5.  把 `engines` 這張圖的色條改成水平方向，並把 `barwidth` 設成 6 公分。
+    色條最後跑到哪裡去，這件事透露了圖例的空間是怎麼分配的。
+
+6.  `scale_fill_continuous()` 與 `scale_fill_gradient()` 畫出來一模一樣。
+    說明前者實際上在做什麼，並舉出一個把後者寫出來比較清楚的情況。
 
 # 離散顏色尺度
 
-## 離散顏色尺度
+## 四根長條
 
-每當一個類別變數被映射到顏色時，便使用離散的 colour 與 fill 尺度。一張把位置與填色都編碼到同一變數的長條圖，作為本節的範例：
+類別資料就把變數映射到 `fill`，交給離散尺度挑顏色。四個類別的長條圖已經足夠用來判斷一組調色盤。
 
-```{r, echo=TRUE, warning=FALSE, out.width="55%", fig.align='center'}
-df_bar <- data.frame(x = c("a", "b", "c", "d"), y = c(3, 4, 1, 2))
-bars <- ggplot(df_bar, aes(x, y, fill = x)) +
-  geom_bar(stat = "identity") +
+```{r}
+#| label: bars
+#| fig.height: 2.8
+counts <- data.frame(x = c("a", "b", "c", "d"), y = c(3, 4, 1, 2))
+bars <- ggplot(counts, aes(x, y, fill = x)) +
+  geom_col() +
   labs(x = NULL, y = NULL) +
   theme(legend.position = "none")
+
 bars
 ```
 
-預設的尺度是 `scale_fill_discrete()`，它委派給 `scale_fill_hue()`。這三個呼叫產生相同的輸出。
+預設是 `scale_fill_discrete()`，而它就是 `scale_fill_hue()`。
 
----
+## Brewer 調色盤
 
-### Brewer 尺度
+`scale_fill_brewer()` 把 ColorBrewer 的目錄拿來配類別。這些調色盤是人手挑的，不是演算法生的，所以通常比你自己調出來的好看。
 
-`scale_fill_brewer()` 存取來自 <https://colorbrewer2.org/> 的 **ColorBrewer** 調色盤——一個為地圖設計、但在其他脈絡中也廣泛適用的手工製作調色盤集合。完整的調色盤目錄可用以下方式檢視：
+```{r}
+#| label: brewer-bars
+#| fig.height: 2.6
+set1 <- bars + scale_fill_brewer(palette = "Set1")
+set2 <- bars + scale_fill_brewer(palette = "Set2")
+accent <- bars + scale_fill_brewer(palette = "Accent")
 
-```{r, echo=TRUE, eval=FALSE}
-RColorBrewer::display.brewer.all()
+set1 | set2 | accent
 ```
 
-有三個調色盤族可用：
+## 讓調色盤配合幾何物件
 
-- **循序**——用於有序的離散資料（也可透過 `scale_fill_distiller()` 用於連續資料）
-- **發散**——用於有意義中點的資料
-- **定性**——用於無序類別；`"Set1"`、`"Dark2"` 適合點；`"Set2"`、`"Pastel1"`、`"Pastel2"`、`"Accent"` 適合填色區域
+顏色蓋住多大面積，就該決定它有多鮮豔。點很小，需要強烈的顏色才分得開。長條與多邊形面積大，強烈的顏色就變成雜訊。
 
----
+```{r}
+#| label: geom-match
+#| fig.height: 2.6
+dots <- ggplot(mpg, aes(displ, hwy, colour = drv)) +
+  geom_point() +
+  theme(legend.position = "none")
 
-```{r, echo=TRUE, warning=FALSE, out.width="55%", fig.align='center'}
-p_s1 <- bars + scale_fill_brewer(palette = "Set1")
-p_s2 <- bars + scale_fill_brewer(palette = "Set2")
-p_ac <- bars + scale_fill_brewer(palette = "Accent")
-p_s1 | p_s2 | p_ac
-```
-
----
-
-調色盤的選擇應與幾何相配。**散佈圖**使用小標記，因此鮮明的顏色能改善可辨別性：
-
-```{r, echo=TRUE, warning=FALSE, out.width="55%", fig.align='center'}
-df_pt <- data.frame(
-  x = 1:3 + runif(30), y = runif(30), z = c("a", "b", "c")
-)
-point <- ggplot(df_pt, aes(x, y)) +
-  geom_point(aes(colour = z)) +
-  theme(legend.position = "none") + labs(x = NULL, y = NULL)
-
-point + scale_colour_brewer(palette = "Set1") |
-point + scale_colour_brewer(palette = "Set2") |
-point + scale_colour_brewer(palette = "Pastel1")
+dots + scale_colour_brewer(palette = "Set1") |
+  dots + scale_colour_brewer(palette = "Pastel1")
 ```
 
 ---
 
-**長條圖**覆蓋大片顏色區域，因此細緻、柔和的調色盤往往看起來更乾淨：
+點與線通常挑 `"Set1"` 或 `"Dark2"`，填色區塊則適合 `"Set2"`、`"Pastel1"` 與 `"Accent"`。
 
-```{r, echo=TRUE, warning=FALSE, out.width="55%", fig.align='center'}
-df_area <- data.frame(x = 1:3, y = 3:1, z = c("a", "b", "c"))
-area <- ggplot(df_area, aes(x, y)) +
-  geom_bar(aes(fill = z), stat = "identity") +
-  theme(legend.position = "none") + labs(x = NULL, y = NULL)
+同一條規則套到長條上，結論就跟散佈圖相反。回頭看前一張比較圖，鮮豔的 `"Set1"` 長條才是看久了會累的那一組。
 
-area + scale_fill_brewer(palette = "Set1") |
-area + scale_fill_brewer(palette = "Set2") |
-area + scale_fill_brewer(palette = "Pastel1")
+## 色相尺度
+
+預設尺度把色相在色環上等距排開，彩度與明度固定。`h` 限制色相範圍，`c` 設彩度，`l` 設明度。
+
+```{r}
+#| label: hue
+#| fig.height: 2.6
+default <- bars
+muted <- bars + scale_fill_hue(c = 40)
+narrow <- bars + scale_fill_hue(h = c(180, 300))
+
+default | muted | narrow
 ```
 
 ---
 
-### 色相與灰階尺度
+等距色相大概到八個類別都還撐得住。再多下去顏色就近到叫不出名字，這時候該換成分面或別的編碼方式。
 
-預設的 `scale_fill_hue()` 沿 HCL 色相環以相等的角度間隔分配顏色，並保持彩度與明度固定。這對至多約八個類別都能可靠運作。三個引數允許客製化：
+色相尺度有兩個已知的毛病，兩個都來自明度被固定住。印成黑白，每一根長條都變成同一種灰。給紅綠色盲的讀者看，有幾對會合而為一。這兩件事都不是程式錯誤，而是關掉唯一有順序的那一個軸之後必然要付的代價。
 
-- `h`——色相範圍（一個長度為 2 的數值向量，角度 0–360）
-- `c`——彩度層級（顏色飽和度）
-- `l`——明度層級（亮度）
+## 灰階尺度
 
----
+如果輸出真的會印成黑白，就直接用 `scale_fill_grey()` 講清楚。`start` 與 `end` 設定兩端，0 是黑，1 是白。
 
-```{r, echo=TRUE, warning=FALSE, out.width="55%", fig.align='center'}
-p_def <- bars
-p_lc  <- bars + scale_fill_hue(c = 40)
-p_rng <- bars + scale_fill_hue(h = c(180, 300))
-p_def | p_lc | p_rng
+```{r}
+#| label: grey
+#| fig.height: 2.6
+full <- bars + scale_fill_grey()
+light <- bars + scale_fill_grey(start = 0.5, end = 1)
+dark <- bars + scale_fill_grey(start = 0, end = 0.5)
+
+full | light | dark
 ```
 
----
+## Paletteer 調色盤
 
-`scale_fill_hue()` 有兩個值得注意的限制：
+`paletteer` 的離散版跟連續版用法一樣，字尾換成 `_d`。想試一組在別處看到、覺得好看的調色盤，這是最快的路。
 
-1. 由於所有顏色共享相同的明度與彩度，它們在以黑白印刷時會**塌縮成相同的灰**。
-2. 這個調色盤**對色盲不安全**。
-
-當需要黑白重現時，使用 `scale_fill_grey()`，它把類別映射到從淺到深的一系列灰調：
-
----
-
-```{r, echo=TRUE, warning=FALSE, out.width="55%", fig.align='center'}
-p_g1 <- bars + scale_fill_grey()
-p_g2 <- bars + scale_fill_grey(start = 0.5, end = 1)
-p_g3 <- bars + scale_fill_grey(start = 0, end = 0.5)
-p_g1 | p_g2 | p_g3
-```
-
-`start` 與 `end` 引數（範圍 0–1）定義灰的範圍，其中 0 是黑、1 是白。
-
----
-
-### Paletteer 尺度
-
-`paletteer` 套件把數十個 R 套件的調色盤匯聚到單一個一致的介面中。對於離散尺度，使用 `scale_fill_paletteer_d()`（`_d` 後綴表示離散）：
-
-```{r, echo=TRUE, warning=FALSE, eval=FALSE}
-library(paletteer)
-bars + paletteer::scale_fill_paletteer_d("rtist::vangogh")
+```{r}
+#| label: paletteer-d
+#| fig.height: 2.6
 bars + paletteer::scale_fill_paletteer_d("colorBlindness::paletteMartin")
-bars + paletteer::scale_fill_paletteer_d("wesanderson::FantasticFox1")
 ```
 
-調色盤識別碼遵循 `"package::palette_name"` 慣例。完整目錄可在 <https://pmassicotte.github.io/paletteer_gallery/> 搜尋。
+目錄在 <https://pmassicotte.github.io/paletteer_gallery/>。從那裡挑的調色盤一定要檢查，因為多數是為了好看而做，不是為了好讀。
 
----
+## 手動指定尺度
 
-### 手動尺度
+顏色本身帶有意義時，就用 `scale_fill_manual()` 自己指定。`values` 向量會依順序對上各個水準。
 
-當沒有任何預建的調色盤滿足你的需求時——或當特定的顏色選擇帶有語意意義時——使用 `scale_fill_manual()` 手動指派顏色。
+```{r}
+#| label: manual
+#| fig.height: 2.6
+paired <- bars + scale_fill_manual(
+  values = c("sienna1", "sienna4", "hotpink1", "hotpink4")
+)
+shaded <- bars + scale_fill_manual(
+  values = c("tomato1", "tomato2", "tomato3", "tomato4")
+)
 
-```{r, echo=TRUE, warning=FALSE, out.width="55%", fig.align='center'}
-p_m1 <- bars +
-  scale_fill_manual(values = c("sienna1", "sienna4", "hotpink1", "hotpink4"))
-p_m2 <- bars +
-  scale_fill_manual(values = c("tomato1", "tomato2", "tomato3", "tomato4"))
-p_m3 <- bars +
-  scale_fill_manual(values = c("grey", "black", "grey", "grey"))
-p_m1 | p_m2 | p_m3
+paired | shaded
 ```
 
 ---
 
-**具名向量**讓你能把顏色指派的順序與因子水準的順序解耦。只有名稱與 `"b"` 相符的類別得到黑色：
+第一組調色盤說這四個類別是兩兩成對，第二組說它們是一串有順序的東西。這兩個主張資料裡都沒有，但讀者會照單全收。手動尺度的威力與危險都在這裡。
 
-```{r, echo=TRUE, warning=FALSE, out.width="55%", fig.align='center'}
-bars +
-  scale_fill_manual(
-    values = c(d = "grey", c = "grey", b = "black", a = "grey")
-  )
+## 突顯其中一個類別
+
+把 `values` 的元素取名，順序就不再要緊。要把一組推到前面、其他推到後面，標準做法就是這個。
+
+```{r}
+#| label: highlight
+#| fig.height: 2.6
+bars + scale_fill_manual(
+  values = c(a = "grey70", b = "black", c = "grey70", d = "grey70")
+)
 ```
 
-當需要凸顯特定群組，或當顏色必須在顯示不同資料子集的各圖之間保持穩定時，具名向量特別有用。
+具名向量還有一個好處。當圖改畫在缺了某個水準的子集上時，顏色不會跟著跑掉。
 
----
+## 讓顏色在多張圖之間保持一致
 
-### 範圍界限、刻度與標籤
+畫兩個不同子集的圖，同一個類別會拿到不同顏色，因為每個尺度只看得到自己那份資料裡出現過的水準。用 `lims()` 把完整的水準集合宣告出來就解決了。
 
-當相同的類別變數被繪製在多個面板或圖上時，顏色被一致地映射至關重要。`lims()` 輔助函式接受離散美學界限，形式為一個按顯示順序指定**所有可允許值**的字元向量：
-
----
-
-```{r, echo=TRUE, warning=FALSE, out.width="55%", fig.align='center'}
-library(dplyr)
+```{r}
+#| label: lims-setup
 mpg_99 <- mpg |> filter(year == 1999)
 mpg_08 <- mpg |> filter(year == 2008)
 
-base_99c <- ggplot(mpg_99, aes(displ, hwy, colour = fl)) + geom_point()
-base_08c <- ggplot(mpg_08, aes(displ, hwy, colour = fl)) + geom_point()
-
-base_99c + lims(colour = c("c", "d", "e", "p", "r")) |
-base_08c + lims(colour = c("c", "d", "e", "p", "r"))
+fuel_99 <- ggplot(mpg_99, aes(displ, hwy, colour = fl)) + geom_point()
+fuel_08 <- ggplot(mpg_08, aes(displ, hwy, colour = fl)) + geom_point()
 ```
 
 ---
 
-`lims()` 可在單一個呼叫中同步多個美學：
+```{r}
+#| label: lims
+#| fig.height: 2.6
+fuel_99 + lims(colour = c("c", "d", "e", "p", "r")) |
+  fuel_08 + lims(colour = c("c", "d", "e", "p", "r"))
+```
 
-```{r, echo=TRUE, warning=FALSE, out.width="55%", fig.align='center'}
-shared_lims <- list(x = c(1, 7), y = c(10, 45),
-                    colour = c("c", "d", "e", "p", "r"))
+`lims()` 可以一次設好幾個美學的範圍，所以
+`lims(x = c(1, 7), y = c(10, 45), colour = ...)` 把三個一起鎖住，兩張圖才真的能比。
 
-p99_all <- base_99c + lims(x = shared_lims$x, y = shared_lims$y,
-                            colour = shared_lims$colour)
-p08_all <- base_08c + lims(x = shared_lims$x, y = shared_lims$y,
-                            colour = shared_lims$colour)
-p99_all | p08_all
+## 範圍、斷點與標籤
+
+`limits` 決定哪些水準拿得到顏色，`breaks` 決定其中哪些會出現在圖例，`labels` 決定那些項目叫什麼名字。
+
+```{r}
+#| label: discrete-lbl
+#| fig.height: 2.6
+fuel_99 + scale_colour_discrete(
+  limits = c("c", "d", "e", "p", "r"),
+  breaks = c("d", "p", "r"),
+  labels = c("柴油", "高級汽油", "一般汽油")
+)
 ```
 
 ---
 
-當需要更精細的控制時——例如只為某一年資料中出現的燃料類型顯示標籤——直接使用 `scale_colour_discrete()`：
+把這三個參數拆開用，共用的調色盤才會好讀。`limits` 在整份報告裡都一樣，顏色才不會亂跑。`breaks` 每張圖各自設，圖例就只列出那張圖真的有的燃料種類。`labels` 則把代碼換成看得懂的字。
 
-```{r, echo=TRUE, warning=FALSE, out.width="60%", fig.align='center'}
-base_99c +
-  lims(x = c(1, 7), y = c(10, 45)) +
-  scale_color_discrete(
-    limits = c("c", "d", "e", "p", "r"),
-    breaks = c("d", "p", "r"),
-    labels = c("diesel", "premium", "regular")
-  )
+要注意 `labels` 是對齊 `breaks`，不是對齊 `limits`。弄錯了，某個類別就會被悄悄標錯名字。
+
+## 圖例的排版
+
+離散圖例是一張鍵值表，由 `guide_legend()` 排版。`nrow` 與 `ncol` 決定形狀，`byrow` 改成橫著填，`reverse` 把順序倒過來。
+
+```{r}
+#| label: guide-legend
+#| fig.height: 2.6
+cylinders <- ggplot(mpg, aes(drv, fill = factor(cyl))) + geom_bar()
+
+cylinders + guides(fill = guide_legend(ncol = 2)) |
+  cylinders + guides(fill = guide_legend(reverse = TRUE))
 ```
 
-`limits` 引數控制哪些值得到顏色映射；`breaks` 控制哪些值出現在圖例中；`labels` 為每個刻度自訂顯示文字。
+## 覆寫圖例的鍵值
 
----
+讓圖好讀的設定，常常讓圖例變得不好讀，透明度就是最常見的元兇。`override.aes` 只改鍵值，不動圖層。
 
-```{r, echo=TRUE, warning=FALSE, out.width="60%", fig.align='center'}
-base_08c +
-  lims(x = c(1, 7), y = c(10, 45)) +
-  scale_color_discrete(
-    limits = c("c", "d", "e", "p", "r"),
-    labels = c("compressed", "diesel", "ethanol", "premium", "regular")
-  )
-```
+```{r}
+#| label: override-aes
+#| fig.height: 2.6
+faded <- ggplot(mpg, aes(displ, hwy, colour = drv)) +
+  geom_point(size = 4, alpha = 0.2, stroke = 0)
 
----
-
-### 圖例
-
-離散顏色圖例用 `guide_legend()` 客製化。最有用的引數是：
-
-| 引數 | 效果 |
-|---|---|
-| `nrow` / `ncol` | 設定圖例表的維度 |
-| `byrow` | 依列（`TRUE`）或依欄（`FALSE`，預設）填入圖例 |
-| `reverse` | 反轉鍵的順序 |
-| `override.aes` | 只在圖例內覆寫 geom 的美學 |
-| `keywidth` / `keyheight` | 調整圖例鍵大小（grid 單位） |
-
----
-
-```{r, echo=TRUE, warning=FALSE, out.width="55%", fig.align='center'}
-base_bar <- ggplot(mpg, aes(drv, fill = factor(cyl))) + geom_bar()
-p_ncol <- base_bar + guides(fill = guide_legend(ncol = 2))
-p_byrow <- base_bar + guides(fill = guide_legend(ncol = 2, byrow = TRUE))
-p_rev   <- base_bar + guides(fill = guide_legend(reverse = TRUE))
-(p_ncol | p_byrow) / p_rev
+faded | faded + guides(colour = guide_legend(override.aes = list(alpha = 1)))
 ```
 
 ---
 
-當圖使用透明度或讓圖例鍵難以看清的小尺寸時，`override.aes` 特別重要：
+左邊那張的鍵值從圖層繼承了 `alpha = 0.2`，等於要讀者去辨認三個褪色的小點。右邊那張的鍵值是不透明的，而圖本身完全沒變。
 
-```{r, echo=TRUE, warning=FALSE, out.width="60%", fig.align='center'}
-base_alpha <- ggplot(mpg, aes(displ, hwy, colour = drv)) +
-  geom_point(size = 4, alpha = .2, stroke = 0)
+`keywidth` 與 `keyheight` 對尺寸做同樣的事。線型或很小的點需要比預設鍵值更大的空間時，就用它們。
 
-p_noo <- base_alpha + guides(colour = guide_legend())
-p_oo  <- base_alpha + guides(colour = guide_legend(override.aes = list(alpha = 1)))
-p_noo | p_oo
-```
+## 練習
 
-右圖只在圖例鍵中設定 `alpha = 1`，使它們完全不透明且清楚可讀，即使圖中的點是半透明的。
+1.  畫 `mpg` 的 `displ` 對 `hwy` 散佈圖，用 `class` 上色，一次用
+    `scale_colour_brewer(palette = "Set1")`，一次用預設。`class` 有七個水準。
+    哪些類別開始分不出來，又是在哪一版。
+
+2.  把同樣的資料改畫成 `class` 依 `drv` 的堆疊長條圖，分別套 `"Set1"` 與 `"Pastel1"`。
+    寫出一條你會告訴同事的挑選規則。
+
+3.  用 `scale_fill_manual()` 搭配具名向量，只把 `"suv"` 這一類上色，其餘全部轉灰。
+    再對 `"2seater"` 做一次。第二張圖顯示了第一張圖藏起來的什麼。
+
+---
+
+4.  把 `mpg` 分別篩成 `drv == "f"` 與 `drv == "4"`，兩張都用 `class` 上色。
+    在不加 `lims()` 的情況下，找出一個在兩張圖裡拿到不同顏色的類別，並說明為什麼。
+
+5.  把第一題的圖例排成兩欄、鍵值橫著填，再把順序倒過來。
+    這三個版本裡，哪一個你會放在投影片上，哪一個會放在紙本上。
+
+6.  `scale_fill_grey()` 與 `scale_fill_hue(c = 0)` 都會畫出灰色的長條。兩張都畫出來，說說差在哪裡。
 
 # 分箱顏色尺度
 
-## 分箱顏色尺度
+## 把漸層切成階梯
 
-分箱顏色尺度把一個連續變數離散成固定數目的顏色階梯。這可改善對漸層的知覺，因為人類視覺系統偵測明顯的顏色邊界（邊緣）比偵測平滑漸層更容易。
+分箱尺度把連續變數切成幾段區間，每一段給一個顏色。聽起來是在丟資訊，但它常常比原來的漸層更好讀。
 
-預設的分箱尺度是 `scale_fill_binned()`，它委派給 `scale_fill_steps()`。`n.breaks` 引數控制顏色階梯的數目：
+```{r}
+#| label: binned
+#| fig.height: 2.8
+smooth <- erupt
+stepped <- erupt + scale_fill_binned()
 
-```{r, echo=TRUE, warning=FALSE, out.width="55%", fig.align='center'}
-p_b1 <- erupt + scale_fill_binned()
-p_b2 <- erupt + scale_fill_steps()
-p_b3 <- erupt + scale_fill_steps(n.breaks = 8)
-p_b1 | p_b2 | p_b3
+smooth | stepped
 ```
 
 ---
 
-`scale_fill_steps()` 映照 `scale_fill_gradient()` 的 API。雙色、三色與 n 色變體都可用：
+原因是眼睛擅長看邊界，不擅長看緩慢的漸層。在階梯版裡你可以沿著某一條色帶走，看出那個密度水準跑到哪裡去。在平滑版裡辦不到，因為根本沒有邊界可以跟。
 
-```{r, echo=TRUE, warning=FALSE, out.width="55%", fig.align='center'}
-p_2s <- erupt + scale_fill_steps(low = "grey", high = "brown")
-p_3s <- erupt +
-  scale_fill_steps2(
-    low = "grey", mid = "white", high = "brown",
-    midpoint = .02
-  )
-p_ns <- erupt + scale_fill_stepsn(n.breaks = 12, colours = terrain.colors(12))
-p_2s | p_3s | p_ns
+代價是那些邊界是人訂的。讀者會把它們當成真的門檻，所以要嘛把斷點挑得有意義，要嘛就承認你是用一點虛構換來比較好讀的圖。
+
+## 階梯家族
+
+每一個漸層函式都有一個參數相同的階梯版本。`n.breaks` 是你想要的階數，尺度會挑附近的整數。
+
+```{r}
+#| label: steps
+#| fig.height: 2.6
+eight <- erupt + scale_fill_steps(n.breaks = 8)
+two <- erupt + scale_fill_steps(low = "grey", high = "brown")
+many <- erupt + scale_fill_stepsn(n.breaks = 9, colours = viridis::viridis(9))
+
+eight | two | many
+```
+
+## Brewer 的階梯版
+
+`scale_fill_fermenter()` 是 Brewer 家族的分箱成員，另外兩個是配類別的 `scale_fill_brewer()` 與配漸層的 `scale_fill_distiller()`。
+
+```{r}
+#| label: fermenter
+#| fig.height: 2.6
+orange <- erupt + scale_fill_fermenter(n.breaks = 9, palette = "Oranges")
+purple <- erupt + scale_fill_fermenter(n.breaks = 9, palette = "PuOr")
+
+orange | purple
+```
+
+`fermenter()` 不做內插。要的斷點數超過調色盤的顏色數，就會收到警告，而且有些階會不見。
+
+## 範圍、斷點與標籤
+
+`limits` 的用法跟連續尺度一樣，兩個數字標出兩端。
+
+`breaks` 不一樣，這點一定要記住。分箱尺度的斷點是箱子之間的邊界，不是刻度的位置。給三個斷點，你會得到四個箱子。
+
+這三個參數也都收函式，這就是做出能隨資料自動調整的尺度的方法。第十章有完整的說明。
+
+## 色階圖例
+
+分箱尺度由 `guide_coloursteps()` 畫出來。預設不標出尺度的兩端，等於把範圍藏起來了。`show.limits = TRUE` 會把它們放回去。
+
+```{r}
+#| label: coloursteps
+#| fig.height: 2.6
+binned_pts <- ggplot(mpg, aes(cyl, displ, colour = hwy)) +
+  geom_point(size = 2) +
+  scale_colour_binned()
+
+binned_pts | binned_pts + guides(colour = guide_coloursteps(show.limits = TRUE))
 ```
 
 ---
 
-把產生調色盤的函式直接傳給 `scale_fill_stepsn()` 的 `colours` 引數，便能把 viridis 調色盤套用到分箱尺度：
+還有兩個參數值得知道。`ticks` 在標籤旁邊畫刻度線，箱子很窄的時候幫助很大。
 
-```{r, echo=TRUE, warning=FALSE, out.width="55%", fig.align='center'}
-p_v1 <- erupt + scale_fill_stepsn(n.breaks = 9, colours = viridis::viridis(9))
-p_v2 <- erupt + scale_fill_stepsn(n.breaks = 9, colours = viridis::magma(9))
-p_v3 <- erupt + scale_fill_stepsn(n.breaks = 9, colours = viridis::inferno(9))
-p_v1 | p_v2 | p_v3
-```
+`even.steps` 決定圖例裡的色塊要畫成一樣大，還是照各自涵蓋的資料範圍成比例。預設是一樣大，比較好讀。當寬度本身就是你要講的事情時，再設成 `FALSE`。
 
----
+# 日期時間與透明度尺度
 
-`scale_fill_fermenter()` 是 Brewer 家族的分箱對應：
+## 把日期映射到顏色
 
-```{r, echo=TRUE, warning=FALSE, out.width="55%", fig.align='center'}
-p_f1 <- erupt + scale_fill_fermenter(n.breaks = 9)
-p_f2 <- erupt + scale_fill_fermenter(n.breaks = 9, palette = "Oranges")
-p_f3 <- erupt + scale_fill_fermenter(n.breaks = 9, palette = "PuOr")
-p_f1 | p_f2 | p_f3
-```
+把日期映射到 `colour`，`ggplot2` 會自動用 `scale_colour_date()`，日期時間版本則是 `scale_colour_datetime()`。兩者都收 `date_breaks` 與 `date_labels`，跟第十章的位置尺度一樣。
 
-**注意：** 與 `scale_fill_distiller()` 不同，`scale_fill_fermenter()` 不在 Brewer 顏色之間內插。如果 `n.breaks` 超過調色盤中的顏色數，會發出警告，且某些階梯會被抑制。
-
----
-
-### 範圍界限、刻度與標籤
-
-為分箱尺度設定界限、刻度與標籤，遵循與連續尺度（§11.2.4）相同的慣例。重要的差別是 `breaks` 引數定義的是**箱的邊緣**，而不只是刻度標記的位置。由於 breaks 是箱與箱之間的內部邊界，箱的數目等於刻度的數目加一。
-
-如 §10.1 所述，`limits` 與 `breaks` 引數除了固定向量外也都接受函式。
-
----
-
-### 圖例
-
-分箱顏色尺度預設使用**顏色階梯圖例**，呈現為一系列離散的顏色塊。它透過 `guide_coloursteps()` 客製化，後者以分箱專屬的選項擴展了 `guide_colourbar()` 的引數：
-
-| 引數 | 效果 |
-|---|---|
-| `show.limits` | 在色條的兩端顯示值 |
-| `ticks` | 顯示／隱藏標籤旁的刻度標記 |
-| `even.steps` | 箱是以相等寬度顯示（`TRUE`），還是與各箱在資料空間中的區間長度成比例（`FALSE`） |
-
----
-
-```{r, echo=TRUE, warning=FALSE, out.width="60%", fig.align='center'}
-base_bin <- ggplot(mpg, aes(cyl, displ, colour = hwy)) +
-  geom_point(size = 2) + scale_color_binned()
-
-base_bin |
-base_bin + guides(colour = guide_coloursteps(show.limits = TRUE))
-```
-
-# 日期時間與 Alpha 尺度
-
-## 日期時間顏色尺度
-
-當一個日期或日期時間變數被映射到 `colour` 或 `fill` 時，`ggplot2` 自動選擇 `scale_colour_date()` 或 `scale_colour_datetime()`。這些尺度映照日期時間位置尺度（§10.2）的行為，並公開 `date_breaks` 與 `date_labels` 引數以利對人友善的控制：
-
----
-
-```{r, echo=TRUE, warning=FALSE, out.width="60%", fig.align='center'}
-base_dt <- ggplot(economics, aes(psavert, uempmed, colour = date)) +
+```{r}
+#| label: date-colour
+#| fig.height: 2.6
+savings <- ggplot(economics, aes(psavert, uempmed, colour = date)) +
   geom_point()
 
-p_auto <- base_dt
-p_fmt  <- base_dt +
-  scale_colour_date(
-    date_breaks = "142 months",
-    date_labels = "%b %Y"
-  )
-p_auto | p_fmt
+savings | savings + scale_colour_date(
+  date_breaks = "20 years", date_labels = "%Y"
+)
 ```
-
-`date_labels` 引數接受 `strptime` 風格的格式字串（完整表格見 §10.2.3）。
-
-## Alpha 尺度
-
-`alpha` 美學控制所呈現元素的**透明度**，其中 0 是完全透明、1 是完全不透明。把 alpha 映射到一個資料變數會產生視覺上的降權效果，把視線引向高 alpha（較不透明）的觀測值。
-
-`scale_alpha()` 是 `scale_alpha_continuous()` 的別名，在最常見的使用情境中省下幾個按鍵：
 
 ---
 
-```{r, echo=TRUE, warning=FALSE, out.width="60%", fig.align='center'}
+日期尺度預設會用完整日期當標籤，很長，會把圖例撐寬。`date_labels` 吃的格式碼跟 `strptime()` 一樣，所以 `"%Y"` 只給年份，`"%b %Y"` 給月份加年份。
+
+顏色是傳達時間的弱通道。像這裡兩個軸都已經被佔走、時間只是次要變數時才值得用。當時間就是這張圖的重點時，把它放到軸上。
+
+## 透明度尺度
+
+`scale_alpha()` 把變數映射到透明度。這是很弱的編碼，不該當第一選擇，但它很擅長把觀測值推到背景去。
+
+```{r}
+#| label: alpha
+#| fig.height: 2.8
 ggplot(faithfuld, aes(waiting, eruptions, alpha = density)) +
   geom_raster(fill = "maroon") +
   scale_x_continuous(expand = c(0, 0)) +
   scale_y_continuous(expand = c(0, 0))
 ```
 
-高密度的區域以深栗色完全不透明地呈現，而低密度區域則朝透明淡去。Alpha 尺度在與一個視覺上有辨識度的填色搭配時最為有效。
+---
+
+透明度只有在背景已知時才讀得出來。在白底上，半透明的褐紅看起來就是粉紅，讀者沒有辦法分辨「顏色本來就淡」和「顏色被看穿了」。兩層半透明疊在一起，問題還會加倍。
+
+只讓它做一件事就好。把 alpha 映射到信心或權重之類的量，讓不確定的觀測值退到後面，真正的變數則交給顏色或位置。
 
 # 圖例位置
 
-## 圖例位置
+## 把圖例搬走
 
-圖例的整體放置透過**主題系統**的 `legend.position` 設定來控制。可接受的值是字串 `"right"`（預設）、`"left"`、`"top"`、`"bottom"` 與 `"none"`（抑制所有圖例）：
+圖例的位置是主題設定，不是尺度設定。`legend.position` 收 `"right"`（預設）、`"left"`、`"top"`、`"bottom"` 與 `"none"`。
 
----
+```{r}
+#| label: legend-position
+#| fig.height: 2.6
+drives <- ggplot(mpg, aes(displ, hwy, colour = drv)) + geom_point()
 
-```{r, echo=TRUE, warning=FALSE, out.width="55%", fig.align='center'}
-toy <- data.frame(
-  const = 1, up = 1:4, txt = letters[1:4],
-  big = (1:4) * 1000, log = c(2, 5, 10, 2000)
-)
-base_lg <- ggplot(toy, aes(up, up)) +
-  geom_point(aes(colour = txt), size = 3) + xlab(NULL) + ylab(NULL)
-
-p_l <- base_lg + theme(legend.position = "left")
-p_r <- base_lg + theme(legend.position = "right")
-p_b <- base_lg + theme(legend.position = "bottom")
-p_n <- base_lg + theme(legend.position = "none")
-(p_l | p_r) / (p_b | p_n)
+drives + theme(legend.position = "bottom") |
+  drives + theme(legend.position = "none")
 ```
 
 ---
 
-當有多個圖例時，另外三個主題設定對圖例版面提供更精細的控制：
+`"bottom"` 與 `"top"` 值得比多數人想的更常用。放在右邊的圖例會從面板偷走寬度，而在投影片或期刊欄位裡，寬度通常才是稀缺的那個方向。
 
-| 設定 | 值 | 效果 |
+`"none"` 不是用來藏錯誤的。當顏色已經由分面標題或圖上的標註說明過、圖例只是重複一次時，才用它。
+
+## 同時有好幾個圖例
+
+一張圖有多個圖例時，還有三個主題設定負責排版。
+
+| 設定 | 值 | 作用 |
 |---|---|---|
-| `legend.direction` | `"horizontal"` / `"vertical"` | 每個圖例內鍵的排列方向 |
-| `legend.box` | `"horizontal"` / `"vertical"` | 多個圖例彼此堆疊的方式 |
-| `legend.box.just` | `"top"`、`"bottom"`、`"left"`、`"right"` | 每個圖例在整體圖例框內的對齊 |
+| `legend.direction` | `"horizontal"`、`"vertical"` | 單一圖例內部鍵值怎麼排 |
+| `legend.box` | `"horizontal"`、`"vertical"` | 多個圖例彼此怎麼疊 |
+| `legend.box.just` | `"top"`、`"left"` 等 | 多個圖例之間怎麼對齊 |
 
----
+`legend.margin = unit(0, "mm")` 會拿掉圖例外框的留白，尺寸被寫死的圖有時候只能靠這招才塞得下。
 
-**把圖例放在面板內**
+## 把圖例放進面板裡
 
-當圖有大量空白時，把圖例定位在面板區域*之內*可以更為精簡。把 `legend.position` 設為一個長度為 2 的數值向量，其中 `c(0, 0)` 是左下角、`c(1, 1)` 是右上角。`legend.justification` 設定控制圖例框的哪個角被錨定到指定的位置：
+給 `legend.position` 兩個 0 到 1 之間的數字，圖例就會移進面板。`c(0, 0)` 是左下角，`c(1, 1)` 是右上角。
 
----
+`legend.justification` 指定圖例方框的哪一個角要釘在那個點上。兩者設成同一組值，圖例才不會掛到面板外面去。
 
-```{r, echo=TRUE, warning=FALSE, out.width="55%", fig.align='center'}
-base_lg2 <- ggplot(toy, aes(up, up)) +
-  geom_point(aes(colour = txt), size = 3)
-
-p_tl <- base_lg2 +
-  theme(legend.position = c(0, 1), legend.justification = c(0, 1))
-p_cc <- base_lg2 +
-  theme(legend.position = c(0.5, 0.5), legend.justification = c(0.5, 0.5))
-p_br <- base_lg2 +
-  theme(legend.position = c(1, 0), legend.justification = c(1, 0))
-p_tl | p_cc | p_br
+```{r}
+#| label: legend-inside
+#| fig.height: 2.4
+drives + theme(legend.position = c(1, 1), legend.justification = c(1, 1)) |
+  drives + theme(legend.position = c(0, 0), legend.justification = c(0, 0))
 ```
 
-若有需要，用 `legend.margin = unit(0, "mm")` 移除圖例框周圍的填補。
+---
+
+圖例放進面板，前提是資料真的空出了一個角。搬之前要先確認，換了資料之後還要再確認一次，因為那個空角是這份資料的性質，不是這張圖的性質。
 
 ## 練習
 
-1. 用 `faithfuld`，把三個不同的 viridis 調色盤選項（`"viridis"`、`"magma"`、`"inferno"`）套用到 `erupt` 基礎圖，並比較各自傳達密度曲面的效果。
+1.  畫 `mpg` 用 `class` 上色的圖，把圖例放到下方。和預設版本比較面板的寬度，說說投影片上你會用哪一個。
 
-2. 建立一張以 `colour = drv` 的 `mpg` 散佈圖。套用 (a) `scale_colour_brewer(palette = "Set1")`、(b) `scale_colour_grey()`，以及 (c) 你自選的手動調色盤。對色盲讀者而言哪一個最好用？為什麼？
+2.  把同一個圖例移進面板的右上角，`legend.justification` 設成對應的值，再試一次左上角。
+    兩者之中有一個會蓋到資料。是哪一個，以及為什麼不先畫出來就無法預測。
 
-3. 用 `faithfuld` 資料集示範 `scale_fill_gradient()`、`scale_fill_gradient2()` 與 `scale_fill_gradientn()` 之間的差異。選擇適合科學出版品的顏色端點。
+3.  在那張圖上再加 `size = cty`，讓它有兩個圖例。把 `legend.box` 設成 `"horizontal"` 再設成
+    `"vertical"`，說說哪一個讀起來比較快。
 
 ---
 
-4. 用 `ggplot(mpg, aes(displ, hwy, colour = cty)) + geom_point()`，比較 `scale_colour_continuous()` 與 `scale_colour_binned(n.breaks = 6)`。在什麼條件下，分箱版本能給出更清楚的資料圖像？
+4.  把 `guide_legend(ncol = 2)` 和面板內的圖例位置合起來用在 `class` 那張圖上。
+    兩欄的形狀是真的比較塞得下，還是只是換個樣子。
 
-5. 對於燃料類型（`fl`）的離散顏色範例，說明為什麼僅設定 `limits` 不足以確保 1999 子集有乾淨的圖例，並示範如何結合 `limits`、`breaks` 與 `labels` 引數來解決這個問題。
+5.  拿本章任何一張圖，設 `legend.position = "none"`，再用分面或直接標註把資訊補回去。
+    說明你得到了什麼，又失去了什麼。
 
-6. 把 `ggplot(mpg, aes(displ, hwy, colour = class)) + geom_point()` 的圖例放在繪圖面板內的右上角。用 `guide_legend(ncol = 2)` 把鍵排成兩欄。
+## 重點回顧
+
+-   色相沒有順序，明度與彩度有順序。這一章幾乎所有的調色盤規則都是從這一件事推出來的。
+
+-   連續資料的安全預設是 viridis。它扛得住色盲，也扛得住黑白印表機，你自己調的多半贏不了它。
+
+-   連續、離散、分箱各有自己的尺度家族與圖例 guide。家族要照變數的型態挑，不是照你想要的外觀挑。
+
+-   `limits`、`breaks`、`labels` 做的是三件不同的事。用 `limits` 把顏色鎖在多張圖之間，用 `breaks` 決定圖例列出什麼，用 `labels` 把它寫成人話。
+
+-   把漸層分箱確實讓圖更好讀，代價是多出讀者會當真的邊界。斷點要挑得有意識。
+
+-   圖例屬於主題的範疇。可以搬、可以縮、可以覆寫鍵值，分面已經講過的時候也可以直接拿掉。
 
 ## 版權聲明
 
--   **版權聲明。** 本教材改編自 [**ggplot2: Elegant Graphics for Data Analysis (3e)**](https://ggplot2-book.org/scales-colour.html)。所有權利均由原作者與出版者保留。
+-   **來源。** 這份投影片依循 [**ggplot2: Elegant Graphics for Data Analysis (3e)**](https://ggplot2-book.org/scales-colour.html)（Hadley Wickham、Danielle Navarro、Thomas Lin Pedersen 著）的架構與教學順序。其中的說明、範例與練習題皆為本課程重新撰寫，若有錯誤是我的責任，與原書無關。
 
--   **僅供非商業用途。** 本教材嚴格限定用於教育目的，不得用於商業獲利。
+-   **著作權。** 原書的一切權利由原作者與出版者保留。鼓勵同學直接閱讀原書，該書在網路上免費公開。
 
--   **適當標註出處。** 任何對本教材的重製、散布或使用，都必須適當標註原始出處。
+-   **僅限非商業用途。** 本教材僅供教學使用，不得用於營利。
 
+-   **出處標示。** 任何重製或散布，都必須同時標明原書與本課程。

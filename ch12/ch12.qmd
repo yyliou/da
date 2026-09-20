@@ -36,427 +36,768 @@ include-after-body:
     </script>
 ---
 
-# Other Aesthetics
-
-## Overview
-
-Position and colour are the two most prominent aesthetics in `ggplot2`, but a rich set of additional aesthetics is available for encoding data—especially when multiple variables must be represented simultaneously or when a colour-only approach is insufficient.
-
-This chapter covers:
-
-- **Size** — mapping continuous values to the area or radius of point markers
-- **Shape** — mapping discrete values to point marker shapes
-- **Line width** — controlling the width of lines independently of size
-- **Line type** — mapping discrete values to solid, dashed, dotted, or custom dash patterns
-- **Manual scales** — assigning values to aesthetics by explicit hand-crafted lookup tables
-- **Identity scales** — passing pre-scaled data values directly through to the aesthetic without transformation
-
-# Size
-
-## Size
-
-The `size` aesthetic is most commonly used to scale point markers and text labels. The default scale, `scale_size()`, maps a linear increase in the data variable to a linear increase in the **area** of the geom — not its radius. Area scaling is the perceptually justified default because human judgements of relative size are better calibrated to area than to linear dimension.
-
-By default, the smallest value in the data is rendered at size 1 and the largest at size 6. The `range` argument overrides this:
-
----
-
-```{r, echo=TRUE, warning=FALSE, message=FALSE, out.width="60%", fig.align='center'}
+```{r}
+#| label: setup
+#| include: false
 library(ggplot2)
 library(patchwork)
 
-base <- ggplot(mpg, aes(displ, hwy, size = cyl)) +
-  geom_point()
+knitr::opts_chunk$set(
+  echo = TRUE,
+  message = FALSE,
+  warning = FALSE,
+  fig.align = "center",
+  fig.width = 9,
+  fig.height = 3.6,
+  out.width = "72%"
+)
+```
 
-p_def   <- base
-p_small <- base + scale_size(range = c(1, 2))
-p_def | p_small
+# Other Aesthetics
+
+## What this chapter is for
+
+Chapters 10 and 11 gave position and colour a lot of room. They deserve it, because
+most plots spend most of their information budget on those two.
+
+But they are not the whole list. Size, shape, line width and line type are aesthetics
+too, with scales of their own that behave in the same way. They matter when a third or
+fourth variable has to go somewhere, and when colour is already spoken for or cannot be
+relied on.
+
+---
+
+This chapter works through the remaining aesthetics and two families of scale that
+apply to all of them.
+
+-   **Size** maps a continuous variable to how big a marker is drawn.
+
+-   **Shape** maps a small number of categories to different point symbols.
+
+-   **Line width** controls the thickness of a line, separately from point size.
+
+-   **Line type** maps categories to dash patterns.
+
+-   **Manual scales** let you write the lookup table by hand.
+
+-   **Identity scales** hand your data straight to the renderer with no translation.
+
+## A word of warning before we start
+
+These aesthetics are weaker than position and colour, and they run out of room fast.
+
+Six shapes is already a lot to ask a reader to hold in mind. Five dash patterns on one
+plot is usually four too many. Size is read as "bigger" and "smaller", not as a number
+you can recover.
+
+So treat what follows as a way of adding a *secondary* variable, one the reader glances
+at rather than measures. The variable you actually want your audience to read goes on an
+axis.
+
+# Size
+
+## What `scale_size()` does
+
+`size` is the aesthetic for how large a point or a piece of text is drawn. The default
+continuous scale is `scale_size()`.
+
+The important detail is what it makes proportional. `scale_size()` maps the data value
+linearly to the **area** of the marker, not to its radius. That is deliberate. People
+judge relative area far better than they judge relative diameter, so area scaling is the
+one that makes a dot twice as big look like twice as much.
+
+By default the smallest observation is drawn at size 1 and the largest at size 6. The
+`range` argument replaces those two numbers.
+
+---
+
+```{r}
+#| label: size-range
+wide <- ggplot(mpg, aes(displ, hwy, size = cyl)) + geom_point()
+narrow <- wide + scale_size(range = c(1, 2))
+
+wide | narrow
 ```
 
 ---
 
-A family of related size scales covers specialised situations:
+On the left the four cylinder cars are visibly small dots and the eight cylinder cars
+are visibly large ones. On the right the range has been squeezed to `c(1, 2)`, and the
+variable has almost stopped being readable.
 
-| Scale | Description |
+That is the trade-off `range` controls. A wide range makes the variable legible and the
+plot messy, because large markers overlap their neighbours. A narrow range keeps the
+scatter clean and throws the third variable away. There is no default that is right for
+every data set, which is why the argument exists.
+
+## The rest of the size family
+
+| Scale | What it is for |
 |---|---|
-| `scale_size_area()` | Area scaling where data value 0 maps to area 0 |
-| `scale_size_binned_area()` | Binned version of `scale_size_area()` |
-| `scale_radius()` | Maps data values to point **radius** rather than area |
-| `scale_size_binned()` | Continuous variable mapped to discrete size steps |
-| `scale_size_date()` / `scale_size_datetime()` | Size scales for date/date-time variables |
+| `scale_size_area()` | Forces a data value of 0 to an area of 0 |
+| `scale_size_binned_area()` | The same guarantee, in discrete steps |
+| `scale_radius()` | Makes the **radius** proportional instead of the area |
+| `scale_size_binned()` | Cuts a continuous variable into a few size classes |
+| `scale_size_date()`, `scale_size_datetime()` | Size from a date or date-time column |
+
+`scale_size_area()` is worth remembering. The default scale only promises that the
+smallest value gets the smallest marker, so a dot of area zero could stand for any
+number. If your variable is a count, zero should look like nothing, and
+`scale_size_area()` is how you say so.
+
+## Radius scales
+
+Area is the right default, but it is not always right.
+
+Sometimes the number in the column *is itself a radius*. Then the honest picture is the
+one where the drawn radius is proportional to the recorded radius, and area scaling
+understates every difference. `scale_radius()` is for exactly that case.
+
+Here is a small table of planetary radii to try it on.
 
 ---
 
-### Radius Size Scales
-
-Area scaling is not always appropriate. When the data variable is itself a physical radius or diameter, radius scaling should be used instead, via `scale_radius()`.
-
-Consider this dataset of planetary radii:
-
----
-
-```{r, echo=TRUE, warning=FALSE, out.width="65%", fig.align='center'}
+```{r}
+#| label: planets-data
 planets <- data.frame(
-  name     = c("Mercury","Venus","Earth","Mars",
-               "Jupiter","Saturn","Uranus","Neptune"),
-  type     = c(rep("Inner", 4), rep("Outer", 4)),
+  name = c("Mercury", "Venus", "Earth", "Mars",
+           "Jupiter", "Saturn", "Uranus", "Neptune"),
+  type = c(rep("Inner", 4), rep("Outer", 4)),
   position = 1:8,
-  radius   = c(2440, 6052, 6378, 3390, 71400, 60330, 25559, 24764),
-  orbit    = c(5.79e7, 1.08e8, 1.50e8, 2.28e8,
-               7.78e8, 1.43e9, 2.87e9, 4.50e9)
+  radius = c(2440, 6052, 6378, 3390, 71400, 60330, 25559, 24764),
+  orbit = c(5.79e7, 1.08e8, 1.50e8, 2.28e8,
+            7.78e8, 1.43e9, 2.87e9, 4.50e9)
 )
+```
 
-base_pl <- ggplot(planets, aes(1, name, size = radius)) +
+`radius` is in kilometres and `orbit` is the mean distance from the Sun, also in
+kilometres.
+
+---
+
+```{r}
+#| label: planets-scales
+#| fig-height: 3.4
+by_area <- ggplot(planets, aes(1, reorder(name, -position), size = radius)) +
   geom_point() +
   scale_x_continuous(breaks = NULL) +
   labs(x = NULL, y = NULL, size = NULL)
+by_radius <- by_area + scale_radius(limits = c(0, NA), range = c(0, 10))
 
-base_pl + ggtitle("Default scale_size() — not to scale")
+by_area + ggtitle("scale_size()") | by_radius + ggtitle("scale_radius()")
 ```
 
 ---
 
-With the default `scale_size()`, it is the *area* of each dot that is proportional to the mapped value (the planet's radius), so the difference between large and small planets is visually understated. Using `scale_radius()` with `limits = c(0, NA)` instead maps the dot's *radius* linearly to the planet's radius, which renders the discs geometrically similar to the planets:
+The left panel is a lie about the solar system. Jupiter and Saturn look almost the same
+size, and Mercury looks like a small version of Earth rather than a third of it.
 
-```{r, echo=TRUE, warning=FALSE, out.width="65%", fig.align='center'}
-base_pl +
-  scale_radius(limits = c(0, NA), range = c(0, 10)) +
-  ggtitle("scale_radius() — proportionally accurate")
-```
+The right panel is drawn to scale. Two arguments do the work. `limits = c(0, NA)` fixes
+the bottom of the scale at a radius of zero instead of at the smallest planet, and
+`range = c(0, 10)` says that zero on the data scale is zero on the screen. Without both
+of them the discs would still be proportional to each other only up to an offset.
 
-The contrast is immediately visible: Jupiter's disc is now visibly much larger than Saturn's, correctly reflecting that the difference between the two exceeds the radius of Earth.
+The difference between Jupiter and Saturn is now clearly larger than the whole of Earth,
+which is the fact the plot was drawn to show.
+
+## Binned size scales
+
+`scale_size_binned()` does to size what `scale_fill_binned()` did to colour in
+Chapter 11. The continuous variable is cut into a handful of classes, and each class
+gets one marker size.
+
+Binning is a good idea when you want the reader to sort observations into groups rather
+than to compare them one by one. It also tidies the legend, because a binned scale has a
+small fixed number of keys.
 
 ---
 
-### Binned Size Scales
-
-`scale_size_binned()` discretises a continuous size variable into a fixed number of size steps, analogously to the binned colour scales seen in §11.4. The legend for a binned size scale is governed by `guide_bins()` rather than `guide_legend()`.
-
-```{r, echo=TRUE, warning=FALSE, out.width="65%", fig.align='center'}
-base_bin <- ggplot(mpg, aes(displ, manufacturer, size = hwy)) +
+```{r}
+#| label: size-binned
+#| fig-height: 4.2
+#| out-width: "62%"
+binned <- ggplot(mpg, aes(displ, manufacturer, size = hwy)) +
   geom_point(alpha = .2) +
   scale_size_binned()
 
-base_bin
+binned
 ```
-
-Unlike `guide_legend()`, which lays out keys in a table, `guide_bins()` arranges them along a single axis with an optional axis line.
 
 ---
 
-Key arguments of `guide_bins()`:
+Notice the legend. It is not the usual table of keys. Binned scales are drawn by
+`guide_bins()`, which lines the keys up along an axis so that you can read them as a
+ruler rather than as a list.
+
+That axis is the point. It tells the reader that the classes are ordered and adjacent,
+which a legend made of separate boxes does not.
+
+## Controlling `guide_bins()`
 
 | Argument | Effect |
 |---|---|
-| `axis` | Show/hide the axis line alongside the keys (default `TRUE`) |
-| `direction` | `"vertical"` (default) or `"horizontal"` layout |
-| `show.limits` | Whether tick marks appear at the scale endpoints (default `FALSE`) |
-| `axis.colour` | Colour of the guide axis line |
+| `axis` | Draw the axis line beside the keys. `TRUE` by default |
+| `direction` | `"vertical"` (the default) or `"horizontal"` |
+| `show.limits` | Label the two ends of the scale. `FALSE` by default |
+| `axis.colour` | Colour of that axis line |
+| `axis.linewidth` | Thickness of that axis line |
+| `axis.arrow` | An arrowhead for the axis, built with `arrow()` |
+
+`keywidth`, `keyheight`, `reverse` and `override.aes` behave exactly as they do in
+`guide_legend()`, so nothing new has to be learnt for them.
 
 ---
 
-| Argument | Effect |
-|---|---|
-| `axis.linewidth` | Width of the guide axis line |
-| `axis.arrow` | Add an arrowhead to the axis using `arrow()` |
-| `keywidth` / `keyheight` | Key dimensions (grid units) |
-| `reverse` | Reverse the order of the keys |
-| `override.aes` | Override geom aesthetics in the legend keys |
+```{r}
+#| label: guide-bins-variants
+#| fig-height: 4.2
+#| out-width: "62%"
+plain <- binned + guides(size = guide_bins(axis = FALSE))
+ends <- binned + guides(size = guide_bins(show.limits = TRUE))
 
----
-
-```{r, echo=TRUE, warning=FALSE, out.width="55%", fig.align='center'}
-p_horiz <- base_bin +
-  guides(size = guide_bins(direction = "horizontal"))
-
-p_lim <- base_bin +
-  guides(size = guide_bins(show.limits = TRUE))
-
-p_horiz | p_lim
+plain | ends
 ```
 
 ---
 
-```{r, echo=TRUE, warning=FALSE, out.width="55%", fig.align='center'}
-base_bin +
-  guides(
-    size = guide_bins(
-      axis.arrow = arrow(
-        length = unit(.1, "inches"),
-        ends = "first",
-        type = "closed"
-      )
-    )
-  )
+`axis = FALSE` gives back an ordinary stack of keys. Use it when the guide is sitting
+next to a colour bar and the extra line is just clutter.
+
+`show.limits = TRUE` prints the first and last break. It is worth turning on whenever a
+reader might otherwise assume the scale starts at zero.
+
+---
+
+```{r}
+#| label: guide-bins-arrow
+#| fig-height: 4.2
+#| out-width: "62%"
+binned +
+  guides(size = guide_bins(
+    axis.colour = "red",
+    axis.arrow = arrow(length = unit(.1, "inches"), ends = "first",
+                       type = "closed")
+  ))
 ```
+
+## Exercises
+
+1.  Draw `cty` against `displ` from `mpg` with `size = cyl`, once with `scale_size()`
+    and once with `scale_size_area()`. Read the two legends. Which marker size does each
+    scale assign to a car with four cylinders, and why do they disagree?
+
+2.  Repeat the same plot with `range = c(0.5, 12)`. Count how many points you can still
+    separate, and write one sentence saying what you have gained and what you have lost.
+
+3.  Using the `planets` data, put `orbit` on the x axis on a log scale and `radius` on
+    size. State one thing the plot shows about the inner planets that the earlier
+    one-column version could not.
+
+---
+
+4.  Apply `scale_size_binned(n.breaks = 3)` to the `mpg` plot, then to the same plot with
+    `n.breaks = 8`. Which version would you hand to someone who has thirty seconds, and
+    which to someone writing a report?
+
+5.  Take the binned plot and set `guide_bins(direction = "horizontal")`, then move the
+    legend to the bottom with `theme(legend.position = "bottom")`. Say when that layout
+    is better than the default.
+
+6.  `scale_size()` warns if you map it to a factor. Try it, read the message, and explain
+    in your own words what the scale is objecting to.
 
 # Shape
 
-## Shape
+## Mapping a category to a symbol
 
-The `shape` aesthetic maps a discrete variable to the marker symbol used for each point. It is suited to variables with at most six distinct categories; beyond that, distinguishing shapes reliably becomes difficult and `ggplot2` will issue a warning.
+`shape` turns a discrete variable into a set of point symbols. It is the aesthetic of
+last resort for a small categorical variable, and it earns its place in two situations.
+Colour may already be carrying something else. Or the figure may have to survive being
+printed in black and white.
 
-The default `scale_shape()` provides a mixed palette of three solid and three hollow shapes when `solid = TRUE` (the default), or six hollow shapes when `solid = FALSE`:
+The default scale is `scale_shape()`. With `solid = TRUE` it hands out three filled
+symbols and three outlined ones. With `solid = FALSE` all six are outlined.
+
+Six is the hard limit. Ask for a seventh category and `ggplot2` warns you and leaves
+those points undrawn, because it has run out of symbols it trusts a reader to tell apart.
 
 ---
 
-```{r, echo=TRUE, warning=FALSE, out.width="60%", fig.align='center'}
-base_shp <- ggplot(mpg, aes(displ, hwy, shape = factor(cyl))) +
-  geom_point()
+```{r}
+#| label: shape-solid
+filled <- ggplot(mpg, aes(displ, hwy, shape = factor(cyl))) + geom_point()
+outlined <- filled + scale_shape(solid = FALSE)
 
-p_solid  <- base_shp
-p_hollow <- base_shp + scale_shape(solid = FALSE)
-p_solid | p_hollow
+filled | outlined
 ```
 
 ---
 
-`ggplot2` supports 26 distinct shapes, each identified by an integer from 0 to 25:
+The outlined version is usually the better one for a crowded scatterplot. Hollow symbols
+let you see through the pile-up, so two overlapping points still read as two points.
 
-- Shapes **0–14** are hollow (border only, no fill).
-- Shapes **15–20** are solid (filled with the `colour` aesthetic).
-- Shapes **21–25** are filled shapes that respond to both `colour` (border) and `fill` aesthetics independently.
+The filled version wins when the markers are small or the figure will be reduced, because
+an outline thins out and disappears before a solid blob does.
 
-To assign shapes manually, use `scale_shape_manual()` with a named integer vector:
+## The full set of symbols
 
----
+There are 26 symbols, numbered 0 to 25. Three bands behave differently.
 
-```{r, echo=TRUE, warning=FALSE, out.width="60%", fig.align='center'}
-base_shp +
-  scale_shape_manual(
-    values = c("4" = 16, "5" = 17, "6" = 1, "8" = 2)
-  )
+```{r}
+#| label: shape-codes
+#| fig-height: 1.9
+#| out-width: "88%"
+symbols <- data.frame(code = 0:25, x = 0:25 %% 13, y = -(0:25 %/% 13))
+
+ggplot(symbols, aes(x, y, shape = code)) +
+  geom_point(size = 5, colour = "black", fill = "orange") +
+  geom_text(aes(label = code), nudge_y = 0.35, size = 3) +
+  scale_shape_identity() +
+  theme_void()
 ```
 
-The names of the `values` vector correspond to the levels of the discrete variable; the integer values correspond to the desired shape codes.
+---
 
-# Line Width
+-   **0 to 14** are drawn with an outline only. `colour` sets the outline and `fill` is
+    ignored.
 
-## Line Width
+-   **15 to 20** are solid. `colour` fills them and `fill` is again ignored.
 
-The `linewidth` aesthetic, introduced in `ggplot2` 3.4.0, controls the width of rendered lines. Prior to this version, `size` served dual duty for both point size and line width, which caused ambiguity for compound geoms such as `geom_pointrange()` that combine both elements.
+-   **21 to 25** have an outline and an interior that are controlled separately, by
+    `colour` and `fill`.
 
-The three plots below illustrate the separation: the left uses default values for both aesthetics, the middle increases only `size` (enlarging the point endpoints), and the right increases only `linewidth` (thickening the connecting lines):
+That last band is the useful one. It is what lets you map one variable to the border and
+another to the inside of the same point, and it is why the orange in the figure above
+only shows up on the last five symbols.
 
 ---
 
-```{r, echo=TRUE, warning=FALSE, out.width="55%", fig.align='center'}
-base_air <- ggplot(airquality, aes(x = factor(Month), y = Temp))
+To choose the symbols yourself, give `scale_shape_manual()` a named vector of codes. The
+names are the levels of the variable and the values are the numbers above.
 
-p_def <- base_air +
+```{r}
+#| label: shape-manual
+ggplot(mpg, aes(displ, hwy, shape = factor(cyl))) +
+  geom_point() +
+  scale_shape_manual(values = c("4" = 16, "5" = 17, "6" = 1, "8" = 2))
+```
+
+---
+
+Hand-picking is not just decoration. The default palette gives you an arbitrary six, and
+an arbitrary six is a bad idea whenever the categories have an order or a natural pairing.
+
+In the plot above the filled circle and filled triangle go to four and five cylinders and
+their hollow twins go to six and eight. The reader can now see that the symbols come in
+two families before reading a single legend entry.
+
+# Line width
+
+## `linewidth` is not `size`
+
+Until version 3.4.0 the `size` aesthetic did two unrelated jobs. It set how big a point
+was and how thick a line was. For a geom that draws only one of those it was fine. For a
+geom that draws both it was a mess.
+
+`linewidth` fixed that. Lines are now controlled by `linewidth` and points by `size`, and
+the two can be set independently on the same layer. Passing `size` to a line geom still
+works in the version we are using, but it is deprecated and will warn, so write
+`linewidth` in new code.
+
+`geom_pointrange()` is the clearest illustration, because a single layer draws a dot and
+a bar through it.
+
+---
+
+```{r}
+#| label: linewidth-pointrange
+#| fig-height: 2.8
+#| out-width: "92%"
+monthly <- ggplot(airquality, aes(factor(Month), Temp)) +
   geom_pointrange(stat = "summary", fun.data = "median_hilow")
-p_sz  <- base_air +
-  geom_pointrange(stat = "summary", fun.data = "median_hilow", size = 2)
-p_lw  <- base_air +
-  geom_pointrange(stat = "summary", fun.data = "median_hilow", linewidth = 2)
 
-p_def | p_sz | p_lw
+monthly |
+  monthly + geom_pointrange(stat = "summary", fun.data = "median_hilow", size = 2) |
+  monthly + geom_pointrange(stat = "summary", fun.data = "median_hilow", linewidth = 2)
 ```
 
 ---
 
-Although `linewidth` is most often set as a fixed constant, it is a true aesthetic and can be mapped to a data variable. Unlike `scale_size()`, where area increases proportionally to the data value, `scale_linewidth()` maps the data value to a **linear increase** in line width:
+The middle panel changed `size` and only the dots grew. The right panel changed
+`linewidth` and only the bars grew.
 
-```{r, echo=TRUE, warning=FALSE, out.width="65%", fig.align='center'}
+Before 3.4.0 there was no way to say either of those things on its own. That is the whole
+reason the aesthetic was split, and it is worth knowing if you ever read older code and
+wonder why a `size` argument made a plot look wrong.
+
+---
+
+`linewidth` is a real aesthetic, so it can be mapped rather than set. `scale_linewidth()`
+is the continuous scale.
+
+One difference from `scale_size()` is worth keeping in mind. Size is linear in area,
+because that is how people read blobs. Line width is linear in width, because that is how
+people read lines.
+
+```{r}
+#| label: linewidth-mapped
 ggplot(airquality, aes(Day, Temp, group = Month)) +
   geom_line(aes(linewidth = Month)) +
   scale_linewidth(range = c(0.5, 3))
 ```
 
-Binned linewidth scales are also available via `scale_linewidth_binned()`, following the same API as other binned scales.
+---
 
-# Line Type
+Read that plot sceptically. Thickness is a poor way to encode a variable, and here it is
+encoding a month, which is really a category rather than a number.
 
-## Line Type
+The plot does show something. Later months sit higher and are drawn thicker, so the
+warming through the summer is visible. But colour or a facet would show it better, and
+the honest use of `scale_linewidth()` is usually to emphasise one series against a
+background of others rather than to encode a variable at all.
 
-The `linetype` aesthetic maps a discrete variable to the dash pattern of rendered lines. `scale_linetype()` is an alias for `scale_linetype_discrete()`. Continuous variables require `scale_linetype_binned()`; a `scale_linetype_continuous()` function exists but produces an error by design, as continuous line-type gradients have no perceptual basis.
+`scale_linewidth_binned()` exists as well, and takes the same arguments as the other
+binned scales.
 
-Line type is best reserved for variables with a small number of categories. Even with five categories the plot can be difficult to parse:
+# Line type
+
+## Dash patterns as a variable
+
+`linetype` maps a discrete variable to a dash pattern. `scale_linetype()` is a shorter
+name for `scale_linetype_discrete()`.
+
+There is no continuous version. A `scale_linetype_continuous()` function exists, but all
+it does is raise an error, because there is no sensible way to read a gradient of dash
+patterns. If the variable is continuous you must bin it first with
+`scale_linetype_binned()`.
+
+Like shape, line type runs out of room quickly.
 
 ---
 
-```{r, echo=TRUE, warning=FALSE, out.width="65%", fig.align='center'}
+```{r}
+#| label: linetype-default
 ggplot(economics_long, aes(date, value01, linetype = variable)) +
   geom_line()
 ```
 
 ---
 
-The default palette is `scales::linetype_pal()`, which provides 13 distinct line patterns. To see all available types:
+Five series is already too many. The dotted and the dot-dash series are hard to separate
+where they cross, and any series drawn with a long dash disappears wherever it is steep,
+because a steep line has fewer dashes per inch of screen.
 
-```{r, echo=TRUE, warning=FALSE, out.width="60%", fig.align='center'}
-df_lt <- data.frame(value = letters[1:13])
-ggplot(df_lt, aes(linetype = value)) +
-  geom_segment(
-    mapping = aes(x = 0, xend = 1, y = value, yend = value),
-    show.legend = FALSE
-  ) +
-  theme(panel.grid = element_blank()) +
-  scale_x_continuous(NULL, NULL)
+Two or three categories is the comfortable limit. Beyond that, use colour if you can and
+facets if you cannot.
+
+---
+
+The default palette comes from `scales::linetype_pal()` and holds 13 patterns. This is
+what they look like.
+
+```{r}
+#| label: linetype-palette
+#| fig-height: 3.2
+dashes <- data.frame(value = letters[1:13])
+
+ggplot(dashes, aes(linetype = value)) +
+  geom_segment(aes(x = 0, xend = 1, y = value, yend = value),
+               show.legend = FALSE) +
+  scale_x_continuous(NULL, NULL) +
+  theme(panel.grid = element_blank())
 ```
 
+## Writing your own patterns
+
+A line type can be given as a string of up to eight hexadecimal digits. The digits are
+read in pairs from the left. The first is the length of a drawn segment, the second is the
+length of the gap after it, the third is the next drawn segment, and so on.
+
+So `"55"` is a dash of 5 followed by a gap of 5, a plain dashed line. `"1115"` is a short
+dash, a short gap, a short dash, then a long gap. Digits run from 1 to F, so a single
+pattern can mix very short and very long pieces.
+
+The short names you already know are shorthand for these strings. `"blank"`, `"solid"`,
+`"dashed"`, `"dotted"`, `"dotdash"`, `"longdash"` and `"twodash"` are all accepted
+anywhere a hex string is.
+
 ---
 
-### Custom Line Types
+To use your own patterns, write a palette function and hand it to `discrete_scale()`.
 
-Line patterns can also be specified as strings of up to **8 hexadecimal characters** (0–F). Each character encodes the length of alternating drawn-segment and gap intervals. For example, `"55"` means: draw 5 units, gap 5 units (a regular dashed line).
-
-Custom line types can be applied in two ways:
-
-1. Using `scale_linetype_manual()` with a named character vector of hex strings.
-2. Passing a custom palette function to the `palette` argument of `discrete_scale()`.
-
----
-
-```{r, echo=TRUE, warning=FALSE, out.width="55%", fig.align='center'}
-linetypes <- function(n) {
-  types <- c("55", "75", "95", "1115", "111115",
-             "11111115", "5158", "9198", "c1c8")
-  types[seq_len(n)]
+```{r}
+#| label: linetype-custom
+#| fig-height: 3.2
+hex_dashes <- function(n) {
+  c("55", "75", "95", "1115", "111115", "11111115", "5158", "9198",
+    "c1c8")[seq_len(n)]
 }
 
-df_lt2 <- data.frame(value = letters[1:9])
-ggplot(df_lt2, aes(linetype = value)) +
-  geom_segment(
-    mapping = aes(x = 0, xend = 1, y = value, yend = value),
-    show.legend = FALSE
-  ) +
-  theme(panel.grid = element_blank()) +
+ggplot(dashes, aes(linetype = value)) +
+  geom_segment(aes(x = 0, xend = 1, y = value, yend = value),
+               show.legend = FALSE) +
   scale_x_continuous(NULL, NULL) +
-  discrete_scale("linetype", palette = linetypes)
+  discrete_scale("linetype", "hex_dashes", palette = hex_dashes)
 ```
 
 ---
 
-When the number of categories exceeds the number of patterns the palette defines, the excess levels receive `NA`, which by default renders as a blank (invisible) line. Override this with the `na.value` argument:
+The data has 13 levels and the palette only supplies 9, so the last four lines are
+missing. A palette that runs out returns `NA`, and the default rendering of an `NA` line
+type is nothing at all.
 
-```{r, echo=TRUE, eval=FALSE}
-discrete_scale("linetype", palette = linetypes, na.value = "dotted")
+That silence is dangerous. A reader cannot tell a category that was drawn invisibly from
+a category that had no data. Set `na.value` so that the failure is visible.
+
+```{r}
+#| label: linetype-navalue
+#| fig-height: 3.2
+ggplot(dashes, aes(linetype = value)) +
+  geom_segment(aes(x = 0, xend = 1, y = value, yend = value),
+               show.legend = FALSE) +
+  scale_x_continuous(NULL, NULL) +
+  discrete_scale("linetype", "hex_dashes", palette = hex_dashes,
+                 na.value = "dotted")
 ```
 
-Human-readable string aliases are also valid linetype specifications: `"blank"`, `"solid"`, `"dashed"`, `"dotted"`, `"dotdash"`, `"longdash"`, and `"twodash"`.
+## Exercises
 
-# Manual Scales
+1.  Plot `displ` against `hwy` from `mpg` with `shape = drv`, then add `colour = drv` as
+    well. Print both. Does the redundant encoding help, and would you keep it in a figure
+    for a colour-blind reader?
 
-## Manual Scales
+2.  Map `class` to `shape` in the same plot. Read the warning, then use
+    `scale_shape_manual()` to give all seven classes a symbol. Say why `ggplot2` refused
+    to do this for you.
 
-Manual scales provide an explicit lookup table that maps each discrete data value to a specific aesthetic value. Every aesthetic in `ggplot2` has a corresponding manual scale: `scale_colour_manual()`, `scale_fill_manual()`, `scale_shape_manual()`, `scale_linetype_manual()`, `scale_size_manual()`, and so on.
-
-The central argument is `values`: a vector (optionally named) of aesthetic values. When named, ggplot2 matches by name; when unnamed, it matches in the order of the factor levels.
-
-Valid aesthetic values for each aesthetic type are documented in `vignette("ggplot2-specs")`.
-
----
-
-### Constructing Legends with Manual Colour Scales
-
-A particularly powerful application of `scale_colour_manual()` is creating an informative legend when multiple variables are displayed on the same plot. Consider this pair of time series offset by ±5 units from the `LakeHuron` water level:
+3.  Draw a scatterplot of `mpg` using shape 21 with `fill = factor(cyl)` and
+    `colour = "grey20"`. Explain what each of the two aesthetics is painting.
 
 ---
 
-```{r, echo=TRUE, warning=FALSE, out.width="60%", fig.align='center'}
+4.  Build a `geom_pointrange()` summary of `Ozone` by month from `airquality`. Set `size`
+    and `linewidth` to three different combinations and say which combination reads best
+    on a projector.
+
+5.  Take the `economics_long` plot and keep only `psavert` and `uempmed` with
+    `subset()`. Draw them with `linetype` and again with `colour`. Which version would
+    survive a black and white photocopy, and which is easier to read on screen?
+
+6.  Invent three hex dash patterns of your own and apply them with
+    `scale_linetype_manual()` to the two-series plot from the previous question. Report
+    which of your patterns is still legible where the line is steepest.
+
+# Manual scales
+
+## Writing the lookup table yourself
+
+A manual scale is a scale whose palette you supply by hand. Every discrete aesthetic has
+one. `scale_colour_manual()`, `scale_fill_manual()`, `scale_shape_manual()`,
+`scale_linetype_manual()` and `scale_size_manual()` all work the same way.
+
+The one argument that matters is `values`. Give it a named vector and the names are
+matched against the values of the variable. Give it an unnamed vector and the entries are
+handed out in the order of the factor levels.
+
+Prefer the named form. Unnamed vectors silently change meaning the moment someone
+reorders a factor or drops a level.
+
+`vignette("ggplot2-specs")` lists what counts as a legal value for each aesthetic.
+
+## Manufacturing a legend
+
+Manual colour scales have a second use that has nothing to do with choosing colours.
+They are how you get a legend for something that is not a column in your data.
+
+The situation comes up whenever two layers draw two different things from the same
+untidy data frame. Here are the Lake Huron water levels, offset up and down by five feet.
+
+---
+
+```{r}
+#| label: huron-fixed
 huron <- data.frame(year = 1875:1972, level = as.numeric(LakeHuron))
 
-# Naïve approach: colour set as a fixed parameter — no legend possible
 ggplot(huron, aes(year)) +
   geom_line(aes(y = level + 5), colour = "red") +
   geom_line(aes(y = level - 5), colour = "blue")
 ```
 
-When colour is set as a fixed constant outside `aes()`, `ggplot2` has no way to generate a legend for it.
+---
+
+The plot is correct and the legend is missing.
+
+That is not a bug. `colour = "red"` sits outside `aes()`, so it is an instruction to the
+renderer, not a mapping. `ggplot2` builds legends from scales, scales come from mappings,
+and there is no mapping here to build one from.
+
+The fix is to turn the instruction back into a mapping.
 
 ---
 
-The solution is to **map a label string to the colour aesthetic** inside `aes()`, and then instruct the manual scale how to translate those labels into actual colours:
+Move `colour` inside `aes()` and give it a string. `ggplot2` treats that string as a
+one-level variable, creates a discrete colour scale for it, and the legend appears.
 
-```{r, echo=TRUE, warning=FALSE, out.width="60%", fig.align='center'}
-# Step 1: map a descriptive label to colour inside aes()
+```{r}
+#| label: huron-mapped
 ggplot(huron, aes(year)) +
   geom_line(aes(y = level + 5, colour = "above")) +
   geom_line(aes(y = level - 5, colour = "below"))
 ```
 
-ggplot2 now recognises `colour` as an aesthetic mapping and automatically generates a legend — though the default colours are not meaningful yet.
-
 ---
 
-```{r, echo=TRUE, warning=FALSE, out.width="65%", fig.align='center'}
-# Step 2: map label names to intended colours via scale_colour_manual()
+We now have a legend and the wrong colours. The scale picked the default discrete palette,
+because nobody told it what `"above"` and `"below"` should look like.
+
+`scale_colour_manual()` is where you say so.
+
+```{r}
+#| label: huron-manual
 ggplot(huron, aes(year)) +
   geom_line(aes(y = level + 5, colour = "above")) +
   geom_line(aes(y = level - 5, colour = "below")) +
-  scale_colour_manual(
-    name   = "Direction",
-    values = c("above" = "red", "below" = "blue")
-  )
+  scale_colour_manual("Direction", values = c("above" = "red", "below" = "blue"))
 ```
-
-The result is a fully functional legend without requiring a reshaped ("tidy long") dataset. This pattern is general: any time you need a legend for what would otherwise be a fixed aesthetic, map a character label to the aesthetic inside `aes()` and decode it through the corresponding manual scale.
-
-# Identity Scales
-
-## Identity Scales
-
-Identity scales pass data values directly to the aesthetic **without any transformation**. They are appropriate when the data column already contains valid aesthetic values — for example, a column of colour names such as `"red"` or hex codes such as `"#FF0000"`, or a column of integer shape codes.
-
-The available identity scales include `scale_colour_identity()`, `scale_fill_identity()`, `scale_shape_identity()`, `scale_linetype_identity()`, and `scale_size_identity()`.
 
 ---
 
-A compelling example is the `luv_colours` dataset, which records the locations of all R built-in colour names in the LUV perceptual colour space (the space on which HCL is based):
+The pattern generalises. Map a label to the aesthetic inside `aes()`, then decode the
+labels with the matching manual scale. It works for `linetype` and `shape` in exactly the
+same way.
 
-```{r, echo=TRUE, warning=FALSE, out.width="65%", fig.align='center'}
+Two caveats. The labels are strings you invented, so a typo in one of them produces a
+silent extra legend entry rather than an error. And reshaping the data into long form and
+mapping a real column is still the better answer when the layers really are the same kind
+of thing. Use this trick when they are not, for example a fitted curve drawn over raw
+observations.
+
+# Identity scales
+
+## When no translation is needed
+
+Every scale so far has been a translator. Data values go in, aesthetic values come out,
+and the legend documents the dictionary.
+
+An identity scale is the case where the dictionary is empty because the data already
+speaks the target language. If a column literally contains `"red"` and `"#1B9E77"`, or
+integers that are already shape codes, then the right thing to do is pass them through
+untouched.
+
+`scale_colour_identity()`, `scale_fill_identity()`, `scale_shape_identity()`,
+`scale_linetype_identity()` and `scale_size_identity()` all do this. We used
+`scale_shape_identity()` earlier to draw the table of 26 symbols.
+
+---
+
+`luv_colours` ships with `ggplot2`. It gives the position of every named R colour in the
+Luv perceptual colour space, the space behind the HCL palettes of Chapter 11.
+
+```{r}
+#| label: luv-head
 head(luv_colours)
 ```
 
-Each row contains a `col` column holding the actual R colour name for that point. Mapping `col` to the `colour` aesthetic and applying `scale_color_identity()` renders each point in its own colour — the data and aesthetic spaces are identical, so no legend is needed or meaningful:
+The `col` column holds the colour name itself, which is exactly the kind of column an
+identity scale is for.
 
 ---
 
-```{r, echo=TRUE, warning=FALSE, out.width="65%", fig.align='center'}
+```{r}
+#| label: luv-plot
+#| fig-height: 4.2
+#| out-width: "56%"
 ggplot(luv_colours, aes(u, v)) +
   geom_point(aes(colour = col), size = 3) +
-  scale_color_identity() +
+  scale_colour_identity() +
   coord_equal()
 ```
 
-The plot is itself the legend: each dot's colour is the colour it represents. No additional key is required.
-
 ---
 
-**When to use identity scales**
+No legend appears, and none is wanted. Each dot is drawn in the colour it stands for, so
+the plot is its own key.
 
-Identity scales are appropriate in two situations:
+`coord_equal()` is doing quiet work here. `u` and `v` are two directions in the same
+perceptual space, and distances in that space are only comparable if one unit of `u`
+takes the same amount of screen as one unit of `v`.
 
-1. **Pre-scaled data**: the dataset was constructed with colour names, shape codes, or other aesthetic values already embedded — common when combining outputs from statistical models or external tools.
+## When to reach for one
 
-2. **Programmatic colour assignment**: when colour choices are computed algorithmically (e.g., by a custom clustering function) and you want `ggplot2` to honour them verbatim rather than applying its own mapping.
+Two cases justify an identity scale.
 
-In all other situations, a properly specified aesthetic mapping with an appropriate scale is preferred, because it enables legend generation and ensures reproducible, principled colour choices.
+The first is data that arrived pre-scaled. Output from another tool, or a palette agreed
+on elsewhere, may already carry its own colour column. Re-mapping it would throw that
+work away.
+
+The second is a colour you computed yourself, from a clustering or a rule that `ggplot2`
+has no way to express. The identity scale is how you tell it to stop being helpful.
+
+Outside those cases, map the variable properly. A real mapping gives you a legend, a
+documented palette and a plot that still makes sense when the data changes underneath it.
 
 ## Exercises
 
-1. Using the `mpg` dataset, create a scatterplot of `displ` vs `hwy` with `size = cyl`. Compare the default `scale_size()` with `scale_size_area()`. When would you prefer the latter?
+1.  Draw the Lake Huron plot with `linetype` mapped to `"above"` and `"below"` instead of
+    `colour`, decoded through `scale_linetype_manual()`. Which of the two versions makes
+    the gap between the series easier to judge, and why?
 
-2. Build a bubble chart of the `planets` data showing each planet's orbital distance on the x-axis and its name on the y-axis, with bubble size proportional to planetary radius. Show why `scale_radius(limits = c(0, NA))` is necessary for an honest visual comparison.
+2.  Add `labels = c("above" = "five feet up", "below" = "five feet down")` to the manual
+    colour scale. What did the plot gain, and which argument would you use if you also
+    wanted the two keys in the other order?
 
-3. Create a scatterplot using `mpg` with `shape = class`. Why does ggplot2 warn when `class` has more than 6 levels? How does `scale_shape_manual()` let you work around this?
+3.  Give `scale_colour_manual()` a `values` vector containing only `"above"`. Read the
+    error and say what a named vector protects you from.
 
 ---
 
-4. Using `airquality`, build a `geom_pointrange()` plot of monthly temperature summaries. Demonstrate the independent effect of increasing `size` vs `linewidth` on the appearance of the geom.
+4.  Build a column on `mpg` holding `"firebrick"` for four wheel drive cars and `"grey60"`
+    for everything else, then plot `displ` against `hwy` using it with
+    `scale_colour_identity()`. What have you given up compared with mapping `drv` to
+    colour?
 
-5. Plot `economics_long` with `linetype = variable`. Apply `scale_linetype_manual()` to assign custom hex-pattern line types to each variable. What are the readability limits of the linetype aesthetic?
+5.  Repeat the previous question but add `guide = "legend"` to the identity scale. Describe
+    what the legend now says, and explain why it needs `labels` to be useful.
 
-6. Recreate the `LakeHuron` example from §12.5 using `scale_linetype_manual()` instead of colour to distinguish the two series. Which approach (colour or line type) communicates the grouping more clearly, and why?
+6.  Take `luv_colours`, keep only the rows whose `col` contains `"blue"` with `grepl()`,
+    and draw them over the full plot as shape 21 points with `fill = col` and a black
+    border. Which identity scale did you need, and which colour did the border need to be
+    set rather than mapped?
 
-7. Using `luv_colours`, reproduce the identity-scale scatterplot. Then add a second layer using only the subset of colours whose names contain `"blue"`, drawn as larger points with a black border (`shape = 21`). What does `scale_fill_identity()` do in this context?
+## Recap
+
+-   Size, shape, line width and line type are secondary aesthetics. Put the variable the
+    reader must actually measure on an axis.
+
+-   `scale_size()` is linear in area, `scale_radius()` is linear in radius, and
+    `scale_linewidth()` is linear in width. Pick the one that matches what the number means.
+
+-   Shape and line type carry about six and about three categories respectively. Past
+    that, `ggplot2` either warns or produces something no one can read.
+
+-   `linewidth` replaced `size` for lines in version 3.4.0. Write `linewidth` in new code.
+
+-   Manual scales take a named `values` vector. Mapping a label string inside `aes()` and
+    decoding it with a manual scale is the standard way to get a legend for a fixed
+    aesthetic.
+
+-   Identity scales pass values straight through. They are right when the column already
+    holds valid aesthetic values, and wrong whenever a legend would have helped.
 
 ## Acknowledgement
 
--   **Copyright notice.** These teaching materials have been adapted from [**ggplot2: Elegant Graphics for Data Analysis (3e)**](https://ggplot2-book.org/scales-other.html). All rights are reserved by the original authors and publishers.
+-   **Source.** These slides follow the structure and the teaching sequence of
+    [**ggplot2: Elegant Graphics for Data Analysis (3e)**](https://ggplot2-book.org/scales-other.html)
+    by Hadley Wickham, Danielle Navarro and Thomas Lin Pedersen. The explanations,
+    examples and exercises here have been rewritten for this course; any errors in
+    them are mine and not the book's.
 
--   **Non-commercial use only.** These materials are strictly intended for educational purposes and must not be used for commercial gain or profit.
+-   **Copyright.** All rights in the original work are reserved by its authors and
+    publishers. Students are encouraged to read the book itself, which is freely
+    available online.
 
--   **Proper attribution.** Any reproduction, distribution, or use of these materials must provide proper attribution to the original source.
+-   **Non-commercial use only.** These materials are for teaching and must not be used
+    for commercial gain.
 
+-   **Attribution.** Any reuse or redistribution must credit both the original book and
+    this course.

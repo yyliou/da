@@ -36,162 +36,202 @@ include-after-body:
     </script>
 ---
 
-```{r setup, include=FALSE}
+```{r}
+#| label: setup
+#| include: false
 library(ggplot2)
+library(patchwork)
+library(dplyr)
 library(showtext)
 
-# 載入中文字型，讓圖內中文正常顯示
 font_add_google("Noto Sans TC", "noto")
 showtext_auto()
-theme_update(text = element_text(family = "noto"))
+theme_set(theme_grey(base_family = "noto"))
 
-knitr::opts_chunk$set(fig.align = "center")
+knitr::opts_chunk$set(
+  echo = TRUE,
+  message = FALSE,
+  warning = FALSE,
+  fig.align = "center",
+  fig.width = 9,
+  fig.height = 3.6,
+  out.width = "72%"
+)
 ```
 
 # 地圖
 
-## 地圖
+## 一張地圖，兩筆資料
 
-繪製地理空間資料是最常遇到的視覺化任務之一，它需要超越標準 ggplot2 geoms 的工具。這個挑戰可分解成兩個不同的子問題：
+地圖幾乎不會只用到一筆資料。它是地理輪廓，再加上你想對這片地理說的話，兩者疊在一起。
 
-1. **繪製地圖**——從空間資料來源呈現地理邊界或地形。
-2. **疊加詮釋資料**——把來自另一個資料來源的額外變數（例如人口密度、選舉結果、降雨量）投影到所繪製的地圖上。
+這兩半來自不同地方。邊界來自某個地圖套件，或是別人寄給你的檔案。你的數字來自問卷、選舉結果或感測器。在你把它們放進同一張圖之前，兩者毫無關聯，而讓它們對齊就是這件事最花工夫的部分。
 
-本章處理這兩個問題，並按以下方式組織：
+這一章兩半都會處理。
 
-- **§6.1**——以 `geom_polygon()` 製作的、以多邊形為基礎的地圖，最簡單的方法。
-- **§6.2**——以 `geom_sf()` 製作的現代簡單要素（sf）地圖。
-- **§6.3**——地圖投影與座標參考系統。
-- **§6.4**——以程式化方式處理 sf 資料結構。
-- **§6.5**——使用衛星影像、以光柵為基礎的地圖。
+---
+
+這一章會談到：
+
+-   `geom_polygon()`，把地圖放上螢幕最省事的做法。
+
+-   `geom_sf()` 與 simple features 標準，這才是地理資料實際流通的格式。
+
+-   地圖投影，以及為什麼同一個國家可以畫出兩種形狀。
+
+-   sf 這個資料結構本身，讓你有辦法把一塊區域拆開來看。
+
+-   網格地圖，用於衛星影像，以及其他以像素儲存的資料。
+
+你會需要 `maps`、`sf`、`ozmaps`、`rmapshaper` 與 `stars` 這幾個套件。開始之前請先安裝。
 
 # 多邊形地圖
 
-## 多邊形地圖
+## 邊界就是一串轉角點
 
-在 ggplot2 中繪製地圖最直接的途徑，是把地理邊界表示為普通的多邊形，並以 `geom_polygon()` 呈現它們。可自 CRAN 安裝的 `maps` 套件，提供了可透過 `ggplot2::map_data()` 存取的邊界資料。
+最簡單的地圖是多邊形。把一塊區域的轉角點按順序交給 `ggplot2`，`geom_polygon()` 就會把它們連起來。
 
-下面的程式碼擷取密西根州的郡層級邊界，並為求清晰而重新命名欄位：
+`maps` 套件收錄了世界上多數地區的邊界資料，`map_data()` 會把它以普通資料框的形式交回來。這筆資料既不新也不精確，但它已經在你的電腦裡，所以很適合當起點。
 
-```{r,echo=T,warning=FALSE,message=FALSE,out.width="80%",fig.align='center'}
-library(ggplot2)
-library(dplyr)
-library(patchwork)
-
+```{r}
 mi_counties <- map_data("county", "michigan") |>
   select(lon = long, lat, group, id = subregion)
 head(mi_counties)
 ```
 
----
+## 每一欄在記什麼
 
-**理解資料結構**
+一列是一個轉角點，不是一個郡。
 
-回傳的資料框包含四個變數：
+-   `lon` 與 `lat` 記這個轉角點的位置。
 
-- `lon` / `lat`——每個個別多邊形**頂點**（角點）的經度與緯度。
-- `id`——該頂點所屬郡的名稱。
-- `group`——識別每個相連多邊形的唯一整數。由多個分離部分組成的郡（例如島嶼）需要多個 group 值，每個多邊形一個。
+-   `id` 記這個轉角點屬於哪一個郡。
 
----
+-   `group` 為一圈不間斷的轉角點編號。由好幾塊分離區域組成的郡，會拿到好幾個 group 編號。
 
-**從散佈圖到面量圖（choropleth map）**
+`id` 與 `group` 的差別最容易出事。用 `id` 分組的話，郡裡的每座離島都會被一條多餘的線連回本土。
 
-用 `geom_point()` 把原始頂點繪製成點，會產生一張所有多邊形角點的散佈圖——這是一個有用的診斷步驟，可確認資料已正確載入。把 `geom_point()` 換成 `geom_polygon()` 並映射 `group`，便能把頂點連接成填色的郡界輪廓：
+## 從轉角點到郡界
 
-```{r,echo=T,warning=FALSE,out.width="75%",fig.align='center'}
-p1 <- ggplot(mi_counties, aes(lon, lat)) +
-  geom_point(size = .25, show.legend = FALSE) +
+先把每一列畫成點，是確認資料沒讀錯的辦法。畫成多邊形，才是地圖。
+
+```{r}
+#| fig-width: 9
+#| fig-height: 3.8
+#| out-width: "78%"
+vertices <- ggplot(mi_counties, aes(lon, lat)) +
+  geom_point(size = 0.25) +
   coord_quickmap()
-
-p2 <- ggplot(mi_counties, aes(lon, lat, group = group)) +
+counties <- ggplot(mi_counties, aes(lon, lat, group = group)) +
   geom_polygon(fill = "white", colour = "grey50") +
   coord_quickmap()
 
-p1 | p2
+vertices + counties
 ```
 
 ---
 
-**`coord_quickmap()`**
+左圖是資料裡每一個轉角點的散佈圖。它看起來已經像密西根州了，這就告訴你資料讀進來沒問題，欄位的意思也和你想的一樣。
 
-兩張圖都呼叫 `coord_quickmap()`，它調整圖的長寬比，使一度經度與一度緯度在頁面上占據相等的長度。沒有這個校正，地圖就會在幾何上失真——在赤道附近被水平拉伸，或在較高緯度被壓縮。
+右圖多做了兩件事。`group = group` 告訴 `geom_polygon()` 哪些轉角點屬於同一圈，而 fill 與 colour 兩個設定把每一圈變成一個有外框的郡。
 
-`coord_quickmap()` 是一個快速的線性近似。對於高精度的製圖——尤其是大區域、極區，或出版用的製圖產品——`geom_sf()` / `coord_sf()` 工作流程（§6.2）提供了以正規地圖投影為基礎的嚴謹解法。
+## `coord_quickmap()` 在做什麼
 
-# 簡單要素地圖
+兩張圖最後都接了 `coord_quickmap()`。少了它，一度經度和一度緯度會分到同樣多的像素，地圖就會被橫向拉寬。
 
-## 簡單要素地圖
+除了赤道以外，這都是錯的。經度一度所對應的距離會隨著緯度升高而縮短，所以用「方形的度」畫出來的密西根州明顯太寬。`coord_quickmap()` 會依資料所在的緯度做一次快速修正。
 
-多邊形方法適用於快速的視覺化，但它有實際的限制。在實務上，向量地理空間資料是以**簡單要素（simple features）**格式散布的，這是開放地理空間聯盟（OGC）所發布的國際標準。`sf` 套件（Pebesma 2018）是這個標準在 R 中的標準實作。
+重點在「快速」。它只是線性近似，畫一個州還行，畫一整個洲就不行了。這一章後面改用正式的投影。
 
-ggplot2 透過兩個專用函式與 `sf` 整合：
+## 練習
 
-- `geom_sf()`——呈現 sf 幾何（點、線、多邊形、多重多邊形……）。
-- `coord_sf()`——控制套用於整張圖的座標參考系統（CRS）。
+1.  畫出佛羅里達州的郡界。數一數 `group` 與 `id` 各有幾個相異值。兩個數字一樣嗎？其中的差距說明了這個州的海岸線有什麼特徵？
+
+2.  把密西根州的地圖拿掉 `coord_quickmap()` 再畫一次。描述形狀怎麼變，然後說你會交哪一張，理由是什麼。
+
+3.  把多邊形那一行的 `group = group` 刪掉再畫一次。用「`geom_polygon()` 拿到一串轉角點之後會做什麼」來解釋你看到的形狀。
 
 ---
 
-**`ozmaps` 套件**
+4.  `map_data("state")` 會回傳美國本土 48 州。把它畫出來，把 `fill` 對應到 `region`，並關掉圖例。這裡的顏色不帶任何訊息。請說明什麼樣的變數會讓同一張圖值得畫。
 
-以下範例使用 `ozmaps` 套件（Sumner 2019），它附帶了澳洲行政與選舉邊界的 sf 資料集。我們先檢視 `ozmap_states` 物件，它包含澳洲所有州與領地的邊界：
+5.  底特律大約在北緯 42.33 度、西經 83.05 度，馬凱特在北緯 46.55 度、西經 87.40 度。用 `geom_point()` 把兩個城市放到郡界圖上。確認它們落在你預期的位置，並說明經度的正負號有什麼要特別小心的地方。
 
-```{r,echo=T,warning=FALSE,message=FALSE,out.width="80%",fig.align='center'}
-library(ozmaps)
+# Simple features 地圖
+
+## 多邊形為什麼不夠用
+
+多邊形那套做得起來，但沒有人會把正式的地理資料以「一列一個轉角點」的資料框流通。業界標準是 **simple features**，由 Open Geospatial Consortium 制定，而 `sf` 套件就是它在 R 裡的實作。
+
+`ggplot2` 透過兩個函式和 `sf` 溝通。
+
+-   `geom_sf()` 負責把拿到的幾何物件畫出來，不管是點、線還是多邊形。
+
+-   `coord_sf()` 負責替整張圖決定座標參考系統。
+
+以下的例子使用 `ozmaps`，它把澳洲的州界、地方政府轄區與選區邊界都包成 sf 物件。
+
+## 一個 sf 物件長什麼樣
+
+```{r}
 library(sf)
+library(ozmaps)
 
-oz_states <- ozmaps::ozmap_states
+oz_states <- ozmap_states
 oz_states
 ```
 
 ---
 
-**sf tibble 的結構**
+注意變了什麼。現在一列是一個**地理單位**，而不是一個轉角點。澳洲有六個州加上幾個領地，所以這個物件有九列，這件事看列印結果就知道了。
 
-與多邊形方法「每列一個頂點」的布局相對，sf tibble 中的每一列代表**一個完整的地理單元**。特殊的 `geometry` 欄位為每一列儲存完整的多邊形定義——可能是由數個不相連多邊形組合而成的 `MULTIPOLYGON`。
+真正做事的是 `geometry` 這一欄。每一格裝的是一個 `MULTIPOLYGON`，完整描述構成該州的每一圈邊界，離島也包含在內。
 
-印在 tibble 上方的詮釋資料（幾何類型、邊界框、大地測量 CRS）直接內嵌在 sf 物件中，不需要分析者另行管理。
+表格上方那幾行是隨物件一起走的中繼資料。幾何型別、邊界框與座標參考系統都存在資料裡，你不必另外記在腦子裡。
 
----
+## 把它畫出來
 
-**用 `geom_sf()` 畫出最簡地圖**
+`geom_sf()` 會自己找到 geometry 這一欄，不需要你做任何對應。
 
-由於 `geom_sf()` 會自動偵測名為 `geometry` 的欄位，因此不需要提供任何美學映射：
-
-```{r,echo=T,warning=FALSE,message=FALSE,out.width="70%",fig.align='center'}
+```{r}
+#| fig-width: 5
+#| fig-height: 4.2
+#| out-width: "40%"
 ggplot(oz_states) +
   geom_sf() +
   coord_sf()
 ```
 
+## `geom_sf()` 怎麼找到幾何欄
+
+`geom_sf()` 用的是一個叫 `geometry` 的內部美學屬性，其他 geom 都沒有。它會以三種方式之一被填上。
+
+1.  你什麼都不做，而資料裡剛好有一欄叫 `geometry`。上面就是這種情況。
+
+2.  資料是 sf 物件，但幾何欄叫別的名字。`geom_sf()` 還是找得到。
+
+3.  你自己寫 `aes(geometry = my_column)`。當一份資料有不只一個幾何欄時，就得這樣做。
+
+`coord_sf()` 負責投影，那是下一節的主題。
+
+## 疊圖層的地圖
+
+兩個 `geom_sf()` 圖層可以像任何圖層一樣疊起來。我們要把各州填上顏色，再把選區邊界畫在上面。
+
+動手之前有兩件事要先做。
+
+-   把 "Other Territories" 從州界資料裡拿掉。它涵蓋了離本土很遠的島嶼，會把地圖撐到看不出東西。
+
+-   用 `ms_simplify()` 把選區邊界的解析度降下來。原始解析度遠高於一張投影片所需，拿掉之後畫圖快很多。
+
 ---
 
-**`geom_sf()` 如何解析 geometry 美學**
-
-`geom_sf()` 仰賴一個其他 geom 都不使用的內部 `geometry` 美學。它依優先順序由以下三種機制之一解析：
-
-1. **隱含**——當沒有給定映射、且 sf 物件包含名為 `geometry` 的欄位時，它會被自動使用（如上）。
-2. **自動偵測**——若資料是 sf 物件，`geom_sf()` 會找到 geometry 欄位，無論其名稱為何。
-3. **明確**——你永遠可以寫 `aes(geometry = my_column)` 來直接指定欄位。當一個資料框包含多個 geometry 欄位時，這是必要的。
-
-`coord_sf()` 處理地圖投影；它的角色將在 §6.3 完整討論。
-
-## 分層地圖
-
-ggplot2 支援堆疊多個 `geom_sf()` 圖層，以疊加具有不同地理細節層級的資料集。下面的例子畫出以不同顏色填色的澳洲州界，再於其上疊加簡化後的聯邦選舉邊界。
-
-首先需要兩個前處理步驟：
-
-- **篩選**——透過 `dplyr::filter()` 從 `oz_states` 移除「Other Territories」，因為它橫跨一個遼闊的離岸區域，會使地圖失真。
-- **簡化**——`rmapshaper::ms_simplify()` 降低選舉邊界資料（`ozmaps::abs_ced`）的解析度，以配合最終圖的尺度，大幅加快呈現速度。
-
----
-
-```{r,echo=T,warning=FALSE,message=FALSE,out.width="70%",fig.align='center'}
-library(rmapshaper)
-
-oz_states <- ozmaps::ozmap_states |> filter(NAME != "Other Territories")
-oz_votes  <- ms_simplify(ozmaps::abs_ced)
+```{r}
+#| fig-width: 5
+#| fig-height: 4.2
+#| out-width: "40%"
+oz_states <- ozmap_states |> filter(NAME != "Other Territories")
+oz_votes <- rmapshaper::ms_simplify(abs_ced)
 
 ggplot() +
   geom_sf(data = oz_states, mapping = aes(fill = NAME), show.legend = FALSE) +
@@ -201,23 +241,25 @@ ggplot() +
 
 ---
 
-`fill = NAME` 映射為每個州指派不同的顏色。雖然 `NAME` 在這裡並未傳達量化資訊，但相同的模式可推廣到任何地區層級的變數：把 `NAME` 換成像 `unemployment_rate` 這樣的欄位，便會產生一張面量圖。請注意，當不同圖層取自不同的資料框時，`data =` 引數要在每一個個別的 `geom_sf()` 呼叫內指定，而 `ggplot()` 則不帶預設資料集。
+這段程式碼有兩個細節值得學起來。
+
+`ggplot()` 完全沒有帶資料。當各圖層來自不同的表時，每個圖層各自寫自己的 `data =`，預設那個位置也就沒有什麼好放的。
+
+`fill = NAME` 把一個變數對應到顏色。這裡的 `NAME` 只是個標籤，所以顏色什麼也沒說。換成失業率或投票率那樣的欄位，同樣這三行就會畫出一張面量圖。
 
 ## 加上標籤的地圖
 
-文字標籤可用兩個 geoms 放置在 sf 地圖上：
+澳洲人知道自己有哪些州。但雪梨都會區裡那二十幾個聯邦選區，幾乎沒有人記得住，所以那張圖需要標籤。
 
-- `geom_sf_label()`——把標籤呈現在一個矩形背景框內（當標籤必須在複雜的地圖背景中突顯時適用）。
-- `geom_sf_text()`——呈現沒有框的純文字。
-
-兩個函式內部都使用 `sf::st_point_on_surface()` 來計算一個保證落在每個多邊形內的錨點。
-
-下面的例子放大到雪梨都會區，並為每個聯邦選區加上標籤：
+有兩個 geom 能做。`geom_sf_label()` 把文字放進一個小框，在雜亂的背景上仍然看得清楚。`geom_sf_text()` 只寫純文字。兩者都會呼叫 `st_point_on_surface()`，挑一個保證落在區域內部的錨點。
 
 ---
 
-```{r,echo=T,warning=FALSE,message=FALSE,out.width="70%",fig.align='center'}
-sydney_map <- ozmaps::abs_ced |> filter(NAME %in% c(
+```{r}
+#| fig-width: 6.5
+#| fig-height: 4
+#| out-width: "58%"
+sydney_map <- abs_ced |> filter(NAME %in% c(
   "Sydney", "Wentworth", "Warringah", "Kingsford Smith", "Grayndler", "Lowe",
   "North Sydney", "Barton", "Bradfield", "Banks", "Blaxland", "Reid",
   "Watson", "Fowler", "Werriwa", "Prospect", "Parramatta", "Bennelong",
@@ -230,21 +272,26 @@ ggplot(sydney_map) +
   geom_sf_label(aes(label = NAME), label.padding = unit(1, "mm"))
 ```
 
+## 那個警告要讀
+
+這段程式碼會跳出一個關於 `st_point_on_surface()` 與經緯度資料的警告。它講的是真的。
+
+`sf` 裡多數幾何運算都假設點落在一個平面上。經緯度不是。在一個城市的尺度下，誤差遠小於一個標籤，所以可以不管。放到整個洲，或是靠近極區，就不行了，這時應該先把資料投影到平面系統再做計算。
+
+一般原則是：`sf` 走捷徑的時候會出聲提醒。你該做的是判斷這個捷徑在你的尺度下要不要緊，而不是把警告關掉。
+
+## 加上其他 geom
+
+`geom_sf()` 就是一個普通的圖層。只要座標對得上，其他 geom 都能和它並存。
+
+澳洲各首府城市只是一張普通的數字表，不是 sf 物件，所以用 `geom_point()` 就夠了。
+
 ---
 
-**警告：`st_point_on_surface` 與經緯度資料**
-
-執行這段程式碼會觸發一個警告，指出結果對於經緯度座標可能不正確。這個警告之所以出現，是因為許多 sf 幾何演算法假設一個平坦的笛卡兒平面，而經緯度資料則位於橢球面上。對於非極區、中等尺度的地圖，這個近似通常可以接受。對於大陸尺度的地圖或接近極點的區域，資料應在加標籤前重新投影到一個平面的 CRS。
-
-## 加入其他 geoms
-
-`geom_sf()` 的行為和其他任何 ggplot2 圖層一樣，並可自由地與標準 geoms 結合。只要座標是在與 sf 圖層相同的空間參考框架中提供的，`geom_point()`、`geom_text()` 與其他 geoms 都能如預期運作。
-
-下面的程式碼用 `geom_point()` 把澳洲各首府的位置——以一個經緯度值的普通 tibble 儲存——疊加到選舉地圖上：
-
----
-
-```{r,echo=T,warning=FALSE,message=FALSE,out.width="70%",fig.align='center'}
+```{r}
+#| fig-width: 5
+#| fig-height: 4.2
+#| out-width: "40%"
 oz_capitals <- tibble::tribble(
   ~city,        ~lat,      ~lon,
   "Sydney",    -33.8688,  151.2093,
@@ -266,153 +313,183 @@ ggplot() +
 
 ---
 
-`geom_point()` 中任何可用的美學都能編碼額外的詮釋資料。例如，若 `oz_capitals` 包含一個記錄每個都會區內聯邦選區數目的欄位，把該欄位映射到 `size` 便會在選舉邊界上疊加一張比例符號地圖。
+這裡的點只用來標位置，但 `geom_point()` 的美學屬性一個都沒少。如果 `oz_capitals` 另外還記了每個城市有幾個選區，把那一欄對應到 `size`，紅點就會變成一張比例符號圖。
+
+到這裡，地圖問題的第二半就解決了。一個圖層負責地理輪廓，另一個圖層負責你真正想講的東西。
+
+## 練習
+
+1.  `ozmap_country` 裡只有一條澳洲的外框線。用 `patchwork` 把它和 `ozmap_states` 並排畫出來。報告兩個物件各有幾列，並說明 sf 表格裡的一列代表什麼。
+
+2.  把 `abs_ced` 原始版與經過 `ms_simplify()` 的版本各畫一次，並用 `system.time()` 計時。說明簡化在視覺上付出了什麼代價，以及省下的時間值不值得。
+
+3.  用 `st_area()` 算出各州面積，加進 `oz_states` 成為新的一欄，再把它對應到 `fill`。描述圖例和 `fill = NAME` 那一版差在哪裡，並說明為什麼。
+
+---
+
+4.  把雪梨那張圖換成墨爾本或布里斯本。你得自己找出選區名稱和適當的 `xlim` 與 `ylim`。哪些標籤會撞在一起？你會怎麼處理？
+
+5.  把雪梨圖的 `geom_sf_label()` 換成 `geom_sf_text()`。在彩色多邊形上哪一種比較好讀？換過去之後你失去了什麼？
+
+6.  用 `geom_sf(fill = NA)` 畫州界圖，而且完全不寫 `coord_sf()`。有任何差別嗎？請說明你原本寫 `coord_sf()` 的時候，它到底在做什麼。
 
 # 地圖投影
 
-## 地圖投影
+## 為什麼經緯度不夠
 
-把經度與緯度當作普通的笛卡兒座標軸，在小尺度時是個方便的簡化，但在較大尺度時，由於兩個根本問題，它會變得在幾何上不準確。
+到目前為止我們都把經度與緯度當成普通的 x 和 y。在一座城市的尺度下這沒什麼問題。放到一整個洲就錯了，而且錯在兩件彼此獨立的事情上。
 
----
+第一件是這顆星球的形狀。第二件是紙面的形狀。
 
-**問題 1——地球的形狀**
+## 問題一：大地基準
 
-地球是一個扁球體，既非平面也非完美的球。因此，把一對座標（經度、緯度）對應到一個精確的物理位置，需要一組幾何假設。這組假設——參考橢球的形狀、極軸的位置、海平面的定義，以及本初子午線的位置——被稱為**大地基準（geodetic datum）**。
+地球不是平的，也不是正球體。它是一顆坑坑疤疤的橢球，而要把一組座標對應到地面上的某個位置，得先假設一大堆事情。橢球有多扁？中心在哪裡？海平面怎麼定？經度從哪裡起算？板塊怎麼移動？
 
-兩個常用的基準是：
+這一整組假設叫做**大地基準**。你常會碰到兩個：
 
-- **NAD83**（北美基準 1983）——為北美做了良好的校準。
-- **WGS84**（世界大地測量系統 1984）——GPS 接收器與大多數現代地理空間資料集所使用的全球標準。
+-   **NAD83**，為北美洲調校。
 
-相同的一對經緯度，在不同的基準下可能對應到物理上不同的位置——這種差異在某些區域可能超過許多公尺。
+-   **WGS84**，全球通用，你手機的 GPS 用的就是它。
 
----
+同樣一組數字，在不同基準下可能落在相差好幾公尺的位置。畫一個國家的地圖時這不重要。但如果你打算照著它導航，那就很重要。
 
-**問題 2——把橢球投影到平面上**
+## 問題二：投影
 
-印刷的或螢幕上的地圖本質上是二維的，然而地球表面是彎曲的。任何把橢球面「攤平」到平面上的方法都不可避免地引入失真。**地圖投影（map projection）**定義了哪些幾何性質被保留、哪些被犧牲。
+地球表面是彎的，螢幕不是。你沒辦法把一個攤平到另一個上面而不撕裂或拉扯某個東西，而**地圖投影**就是你決定要犧牲什麼。
 
-兩個常被提及的投影族是：
+投影通常依照「保住了什麼」來分類。
 
-- **等積投影**——地球上面積相等的區域在地圖上占據相等的面積。局部形狀可能顯得失真。
-- **保角投影**——局部形狀被保留（每一點的角度都正確）。面積被失真，在高緯度往往很嚴重（麥卡托投影是最熟悉的例子）。
+-   **等積投影**讓面積是誠實的，形狀則會被扭曲。
 
-沒有任何單一投影能同時保留面積與形狀——分析者必須選擇一個適合地圖預期用途的投影。
+-   **等角投影**讓局部形狀與角度是誠實的，面積則被扭曲，而且愈靠近極區愈嚴重。麥卡托投影是最有名的例子，格陵蘭看起來和非洲差不多大就是這樣來的。
 
----
+沒有任何投影能兩者兼顧。請挑一個和你這張地圖想主張的事情相稱的。
 
-**座標參考系統（CRS）**
+## 座標參考系統
 
-**座標參考系統（coordinate reference system, CRS）**是地理座標如何被轉換成 2D 地圖的完整規格。它結合了：
+把大地基準、投影方式與投影參數合在一起，就是一個**座標參考系統**，簡稱 CRS。它是把座標變成一張圖的完整配方。
 
-1. 大地基準。
-2. 投影類型（例如麥卡托、蘭伯特保角圓錐、亞爾伯斯等積）。
-3. 投影參數（原點、標準緯線、偽東距／偽北距、單位）。
+sf 物件會把自己的 CRS 一起帶著走，用 `st_crs()` 可以讀回來。
 
----
-
-sf 物件把它的 CRS 儲存為內嵌的詮釋資料，可透過 `sf::st_crs()` 存取：
-
-```{r,echo=T,warning=FALSE,message=FALSE}
-st_crs(oz_votes)
+```{r}
+st_crs(oz_votes)$input
+st_crs(oz_votes)$epsg
 ```
 
 ---
 
-印在上面的冗長**眾所周知文字（well-known text, WKT）**字串明確地描述了 CRS。一個遠為精簡的表示是 **EPSG 代碼**——由 EPSG 大地測量參數資料集（<https://epsg.org>）所指派的唯一整數。`oz_votes` 的預設 CRS 對應到 EPSG 4283（GDA94）：
+完整列印 `st_crs(oz_votes)` 會吐出一大段 **well-known text**。WKT 沒有歧義，機器也讀得懂，`sf` 內部用的就是它。
 
-```{r,echo=T,warning=FALSE,message=FALSE}
+日常工作用 **EPSG 代碼**比較方便。它是公開登錄表（<https://epsg.org>）裡的一個整數，一個數字就代表整段 WKT。澳洲選區資料預設是 EPSG 4283，也就是 GDA94 基準。
+
+```{r}
 st_crs(oz_votes) == st_crs(4283)
 ```
 
----
+## 換一個投影
 
-**用 `coord_sf()` 改變投影**
+`coord_sf()` 一次替所有圖層設定 CRS，所以圖層之間不可能各說各話。你不動它的話，它會採用第一個 sf 圖層的 CRS，這通常就是對的答案。
 
-`coord_sf()` 控制套用於整張圖的 CRS。預設情況下它採用第一個 sf 圖層的 CRS。要覆寫這點，請給 `crs` 引數一個有效的 CRS：
+要覆寫，就把一個 CRS 傳給 `crs`。
 
-```{r,echo=T,warning=FALSE,message=FALSE,out.width="70%",fig.align='center'}
-p1 <- ggplot(oz_votes) + geom_sf()
-p2 <- ggplot(oz_votes) + geom_sf() + coord_sf(crs = st_crs(3112))
-p1 | p2
+```{r}
+#| fig-width: 8
+#| fig-height: 4
+#| out-width: "70%"
+default_crs <- ggplot(oz_votes) + geom_sf()
+lambert <- ggplot(oz_votes) + geom_sf() + coord_sf(crs = st_crs(3112))
+
+default_crs + lambert
 ```
 
 ---
 
-EPSG 3112 是 GDA94 / 澳洲地球科學蘭伯特投影，它使整個澳洲大陸的面積失真最小化。兩個面板之間輪廓形狀的差異，說明了地圖的視覺印象會隨投影的選擇而有多大的改變。
+EPSG 3112 是澳洲地球科學局的蘭伯特投影，設計目的是讓整個澳洲大陸的面積盡量接近真實。
 
-關於 R 中地圖投影的詳盡論述，請見 *Geocomputation with R*（<https://r.geocompx.org/>）。
+把兩條外框線比一比。國家整個歪了，上緣彎了，南邊的海岸線形狀也變了。資料一點都沒變，變的只是「怎麼攤平」這個假設，而光是這樣就足以改變讀者帶走的結論。
 
-# 處理 sf 資料
+想完整了解投影，請看 *Geocomputation with R*（<https://r.geocompx.org/>）。
 
-## 處理 sf 資料
+## 練習
 
-除了繪圖，`sf` 套件還提供一組豐富的函式，用於檢視與轉換空間物件。本節介紹最常需要的工具；完整文件可見於 <https://r-spatial.github.io/sf/>。
+1.  把 `oz_votes` 分別用 EPSG 4283、3112 與 3857 畫出來，三張並排，並用一句話描述塔斯馬尼亞的位置與形狀怎麼變。
 
----
+2.  比較 `st_crs(oz_states)` 與 `st_crs(4326)`。兩者相等嗎？舉出一項不同之處。
 
-**動機：複雜的地理單元**
-
-簡單要素格式的一個關鍵優勢，是它能在單一列中表示**幾何上複雜**的區域。`MULTIPOLYGON` 幾何編碼了一組不相連的多邊形，這自然地建模了像群島或帶有飛地的領地這樣的區域。
-
-新南威爾斯州的 Eden-Monaro 聯邦選區是一個好例子。它由以下部分構成：(1) 一個中間有洞的大型大陸多邊形（澳洲首都領地是一個完全被 Eden-Monaro 包圍的獨立政治單元，而選舉邊界不會越過州界），以及 (2) 一個分離的小島。下面兩個面板都由單一列的 sf 資料產生：
+3.  給 `coord_sf()` 一個為別的地方設計的 CRS，例如法國用的 EPSG 2154。畫出來，並用投影參數解釋哪裡出了問題。
 
 ---
 
-```{r,echo=T,warning=FALSE,message=FALSE,out.width="70%",fig.align='center'}
-edenmonaro <- ozmaps::abs_ced |> filter(NAME == "Eden-Monaro")
+4.  先用 `st_transform(oz_states, 3112)` 轉換資料，再用普通的 `coord_sf()` 畫。接著改成資料不動、在 `coord_sf()` 裡設 `crs`。兩張圖一樣嗎？長遠來看你比較想維護哪一種寫法？
 
-p <- ggplot(edenmonaro) + geom_sf()
-p1 <- p + coord_sf(xlim = c(147.75, 150.25), ylim = c(-37.5, -34.5))
-p2 <- p + coord_sf(xlim = c(150, 150.25),    ylim = c(-36.3, -36))
-p1 | p2
+5.  一個圖層放 `oz_states`，另一個圖層放 `st_transform(oz_votes, 3112)`，然後畫出來。`coord_sf()` 如何處理這個不一致？如果它默默做錯了，你要怎麼發現？
+
+# 操作 sf 資料
+
+## 真實的區域很麻煩
+
+simple features 之所以勝出，是因為一列就能描述一塊真的很難搞的區域。`MULTIPOLYGON` 可以裝任意多圈邊界，而每一圈還可以有洞。
+
+新南威爾斯州的聯邦選區 Eden-Monaro 是個好例子。它是一大塊本土區域，中間被挖了一個洞，因為澳洲首都特區完整地座落在它裡面，而選區邊界不會跨越州界。它另外還擁有外海的一座小島。
+
+以上全部，是一列。
+
+---
+
+```{r}
+#| fig-width: 8
+#| fig-height: 3.8
+#| out-width: "70%"
+edenmonaro <- abs_ced |> filter(NAME == "Eden-Monaro")
+
+whole <- ggplot(edenmonaro) + geom_sf()
+island <- whole + coord_sf(xlim = c(150, 150.25), ylim = c(-36.3, -36))
+
+whole + coord_sf(xlim = c(147.75, 150.25), ylim = c(-37.5, -34.5)) | island
 ```
 
----
+## 把幾何欄取出來
 
-**擷取 geometry 欄位**
+多數 `sf` 函式要的是幾何本身，而不是整張表。`pull()` 可以取出來，拿到的是一個 `sfc`，也就是 simple feature column。
 
-geometry 欄位可用 `dplyr::pull()` 分離成一個獨立的 `sfc`（simple feature column，簡單要素欄）物件：
-
-```{r,echo=T,warning=FALSE,message=FALSE}
+```{r}
 edenmonaro <- edenmonaro |> pull(geometry)
 edenmonaro
 ```
 
----
+## 問幾何物件它自己的事
 
-**詮釋資料輔助函式**
+四個輔助函式涵蓋了大部分需求。
 
-數個 `sf` 函式可從一個幾何物件擷取詮釋資料：
+-   `st_geometry_type()` 回傳型別，例如 `MULTIPOLYGON` 或 `POINT`。
 
-- `st_geometry_type()`——回傳幾何類型（例如 `MULTIPOLYGON`、`POLYGON`、`LINESTRING`、`POINT`）。
-- `st_dimension()`——回傳每個幾何的拓撲維度：點為 0，線串為 1，多邊形為 2（與座標是 XY 或 XYZ 無關）。
-- `st_bbox()`——以具名數值向量（`xmin`、`ymin`、`xmax`、`ymax`）回傳邊界框。
-- `st_crs()`——以一個包含 EPSG 代碼與 WKT 字串的清單回傳座標參考系統。
+-   `st_dimension()` 對點回傳 0，對線回傳 1，對面回傳 2。
 
-```{r,echo=T,warning=FALSE,message=FALSE}
+-   `st_bbox()` 以四個數字回傳邊界框。
+
+-   `st_crs()` 回傳座標參考系統。
+
+```{r}
 st_bbox(edenmonaro)
 ```
 
----
+## 把區域拆開
 
-**用 `st_cast()` 在幾何類型之間轉換**
+`st_cast()` 負責在幾何型別之間轉換。把 `MULTIPOLYGON` 降成 `POLYGON`，就會得到一圈邊界一列，這是分開處理各個組成部分的辦法。
 
-`MULTIPOLYGON` 可用 `st_cast()` 分解成它構成的 `POLYGON` 物件。對 Eden-Monaro 而言，這揭示出組成該選區的兩個不同多邊形：
-
-```{r,echo=T,warning=FALSE,message=FALSE}
+```{r}
 st_cast(edenmonaro, "POLYGON")
 ```
 
----
+## 一個實例
 
-**實際應用：分離出島嶼**
+昆士蘭州的 Dawson 選區是一條海岸加上 69 座島。整個畫出來的話，島只是幾個小點。
 
-昆士蘭州的 Dawson 選區由 69 個離岸島嶼加上一個大型沿海大陸區域組成——共 70 個多邊形構件：
-
-```{r,echo=T,warning=FALSE,message=FALSE,out.width="65%",fig.align='center'}
-dawson <- ozmaps::abs_ced |>
+```{r}
+#| fig-width: 5
+#| fig-height: 4
+#| out-width: "40%"
+dawson <- abs_ced |>
   filter(NAME == "Dawson") |>
   pull(geometry)
 
@@ -421,81 +498,103 @@ ggplot(dawson) + geom_sf() + coord_sf()
 
 ---
 
-要只繪製島嶼，可轉換成個別多邊形，用 `st_area()` 計算每個多邊形的面積，用 `which.max()` 找出最大的多邊形（大陸），並以負索引把它排除：
+假設你只想要那些島。把它拆成多邊形、量出每一塊的面積、找出最大的那塊，然後把它丟掉。
 
-```{r,echo=T,warning=FALSE,message=FALSE,out.width="65%",fig.align='center'}
+```{r}
+#| fig-width: 5
+#| fig-height: 4
+#| out-width: "40%"
 dawson <- st_cast(dawson, "POLYGON")
-which.max(st_area(dawson))  # 大陸是第 69 個多邊形
+mainland <- which.max(st_area(dawson))
+mainland
 
-ggplot(dawson[-69]) + geom_sf() + coord_sf()
+ggplot(dawson[-mainland]) + geom_sf() + coord_sf()
 ```
-
-這個「轉換 → 量測 → 取子集」的工作流程，可推廣到任何必須獨立處理一個區域之地理構件的情境——例如把大陸與島嶼領地分開，或在一個複雜的多重多邊形中找出最大的相連區域。
-
-# 光柵地圖
-
-## 光柵地圖
-
-除了以向量為基礎的簡單要素外，地理空間資訊也常被儲存為**光柵資料（raster data）**：一個規則的矩形儲存格（像素）格網，其中每個格子保存一個或多個數值。光柵是衛星影像、數值高程模型、土地覆蓋分類與格網化氣候資料集的自然格式。
-
-許多光柵檔案格式——最著名的是 **GeoTIFF**——內嵌了空間詮釋資料（大地基準、CRS、空間範圍、像素大小），讓影像能被準確地定位在地球表面上。R 可透過 GDAL（地理空間資料抽象函式庫，<https://gdal.org/>）讀取這些格式，`sf` 套件透過 `sf::gdal_read()` 公開了它。在實務上，更高階的套件會透明地處理這件事。
 
 ---
 
-**用 `stars` 套件讀取光柵資料**
+拆開、量測、取子集。這個順序可以解決一整類問題：把本土和離島分開、在散落的區域裡找出最大的一塊、清掉合併失敗留下的碎片。
 
-`stars` 套件（Pebesma 2020）提供讀取與操作時空光柵陣列的工具。下面的例子匯入一個 GeoTIFF 檔，內含由向日葵 8 號（Himawari-8）地球同步衛星拍攝、原始來源為澳洲氣象局的可見光衛星影像。
+注意 `mainland` 是算出來的，不是手打的。今天它剛好是第 69 塊。把這個數字寫死，邊界一重劃就壞了。
 
-`RasterIO` 清單被直接傳給 GDAL：`nBufXSize` 與 `nBufYSize` 在匯入時把影像降採樣為 600 × 600 像素，在保留足夠視覺化細節的同時減少記憶體使用：
+## 練習
 
-```{r,echo=T,eval=TRUE}
+1.  任選一個選區，取出它的幾何欄，報告 `st_geometry_type()`、`st_dimension()` 與 `st_bbox()`，並用文字說明這塊區域大概多大。
+
+2.  把那個選區轉成 `"POLYGON"` 並數出有幾塊。對相鄰的另一個選區做同樣的事，並說明兩者塊數的差距透露了什麼海岸線的訊息。
+
+3.  用 `st_area()` 算出 Dawson 選區有多大比例的面積落在本土。報出數字，並說說這個結果有沒有出乎你意料。
+
+---
+
+4.  把 Dawson 的島依面積排序，只畫最大的十座。這張圖還看得出是同一個地方嗎？你藏起了什麼？
+
+5.  把一個 `POLYGON` 轉成 `"POINT"`。回來幾列？這個數字對應到原始資料裡的什麼？
+
+6.  `st_bbox()` 會回四個數字。用它們去設 `coord_sf()` 的 `xlim` 與 `ylim`，讓塔斯馬尼亞剛好填滿畫面。並說明為什麼你可能會想把這個框稍微放寬一點。
+
+# 網格地圖
+
+## 用像素而不是多邊形
+
+不是所有地理資料都由線和面構成。**網格（raster）**資料是一格一格的方陣，每一格裝一個數字。衛星影像、數值地形、土地覆蓋與網格化氣候資料都是這種形式。
+
+單純的點陣圖並不知道自己該貼在地球的哪裡。**GeoTIFF** 之類的格式把 CRS 與空間範圍和像素存在一起，解決了這個問題，影像因此能被放回地面上。
+
+R 透過 GDAL 讀這些格式。`sf::gdal_read()` 直接把它暴露出來，但你幾乎不會自己呼叫它。
+
+## 讀進一筆網格資料
+
+`stars` 套件負責處理網格陣列。下面這個檔案是向日葵八號氣象衛星在澳洲上空拍的可見光影像。
+
+`RasterIO` 會把選項直接傳給 GDAL。這裡用它在讀檔時就把影像降到 600 乘 600 像素，記憶體成本因此很低。
+
+```{r}
 library(stars)
 
 sat_vis <- read_stars(
   paste0("https://raw.githubusercontent.com/hadley/",
-  "ggplot2-book/main/IDE00422.202001072100.tif"),
+         "ggplot2-book/main/IDE00422.202001072100.tif"),
   RasterIO = list(nBufXSize = 600, nBufYSize = 600)
 )
 sat_vis
 ```
 
----
+## stars 物件是什麼
 
-**`stars` 物件的結構**
+一個有標籤的 n 維陣列。這一個有三個維度。
 
-`stars` 物件是一個 n 維的具標籤陣列。對於這張衛星影像，三個維度是：
+| 維度 | 意義 |
+|-----------|---------------------------------------------|
+| `x` | 欄，由東到西，附帶一個 CRS |
+| `y` | 列，由北到南，附帶一個 CRS |
+| `band` | 色彩通道：1 紅、2 綠、3 藍 |
 
-| 維度    | 說明                                          |
-|---------|-----------------------------------------------|
-| `x`     | 欄（東西向），與一個 CRS 關聯                 |
-| `y`     | 列（南北向），與一個 CRS 關聯                 |
-| `band`  | 顏色通道：1 = 紅，2 = 綠，3 = 藍              |
+這張影像是灰階的，所以三個 band 裝的是同一組數字。其他資料會把不同感測器放進 band 維度，或是再加一個時間維度存放連續影像。列印結果裡的 `refsys` 就是 CRS，一樣和資料存在一起。
 
-由於影像是灰階的，三個波段都帶有相同的值。更複雜的資料集可能包含一個 `time` 維度（多時相合成）或額外的波段（超光譜感測器）。每個空間維度的 CRS 都與資料一起儲存。
+## 把它畫出來
 
----
+`geom_stars()` 把像素值對應到 `fill`。
 
-**用 `geom_stars()` 繪製光柵資料**
-
-由 `stars` 套件提供的 `geom_stars()`，把光柵像素值映射到 `fill` 美學。一張最簡的圖會把 ggplot2 預設的循序藍色尺度套用到原始的 0–255 像素值：
-
-```{r,echo=T,eval=TRUE,message=FALSE,out.width="65%",fig.align='center'}
-library(stars)
-
+```{r}
+#| fig-width: 4.5
+#| fig-height: 4.2
+#| out-width: "38%"
 ggplot() +
   geom_stars(data = sat_vis) +
   coord_equal()
 ```
 
-藍色反映的是 ggplot2 的尺度選擇，而非原始影像的外觀。要以灰階顯示影像——對可見光衛星影像而言是更忠實的呈現——請套用 `scale_fill_gradient(low = "black", high = "white")`。
-
 ---
 
-**用 `facet_wrap()` 分離波段**
+影像是藍的，但衛星並沒有拍一張藍色的照片。0 到 255 的數值經過了 `ggplot2` 的預設連續色階，而那個色階是藍色漸層。
 
-由於 `sat_vis` 包含三個波段，它們可用 `facet_wrap()` 顯示在不同的面板中。對於灰階影像，三個面板都會相同；對於多光譜影像，這些面板會揭示各感測器所擷取的空間型態：
+這張圖也只畫了一個 band。要看檔案裡到底有什麼，得把 band 拆開，並換上合理的色階。
 
-```{r,echo=T,eval=TRUE,message=FALSE,out.width="65%",fig.align='center'}
+```{r}
+#| fig-width: 9
+#| fig-height: 3.2
+#| out-width: "78%"
 ggplot() +
   geom_stars(data = sat_vis, show.legend = FALSE) +
   facet_wrap(vars(band)) +
@@ -505,44 +604,60 @@ ggplot() +
 
 ---
 
-**把向量資料重新投影以配合光柵的 CRS**
+三格一模一樣，證實了「這是灰階」的說法。若是多光譜影像，三格就會不同，而比較它們正是你決定要用哪個 band 回答問題的方式。
 
-不重新投影的話，把 `oz_states`（EPSG 4283）疊加到 `sat_vis`（地球同步投影）上會使圖層錯位。`sf::st_transform()` 把向量資料重新投影以配合光柵的 CRS：
+這件事可以推廣。預設色階是 `ggplot2` 替你做的決定，而用在影像資料上，它幾乎一定是錯的。
 
-```{r,echo=T,eval=TRUE,message=FALSE,out.width="65%",fig.align='center'}
+## 讓影像看得懂
+
+一張沒有標記的衛星影像很難解讀。把州界畫上去會有幫助，但這兩筆資料用的座標參考系統不同，不先轉換就對不齊。
+
+`st_transform()` 負責轉換。把 CRS 從網格資料取出來，再把向量資料推進去。
+
+```{r}
+#| fig-width: 4.5
+#| fig-height: 4.2
+#| out-width: "38%"
 oz_states <- st_transform(oz_states, crs = st_crs(sat_vis))
 
 ggplot() +
   geom_stars(data = sat_vis, show.legend = FALSE) +
-  geom_sf(data = oz_states, fill = NA, color = "white") +
+  geom_sf(data = oz_states, fill = NA, colour = "white") +
   coord_sf() +
   theme_void() +
   scale_fill_gradient(low = "black", high = "white")
 ```
 
-有了正確重新投影的州界，白色輪廓就會精確地與衛星影像中可見的海岸線對齊。
+---
+
+白色的輪廓線正好落在影像裡的海岸線上。這就是檢查點：如果漏掉轉換，或是轉錯方向，偏移會一眼就看出來。
+
+注意 `theme_void()`。這裡的座標軸刻度是以衛星自己的座標系統計的公尺數，對讀者毫無意義，所以我們把它拿掉。
+
+## 疊上點資料
+
+首府城市那張表仍然只是經緯度數字，沒有附帶 CRS。它需要同樣的處理，分兩步。
+
+1.  `st_as_sf()` 把那兩欄變成幾何，並宣告它們的 CRS。EPSG 4326 就是 WGS84 基準下的普通經緯度，那些數字正是這個意思。
+
+2.  `st_transform()` 把它們搬進網格資料的系統。
+
+第一步是大家最常忘記的。少了它，`sf` 手上有座標，卻不知道這些座標是什麼意思。
 
 ---
 
-**在重新投影的光柵上疊加點資料**
-
-表格式的點資料（普通資料框中的經緯度欄）在疊加到重新投影的光柵上之前，也必須經過轉換。所需的兩步驟工作流程是：
-
-1. 用 `st_as_sf()` 轉換成 sf 物件，把來源 CRS 指定為 WGS84（EPSG 4326）。
-2. 用 `st_transform()` 重新投影到光柵的 CRS。
-
----
-
-```{r,echo=T,eval=TRUE,message=FALSE,out.width="65%",fig.align='center'}
+```{r}
+#| fig-width: 4.5
+#| fig-height: 4.2
+#| out-width: "38%"
 cities <- oz_capitals |>
-  st_as_sf(coords = c("lon", "lat"), crs = 4326, remove = FALSE)
-
-cities <- st_transform(cities, st_crs(sat_vis))
+  st_as_sf(coords = c("lon", "lat"), crs = 4326, remove = FALSE) |>
+  st_transform(st_crs(sat_vis))
 
 ggplot() +
   geom_stars(data = sat_vis, show.legend = FALSE) +
-  geom_sf(data = oz_states, fill = NA, color = "white") +
-  geom_sf(data = cities, color = "red") +
+  geom_sf(data = oz_states, fill = NA, colour = "white") +
+  geom_sf(data = cities, colour = "red") +
   coord_sf() +
   theme_void() +
   scale_fill_gradient(low = "black", high = "white")
@@ -550,57 +665,79 @@ ggplot() +
 
 ---
 
-**詮釋這張合成地圖**
+現在這張圖說得出話了。雪梨、墨爾本、布里斯本與坎培拉都在日照範圍裡，伯斯還在黑暗中。這張影像拍攝的時刻，大約是達爾文的日出。
 
-把各首府位置正確地投影到衛星影像上後，便顯而易見這張影像大約是在達爾文日出時拍攝的：東部的首府（雪梨、墨爾本、布里斯本、坎培拉）位於受光照的區域，而西部的伯斯仍處於黑暗中。城市名稱可用以下方式加上：
+光看原始網格資料是讀不出這件事的。要等到另外兩筆資料被正確投影上去，它才讀得出來。
 
-```{r,echo=T,eval=FALSE}
-geom_sf_text(data = cities, mapping = aes(label = city))
-```
+加上名字只是再一個圖層，`geom_sf_text(data = cities, aes(label = city))`，不過標籤需要挪開一點。第 8 章會正式談標註。
 
-需要做一些標籤位置調整以防止重疊（見第 8 章的標註）。
+## 練習
 
-**關於互動式 3D 地圖的提醒：** 至於超出 ggplot2 範疇的真正透視視圖或可旋轉 3D 曲面視覺化，`rgl` 套件（<https://dmurdoch.github.io/rgl/>）是標準工具。
+1.  把 `sat_vis` 分別以 `nBufXSize = 100` 與 `nBufXSize = 1200` 重讀一次。兩張都畫出來，並替讀檔計時。投影片用多少解析度就夠？印成紙本你會用多少？
+
+2.  網格資料分別用預設色階與黑到白漸層各畫一次。哪一張是資料的樣子，哪一張是 `ggplot2` 預設值的樣子？
+
+3.  驗證三個 band 真的一模一樣，並說明如果它們不一樣，`facet_wrap(vars(band))` 會呈現出什麼。
+
+---
+
+4.  不先做 `st_transform()` 就把州界疊上去。描述失敗的樣子，並明確指出兩筆資料是在哪一項中繼資料上對不起來。
+
+5.  用 `geom_sf_text()` 把城市名稱加上去。哪些標籤會跑出影像邊界？你要怎麼改才能讓它們留在畫面內？
+
+6.  把 `theme_void()` 換成預設主題。讀一讀座標軸標籤，並用一句話說明它們的單位是什麼，以及為什麼對讀者沒有用。
 
 # 資料來源
 
-## 資料來源
+## 地圖從哪裡來
 
-各式各樣的 R 套件提供現成可用的地理空間資料集，可搭配 `geom_sf()` 與相關工具使用：
+你很少會剛好要畫教材幫你挑好的那個國家。下面這些套件涵蓋了大部分需求。
 
----
+**美國**
 
-**以美國為主的資料**
+-   **USAboundaries**（<https://github.com/ropensci/USAboundaries>）收錄州、郡與郵遞區號界線，還包含回溯到 1600 年代的歷史界線。
 
-- **USAboundaries**（<https://github.com/ropensci/USAboundaries>）——美國本土的州、郡與郵遞區號邊界，外加可回溯到 1600 年代的歷史邊界（Mullen & Bratt 2018）。
-
-- **tigris**（<https://github.com/walkerke/tigris>）——隨需下載美國人口普查局的 TIGER/Line shapefile。提供州、郡、郵遞區號與普查地段邊界，以及道路、水體與其他地理圖層（Walker 2019）。
+-   **tigris**（<https://github.com/walkerke/tigris>）下載美國普查局的 TIGER 圖檔：州、郡、郵遞區號、普查區，以及更多其他圖層。
 
 ---
 
-**全球資料**
+**世界其他地方**
 
-- **rnaturalearth**（<https://CRAN.R-project.org/package=rnaturalearth>）——包裝 Natural Earth 專案（<https://naturalearthdata.com/>），一個免費、維護良好的全球資料集。包含每個國家的國界與第一級行政區劃（州、省、地區、郡）（South 2017）。
+-   **rnaturalearth**（<https://CRAN.R-project.org/package=rnaturalearth>）包裝了 Natural Earth 資料集，內含各國國界，以及每個國家的第一級行政區，例如州、大區或郡。
 
-- **osmdata**（<https://docs.ropensci.org/osmdata/>）——與 OpenStreetMap API 介接，以擷取細緻的向量資料：街區層級的個別街道、建築、公園與興趣點（Eugster & Schlesinger 2010）。
+-   **osmar**（<https://cran.r-project.org/package=osmar>）介接 OpenStreetMap API，要取得個別街道與建物就靠它。
 
----
+**你自己的檔案**
 
-**處理你自己的 shapefile**
+如果別人丟給你一份 shapefile，直接讀進來就好。
 
-如果地理空間資料已以 ESRI Shapefile 格式（`.shp`）在本機可用，可用以下方式直接把它們匯入 R 成為 sf 物件：
-
-```{r,echo=T,eval=FALSE}
+```{r}
+#| eval: false
 my_map <- sf::read_sf("path/to/my_shapefile.shp")
 ```
 
-一旦載入，這個物件就與 `geom_sf()`、`coord_sf()` 以及本章涵蓋的所有其他 sf 感知函式完全相容。
+回來的是一個 sf 物件，所以這一章講的所有東西都原封不動適用。
+
+## 重點回顧
+
+-   地圖是兩筆資料。先畫地理輪廓，再把你的數字疊上去。
+
+-   `geom_polygon()` 拿來快速看一眼可以。真正的資料都以 simple features 形式出現，該交給 `geom_sf()`。
+
+-   sf 表格的一列是一塊區域，不管那塊區域需要幾圈邊界和幾個洞。
+
+-   CRS 不是形式。座標參考系統不同的圖層，在你轉換其中一個之前不會對齊。
+
+-   `st_cast()`、`st_area()` 與 `st_bbox()` 讓你把區域拆開並量測每一塊。
+
+-   網格資料是附帶 CRS 的像素。`geom_stars()` 負責畫，而預設的 fill 色階你應該每次都換掉。
 
 ## 版權聲明
 
--   **版權聲明。** 本教材改編自 [**ggplot2: Elegant Graphics for Data Analysis (3e)**](https://ggplot2-book.org/maps.html)。所有權利均由原作者與出版者保留。
+-   **來源。** 這份投影片依循 [**ggplot2: Elegant Graphics for Data Analysis (3e)**](https://ggplot2-book.org/maps.html)（Hadley Wickham、Danielle Navarro、Thomas Lin Pedersen 著）的架構與教學順序。其中的說明、範例與練習題皆為本課程重新撰寫，若有錯誤是我的責任，與原書無關。
 
--   **僅供非商業用途。** 本教材嚴格限定用於教育目的，不得用於商業獲利。
+-   **著作權。** 原書的一切權利由原作者與出版者保留。鼓勵同學直接閱讀原書，該書在網路上免費公開。
 
--   **適當標註出處。** 任何對本教材的重製、散布或使用，都必須適當標註原始出處。
+-   **僅限非商業用途。** 本教材僅供教學使用，不得用於營利。
 
+-   **出處標示。** 任何重製或散布，都必須同時標明原書與本課程。

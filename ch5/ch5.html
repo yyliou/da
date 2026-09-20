@@ -6,11 +6,11 @@
 <script src="ch5_files/libs/quarto-html/tippy.umd.min.js"></script>
 <link href="ch5_files/libs/quarto-html/tippy.css" rel="stylesheet">
 <link href="ch5_files/libs/quarto-html/light-border.css" rel="stylesheet">
-<link href="ch5_files/libs/quarto-html/quarto-syntax-highlighting-15634bcf2e68342d4ad2dfa704d543f6.css" rel="stylesheet" id="quarto-text-highlighting-styles"><meta charset="utf-8">
-  <meta name="generator" content="quarto-1.9.38">
+<link href="ch5_files/libs/quarto-html/quarto-syntax-highlighting-37eea08aefeeee20ff55810ff984fec1.css" rel="stylesheet" id="quarto-text-highlighting-styles"><meta charset="utf-8">
+  <meta name="generator" content="quarto-1.7.32">
 
   <meta name="author" content="Yu-You Liou">
-  <meta name="dcterms.date" content="2026-08-03">
+  <meta name="dcterms.date" content="2026-09-20">
   <title>Data Analysis</title>
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -18,9 +18,6 @@
   <link rel="stylesheet" href="ch5_files/libs/revealjs/dist/reset.css">
   <link rel="stylesheet" href="ch5_files/libs/revealjs/dist/reveal.css">
   <style>
-    /* Default styles provided by pandoc.
-    ** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
-    */
     code{white-space: pre-wrap;}
     span.smallcaps{font-variant: small-caps;}
     div.columns{display: flex; gap: min(4vw, 1.5em);}
@@ -99,7 +96,7 @@
     code span.vs { color: #20794d; } /* VerbatimString */
     code span.wa { color: #5e5e5e; font-style: italic; } /* Warning */
   </style>
-  <link rel="stylesheet" href="ch5_files/libs/revealjs/dist/theme/quarto-2abc1c5b7b5c7eecd6137558e106e4c3.css">
+  <link rel="stylesheet" href="ch5_files/libs/revealjs/dist/theme/quarto-816793a8a4a837d14f6ea458e2f1c5cb.css">
   <link href="ch5_files/libs/revealjs/plugin/quarto-line-highlight/line-highlight.css" rel="stylesheet">
   <link href="ch5_files/libs/revealjs/plugin/reveal-menu/menu.css" rel="stylesheet">
   <link href="ch5_files/libs/revealjs/plugin/reveal-menu/quarto-menu.css" rel="stylesheet">
@@ -211,30 +208,55 @@ Yu-You Liou
     </div>
 </div>
 
-  <p class="date">2026-08-03</p>
+  <p class="date">2026-09-20</p>
 </section>
+<section>
+<section id="introduction" class="title-slide slide level1 center">
+<h1>Introduction</h1>
+
+</section>
+<section id="what-this-chapter-is-for" class="slide level2">
+<h2>What this chapter is for</h2>
+<p>Up to now almost every plot drew one mark for one row. This chapter deals with the other case, where the picture has to summarise the data before it can draw them.</p>
+<p>Three problems run through it. How do you show that an estimate is uncertain. How do you plot rows that each stand for many people. And what do you do when the data set is large enough that individual points stop being visible.</p>
+<p>The answers are mostly small additions to things you already know. A histogram with a <code>weight</code>, a scatterplot turned into a grid of counts, a bar chart whose height is a mean instead of a count.</p>
+</section>
+<section class="slide level2">
+
+<p>By the end of the chapter you should be able to:</p>
+<ul>
+<li><p>draw an interval around an estimate, and pick the geom that fits your x axis;</p></li>
+<li><p>weight a plot by population or by area, and say how the weighting changed the question;</p></li>
+<li><p>compare many distributions at once with histograms, densities, boxplots and violins;</p></li>
+<li><p>recognise overplotting and deal with it by transparency, by binning or by summarising;</p></li>
+<li><p>replace a count with any summary function you like, using <code>stat_summary_bin()</code>;</p></li>
+<li><p>show a surface as contours, as coloured tiles or as bubbles.</p></li>
+</ul>
+</section></section>
 <section>
 <section id="revealing-uncertainty" class="title-slide slide level1 center">
 <h1>Revealing uncertainty</h1>
 
 </section>
-<section id="revealing-uncertainty-1" class="slide level2">
-<h2>Revealing uncertainty</h2>
-<p>When data carry information about uncertainty — whether derived from a statistical model, a resampling procedure, or distributional assumptions — visualising that uncertainty alongside the central estimate is strongly recommended.</p>
-<p>ggplot2 provides four families of geoms for this purpose. The appropriate choice depends on two criteria: (1) whether the x-axis is <strong>discrete</strong> or <strong>continuous</strong>, and (2) whether you wish to show the <strong>range only</strong> or both the <strong>range and the centre</strong> of the interval.</p>
+<section id="show-the-interval-not-just-the-number" class="slide level2">
+<h2>Show the interval, not just the number</h2>
+<p>An estimate without an interval invites the reader to believe it exactly. If you know something about the uncertainty, put it in the picture.</p>
+<p><code>ggplot2</code> will not compute the interval for you. Standard errors depend on the model and the assumptions you are willing to make, so you calculate them first and hand over a data frame that already contains the bounds.</p>
+<p>Every geom in this section reads the same two aesthetics, <code>ymin</code> and <code>ymax</code>. They describe the spread of <code>y</code> at each <code>x</code>. If you want horizontal intervals instead, flip the coordinates (Chapter 15).</p>
 </section>
 <section class="slide level2">
 
+<p>Which geom you want depends on two questions.</p>
 <table class="caption-top">
 <colgroup>
-<col style="width: 17%">
-<col style="width: 25%">
-<col style="width: 57%">
+<col style="width: 18%">
+<col style="width: 26%">
+<col style="width: 55%">
 </colgroup>
 <thead>
 <tr class="header">
-<th>x type</th>
-<th>Display</th>
+<th>x axis</th>
+<th>What you show</th>
 <th>Geoms</th>
 </tr>
 </thead>
@@ -246,7 +268,7 @@ Yu-You Liou
 </tr>
 <tr class="even">
 <td>Discrete</td>
-<td>Range + centre</td>
+<td>Range and centre</td>
 <td><code>geom_crossbar()</code>, <code>geom_pointrange()</code></td>
 </tr>
 <tr class="odd">
@@ -256,323 +278,347 @@ Yu-You Liou
 </tr>
 <tr class="even">
 <td>Continuous</td>
-<td>Range + centre</td>
+<td>Range and centre</td>
 <td><code>geom_smooth(stat = "identity")</code></td>
 </tr>
 </tbody>
 </table>
-<p>All of these geoms assume the distribution of <strong>y conditional on x</strong>, and use the <code>ymin</code> and <code>ymax</code> aesthetics to define the extent of the interval. To display intervals along the x-axis instead, apply a coordinate flip (see Chapter 15).</p>
+<p>The split matters because a ribbon across three unrelated categories implies a continuity that is not there, and error bars along a time axis are unreadable once there are more than a dozen of them.</p>
 </section>
-<section class="slide level2">
-
-<p><strong>Setting up the example data</strong></p>
+<section id="a-worked-example" class="slide level2">
+<h2>A worked example</h2>
+<p>Three groups, each with an estimate and a standard error:</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb1-1"><a href=""></a><span class="fu">library</span>(ggplot2)</span>
-<span id="cb1-2"><a href=""></a><span class="fu">library</span>(patchwork)</span>
-<span id="cb1-3"><a href=""></a></span>
-<span id="cb1-4"><a href=""></a>y  <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="dv">18</span>, <span class="dv">11</span>, <span class="dv">16</span>)</span>
-<span id="cb1-5"><a href=""></a>df <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(<span class="at">x =</span> <span class="dv">1</span><span class="sc">:</span><span class="dv">3</span>, <span class="at">y =</span> y, <span class="at">se =</span> <span class="fu">c</span>(<span class="fl">1.2</span>, <span class="fl">0.5</span>, <span class="fl">1.0</span>))</span>
+<div class="sourceCode cell-code" id="cb1"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb1-1"><a href=""></a>estimates <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(</span>
+<span id="cb1-2"><a href=""></a>  <span class="at">group =</span> <span class="dv">1</span><span class="sc">:</span><span class="dv">3</span>,</span>
+<span id="cb1-3"><a href=""></a>  <span class="at">estimate =</span> <span class="fu">c</span>(<span class="dv">18</span>, <span class="dv">11</span>, <span class="dv">16</span>),</span>
+<span id="cb1-4"><a href=""></a>  <span class="at">se =</span> <span class="fu">c</span>(<span class="fl">1.2</span>, <span class="fl">0.5</span>, <span class="fl">1.0</span>)</span>
+<span id="cb1-5"><a href=""></a>)</span>
 <span id="cb1-6"><a href=""></a></span>
-<span id="cb1-7"><a href=""></a>base <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(df, <span class="fu">aes</span>(x, y, <span class="at">ymin =</span> y <span class="sc">-</span> se, <span class="at">ymax =</span> y <span class="sc">+</span> se))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb1-7"><a href=""></a>interval <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(estimates, <span class="fu">aes</span>(group, estimate,</span>
+<span id="cb1-8"><a href=""></a>                                  <span class="at">ymin =</span> estimate <span class="sc">-</span> se, <span class="at">ymax =</span> estimate <span class="sc">+</span> se))</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 </div>
-<p>The <code>ymin</code> and <code>ymax</code> aesthetics define the lower and upper bounds of each interval. Here they are constructed by subtracting and adding the standard error <code>se</code> from the point estimate <code>y</code>.</p>
+<p>Nothing is drawn yet. <code>interval</code> holds the data and the mapping, and each geom below supplies the drawing.</p>
 </section>
 <section class="slide level2">
 
-<p><strong>Range and centre geoms (discrete x)</strong></p>
+<p><strong>Range and centre</strong></p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb2"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb2-1"><a href=""></a>p1 <span class="ot">&lt;-</span> base <span class="sc">+</span> <span class="fu">geom_crossbar</span>()</span>
-<span id="cb2-2"><a href=""></a>p2 <span class="ot">&lt;-</span> base <span class="sc">+</span> <span class="fu">geom_pointrange</span>()</span>
-<span id="cb2-3"><a href=""></a>p3 <span class="ot">&lt;-</span> base <span class="sc">+</span> <span class="fu">geom_smooth</span>(<span class="at">stat =</span> <span class="st">"identity"</span>)</span>
-<span id="cb2-4"><a href=""></a>p1 <span class="sc">|</span> p2 <span class="sc">|</span> p3</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="sourceCode cell-code" id="cb2"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb2-1"><a href=""></a>crossbar <span class="ot">&lt;-</span> interval <span class="sc">+</span> <span class="fu">geom_crossbar</span>()</span>
+<span id="cb2-2"><a href=""></a>pointrange <span class="ot">&lt;-</span> interval <span class="sc">+</span> <span class="fu">geom_pointrange</span>()</span>
+<span id="cb2-3"><a href=""></a>band <span class="ot">&lt;-</span> interval <span class="sc">+</span> <span class="fu">geom_smooth</span>(<span class="at">stat =</span> <span class="st">"identity"</span>)</span>
+<span id="cb2-4"><a href=""></a></span>
+<span id="cb2-5"><a href=""></a>crossbar <span class="sc">|</span> pointrange <span class="sc">|</span> band</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch5_files/figure-revealjs/unnamed-chunk-2-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:80.0%"><ul>
-<li><code>geom_crossbar()</code> draws a box whose middle line marks the centre estimate.</li>
-<li><code>geom_pointrange()</code> combines a central point with a vertical line spanning the interval.</li>
-<li><code>geom_smooth(stat = "identity")</code> renders a shaded ribbon plus a line, treating the supplied <code>ymin</code>/<code>ymax</code> values directly without any statistical transformation.</li>
-</ul>
+<img data-src="ch5_files/figure-revealjs/interval-centre-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:92.0%"></section>
+<section class="slide level2">
+
+<p><code>geom_crossbar()</code> draws a box with a line at the estimate. <code>geom_pointrange()</code> draws a dot with a whisker through it. <code>geom_smooth(stat = "identity")</code> draws a line with a shaded band, and <code>stat = "identity"</code> is what tells it to use your numbers rather than fit anything.</p>
+<p>The third one is the odd member of the family. It is the same geom that <code>geom_smooth()</code> uses for a fitted curve, which is why a model’s fitted values and your own hand-computed interval come out looking the same.</p>
 </section>
 <section class="slide level2">
 
-<p><strong>Range-only geoms</strong></p>
+<p><strong>Range only</strong></p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb3"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb3-1"><a href=""></a>p4 <span class="ot">&lt;-</span> base <span class="sc">+</span> <span class="fu">geom_errorbar</span>()</span>
-<span id="cb3-2"><a href=""></a>p5 <span class="ot">&lt;-</span> base <span class="sc">+</span> <span class="fu">geom_linerange</span>()</span>
-<span id="cb3-3"><a href=""></a>p6 <span class="ot">&lt;-</span> base <span class="sc">+</span> <span class="fu">geom_ribbon</span>()</span>
-<span id="cb3-4"><a href=""></a>p4 <span class="sc">|</span> p5 <span class="sc">|</span> p6</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="sourceCode cell-code" id="cb3"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb3-1"><a href=""></a>errorbar <span class="ot">&lt;-</span> interval <span class="sc">+</span> <span class="fu">geom_errorbar</span>()</span>
+<span id="cb3-2"><a href=""></a>linerange <span class="ot">&lt;-</span> interval <span class="sc">+</span> <span class="fu">geom_linerange</span>()</span>
+<span id="cb3-3"><a href=""></a>ribbon <span class="ot">&lt;-</span> interval <span class="sc">+</span> <span class="fu">geom_ribbon</span>()</span>
+<span id="cb3-4"><a href=""></a></span>
+<span id="cb3-5"><a href=""></a>errorbar <span class="sc">|</span> linerange <span class="sc">|</span> ribbon</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch5_files/figure-revealjs/unnamed-chunk-3-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:80.0%"><ul>
-<li><code>geom_errorbar()</code> renders the classic T-bar error bar with caps at <code>ymin</code> and <code>ymax</code>.</li>
-<li><code>geom_linerange()</code> draws a plain vertical line with no caps.</li>
-<li><code>geom_ribbon()</code> fills the area between <code>ymin</code> and <code>ymax</code>, making it well-suited to continuous x axes.</li>
-</ul>
-</section>
+<img data-src="ch5_files/figure-revealjs/interval-range-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:92.0%"></section>
 <section class="slide level2">
 
-<p><strong>A note on computation</strong></p>
-<p>ggplot2 does not compute standard errors automatically. Because the formula for standard errors differs depending on the statistical model or assumption, the calculation must be performed by the analyst before passing the data to ggplot2. For guidance on computing and working with model-based uncertainty, refer to <em>R for Data Science</em> (<a href="https://r4ds.hadley.nz" class="uri">https://r4ds.hadley.nz</a>).</p>
+<p>These three drop the centre. <code>geom_errorbar()</code> adds the familiar caps, <code>geom_linerange()</code> leaves them off, and <code>geom_ribbon()</code> fills the area between the two bounds.</p>
+<p>The caps on an error bar carry no information. They are decoration, and their width is another thing you have to choose. When the plot is crowded, <code>geom_linerange()</code> says the same thing with less ink.</p>
+<p>A range-only geom on its own is rarely enough. Add <code>geom_point()</code> on top when the reader also needs the estimate.</p>
 </section></section>
 <section>
 <section id="weighted-data" class="title-slide slide level1 center">
 <h1>Weighted data</h1>
 
 </section>
-<section id="weighted-data-1" class="slide level2">
-<h2>Weighted data</h2>
-<p>When the input data consist of aggregated summaries — where each row represents multiple underlying observations — it is important to account for the unequal importance of each row. This section illustrates the concept using the built-in <code>midwest</code> dataset, which contains county-level statistics from the 2000 US Census for Midwestern states.</p>
-<p>The dataset is composed mainly of percentages (e.g., percent white, percent below poverty line, percent with a college degree) together with descriptive information such as total area and total population.</p>
+<section id="when-a-row-is-not-an-observation" class="slide level2">
+<h2>When a row is not an observation</h2>
+<p>Aggregated data arrive one row per group, and the groups are not the same size. A row for a county of eight thousand people should not count as much as a row for a county of five million.</p>
+<p><code>midwest</code> ships with <code>ggplot2</code> and shows the problem clearly. It holds one row per county for five Midwestern states, from the 2000 US Census. Most of its columns are percentages, alongside total population and land area.</p>
 </section>
 <section class="slide level2">
 
-<p><strong>What to weight by?</strong></p>
-<p>Three natural choices exist:</p>
+<p><strong>What should the weight be?</strong></p>
 <ul>
-<li><strong>Nothing</strong> — each county is treated as equally important; the plot shows the distribution of counties.</li>
-<li><strong>Total population</strong> — each county is weighted by the number of people it contains; the plot reflects the distribution of individuals.</li>
-<li><strong>Area</strong> — each county is weighted by its geographic size; useful when spatial coverage matters more than population.</li>
+<li><p><strong>Nothing.</strong> Every county counts once. The plot describes counties.</p></li>
+<li><p><strong>Population.</strong> Counties count in proportion to the people in them. The plot describes people.</p></li>
+<li><p><strong>Area.</strong> Counties count in proportion to their size. The plot describes land.</p></li>
 </ul>
-<p>The choice of weighting variable changes the question being asked and can substantially alter the conclusions drawn from the visualisation.</p>
+<p>These are three different questions, not three renderings of one question. Decide which one you are asking before you decide how to draw it, because the answers genuinely disagree.</p>
 </section>
-<section class="slide level2">
-
-<p><strong>Weighting with the <code>size</code> aesthetic</strong></p>
-<p>For simple geoms such as points and lines, the <code>size</code> aesthetic provides a direct visual encoding of a weighting variable:</p>
+<section id="weights-you-can-see" class="slide level2">
+<h2>Weights you can see</h2>
+<p>For points and lines, map the weighting variable to <code>size</code>. The reader can then see which rows carry the most data.</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb4"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb4-1"><a href=""></a>p1 <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(midwest, <span class="fu">aes</span>(percwhite, percbelowpoverty)) <span class="sc">+</span></span>
-<span id="cb4-2"><a href=""></a>  <span class="fu">geom_point</span>()</span>
-<span id="cb4-3"><a href=""></a></span>
-<span id="cb4-4"><a href=""></a>p2 <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(midwest, <span class="fu">aes</span>(percwhite, percbelowpoverty)) <span class="sc">+</span></span>
-<span id="cb4-5"><a href=""></a>  <span class="fu">geom_point</span>(<span class="fu">aes</span>(<span class="at">size =</span> poptotal <span class="sc">/</span> <span class="fl">1e6</span>)) <span class="sc">+</span></span>
-<span id="cb4-6"><a href=""></a>  <span class="fu">scale_size_area</span>(<span class="st">"Population</span><span class="sc">\n</span><span class="st">(millions)"</span>, <span class="at">breaks =</span> <span class="fu">c</span>(<span class="fl">0.5</span>, <span class="dv">1</span>, <span class="dv">2</span>, <span class="dv">4</span>))</span>
-<span id="cb4-7"><a href=""></a></span>
-<span id="cb4-8"><a href=""></a>p1 <span class="sc">|</span> p2</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="sourceCode cell-code" id="cb4"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb4-1"><a href=""></a>poverty <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(midwest, <span class="fu">aes</span>(percwhite, percbelowpoverty))</span>
+<span id="cb4-2"><a href=""></a></span>
+<span id="cb4-3"><a href=""></a>plain <span class="ot">&lt;-</span> poverty <span class="sc">+</span> <span class="fu">geom_point</span>()</span>
+<span id="cb4-4"><a href=""></a>sized <span class="ot">&lt;-</span> poverty <span class="sc">+</span> <span class="fu">geom_point</span>(<span class="fu">aes</span>(<span class="at">size =</span> poptotal <span class="sc">/</span> <span class="fl">1e6</span>)) <span class="sc">+</span></span>
+<span id="cb4-5"><a href=""></a>  <span class="fu">scale_size_area</span>(<span class="st">"Population</span><span class="sc">\n</span><span class="st">(millions)"</span>, <span class="at">breaks =</span> <span class="fu">c</span>(<span class="fl">0.5</span>, <span class="dv">1</span>, <span class="dv">2</span>, <span class="dv">4</span>))</span>
+<span id="cb4-6"><a href=""></a></span>
+<span id="cb4-7"><a href=""></a>plain <span class="sc">|</span> sized</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch5_files/figure-revealjs/unnamed-chunk-4-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:70.0%"><p>The right panel reveals that large-population counties tend to cluster in a different region of the plot than small-population counties — a pattern invisible in the unweighted version.</p>
-</section>
+<img data-src="ch5_files/figure-revealjs/weight-size-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
 <section class="slide level2">
 
-<p><strong>Weighting statistical transformations</strong></p>
-<p>For geoms that involve an internal statistical computation (smoothers, histograms, density plots, boxplots, quantile regressions), weights are supplied via the <code>weight</code> aesthetic. This aesthetic is not rendered visually and produces no legend, but it modifies the underlying calculation.</p>
-<p>The example below shows how weighting a linear smooth by population changes the estimated relationship between percent white and percent below the poverty line:</p>
+<p>The left panel makes the scatter look like a cloud of equals. The right panel shows that the large counties sit in a narrow band, and that most of the spread at low <code>percwhite</code> comes from places with very few people in them.</p>
+<p><code>scale_size_area()</code> is the right scale here. It makes the <em>area</em> of the circle proportional to the value and pins zero to a point of zero size. The default size scale maps to radius, which exaggerates large values.</p>
 </section>
-<section class="slide level2">
-
+<section id="weights-the-statistic-uses" class="slide level2">
+<h2>Weights the statistic uses</h2>
+<p>Any geom that computes something needs the weights inside the computation, not on the surface. That is the <code>weight</code> aesthetic. It draws nothing and produces no legend, but smoothers, histograms, densities, boxplots and quantile regressions all respect it.</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb5"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb5-1"><a href=""></a>p1 <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(midwest, <span class="fu">aes</span>(percwhite, percbelowpoverty)) <span class="sc">+</span></span>
-<span id="cb5-2"><a href=""></a>  <span class="fu">geom_point</span>() <span class="sc">+</span></span>
-<span id="cb5-3"><a href=""></a>  <span class="fu">geom_smooth</span>(<span class="at">method =</span> lm, <span class="at">linewidth =</span> <span class="dv">1</span>)</span>
-<span id="cb5-4"><a href=""></a></span>
-<span id="cb5-5"><a href=""></a>p2 <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(midwest, <span class="fu">aes</span>(percwhite, percbelowpoverty)) <span class="sc">+</span></span>
-<span id="cb5-6"><a href=""></a>  <span class="fu">geom_point</span>(<span class="fu">aes</span>(<span class="at">size =</span> poptotal <span class="sc">/</span> <span class="fl">1e6</span>)) <span class="sc">+</span></span>
-<span id="cb5-7"><a href=""></a>  <span class="fu">geom_smooth</span>(<span class="fu">aes</span>(<span class="at">weight =</span> poptotal), <span class="at">method =</span> lm, <span class="at">linewidth =</span> <span class="dv">1</span>) <span class="sc">+</span></span>
-<span id="cb5-8"><a href=""></a>  <span class="fu">scale_size_area</span>(<span class="at">guide =</span> <span class="st">"none"</span>)</span>
-<span id="cb5-9"><a href=""></a></span>
-<span id="cb5-10"><a href=""></a>p1 <span class="sc">|</span> p2</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="sourceCode cell-code" id="cb5"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb5-1"><a href=""></a>unweighted <span class="ot">&lt;-</span> poverty <span class="sc">+</span> <span class="fu">geom_point</span>() <span class="sc">+</span> <span class="fu">geom_smooth</span>(<span class="at">method =</span> lm)</span>
+<span id="cb5-2"><a href=""></a>weighted <span class="ot">&lt;-</span> poverty <span class="sc">+</span> <span class="fu">geom_point</span>(<span class="fu">aes</span>(<span class="at">size =</span> poptotal <span class="sc">/</span> <span class="fl">1e6</span>)) <span class="sc">+</span></span>
+<span id="cb5-3"><a href=""></a>  <span class="fu">geom_smooth</span>(<span class="fu">aes</span>(<span class="at">weight =</span> poptotal), <span class="at">method =</span> lm) <span class="sc">+</span></span>
+<span id="cb5-4"><a href=""></a>  <span class="fu">scale_size_area</span>(<span class="at">guide =</span> <span class="st">"none"</span>)</span>
+<span id="cb5-5"><a href=""></a></span>
+<span id="cb5-6"><a href=""></a>unweighted <span class="sc">+</span> weighted</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch5_files/figure-revealjs/unnamed-chunk-5-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:70.0%"></section>
+<img data-src="ch5_files/figure-revealjs/weight-smooth-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
 <section class="slide level2">
 
-<p><strong>Weighting histograms</strong></p>
-<p>Applying a <code>weight</code> aesthetic to <code>geom_histogram()</code> shifts its interpretation from <em>number of counties</em> to <em>number of people</em>. The shape of the distribution — and therefore the conclusions drawn — can change substantially:</p>
+<p>The two lines answer different questions. The left is the average relationship across counties. The right is the average relationship across people, and it is noticeably flatter, because the populous counties do not follow the county-level trend.</p>
+<p>Neither is wrong. But a report that says “poverty falls as the white share rises” has to say whose experience it is describing.</p>
+</section>
+<section id="weighted-histograms" class="slide level2">
+<h2>Weighted histograms</h2>
+<p>The same switch changes what a histogram counts.</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb6"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb6-1"><a href=""></a>p1 <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(midwest, <span class="fu">aes</span>(percbelowpoverty)) <span class="sc">+</span></span>
-<span id="cb6-2"><a href=""></a>  <span class="fu">geom_histogram</span>(<span class="at">binwidth =</span> <span class="dv">1</span>) <span class="sc">+</span></span>
-<span id="cb6-3"><a href=""></a>  <span class="fu">ylab</span>(<span class="st">"Counties"</span>)</span>
-<span id="cb6-4"><a href=""></a></span>
-<span id="cb6-5"><a href=""></a>p2 <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(midwest, <span class="fu">aes</span>(percbelowpoverty)) <span class="sc">+</span></span>
-<span id="cb6-6"><a href=""></a>  <span class="fu">geom_histogram</span>(<span class="fu">aes</span>(<span class="at">weight =</span> poptotal), <span class="at">binwidth =</span> <span class="dv">1</span>) <span class="sc">+</span></span>
-<span id="cb6-7"><a href=""></a>  <span class="fu">ylab</span>(<span class="st">"Population"</span>)</span>
-<span id="cb6-8"><a href=""></a></span>
-<span id="cb6-9"><a href=""></a>p1 <span class="sc">|</span> p2</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="sourceCode cell-code" id="cb6"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb6-1"><a href=""></a>counties <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(midwest, <span class="fu">aes</span>(percbelowpoverty)) <span class="sc">+</span></span>
+<span id="cb6-2"><a href=""></a>  <span class="fu">geom_histogram</span>(<span class="at">binwidth =</span> <span class="dv">1</span>) <span class="sc">+</span> <span class="fu">ylab</span>(<span class="st">"Counties"</span>)</span>
+<span id="cb6-3"><a href=""></a>people <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(midwest, <span class="fu">aes</span>(percbelowpoverty)) <span class="sc">+</span></span>
+<span id="cb6-4"><a href=""></a>  <span class="fu">geom_histogram</span>(<span class="fu">aes</span>(<span class="at">weight =</span> poptotal), <span class="at">binwidth =</span> <span class="dv">1</span>) <span class="sc">+</span> <span class="fu">ylab</span>(<span class="st">"People"</span>)</span>
+<span id="cb6-5"><a href=""></a></span>
+<span id="cb6-6"><a href=""></a>counties <span class="sc">+</span> people</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch5_files/figure-revealjs/unnamed-chunk-6-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:70.0%"></section>
+<img data-src="ch5_files/figure-revealjs/weight-hist-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
 <section class="slide level2">
 
-<p>The left histogram shows that most <em>counties</em> have low poverty rates. The right histogram reveals that most <em>people</em> also live in such counties, but the shape of the distribution shifts noticeably when population size is accounted for.</p>
+<p>On the left, each bar counts counties. On the right, each bar counts residents, and the distribution tightens up around the lower poverty rates.</p>
+<p>That difference is the whole point of the section. The unweighted histogram answers “what is a typical county like”, the weighted one answers “what is a typical person’s county like”, and the two shapes are not the same.</p>
 </section></section>
 <section>
 <section id="diamonds-data" class="title-slide slide level1 center">
 <h1>Diamonds data</h1>
 
 </section>
-<section id="diamonds-data-1" class="slide level2">
-<h2>Diamonds data</h2>
-<p>The remaining sections in this chapter draw on the <code>diamonds</code> dataset, which is bundled with ggplot2. It contains price and quality information for approximately 54,000 diamonds and serves as a useful testbed for techniques suited to large datasets.</p>
-<div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb7"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb7-1"><a href=""></a><span class="fu">head</span>(diamonds)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<section id="the-diamonds-data-set" class="slide level2">
+<h2>The <code>diamonds</code> data set</h2>
+<p>The rest of the chapter needs data large enough to break a scatterplot. <code>diamonds</code> ships with <code>ggplot2</code> and holds around 54,000 stones.</p>
+<div class="cell" data-layout-align="center">
+<div class="sourceCode cell-code" id="cb7"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb7-1"><a href=""></a>diamonds</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 <div class="cell-output cell-output-stdout">
-<pre><code># A tibble: 6 × 10
-  carat cut       color clarity depth table price     x     y     z
-  &lt;dbl&gt; &lt;ord&gt;     &lt;ord&gt; &lt;ord&gt;   &lt;dbl&gt; &lt;dbl&gt; &lt;int&gt; &lt;dbl&gt; &lt;dbl&gt; &lt;dbl&gt;
-1  0.23 Ideal     E     SI2      61.5    55   326  3.95  3.98  2.43
-2  0.21 Premium   E     SI1      59.8    61   326  3.89  3.84  2.31
-3  0.23 Good      E     VS1      56.9    65   327  4.05  4.07  2.31
-4  0.29 Premium   I     VS2      62.4    58   334  4.2   4.23  2.63
-5  0.31 Good      J     SI2      63.3    58   335  4.34  4.35  2.75
-6  0.24 Very Good J     VVS2     62.8    57   336  3.94  3.96  2.48</code></pre>
+<pre><code># A tibble: 53,940 × 10
+   carat cut       color clarity depth table price     x     y     z
+   &lt;dbl&gt; &lt;ord&gt;     &lt;ord&gt; &lt;ord&gt;   &lt;dbl&gt; &lt;dbl&gt; &lt;int&gt; &lt;dbl&gt; &lt;dbl&gt; &lt;dbl&gt;
+ 1  0.23 Ideal     E     SI2      61.5    55   326  3.95  3.98  2.43
+ 2  0.21 Premium   E     SI1      59.8    61   326  3.89  3.84  2.31
+ 3  0.23 Good      E     VS1      56.9    65   327  4.05  4.07  2.31
+ 4  0.29 Premium   I     VS2      62.4    58   334  4.2   4.23  2.63
+ 5  0.31 Good      J     SI2      63.3    58   335  4.34  4.35  2.75
+ 6  0.24 Very Good J     VVS2     62.8    57   336  3.94  3.96  2.48
+ 7  0.24 Very Good I     VVS1     62.3    57   336  3.95  3.98  2.47
+ 8  0.26 Very Good H     SI1      61.9    55   337  4.07  4.11  2.53
+ 9  0.22 Fair      E     VS2      65.1    61   337  3.87  3.78  2.49
+10  0.23 Very Good H     VS1      59.4    61   338  4     4.05  2.39
+# ℹ 53,930 more rows</code></pre>
 </div>
 </div>
 </section>
 <section class="slide level2">
 
-<p><strong>Variables in the dataset</strong></p>
-<p>The dataset captures the <strong>four C’s</strong> of diamond quality:</p>
-<ul>
-<li><code>carat</code> — weight of the diamond</li>
-<li><code>cut</code> — quality of the cut (Fair, Good, Very Good, Premium, Ideal)</li>
-<li><code>color</code> — diamond colour, from D (best) to J (worst)</li>
-<li><code>clarity</code> — a measure of internal inclusions (I1 to IF)</li>
-</ul>
-<p>Five <strong>physical measurements</strong> are also included:</p>
-<ul>
-<li><code>x</code>, <code>y</code>, <code>z</code> — length, width, and depth in millimetres</li>
-<li><code>depth</code> — total depth percentage: <code>z / mean(x, y) × 100</code></li>
-<li><code>table</code> — width of the top facet relative to the widest point</li>
-</ul>
-<p>The dataset has not been rigorously cleaned, so it provides opportunities to observe both genuine patterns and data-quality artefacts.</p>
+<p><strong>The variables</strong></p>
+<table class="caption-top">
+<colgroup>
+<col style="width: 23%">
+<col style="width: 76%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Variable</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>carat</code></td>
+<td>Weight of the stone</td>
+</tr>
+<tr class="even">
+<td><code>cut</code></td>
+<td>Cut quality: Fair, Good, Very Good, Premium, Ideal</td>
+</tr>
+<tr class="odd">
+<td><code>color</code></td>
+<td>Colour grade, D (best) to J (worst)</td>
+</tr>
+<tr class="even">
+<td><code>clarity</code></td>
+<td>Inclusions, I1 (worst) to IF (best)</td>
+</tr>
+<tr class="odd">
+<td><code>price</code></td>
+<td>Price in US dollars</td>
+</tr>
+<tr class="even">
+<td><code>x</code>, <code>y</code>, <code>z</code></td>
+<td>Length, width and depth in millimetres</td>
+</tr>
+<tr class="odd">
+<td><code>depth</code></td>
+<td>Depth as a percentage of width: <code>z / mean(x, y) * 100</code></td>
+</tr>
+<tr class="even">
+<td><code>table</code></td>
+<td>Width of the top facet, relative to the widest point</td>
+</tr>
+</tbody>
+</table>
+<p>The first four are the trade’s “four Cs”. The data have not been cleaned, which is useful here. Several of the patterns in the following sections are recording artefacts rather than facts about diamonds, and telling the two apart is part of the exercise.</p>
 </section></section>
 <section>
 <section id="displaying-distributions" class="title-slide slide level1 center">
 <h1>Displaying distributions</h1>
 
 </section>
-<section id="displaying-distributions-1" class="slide level2">
-<h2>Displaying distributions</h2>
-<p>The appropriate geom for visualising a distribution depends on several factors: the <strong>dimensionality</strong> of the distribution, whether the variable is <strong>continuous or discrete</strong>, and whether interest lies in the <strong>conditional</strong> or <strong>marginal</strong> distribution.</p>
-</section>
-<section class="slide level2">
-
-<p><strong>The histogram: <code>geom_histogram()</code></strong></p>
-<p>For a single continuous variable, the histogram is the most fundamental display. The key tuning parameter is <code>binwidth</code>:</p>
+<section id="choosing-a-display" class="slide level2">
+<h2>Choosing a display</h2>
+<p>Three questions decide which geom you want. Is the distribution one dimensional or two. Is the variable continuous or discrete. And do you want the distribution on its own, or conditional on another variable.</p>
+<p>The histogram is the starting point for one continuous variable, and <code>binwidth</code> is the only argument that really matters.</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb9"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb9-1"><a href=""></a>p1 <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(diamonds, <span class="fu">aes</span>(depth)) <span class="sc">+</span></span>
-<span id="cb9-2"><a href=""></a>  <span class="fu">geom_histogram</span>()</span>
-<span id="cb9-3"><a href=""></a></span>
-<span id="cb9-4"><a href=""></a>p2 <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(diamonds, <span class="fu">aes</span>(depth)) <span class="sc">+</span></span>
-<span id="cb9-5"><a href=""></a>  <span class="fu">geom_histogram</span>(<span class="at">binwidth =</span> <span class="fl">0.1</span>) <span class="sc">+</span></span>
-<span id="cb9-6"><a href=""></a>  <span class="fu">xlim</span>(<span class="dv">55</span>, <span class="dv">70</span>)</span>
-<span id="cb9-7"><a href=""></a></span>
-<span id="cb9-8"><a href=""></a>p1 <span class="sc">|</span> p2</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="sourceCode cell-code" id="cb9"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb9-1"><a href=""></a>depth_hist <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(diamonds, <span class="fu">aes</span>(depth))</span>
+<span id="cb9-2"><a href=""></a></span>
+<span id="cb9-3"><a href=""></a>default_bins <span class="ot">&lt;-</span> depth_hist <span class="sc">+</span> <span class="fu">geom_histogram</span>()</span>
+<span id="cb9-4"><a href=""></a>narrow_bins <span class="ot">&lt;-</span> depth_hist <span class="sc">+</span> <span class="fu">geom_histogram</span>(<span class="at">binwidth =</span> <span class="fl">0.1</span>) <span class="sc">+</span> <span class="fu">xlim</span>(<span class="dv">55</span>, <span class="dv">70</span>)</span>
+<span id="cb9-5"><a href=""></a></span>
+<span id="cb9-6"><a href=""></a>default_bins <span class="sc">+</span> narrow_bins</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch5_files/figure-revealjs/unnamed-chunk-8-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:70.0%"></section>
+<img data-src="ch5_files/figure-revealjs/depth-hist-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
 <section class="slide level2">
 
-<p>Choosing an informative <code>binwidth</code> is essential — the default bin count of 30 rarely reveals the most interesting structure. Widening the x-axis range with <code>xlim()</code> and narrowing <code>binwidth</code> uncovers fine-grained features that would otherwise be masked.</p>
-<p><strong>Always report the chosen <code>binwidth</code> in the figure caption when publishing.</strong></p>
+<p>The default is 30 bins, and <code>ggplot2</code> warns you about it because 30 is a placeholder rather than a recommendation. At that width <code>depth</code> is a single lump.</p>
+<p>Narrowing the bins to 0.1 and cutting the axis to the region where the data actually live shows a sharp, almost symmetric peak just above 61. Try several widths every time. You are looking for the one that shows structure without showing noise, and you will not find it by accident.</p>
+<p>When you publish a histogram, say what the bin width was. Without it the reader cannot judge anything they are looking at.</p>
 </section>
-<section class="slide level2">
-
-<p><strong>Comparing distributions across groups</strong></p>
-<p>Three strategies are available when comparing distributions across a categorical variable:</p>
-<ol type="1">
-<li><strong>Small multiples</strong> — <code>facet_wrap(~ var)</code> — shows one complete histogram per group, making shapes easy to compare.</li>
-<li><strong>Frequency polygon</strong> — <code>geom_freqpoly()</code> — overlays count-based curves for each group on a single panel.</li>
-<li><strong>Conditional density</strong> — <code>geom_histogram(position = "fill")</code> — stacks bins and scales each x position to a common height, showing the relative composition at every point.</li>
-</ol>
-</section>
-<section class="slide level2">
-
+<section id="comparing-groups" class="slide level2">
+<h2>Comparing groups</h2>
+<p>Three ways to put a categorical variable into a distribution plot.</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb10"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb10-1"><a href=""></a>p1 <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(diamonds, <span class="fu">aes</span>(depth)) <span class="sc">+</span></span>
-<span id="cb10-2"><a href=""></a>  <span class="fu">geom_freqpoly</span>(<span class="fu">aes</span>(<span class="at">colour =</span> cut), <span class="at">binwidth =</span> <span class="fl">0.1</span>, <span class="at">na.rm =</span> <span class="cn">TRUE</span>) <span class="sc">+</span></span>
-<span id="cb10-3"><a href=""></a>  <span class="fu">xlim</span>(<span class="dv">58</span>, <span class="dv">68</span>) <span class="sc">+</span></span>
-<span id="cb10-4"><a href=""></a>  <span class="fu">theme</span>(<span class="at">legend.position =</span> <span class="st">"none"</span>)</span>
-<span id="cb10-5"><a href=""></a></span>
-<span id="cb10-6"><a href=""></a>p2 <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(diamonds, <span class="fu">aes</span>(depth)) <span class="sc">+</span></span>
-<span id="cb10-7"><a href=""></a>  <span class="fu">geom_histogram</span>(<span class="fu">aes</span>(<span class="at">fill =</span> cut), <span class="at">binwidth =</span> <span class="fl">0.1</span>, <span class="at">position =</span> <span class="st">"fill"</span>,</span>
-<span id="cb10-8"><a href=""></a>                 <span class="at">na.rm =</span> <span class="cn">TRUE</span>) <span class="sc">+</span></span>
-<span id="cb10-9"><a href=""></a>  <span class="fu">xlim</span>(<span class="dv">58</span>, <span class="dv">68</span>) <span class="sc">+</span></span>
-<span id="cb10-10"><a href=""></a>  <span class="fu">theme</span>(<span class="at">legend.position =</span> <span class="st">"none"</span>)</span>
-<span id="cb10-11"><a href=""></a></span>
-<span id="cb10-12"><a href=""></a>p1 <span class="sc">|</span> p2</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="sourceCode cell-code" id="cb10"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb10-1"><a href=""></a>overlaid <span class="ot">&lt;-</span> depth_hist <span class="sc">+</span></span>
+<span id="cb10-2"><a href=""></a>  <span class="fu">geom_freqpoly</span>(<span class="fu">aes</span>(<span class="at">colour =</span> cut), <span class="at">binwidth =</span> <span class="fl">0.1</span>) <span class="sc">+</span> <span class="fu">xlim</span>(<span class="dv">58</span>, <span class="dv">68</span>)</span>
+<span id="cb10-3"><a href=""></a>filled <span class="ot">&lt;-</span> depth_hist <span class="sc">+</span></span>
+<span id="cb10-4"><a href=""></a>  <span class="fu">geom_histogram</span>(<span class="fu">aes</span>(<span class="at">fill =</span> cut), <span class="at">binwidth =</span> <span class="fl">0.1</span>, <span class="at">position =</span> <span class="st">"fill"</span>) <span class="sc">+</span></span>
+<span id="cb10-5"><a href=""></a>  <span class="fu">xlim</span>(<span class="dv">58</span>, <span class="dv">68</span>)</span>
+<span id="cb10-6"><a href=""></a></span>
+<span id="cb10-7"><a href=""></a>overlaid <span class="sc">+</span> filled <span class="sc">+</span> <span class="fu">plot_layout</span>(<span class="at">guides =</span> <span class="st">"collect"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch5_files/figure-revealjs/unnamed-chunk-9-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:70.0%"></section>
+<img data-src="ch5_files/figure-revealjs/depth-groups-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
 <section class="slide level2">
 
-<p><strong>The underlying statistic: <code>stat = "bin"</code></strong></p>
-<p>Both <code>geom_histogram()</code> and <code>geom_freqpoly()</code> use the same underlying statistical transformation, <code>stat_bin()</code>. This stat computes two output variables:</p>
-<ul>
-<li><code>count</code> — the number of observations in each bin (mapped to y by default, as it is the most directly interpretable).</li>
-<li><code>density</code> — count divided by total count, then divided by bin width. Mapping density to y makes the area under each bar sum to one, which facilitates shape comparisons across groups of different sizes.</li>
-</ul>
+<p>Faceting is the third, and Chapter 2 already used it. It is the easiest to read and the hardest to compare across.</p>
+<p>The frequency polygon on the left keeps the counts, so a group with few diamonds stays visibly small. The filled histogram on the right throws the counts away and shows composition instead: at each depth, what fraction of the stones had each cut. Fair diamonds turn out to occupy the tails of the depth distribution almost exclusively.</p>
 </section>
 <section class="slide level2">
 
-<p><strong>Kernel density estimation: <code>geom_density()</code></strong></p>
-<p>An alternative to bin-based displays is the <strong>kernel density estimate (KDE)</strong>. <code>geom_density()</code> places a Gaussian kernel at each data point and sums the resulting curves into a smooth estimate of the underlying distribution.</p>
-<p>KDEs are most appropriate when the true distribution is known or assumed to be smooth, continuous, and unbounded. The <code>adjust</code> argument scales the default bandwidth (values &gt; 1 produce smoother estimates; values &lt; 1 produce rougher ones):</p>
-</section>
-<section class="slide level2">
-
+<p><strong>Counts or density?</strong></p>
+<p><code>geom_histogram()</code> and <code>geom_freqpoly()</code> share one statistic, <code>stat_bin()</code>. It computes a <code>count</code> per bin and also a <code>density</code>, the count divided by the total and by the bin width. Reach for <code>density</code> when the groups are very different sizes.</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb11"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb11-1"><a href=""></a>p1 <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(diamonds, <span class="fu">aes</span>(depth)) <span class="sc">+</span></span>
-<span id="cb11-2"><a href=""></a>  <span class="fu">geom_density</span>(<span class="at">na.rm =</span> <span class="cn">TRUE</span>) <span class="sc">+</span></span>
-<span id="cb11-3"><a href=""></a>  <span class="fu">xlim</span>(<span class="dv">58</span>, <span class="dv">68</span>)</span>
-<span id="cb11-4"><a href=""></a></span>
-<span id="cb11-5"><a href=""></a>p2 <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(diamonds, <span class="fu">aes</span>(depth, <span class="at">fill =</span> cut, <span class="at">colour =</span> cut)) <span class="sc">+</span></span>
-<span id="cb11-6"><a href=""></a>  <span class="fu">geom_density</span>(<span class="at">alpha =</span> <span class="fl">0.2</span>, <span class="at">na.rm =</span> <span class="cn">TRUE</span>) <span class="sc">+</span></span>
-<span id="cb11-7"><a href=""></a>  <span class="fu">xlim</span>(<span class="dv">58</span>, <span class="dv">68</span>) <span class="sc">+</span></span>
-<span id="cb11-8"><a href=""></a>  <span class="fu">theme</span>(<span class="at">legend.position =</span> <span class="st">"none"</span>)</span>
-<span id="cb11-9"><a href=""></a></span>
-<span id="cb11-10"><a href=""></a>p1 <span class="sc">|</span> p2</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="sourceCode cell-code" id="cb11"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb11-1"><a href=""></a>counts <span class="ot">&lt;-</span> depth_hist <span class="sc">+</span></span>
+<span id="cb11-2"><a href=""></a>  <span class="fu">geom_freqpoly</span>(<span class="fu">aes</span>(<span class="at">colour =</span> cut), <span class="at">binwidth =</span> <span class="fl">0.1</span>) <span class="sc">+</span> <span class="fu">xlim</span>(<span class="dv">58</span>, <span class="dv">68</span>)</span>
+<span id="cb11-3"><a href=""></a>shares <span class="ot">&lt;-</span> depth_hist <span class="sc">+</span></span>
+<span id="cb11-4"><a href=""></a>  <span class="fu">geom_freqpoly</span>(<span class="fu">aes</span>(<span class="at">colour =</span> cut, <span class="at">y =</span> <span class="fu">after_stat</span>(density)), <span class="at">binwidth =</span> <span class="fl">0.1</span>) <span class="sc">+</span></span>
+<span id="cb11-5"><a href=""></a>  <span class="fu">xlim</span>(<span class="dv">58</span>, <span class="dv">68</span>)</span>
+<span id="cb11-6"><a href=""></a></span>
+<span id="cb11-7"><a href=""></a>counts <span class="sc">+</span> shares <span class="sc">+</span> <span class="fu">plot_layout</span>(<span class="at">guides =</span> <span class="st">"collect"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch5_files/figure-revealjs/unnamed-chunk-10-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:70.0%"><p>Note that each KDE is normalised so that its total area equals one. As a consequence, information about the <em>relative sizes</em> of the groups is lost.</p>
+<img data-src="ch5_files/figure-revealjs/depth-density-stat-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
+<section class="slide level2">
+
+<p><code>after_stat()</code> says “use a variable the statistic computed, not one from the data”. <code>density</code> does not exist in <code>diamonds</code>. It only exists after the binning has happened.</p>
+<p>The left panel says Ideal diamonds are the most common. The right panel says that, once you correct for how many there are of each, the five cuts have nearly the same depth distribution apart from Fair. Both are true, and they answer different questions.</p>
+</section>
+<section id="kernel-density-estimates" class="slide level2">
+<h2>Kernel density estimates</h2>
+<p><code>geom_density()</code> takes a different route. It drops a small normal curve on every observation and adds them up, which gives a smooth estimate with no bins at all.</p>
+<div class="cell" data-layout-align="center">
+<div class="sourceCode cell-code" id="cb12"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb12-1"><a href=""></a>one_group <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(diamonds, <span class="fu">aes</span>(depth)) <span class="sc">+</span> <span class="fu">geom_density</span>() <span class="sc">+</span> <span class="fu">xlim</span>(<span class="dv">58</span>, <span class="dv">68</span>)</span>
+<span id="cb12-2"><a href=""></a>by_cut <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(diamonds, <span class="fu">aes</span>(depth, <span class="at">colour =</span> cut, <span class="at">fill =</span> cut)) <span class="sc">+</span></span>
+<span id="cb12-3"><a href=""></a>  <span class="fu">geom_density</span>(<span class="at">alpha =</span> <span class="fl">0.2</span>) <span class="sc">+</span> <span class="fu">xlim</span>(<span class="dv">58</span>, <span class="dv">68</span>)</span>
+<span id="cb12-4"><a href=""></a></span>
+<span id="cb12-5"><a href=""></a>one_group <span class="sc">+</span> by_cut</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+
+</div>
+<img data-src="ch5_files/figure-revealjs/depth-density-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
+<section class="slide level2">
+
+<p>The smoothness is a choice, made through <code>adjust</code>. Values above 1 smooth more, values below 1 smooth less, and the underlying bandwidth rule assumes the variable is continuous, unbounded and not too lumpy.</p>
+<p>Two cautions. A density curve will happily put probability where no observation can exist, which matters for anything bounded at zero. And every curve is scaled to area one, so the plot on the right has thrown away all information about how many diamonds are in each group.</p>
+</section>
+<section id="many-groups-at-once" class="slide level2">
+<h2>Many groups at once</h2>
+<p>When you need to compare more distributions than you can stack, trade detail for space. <code>geom_boxplot()</code> reduces each group to a median, a box holding the middle half, whiskers reaching 1.5 times the box width, and the points beyond that.</p>
+<div class="cell" data-layout-align="center">
+<div class="sourceCode cell-code" id="cb13"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb13-1"><a href=""></a>by_clarity <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(diamonds, <span class="fu">aes</span>(clarity, depth)) <span class="sc">+</span> <span class="fu">geom_boxplot</span>()</span>
+<span id="cb13-2"><a href=""></a>by_carat <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(diamonds, <span class="fu">aes</span>(carat, depth)) <span class="sc">+</span></span>
+<span id="cb13-3"><a href=""></a>  <span class="fu">geom_boxplot</span>(<span class="fu">aes</span>(<span class="at">group =</span> <span class="fu">cut_width</span>(carat, <span class="fl">0.1</span>))) <span class="sc">+</span> <span class="fu">xlim</span>(<span class="cn">NA</span>, <span class="fl">2.05</span>)</span>
+<span id="cb13-4"><a href=""></a></span>
+<span id="cb13-5"><a href=""></a>by_clarity <span class="sc">+</span> by_carat</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+
+</div>
+<img data-src="ch5_files/figure-revealjs/depth-boxplot-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
+<section class="slide level2">
+
+<p>The left panel is the usual case, one box per level of a categorical variable.</p>
+<p>The right panel is the useful trick. <code>carat</code> is continuous, so there are no groups to box. <code>cut_width()</code> manufactures them by slicing the x axis into intervals of 0.1, and mapping the result to <code>group</code> gives one box per slice. You now have a conditional distribution across a continuous predictor, which a smoother would have reduced to a single line.</p>
 </section>
 <section class="slide level2">
 
-<p><strong>Compact multi-group summaries</strong></p>
-<p>When the goal is to compare many distributions simultaneously, detail must be traded for compactness. Three geoms are particularly useful:</p>
-<p><strong><code>geom_boxplot()</code></strong> — the box-and-whisker plot shows the median, Q1 and Q3 as a box, with whiskers extending to the most extreme observations within 1.5×IQR of the box; points beyond are flagged as potential outliers. It occupies minimal space and scales well to many groups.</p>
-<p>For a continuous x variable, the <code>group</code> aesthetic combined with <code>cut_width()</code> partitions the data into bins:</p>
-</section>
-<section class="slide level2">
-
+<p><strong>Violins</strong></p>
+<p>A violin is a density estimate, mirrored, drawn in the space a boxplot would occupy. It keeps the shape of the distribution, which is exactly what the boxplot throws away.</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb12"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb12-1"><a href=""></a>p1 <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(diamonds, <span class="fu">aes</span>(clarity, depth)) <span class="sc">+</span></span>
-<span id="cb12-2"><a href=""></a>  <span class="fu">geom_boxplot</span>()</span>
-<span id="cb12-3"><a href=""></a></span>
-<span id="cb12-4"><a href=""></a>p2 <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(diamonds, <span class="fu">aes</span>(carat, depth)) <span class="sc">+</span></span>
-<span id="cb12-5"><a href=""></a>  <span class="fu">geom_boxplot</span>(<span class="fu">aes</span>(<span class="at">group =</span> <span class="fu">cut_width</span>(carat, <span class="fl">0.1</span>))) <span class="sc">+</span></span>
-<span id="cb12-6"><a href=""></a>  <span class="fu">xlim</span>(<span class="cn">NA</span>, <span class="fl">2.05</span>)</span>
-<span id="cb12-7"><a href=""></a></span>
-<span id="cb12-8"><a href=""></a>p1 <span class="sc">|</span> p2</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="sourceCode cell-code" id="cb14"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb14-1"><a href=""></a>clarity_violin <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(diamonds, <span class="fu">aes</span>(clarity, depth)) <span class="sc">+</span> <span class="fu">geom_violin</span>()</span>
+<span id="cb14-2"><a href=""></a>carat_violin <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(diamonds, <span class="fu">aes</span>(carat, depth)) <span class="sc">+</span></span>
+<span id="cb14-3"><a href=""></a>  <span class="fu">geom_violin</span>(<span class="fu">aes</span>(<span class="at">group =</span> <span class="fu">cut_width</span>(carat, <span class="fl">0.1</span>))) <span class="sc">+</span> <span class="fu">xlim</span>(<span class="cn">NA</span>, <span class="fl">2.05</span>)</span>
+<span id="cb14-4"><a href=""></a></span>
+<span id="cb14-5"><a href=""></a>clarity_violin <span class="sc">+</span> carat_violin</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch5_files/figure-revealjs/unnamed-chunk-11-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:70.0%"></section>
+<img data-src="ch5_files/figure-revealjs/depth-violin-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
 <section class="slide level2">
 
-<p><strong><code>geom_violin()</code></strong> — the violin plot is a mirrored, smoothed density estimate rendered in the same spatial footprint as a boxplot. It preserves more distributional information than a boxplot while remaining compact:</p>
-<div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb13"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb13-1"><a href=""></a>p1 <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(diamonds, <span class="fu">aes</span>(clarity, depth)) <span class="sc">+</span></span>
-<span id="cb13-2"><a href=""></a>  <span class="fu">geom_violin</span>()</span>
-<span id="cb13-3"><a href=""></a></span>
-<span id="cb13-4"><a href=""></a>p2 <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(diamonds, <span class="fu">aes</span>(carat, depth)) <span class="sc">+</span></span>
-<span id="cb13-5"><a href=""></a>  <span class="fu">geom_violin</span>(<span class="fu">aes</span>(<span class="at">group =</span> <span class="fu">cut_width</span>(carat, <span class="fl">0.1</span>))) <span class="sc">+</span></span>
-<span id="cb13-6"><a href=""></a>  <span class="fu">xlim</span>(<span class="cn">NA</span>, <span class="fl">2.05</span>)</span>
-<span id="cb13-7"><a href=""></a></span>
-<span id="cb13-8"><a href=""></a>p1 <span class="sc">|</span> p2</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-
-</div>
-<img data-src="ch5_files/figure-revealjs/unnamed-chunk-12-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:70.0%"></section>
-<section class="slide level2">
-
-<p><strong><code>geom_dotplot()</code></strong> — places a point for each individual observation, stacking them to avoid overlap. It retains the raw data and reveals distributional shape simultaneously. It is best suited to smaller datasets where overplotting is not a concern.</p>
+<p>The choice between them is a choice about failure modes. A boxplot reports a tidy five-number summary for a bimodal distribution and never mentions the second mode. A violin shows the second mode, but its smoothness is something you chose rather than measured.</p>
+<p>For small samples there is a third option, <code>geom_dotplot()</code>, which stacks one dot per observation. It hides nothing, and it stops working somewhere in the low hundreds of points.</p>
 </section>
 <section id="exercises" class="slide level2">
 <h2>Exercises</h2>
 <ol type="1">
-<li><p>What <code>binwidth</code> reveals the most interesting structure in the distribution of <code>carat</code>?</p></li>
-<li><p>Draw a histogram of <code>price</code>. What unusual or striking patterns do you observe?</p></li>
-<li><p>How does the distribution of <code>price</code> vary across levels of <code>clarity</code>?</p></li>
-<li><p>Overlay a frequency polygon and a density estimate for <code>depth</code> in a single plot. What computed variable must you map to <code>y</code> to make the two displays share the same scale? (You may modify either <code>geom_freqpoly()</code> or <code>geom_density()</code>.)</p></li>
+<li><p>Draw the distribution of <code>carat</code> with bin widths of 0.5, 0.1 and 0.01. At the narrowest width the data become spiky at particular values. Which values, and what does that tell you about how diamonds are cut and sold?</p></li>
+<li><p>Draw a histogram of <code>price</code> with a bin width of 100 and restrict the x axis to below <span class="math inline">\(5{,}000\)</span>. Describe the gap you find and suggest an explanation.</p></li>
+<li><p>Compare <code>price</code> across levels of <code>color</code> using boxplots, then using violins. The relationship runs the opposite way to what the grading scale would suggest. State the pattern in one sentence, then look at <code>carat</code> by <code>color</code> and explain it.</p></li>
+</ol>
+</section>
+<section class="slide level2">
+
+<ol start="4" type="1">
+<li><p>Use <code>cut_width()</code> to draw boxplots of <code>price</code> against <code>carat</code> in slices of 0.25. What happens to the spread as the stones get heavier, and why does that make a single straight-line summary misleading?</p></li>
+<li><p>Draw <code>geom_density()</code> of <code>table</code> with <code>adjust</code> set to 0.2, 1 and 5. Which features survive all three settings? Those are the ones worth reporting.</p></li>
+<li><p>Overlay a frequency polygon and a density estimate of <code>carat</code> in the same panel. One of them has to be rescaled before the two can share an axis. Say which, do it, and explain what <code>after_stat()</code> is doing in your answer.</p></li>
 </ol>
 </section></section>
 <section>
@@ -580,218 +626,273 @@ Yu-You Liou
 <h1>Dealing with overplotting</h1>
 
 </section>
-<section id="dealing-with-overplotting-1" class="slide level2">
-<h2>Dealing with overplotting</h2>
-<p>The scatterplot is among the most effective tools for exploring the relationship between two continuous variables. However, with large datasets, many points will be rendered at the same or near-identical positions, a problem called <strong>overplotting</strong>. In severe cases, only the boundary of the data cloud is visible, and any interpretation of the interior is unreliable.</p>
-<p>Several strategies exist for mitigating overplotting. The most appropriate approach depends on the size of the dataset and the degree of overlap.</p>
+<section id="when-points-stop-being-visible" class="slide level2">
+<h2>When points stop being visible</h2>
+<p>A scatterplot works because you can see individual points. With enough data you cannot. Points land on top of each other, the interior of the cloud saturates, and all you can read is its outline.</p>
+<p>This is overplotting. It is worth naming because the plot does not look broken. It looks like a solid black blob, and a solid black blob is perfectly capable of hiding a second cluster inside it.</p>
+<p>The fixes come in three kinds. Change how a point is drawn. Count points instead of drawing them. Or draw a summary on top of them.</p>
 </section>
-<section class="slide level2">
-
-<p><strong>Strategy 1: Modify point appearance</strong></p>
-<p>For moderate overplotting, adjusting the visual properties of points can be sufficient. The following code compares three options on a sample of 2 000 points from a bivariate normal distribution:</p>
+<section id="changing-the-glyph" class="slide level2">
+<h2>Changing the glyph</h2>
+<p>Two thousand points from a standard bivariate normal are enough to show the problem.</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb14"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb14-1"><a href=""></a><span class="fu">set.seed</span>(<span class="dv">42</span>)</span>
-<span id="cb14-2"><a href=""></a>df <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(<span class="at">x =</span> <span class="fu">rnorm</span>(<span class="dv">2000</span>), <span class="at">y =</span> <span class="fu">rnorm</span>(<span class="dv">2000</span>))</span>
-<span id="cb14-3"><a href=""></a>norm <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(df, <span class="fu">aes</span>(x, y)) <span class="sc">+</span> <span class="fu">xlab</span>(<span class="cn">NULL</span>) <span class="sc">+</span> <span class="fu">ylab</span>(<span class="cn">NULL</span>)</span>
-<span id="cb14-4"><a href=""></a></span>
-<span id="cb14-5"><a href=""></a>p1 <span class="ot">&lt;-</span> norm <span class="sc">+</span> <span class="fu">geom_point</span>()</span>
-<span id="cb14-6"><a href=""></a>p2 <span class="ot">&lt;-</span> norm <span class="sc">+</span> <span class="fu">geom_point</span>(<span class="at">shape =</span> <span class="dv">1</span>)    <span class="co"># Hollow circles</span></span>
-<span id="cb14-7"><a href=""></a>p3 <span class="ot">&lt;-</span> norm <span class="sc">+</span> <span class="fu">geom_point</span>(<span class="at">shape =</span> <span class="st">"."</span>)  <span class="co"># Pixel-sized points</span></span>
-<span id="cb14-8"><a href=""></a>p1 <span class="sc">|</span> p2 <span class="sc">|</span> p3</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="sourceCode cell-code" id="cb15"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb15-1"><a href=""></a><span class="fu">set.seed</span>(<span class="dv">42</span>)</span>
+<span id="cb15-2"><a href=""></a>noise <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(<span class="at">x =</span> <span class="fu">rnorm</span>(<span class="dv">2000</span>), <span class="at">y =</span> <span class="fu">rnorm</span>(<span class="dv">2000</span>))</span>
+<span id="cb15-3"><a href=""></a>norm <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(noise, <span class="fu">aes</span>(x, y)) <span class="sc">+</span> <span class="fu">xlab</span>(<span class="cn">NULL</span>) <span class="sc">+</span> <span class="fu">ylab</span>(<span class="cn">NULL</span>)</span>
+<span id="cb15-4"><a href=""></a></span>
+<span id="cb15-5"><a href=""></a>solid <span class="ot">&lt;-</span> norm <span class="sc">+</span> <span class="fu">geom_point</span>()</span>
+<span id="cb15-6"><a href=""></a>hollow <span class="ot">&lt;-</span> norm <span class="sc">+</span> <span class="fu">geom_point</span>(<span class="at">shape =</span> <span class="dv">1</span>)</span>
+<span id="cb15-7"><a href=""></a>pixels <span class="ot">&lt;-</span> norm <span class="sc">+</span> <span class="fu">geom_point</span>(<span class="at">shape =</span> <span class="st">"."</span>)</span>
+<span id="cb15-8"><a href=""></a></span>
+<span id="cb15-9"><a href=""></a>solid <span class="sc">|</span> hollow <span class="sc">|</span> pixels</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch5_files/figure-revealjs/unnamed-chunk-13-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:75.0%"><p>Hollow glyphs (<code>shape = 1</code>) and pixel-sized points (<code>shape = "."</code>) allow some visual penetration into dense regions that solid filled circles would obscure.</p>
-</section>
+<img data-src="ch5_files/figure-revealjs/overplot-shape-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:92.0%"></section>
 <section class="slide level2">
 
-<p><strong>Strategy 2: Alpha blending (transparency)</strong></p>
-<p><code>alpha</code> sets the transparency of each point. When specified as a fraction <code>1/n</code>, the surface reaches full opacity only when <code>n</code> points are stacked on top of one another:</p>
+<p>A solid circle covers everything under it. A hollow one (<code>shape = 1</code>) lets you see through the middle. A pixel (<code>shape = "."</code>) takes up almost no room at all.</p>
+<p>Both tricks buy you maybe a factor of a few. They are the right answer for a few thousand points and useless for a hundred thousand.</p>
+</section>
+<section id="alpha-blending" class="slide level2">
+<h2>Alpha blending</h2>
+<p><code>alpha</code> makes each point partly transparent, so that stacked points come out darker than lonely ones. Writing it as a fraction is the useful habit: <code>alpha = 1/n</code> means the colour reaches full strength where <code>n</code> points overlap.</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb15"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb15-1"><a href=""></a>p1 <span class="ot">&lt;-</span> norm <span class="sc">+</span> <span class="fu">geom_point</span>(<span class="at">alpha =</span> <span class="dv">1</span> <span class="sc">/</span> <span class="dv">3</span>)</span>
-<span id="cb15-2"><a href=""></a>p2 <span class="ot">&lt;-</span> norm <span class="sc">+</span> <span class="fu">geom_point</span>(<span class="at">alpha =</span> <span class="dv">1</span> <span class="sc">/</span> <span class="dv">5</span>)</span>
-<span id="cb15-3"><a href=""></a>p3 <span class="ot">&lt;-</span> norm <span class="sc">+</span> <span class="fu">geom_point</span>(<span class="at">alpha =</span> <span class="dv">1</span> <span class="sc">/</span> <span class="dv">10</span>)</span>
-<span id="cb15-4"><a href=""></a>p1 <span class="sc">|</span> p2 <span class="sc">|</span> p3</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="sourceCode cell-code" id="cb16"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb16-1"><a href=""></a>light <span class="ot">&lt;-</span> norm <span class="sc">+</span> <span class="fu">geom_point</span>(<span class="at">alpha =</span> <span class="dv">1</span> <span class="sc">/</span> <span class="dv">3</span>)</span>
+<span id="cb16-2"><a href=""></a>lighter <span class="ot">&lt;-</span> norm <span class="sc">+</span> <span class="fu">geom_point</span>(<span class="at">alpha =</span> <span class="dv">1</span> <span class="sc">/</span> <span class="dv">5</span>)</span>
+<span id="cb16-3"><a href=""></a>lightest <span class="ot">&lt;-</span> norm <span class="sc">+</span> <span class="fu">geom_point</span>(<span class="at">alpha =</span> <span class="dv">1</span> <span class="sc">/</span> <span class="dv">10</span>)</span>
+<span id="cb16-4"><a href=""></a></span>
+<span id="cb16-5"><a href=""></a>light <span class="sc">|</span> lighter <span class="sc">|</span> lightest</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch5_files/figure-revealjs/unnamed-chunk-14-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:75.0%"><p>Values of <code>alpha</code> smaller than approximately 1/500 are rounded down to zero, producing completely transparent (invisible) points. Alpha blending is most effective when combined with hollow glyphs.</p>
+<img data-src="ch5_files/figure-revealjs/overplot-alpha-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:92.0%"></section>
+<section class="slide level2">
+
+<p>So <code>alpha</code> turns the plot into a rough density estimate that you read by darkness. Pick the denominator to match the crowding you expect.</p>
+<p>There is a floor. Below roughly <code>1/500</code> the value rounds to zero and the points vanish entirely. Alpha also works best with hollow glyphs, because two transparent outlines still overlap less than two transparent discs.</p>
 </section>
 <section class="slide level2">
 
-<p><strong>Strategy 3: Jittering</strong></p>
-<p>When the data contain a degree of discreteness, <code>geom_jitter()</code> adds a small random offset to each point’s position, reducing exact overlaps. The default jitter magnitude is 40% of the data resolution; this can be adjusted with the <code>width</code> and <code>height</code> arguments.</p>
-<p>Jittering is most meaningful when the underlying values are genuinely distinct but rounded to common values. It should not be applied to truly continuous data where positional accuracy matters.</p>
+<p><strong>Jittering</strong></p>
+<p>Sometimes the overlap is exact rather than dense, because the values were rounded before you got them. <code>geom_jitter()</code> adds a small random displacement to each point so that ties separate.</p>
+<p>The default displacement is 40% of the resolution of the data, and <code>width</code> and <code>height</code> change it. Use it when the recorded values are coarser than the quantity they measure. Do not use it when the positions are exact, because you are then inventing data to make the picture look better.</p>
 </section>
-<section class="slide level2">
-
-<p><strong>Strategy 4: 2D binning</strong></p>
-<p>Overplotting can be reframed as a two-dimensional density estimation problem. Rather than plotting individual points, the plot area is divided into bins and the count within each bin is displayed.</p>
-<p><strong>Square bins — <code>geom_bin2d()</code>:</strong></p>
+<section id="counting-instead-of-drawing" class="slide level2">
+<h2>Counting instead of drawing</h2>
+<p>The honest fix for a large data set is to stop drawing points. Divide the plane into bins, count what falls in each, and map the count to fill. This is a two dimensional histogram.</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb16"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb16-1"><a href=""></a>p1 <span class="ot">&lt;-</span> norm <span class="sc">+</span> <span class="fu">geom_bin2d</span>()</span>
-<span id="cb16-2"><a href=""></a>p2 <span class="ot">&lt;-</span> norm <span class="sc">+</span> <span class="fu">geom_bin2d</span>(<span class="at">bins =</span> <span class="dv">10</span>)</span>
-<span id="cb16-3"><a href=""></a>p1 <span class="sc">|</span> p2</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="sourceCode cell-code" id="cb17"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb17-1"><a href=""></a>default_grid <span class="ot">&lt;-</span> norm <span class="sc">+</span> <span class="fu">geom_bin2d</span>()</span>
+<span id="cb17-2"><a href=""></a>coarse_grid <span class="ot">&lt;-</span> norm <span class="sc">+</span> <span class="fu">geom_bin2d</span>(<span class="at">bins =</span> <span class="dv">10</span>)</span>
+<span id="cb17-3"><a href=""></a></span>
+<span id="cb17-4"><a href=""></a>default_grid <span class="sc">+</span> coarse_grid</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch5_files/figure-revealjs/unnamed-chunk-15-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:65.0%"></section>
+<img data-src="ch5_files/figure-revealjs/overplot-bin2d-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
 <section class="slide level2">
 
-<p><strong>Hexagonal bins — <code>geom_hex()</code>:</strong></p>
-<p>Research by Carr et al.&nbsp;(1987) demonstrated that hexagonal bins reduce visual artefacts compared with square bins, because the hexagonal tessellation is more isotropic. <code>geom_hex()</code> requires the <code>hexbin</code> package:</p>
-<div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb17"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb17-1"><a href=""></a>p1 <span class="ot">&lt;-</span> norm <span class="sc">+</span> <span class="fu">geom_hex</span>()</span>
-<span id="cb17-2"><a href=""></a>p2 <span class="ot">&lt;-</span> norm <span class="sc">+</span> <span class="fu">geom_hex</span>(<span class="at">bins =</span> <span class="dv">10</span>)</span>
-<span id="cb17-3"><a href=""></a>p1 <span class="sc">|</span> p2</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-
-</div>
-<img data-src="ch5_files/figure-revealjs/unnamed-chunk-16-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:65.0%"><p>Both <code>geom_bin2d()</code> and <code>geom_hex()</code> accept <code>bins</code> (number of bins per axis) and <code>binwidth</code> (physical width of each bin) arguments to control granularity.</p>
+<p><code>bins</code> sets how many bins per axis, <code>binwidth</code> sets their size in data units. The same trade-off as a histogram applies, one axis at a time.</p>
+<p>Nothing is hidden now. The colour scale reports exactly how many observations sit in each cell, and the number is readable whether the data set has two thousand rows or two million.</p>
 </section>
 <section class="slide level2">
 
-<p><strong>Strategy 5: 2D density estimation</strong></p>
-<p><code>stat_density2d()</code> estimates the bivariate density and can be combined with any geom capable of displaying a third dimension (see §5.7). This approach produces smooth contours but involves more computational overhead than binning.</p>
-<p><strong>Strategy 6: Add a summary layer</strong></p>
-<p>Adding <code>geom_smooth()</code> on top of a scatterplot draws a smooth conditional mean, guiding the eye toward the underlying trend without removing the raw data. Other summary geoms (see §5.6) can serve a similar role.</p>
+<p><strong>Hexagons</strong></p>
+<p>Square bins have a quirk. A square’s corners are further from its centre than its edges are, so a point’s bin depends on direction as well as distance, and the eye picks up faint horizontal and vertical banding. Hexagons are closer to round and do not do this.</p>
+<div class="cell" data-layout-align="center">
+<div class="sourceCode cell-code" id="cb18"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb18-1"><a href=""></a>fine_hex <span class="ot">&lt;-</span> norm <span class="sc">+</span> <span class="fu">geom_hex</span>()</span>
+<span id="cb18-2"><a href=""></a>coarse_hex <span class="ot">&lt;-</span> norm <span class="sc">+</span> <span class="fu">geom_hex</span>(<span class="at">bins =</span> <span class="dv">10</span>)</span>
+<span id="cb18-3"><a href=""></a></span>
+<span id="cb18-4"><a href=""></a>fine_hex <span class="sc">+</span> coarse_hex</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+
+</div>
+<img data-src="ch5_files/figure-revealjs/overplot-hex-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"><p><code>geom_hex()</code> needs the <code>hexbin</code> package installed. It takes the same <code>bins</code> and <code>binwidth</code> arguments.</p>
+</section>
+<section id="smoothing-and-summarising" class="slide level2">
+<h2>Smoothing and summarising</h2>
+<p>Binning is one way to estimate a two dimensional density. Smoothing is the other. <code>geom_density_2d()</code> fits a smooth surface and draws its contour lines, which costs more computation and gives a cleaner picture when the underlying density really is smooth.</p>
+<div class="cell" data-layout-align="center">
+<div class="sourceCode cell-code" id="cb19"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb19-1"><a href=""></a>norm <span class="sc">+</span> <span class="fu">geom_point</span>(<span class="at">alpha =</span> <span class="dv">1</span> <span class="sc">/</span> <span class="dv">10</span>) <span class="sc">+</span> <span class="fu">geom_density_2d</span>()</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+
+</div>
+<img data-src="ch5_files/figure-revealjs/overplot-contour-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
+<section class="slide level2">
+
+<p>The last strategy is to give up on showing every point and show the conclusion instead. A <code>geom_smooth()</code> layer over a saturated scatterplot tells the reader where the middle of the cloud is, which is usually the thing they were trying to see. The summary geoms in the next section do the same job with more control.</p>
 </section></section>
 <section>
 <section id="statistical-summaries" class="title-slide slide level1 center">
 <h1>Statistical summaries</h1>
 
 </section>
-<section id="statistical-summaries-1" class="slide level2">
-<h2>Statistical summaries</h2>
-<p><code>geom_histogram()</code> and <code>geom_bin2d()</code> are specialised combinations of a familiar geom (<code>geom_bar()</code> / <code>geom_raster()</code>) with a statistical transformation (<code>stat_bin()</code> / <code>stat_bin2d()</code>). These stats aggregate observations into bins and return the <em>count</em> per bin. What if a summary other than count is desired?</p>
-<p><code>stat_summary_bin()</code> and <code>stat_summary_2d()</code> extend this idea to arbitrary summary functions, enabling the display of means, medians, or any user-defined statistic within each bin.</p>
+<section id="beyond-counting" class="slide level2">
+<h2>Beyond counting</h2>
+<p><code>geom_histogram()</code> is <code>geom_bar()</code> plus <code>stat_bin()</code>. <code>geom_bin2d()</code> is <code>geom_raster()</code> plus <code>stat_bin2d()</code>. In both cases the statistic bins the data and returns a count.</p>
+<p>Counts are not the only thing worth binning towards. <code>stat_summary_bin()</code> and <code>stat_summary_2d()</code> do the same binning and then apply any summary function you name.</p>
+<div class="cell" data-layout-align="center">
+<div class="sourceCode cell-code" id="cb20"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb20-1"><a href=""></a>counted <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(diamonds, <span class="fu">aes</span>(color)) <span class="sc">+</span> <span class="fu">geom_bar</span>()</span>
+<span id="cb20-2"><a href=""></a>averaged <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(diamonds, <span class="fu">aes</span>(color, price)) <span class="sc">+</span></span>
+<span id="cb20-3"><a href=""></a>  <span class="fu">geom_bar</span>(<span class="at">stat =</span> <span class="st">"summary_bin"</span>, <span class="at">fun =</span> mean)</span>
+<span id="cb20-4"><a href=""></a></span>
+<span id="cb20-5"><a href=""></a>counted <span class="sc">+</span> averaged</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+
+</div>
+<img data-src="ch5_files/figure-revealjs/summary-bin-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
+<section class="slide level2">
+
+<p>Bar height now means average price rather than number of stones. <code>fun</code> takes any function that turns a vector into one number, so <code>median</code>, <code>sd</code> or something you wrote yourself all work.</p>
+<p>The result is worth a second look. Colour D is the best grade and J the worst, yet average price rises steadily from D to J. Grade is not the only thing that varies across these groups, and the exercises ask you to find what else does.</p>
 </section>
 <section class="slide level2">
 
-<p><strong>1D summaries with <code>stat_summary_bin</code></strong></p>
-<p>The first plot below counts diamonds by colour category (equivalent to the default <code>geom_bar()</code> behaviour). The second replaces the count with the mean price per colour group, demonstrating how <code>stat = "summary_bin"</code> and <code>fun = mean</code> work together:</p>
+<p><strong>Adding spread</strong></p>
+<p><code>stat_summary_bin()</code> can return <code>ymin</code> and <code>ymax</code> as well as <code>y</code>, which brings this section back to the first one. Give it a function that reports an interval and a geom that can draw one.</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb18"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb18-1"><a href=""></a>p1 <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(diamonds, <span class="fu">aes</span>(color)) <span class="sc">+</span></span>
-<span id="cb18-2"><a href=""></a>  <span class="fu">geom_bar</span>()</span>
-<span id="cb18-3"><a href=""></a></span>
-<span id="cb18-4"><a href=""></a>p2 <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(diamonds, <span class="fu">aes</span>(color, price)) <span class="sc">+</span></span>
-<span id="cb18-5"><a href=""></a>  <span class="fu">geom_bar</span>(<span class="at">stat =</span> <span class="st">"summary_bin"</span>, <span class="at">fun =</span> mean)</span>
-<span id="cb18-6"><a href=""></a></span>
-<span id="cb18-7"><a href=""></a>p1 <span class="sc">|</span> p2</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="sourceCode cell-code" id="cb21"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb21-1"><a href=""></a><span class="fu">ggplot</span>(diamonds, <span class="fu">aes</span>(color, price)) <span class="sc">+</span></span>
+<span id="cb21-2"><a href=""></a>  <span class="fu">stat_summary_bin</span>(<span class="at">fun.data =</span> mean_se, <span class="at">geom =</span> <span class="st">"pointrange"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch5_files/figure-revealjs/unnamed-chunk-17-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:70.0%"></section>
-<section class="slide level2">
-
-<p><strong>2D summaries with <code>stat_summary_2d</code></strong></p>
-<p>The analogous tools exist for two-dimensional binning. The left plot below counts observations falling in each (table, depth) bin. The right plot fills each bin with the mean price, exposing how diamond value relates jointly to these two physical dimensions:</p>
+<img data-src="ch5_files/figure-revealjs/summary-spread-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"><p><code>mean_se()</code> returns the mean and one standard error either side. With 54,000 diamonds the intervals are tiny, which is itself informative: the differences between colour grades are real, and they are still not evidence about grade.</p>
+</section>
+<section id="two-dimensional-summaries" class="slide level2">
+<h2>Two dimensional summaries</h2>
+<p>The same idea one dimension up. Bin on two axes, then summarise a third variable inside each cell.</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb19"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb19-1"><a href=""></a>p1 <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(diamonds, <span class="fu">aes</span>(table, depth)) <span class="sc">+</span></span>
-<span id="cb19-2"><a href=""></a>  <span class="fu">geom_bin2d</span>(<span class="at">binwidth =</span> <span class="dv">1</span>, <span class="at">na.rm =</span> <span class="cn">TRUE</span>) <span class="sc">+</span></span>
-<span id="cb19-3"><a href=""></a>  <span class="fu">xlim</span>(<span class="dv">50</span>, <span class="dv">70</span>) <span class="sc">+</span> <span class="fu">ylim</span>(<span class="dv">50</span>, <span class="dv">70</span>)</span>
-<span id="cb19-4"><a href=""></a></span>
-<span id="cb19-5"><a href=""></a>p2 <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(diamonds, <span class="fu">aes</span>(table, depth, <span class="at">z =</span> price)) <span class="sc">+</span></span>
-<span id="cb19-6"><a href=""></a>  <span class="fu">geom_raster</span>(<span class="at">binwidth =</span> <span class="dv">1</span>, <span class="at">stat =</span> <span class="st">"summary_2d"</span>, <span class="at">fun =</span> mean,</span>
-<span id="cb19-7"><a href=""></a>              <span class="at">na.rm =</span> <span class="cn">TRUE</span>) <span class="sc">+</span></span>
-<span id="cb19-8"><a href=""></a>  <span class="fu">xlim</span>(<span class="dv">50</span>, <span class="dv">70</span>) <span class="sc">+</span> <span class="fu">ylim</span>(<span class="dv">50</span>, <span class="dv">70</span>)</span>
-<span id="cb19-9"><a href=""></a></span>
-<span id="cb19-10"><a href=""></a>p1 <span class="sc">|</span> p2</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="sourceCode cell-code" id="cb22"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb22-1"><a href=""></a>cells <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(diamonds, <span class="fu">aes</span>(table, depth)) <span class="sc">+</span></span>
+<span id="cb22-2"><a href=""></a>  <span class="fu">geom_bin2d</span>(<span class="at">binwidth =</span> <span class="dv">1</span>) <span class="sc">+</span> <span class="fu">xlim</span>(<span class="dv">50</span>, <span class="dv">70</span>) <span class="sc">+</span> <span class="fu">ylim</span>(<span class="dv">50</span>, <span class="dv">70</span>)</span>
+<span id="cb22-3"><a href=""></a>mean_price <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(diamonds, <span class="fu">aes</span>(table, depth, <span class="at">z =</span> price)) <span class="sc">+</span></span>
+<span id="cb22-4"><a href=""></a>  <span class="fu">geom_raster</span>(<span class="at">binwidth =</span> <span class="dv">1</span>, <span class="at">stat =</span> <span class="st">"summary_2d"</span>, <span class="at">fun =</span> mean) <span class="sc">+</span></span>
+<span id="cb22-5"><a href=""></a>  <span class="fu">xlim</span>(<span class="dv">50</span>, <span class="dv">70</span>) <span class="sc">+</span> <span class="fu">ylim</span>(<span class="dv">50</span>, <span class="dv">70</span>)</span>
+<span id="cb22-6"><a href=""></a></span>
+<span id="cb22-7"><a href=""></a>cells <span class="sc">+</span> mean_price</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch5_files/figure-revealjs/unnamed-chunk-18-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:70.0%"></section>
+<img data-src="ch5_files/figure-revealjs/summary-2d-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
 <section class="slide level2">
 
-<p><strong>Key arguments</strong></p>
-<ul>
-<li><code>fun</code> — the summary function to apply within each bin (e.g., <code>mean</code>, <code>median</code>, <code>sd</code>, any custom function).</li>
-<li><code>stat_summary_bin()</code> can also produce <code>ymin</code> and <code>ymax</code> aesthetics, making it suitable for displaying measures of spread alongside a central estimate.</li>
-<li>Bin size is controlled with <code>bins</code> or <code>binwidth</code>, as for the standard histogram.</li>
-</ul>
-<p>Consult <code>?stat_summary_bin</code> and <code>?stat_summary_2d</code> for full documentation. For more complex modelling workflows, pre-computing summaries in a data wrangling step (see <em>R for Data Science</em>) offers greater flexibility.</p>
+<p>The left panel shows where the diamonds are. The right panel shows what they cost, and the two are almost unrelated: the expensive cells sit out at the edges of the cloud where there are hardly any stones at all.</p>
+<p>That is the standard hazard of a summary plot. A cell holding three diamonds is coloured just as boldly as a cell holding three thousand. Always draw the count version beside the summary version, or the reader will read noise as signal.</p>
+</section>
+<section class="slide level2">
+
+<p><strong>How far this goes</strong></p>
+<p><code>bins</code> and <code>binwidth</code> control the grid, exactly as in a histogram.</p>
+<p>These two statistics are deliberately limited. They bin on the plotting variables and apply one function. Anything more, such as summarising by a variable that is not on an axis, or fitting a model per group, is easier to do before you start plotting. Compute the summary table first, then plot it with <code>geom_col()</code> or <code>geom_point()</code>.</p>
 </section></section>
 <section>
 <section id="surfaces" class="title-slide slide level1 center">
 <h1>Surfaces</h1>
 
 </section>
-<section id="surfaces-1" class="slide level2">
-<h2>Surfaces</h2>
-<p>The preceding sections covered one-to-one geoms (one geometric object per row) and statistical geoms (aggregations over rows). A third scenario arises when the goal is to represent a <strong>three-dimensional surface</strong> — a value <code>z</code> defined over a grid of <code>(x, y)</code> coordinates.</p>
-<p>ggplot2 does not produce true 3D plots, but provides several 2D representations of surfaces. These geoms differ primarily in how the third dimension <code>z</code> is encoded:</p>
+<section id="three-dimensions-on-flat-paper" class="slide level2">
+<h2>Three dimensions on flat paper</h2>
+<p>A surface is a value <code>z</code> defined over a grid of <code>x</code> and <code>y</code>. <code>ggplot2</code> draws no true three dimensional graphics, so <code>z</code> has to become something else: the colour of a line, the fill of a tile, or the size of a point.</p>
+<p><code>faithfuld</code> ships with <code>ggplot2</code> and is a ready-made surface. It holds a two dimensional density estimate for the Old Faithful eruption data, on a regular grid of eruption length and waiting time.</p>
 </section>
-<section class="slide level2">
-
-<p><strong>Contour plots — <code>geom_contour()</code></strong></p>
-<p><code>geom_contour()</code> draws isolines connecting points of equal <code>z</code> value. The <code>faithfuld</code> dataset (built into ggplot2) contains a bivariate density estimate for the Old Faithful geyser data:</p>
+<section id="contours" class="slide level2">
+<h2>Contours</h2>
+<p><code>geom_contour()</code> joins points of equal <code>z</code>, the way a topographic map draws height.</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb20"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb20-1"><a href=""></a><span class="fu">ggplot</span>(faithfuld, <span class="fu">aes</span>(eruptions, waiting)) <span class="sc">+</span></span>
-<span id="cb20-2"><a href=""></a>  <span class="fu">geom_contour</span>(<span class="fu">aes</span>(<span class="at">z =</span> density, <span class="at">colour =</span> <span class="fu">after_stat</span>(level)))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="sourceCode cell-code" id="cb23"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb23-1"><a href=""></a><span class="fu">ggplot</span>(faithfuld, <span class="fu">aes</span>(eruptions, waiting)) <span class="sc">+</span></span>
+<span id="cb23-2"><a href=""></a>  <span class="fu">geom_contour</span>(<span class="fu">aes</span>(<span class="at">z =</span> density, <span class="at">colour =</span> <span class="fu">after_stat</span>(level)))</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch5_files/figure-revealjs/unnamed-chunk-19-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:70.0%"><p>The <code>after_stat(level)</code> variable refers to the contour level computed internally by the stat — it does not exist in the raw <code>faithfuld</code> data. This is the modern replacement for the deprecated <code>..level..</code> notation. Mapping it to <code>colour</code> allows the contour lines themselves to convey the magnitude of the density.</p>
-</section>
+<img data-src="ch5_files/figure-revealjs/surface-contour-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
 <section class="slide level2">
 
-<p><strong>Heat maps — <code>geom_raster()</code></strong></p>
-<p>When a grid-based surface is to be shown as a colour-encoded tile map, <code>geom_raster()</code> provides an efficient rendering. It is optimised for uniform grids where all tiles share the same dimensions:</p>
+<p><code>level</code> is computed by the statistic, so it needs <code>after_stat()</code>. Mapping it to colour means the lines themselves carry the magnitude, and the reader does not have to count rings to work out which peak is higher.</p>
+<p>Contours are good at showing gradients and at letting you trace one particular value across the plot. They are poor at conveying absolute height.</p>
+</section>
+<section id="tiles" class="slide level2">
+<h2>Tiles</h2>
+<p><code>geom_raster()</code> colours a rectangle per grid point. It is the fastest of these geoms and assumes a regular grid with equally sized cells.</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb21"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb21-1"><a href=""></a><span class="fu">ggplot</span>(faithfuld, <span class="fu">aes</span>(eruptions, waiting)) <span class="sc">+</span></span>
-<span id="cb21-2"><a href=""></a>  <span class="fu">geom_raster</span>(<span class="fu">aes</span>(<span class="at">fill =</span> density))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="sourceCode cell-code" id="cb24"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb24-1"><a href=""></a><span class="fu">ggplot</span>(faithfuld, <span class="fu">aes</span>(eruptions, waiting)) <span class="sc">+</span></span>
+<span id="cb24-2"><a href=""></a>  <span class="fu">geom_raster</span>(<span class="fu">aes</span>(<span class="at">fill =</span> density))</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch5_files/figure-revealjs/unnamed-chunk-20-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:70.0%"><p>Colour encodes the density value at each grid point, giving a heat-map view of the surface. Use a sequential or diverging colour scale to make the magnitude ordering perceptually accessible.</p>
+<img data-src="ch5_files/figure-revealjs/surface-raster-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"><p>Use an ordered colour scale, sequential or diverging. A rainbow palette destroys the ordering, and the reader has to consult the legend for every cell.</p>
 </section>
-<section class="slide level2">
-
-<p><strong>Bubble plots — <code>geom_point()</code> with <code>size</code></strong></p>
-<p>For sparser grids, encoding the surface value as point size preserves the positional layout while avoiding the visual clutter of a full raster. Note that bubble plots become unreadable when observation density is high:</p>
+<section id="bubbles" class="slide level2">
+<h2>Bubbles</h2>
+<p>For a sparse grid, keep the points and let their area carry <code>z</code>. Here every tenth row of <code>faithfuld</code> is used.</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb22"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb22-1"><a href=""></a>small <span class="ot">&lt;-</span> faithfuld[<span class="fu">seq</span>(<span class="dv">1</span>, <span class="fu">nrow</span>(faithfuld), <span class="at">by =</span> <span class="dv">10</span>), ]</span>
-<span id="cb22-2"><a href=""></a><span class="fu">ggplot</span>(small, <span class="fu">aes</span>(eruptions, waiting)) <span class="sc">+</span></span>
-<span id="cb22-3"><a href=""></a>  <span class="fu">geom_point</span>(<span class="fu">aes</span>(<span class="at">size =</span> density), <span class="at">alpha =</span> <span class="dv">1</span><span class="sc">/</span><span class="dv">3</span>) <span class="sc">+</span></span>
-<span id="cb22-4"><a href=""></a>  <span class="fu">scale_size_area</span>()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="sourceCode cell-code" id="cb25"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb25-1"><a href=""></a>sparse <span class="ot">&lt;-</span> faithfuld[<span class="fu">seq</span>(<span class="dv">1</span>, <span class="fu">nrow</span>(faithfuld), <span class="at">by =</span> <span class="dv">10</span>), ]</span>
+<span id="cb25-2"><a href=""></a></span>
+<span id="cb25-3"><a href=""></a><span class="fu">ggplot</span>(sparse, <span class="fu">aes</span>(eruptions, waiting)) <span class="sc">+</span></span>
+<span id="cb25-4"><a href=""></a>  <span class="fu">geom_point</span>(<span class="fu">aes</span>(<span class="at">size =</span> density), <span class="at">alpha =</span> <span class="dv">1</span> <span class="sc">/</span> <span class="dv">3</span>) <span class="sc">+</span></span>
+<span id="cb25-5"><a href=""></a>  <span class="fu">scale_size_area</span>()</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch5_files/figure-revealjs/unnamed-chunk-21-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:65.0%"><p><code>scale_size_area()</code> ensures that the area of each bubble is proportional to the underlying value, which is perceptually more accurate than making the radius proportional.</p>
-</section>
+<img data-src="ch5_files/figure-revealjs/surface-bubble-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
 <section class="slide level2">
 
-<p><strong>Choosing among surface geoms</strong></p>
+<p><strong>Picking one</strong></p>
 <table class="caption-top">
 <colgroup>
-<col style="width: 24%">
-<col style="width: 20%">
-<col style="width: 54%">
+<col style="width: 25%">
+<col style="width: 21%">
+<col style="width: 52%">
 </colgroup>
 <thead>
 <tr class="header">
 <th>Geom</th>
-<th>Encodes z via</th>
-<th>Best when</th>
+<th><code>z</code> becomes</th>
+<th>Use when</th>
 </tr>
 </thead>
 <tbody>
 <tr class="odd">
 <td><code>geom_contour()</code></td>
 <td>Line colour</td>
-<td>Isolines and directional gradients</td>
+<td>You care about gradients and levels</td>
 </tr>
 <tr class="even">
 <td><code>geom_raster()</code></td>
 <td>Fill colour</td>
-<td>Dense, uniform grids</td>
+<td>The grid is dense and regular</td>
 </tr>
 <tr class="odd">
 <td><code>geom_point()</code></td>
-<td>Point size</td>
-<td>Sparse grids; fewer than ~200 points</td>
+<td>Point area</td>
+<td>The grid is sparse, a few hundred cells</td>
 </tr>
 </tbody>
 </table>
-<p>For <strong>interactive 3D surfaces</strong> (true perspective views, rotatable plots), the <code>rgl</code> package (<a href="https://dmurdoch.github.io/rgl/" class="uri">https://dmurdoch.github.io/rgl/</a>) provides the necessary tools beyond ggplot2’s scope.</p>
+<p><code>scale_size_area()</code> again, for the same reason as in the weighting section. Area is what the eye reads, and zero should look like nothing.</p>
+<p>For a rotatable three dimensional surface you need a different tool. The <code>rgl</code> package (<a href="https://dmurdoch.github.io/rgl/" class="uri">https://dmurdoch.github.io/rgl/</a>) does that job.</p>
+</section>
+<section id="exercises-1" class="slide level2">
+<h2>Exercises</h2>
+<ol type="1">
+<li><p>Take the <code>diamonds</code> scatterplot of <code>carat</code> against <code>price</code> and fix its overplotting three ways: with <code>alpha</code>, with <code>geom_hex()</code> and with <code>geom_bin2d()</code>. Which one would you put in a report, and what does it show that the plain scatterplot does not?</p></li>
+<li><p>Redraw the <code>carat</code> against <code>price</code> hexbin plot for stones under 2.5 carats. Vertical stripes appear at particular weights. Explain them, and say whether they are a fact about diamonds or a fact about the data.</p></li>
+<li><p>Use <code>stat_summary_bin()</code> to plot mean <code>price</code> against <code>carat</code> in bins of 0.1, with <code>fun.data = mean_se</code> and <code>geom = "pointrange"</code>. Where do the intervals get wide, and why?</p></li>
+</ol>
+</section>
+<section class="slide level2">
+
+<ol start="4" type="1">
+<li><p>Draw a two dimensional summary of mean <code>carat</code> over the <code>x</code> and <code>y</code> measurements, then draw the matching count plot beside it. Name one cell you would not trust and say how the count plot told you so.</p></li>
+<li><p>Build a weighted version of exercise 3: weight each diamond by its <code>carat</code> when computing the mean price per bin. Does the curve change, and what question is the weighted version answering?</p></li>
+<li><p>Contour <code>faithfuld</code> and raster it in the same figure with <code>patchwork</code>. Give one question that the contour version answers better and one that the raster version answers better.</p></li>
+</ol>
+</section>
+<section id="recap" class="slide level2">
+<h2>Recap</h2>
+<ul>
+<li><p>If you know the uncertainty, draw it. <code>ymin</code> and <code>ymax</code> feed every interval geom, and you compute the bounds yourself.</p></li>
+<li><p>Discrete x takes error bars, line ranges, crossbars or point ranges. Continuous x takes ribbons or <code>geom_smooth(stat = "identity")</code>.</p></li>
+<li><p><code>size</code> shows a weight; <code>weight</code> feeds it into the statistic. Weighting turns a plot about counties into a plot about people.</p></li>
+<li><p>Bin width, bandwidth and smoothing span are your decisions, and each of them can invent a pattern. Change them and keep only what survives.</p></li>
+<li><p>Overplotting is fixed by transparency, by binning into squares or hexagons, or by summarising. Pick by how large the data set is.</p></li>
+<li><p><code>stat_summary_bin()</code> and <code>stat_summary_2d()</code> swap a count for any summary you like. Always show the counts beside the summary.</p></li>
+</ul>
 </section>
 <section id="acknowledgement" class="slide level2">
 <h2>Acknowledgement</h2>
 <ul>
-<li><p><strong>Copyright notice.</strong> These teaching materials have been adapted from <a href="https://ggplot2-book.org/statistical-summaries.html"><strong>ggplot2: Elegant Graphics for Data Analysis (3e)</strong></a>. All rights are reserved by the original authors and publishers.</p></li>
-<li><p><strong>Non-commercial use only.</strong> These materials are strictly intended for educational purposes and must not be used for commercial gain or profit.</p></li>
-<li><p><strong>Proper attribution.</strong> Any reproduction, distribution, or use of these materials must provide proper attribution to the original source.</p></li>
+<li><p><strong>Source.</strong> These slides follow the structure and the teaching sequence of <a href="https://ggplot2-book.org/statistical-summaries.html"><strong>ggplot2: Elegant Graphics for Data Analysis (3e)</strong></a> by Hadley Wickham, Danielle Navarro and Thomas Lin Pedersen. The explanations, examples and exercises here have been rewritten for this course; any errors in them are mine and not the book’s.</p></li>
+<li><p><strong>Copyright.</strong> All rights in the original work are reserved by its authors and publishers. Students are encouraged to read the book itself, which is freely available online.</p></li>
+<li><p><strong>Non-commercial use only.</strong> These materials are for teaching and must not be used for commercial gain.</p></li>
+<li><p><strong>Attribution.</strong> Any reuse or redistribution must credit both the original book and this course.</p></li>
 </ul>
 
 </section></section>
@@ -985,7 +1086,7 @@ Yu-You Liou
         margin: 0.1,
 
         math: {
-          mathjax: 'https://cdn.jsdelivr.net/npm/mathjax@2.7.9/MathJax.js',
+          mathjax: 'https://cdnjs.cloudflare.com/ajax/libs/mathjax/2.7.9/MathJax.js',
           config: 'TeX-AMS_HTML-full',
           tex2jax: {
             inlineMath: [['\\(','\\)']],
@@ -1097,14 +1198,13 @@ Yu-You Liou
           e.clearSelection();
         }
         const getTextToCopy = function(trigger) {
-          const outerScaffold = trigger.parentElement.cloneNode(true);
-          const codeEl = outerScaffold.querySelector('code');
-          for (const childEl of codeEl.children) {
-            if (isCodeAnnotation(childEl)) {
-              childEl.remove();
+            const codeEl = trigger.previousElementSibling.cloneNode(true);
+            for (const childEl of codeEl.children) {
+              if (isCodeAnnotation(childEl)) {
+                childEl.remove();
+              }
             }
-          }
-          return codeEl.innerText;
+            return codeEl.innerText;
         }
         const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
           text: getTextToCopy

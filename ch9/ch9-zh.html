@@ -6,11 +6,11 @@
 <script src="ch9-zh_files/libs/quarto-html/tippy.umd.min.js"></script>
 <link href="ch9-zh_files/libs/quarto-html/tippy.css" rel="stylesheet">
 <link href="ch9-zh_files/libs/quarto-html/light-border.css" rel="stylesheet">
-<link href="ch9-zh_files/libs/quarto-html/quarto-syntax-highlighting-15634bcf2e68342d4ad2dfa704d543f6.css" rel="stylesheet" id="quarto-text-highlighting-styles"><meta charset="utf-8">
-  <meta name="generator" content="quarto-1.9.38">
+<link href="ch9-zh_files/libs/quarto-html/quarto-syntax-highlighting-37eea08aefeeee20ff55810ff984fec1.css" rel="stylesheet" id="quarto-text-highlighting-styles"><meta charset="utf-8">
+  <meta name="generator" content="quarto-1.7.32">
 
   <meta name="author" content="劉昱佑">
-  <meta name="dcterms.date" content="2026-08-03">
+  <meta name="dcterms.date" content="2026-09-20">
   <title>資料分析</title>
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -18,9 +18,6 @@
   <link rel="stylesheet" href="ch9-zh_files/libs/revealjs/dist/reset.css">
   <link rel="stylesheet" href="ch9-zh_files/libs/revealjs/dist/reveal.css">
   <style>
-    /* Default styles provided by pandoc.
-    ** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
-    */
     code{white-space: pre-wrap;}
     span.smallcaps{font-variant: small-caps;}
     div.columns{display: flex; gap: min(4vw, 1.5em);}
@@ -99,7 +96,7 @@
     code span.vs { color: #20794d; } /* VerbatimString */
     code span.wa { color: #5e5e5e; font-style: italic; } /* Warning */
   </style>
-  <link rel="stylesheet" href="ch9-zh_files/libs/revealjs/dist/theme/quarto-2abc1c5b7b5c7eecd6137558e106e4c3.css">
+  <link rel="stylesheet" href="ch9-zh_files/libs/revealjs/dist/theme/quarto-816793a8a4a837d14f6ea458e2f1c5cb.css">
   <link href="ch9-zh_files/libs/revealjs/plugin/quarto-line-highlight/line-highlight.css" rel="stylesheet">
   <link href="ch9-zh_files/libs/revealjs/plugin/reveal-menu/menu.css" rel="stylesheet">
   <link href="ch9-zh_files/libs/revealjs/plugin/reveal-menu/quarto-menu.css" rel="stylesheet">
@@ -211,378 +208,541 @@
     </div>
 </div>
 
-  <p class="date">2026-08-03</p>
+  <p class="date">2026-09-20</p>
 </section>
 <section>
 <section id="排列圖形" class="title-slide slide level1 center">
 <h1>排列圖形</h1>
 
 </section>
-<section id="排列圖形-1" class="slide level2">
-<h2>排列圖形</h2>
-<p>ggplot2 背後的文法是圍繞著建構<strong>單一張圖</strong>而設計的。分面提供了一種把多個子視圖嵌入單一視覺化中的機制，但所有分面面板都共享相同的資料、圖層與尺度。在實務上，許多分析敘事需要把全然獨立的圖並排或堆疊放置，以講述一個連貫的故事。</p>
-<p>雖然圖總是可以在版面應用程式中手動拼裝，但這樣做既不可重現也沒有效率。數個 R 套件解決這個需求；本章聚焦於 <strong>patchwork</strong> 套件，它提供了最具表達力、且與 ggplot2 一致的 API。提供重疊功能的相關套件包括 <code>cowplot</code>、<code>gridExtra</code> 與 <code>ggpubr</code>。</p>
+<section id="文法到此為止" class="slide level2">
+<h2>文法到此為止</h2>
+<p>到目前為止談的都是「一張圖」。圖形文法描述的是一組資料、一組映射，以及疊在一起的一些圖層。</p>
+<p>分面看起來像例外，其實不是。每一個分面面板都來自同一份資料、同一組圖層、同一組尺度。分面是把一張圖拆開，不是把兩張不同的圖放在一起。</p>
+<p>真實的分析需要後面那件事。一張分布圖旁邊放它所配適的模型，一張地圖旁邊放它所摘要的時間序列，一張概覽圖上面壓一張局部放大圖。這些都不可能寫成單一個 <code>ggplot()</code> 呼叫。</p>
 </section>
 <section class="slide level2">
 
-<p><strong>本章路線圖</strong></p>
+<p>你當然可以把每張圖輸出成檔案，再到排版軟體裡拼起來。不要這樣做。資料一改，整個拼裝就得重做一次，而這張圖也就不再可重現了。</p>
+<p><code>patchwork</code> 套件改在 R 裡面做同一件事。它接收已經做好的 ggplot 物件並加以組合，而且腳本重跑一次仍然有效。</p>
+<p>還有別的套件處理同樣問題的一部分。<code>cowplot</code>、<code>gridExtra</code> 與 <code>ggpubr</code> 都能排列圖形。這份投影片選用 <code>patchwork</code>，因為它的介面最接近 <code>ggplot2</code> 本身的手感。</p>
+</section>
+<section id="這一章包含什麼" class="slide level2">
+<h2>這一章包含什麼</h2>
 <ul>
-<li><strong>§9.1</strong>——把圖並排排列：<code>+</code>、<code>|</code> 與 <code>/</code> 運算子；<code>plot_layout()</code>；修改已拼裝的圖；以及 <code>plot_annotation()</code>。</li>
-<li><strong>§9.2</strong>——用 <code>inset_element()</code> 把圖疊加成嵌入圖。</li>
-<li><strong>§9.3</strong>——總結與進一步資源。</li>
+<li><p><strong>並排。</strong> 用 <code>+</code>、<code>|</code> 與 <code>/</code> 組合圖，再用 <code>plot_layout()</code> 掌控結果。</p></li>
+<li><p><strong>修改拼裝。</strong> 伸手進去改單一面板，或把一個改動廣播到全部面板。</p></li>
+<li><p><strong>標註。</strong> 屬於整張圖而非單一面板的標題與圖說，以及自動的面板標籤。</p></li>
+<li><p><strong>嵌入圖。</strong> 用 <code>inset_element()</code> 把一張圖疊到另一張圖上面。</p></li>
 </ul>
+<p>套件只在最前面的設定區塊載入一次，和 <code>ggplot2</code> 放在一起。</p>
 </section>
-<section class="slide level2">
-
-<p><strong>準備範例圖</strong></p>
-<p>本章全程將使用四張 <code>mpg</code> 資料集的圖：</p>
+<section id="四張備用的圖" class="slide level2">
+<h2>四張備用的圖</h2>
+<p>底下每個例子都重複使用同樣這四張 <code>mpg</code> 的圖，好讓每張投影片上的程式碼只談排列，不談別的。</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb1-1"><a href=""></a><span class="fu">library</span>(ggplot2)</span>
-<span id="cb1-2"><a href=""></a><span class="fu">library</span>(patchwork)</span>
+<div class="sourceCode cell-code" id="cb1"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb1-1"><a href=""></a>economy <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(mpg, <span class="fu">aes</span>(displ, hwy)) <span class="sc">+</span></span>
+<span id="cb1-2"><a href=""></a>  <span class="fu">geom_point</span>()</span>
 <span id="cb1-3"><a href=""></a></span>
-<span id="cb1-4"><a href=""></a>p1 <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(mpg) <span class="sc">+</span></span>
-<span id="cb1-5"><a href=""></a>  <span class="fu">geom_point</span>(<span class="fu">aes</span>(<span class="at">x =</span> displ, <span class="at">y =</span> hwy))</span>
-<span id="cb1-6"><a href=""></a></span>
-<span id="cb1-7"><a href=""></a>p2 <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(mpg) <span class="sc">+</span></span>
-<span id="cb1-8"><a href=""></a>  <span class="fu">geom_bar</span>(<span class="fu">aes</span>(<span class="at">x =</span> <span class="fu">as.character</span>(year), <span class="at">fill =</span> drv), <span class="at">position =</span> <span class="st">"dodge"</span>) <span class="sc">+</span></span>
-<span id="cb1-9"><a href=""></a>  <span class="fu">labs</span>(<span class="at">x =</span> <span class="st">"年份"</span>)</span>
-<span id="cb1-10"><a href=""></a></span>
-<span id="cb1-11"><a href=""></a>p3 <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(mpg) <span class="sc">+</span></span>
-<span id="cb1-12"><a href=""></a>  <span class="fu">geom_density</span>(<span class="fu">aes</span>(<span class="at">x =</span> hwy, <span class="at">fill =</span> drv), <span class="at">colour =</span> <span class="cn">NA</span>) <span class="sc">+</span></span>
-<span id="cb1-13"><a href=""></a>  <span class="fu">facet_grid</span>(<span class="at">rows =</span> <span class="fu">vars</span>(drv))</span>
-<span id="cb1-14"><a href=""></a></span>
-<span id="cb1-15"><a href=""></a>p4 <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(mpg) <span class="sc">+</span></span>
-<span id="cb1-16"><a href=""></a>  <span class="fu">stat_summary</span>(<span class="fu">aes</span>(<span class="at">x =</span> drv, <span class="at">y =</span> hwy, <span class="at">fill =</span> drv),</span>
-<span id="cb1-17"><a href=""></a>               <span class="at">geom =</span> <span class="st">"col"</span>, <span class="at">fun.data =</span> mean_se) <span class="sc">+</span></span>
-<span id="cb1-18"><a href=""></a>  <span class="fu">stat_summary</span>(<span class="fu">aes</span>(<span class="at">x =</span> drv, <span class="at">y =</span> hwy),</span>
-<span id="cb1-19"><a href=""></a>               <span class="at">geom =</span> <span class="st">"errorbar"</span>, <span class="at">fun.data =</span> mean_se, <span class="at">width =</span> <span class="fl">0.5</span>)</span></code></pre></div><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb1-4"><a href=""></a>counts <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(mpg, <span class="fu">aes</span>(<span class="fu">as.character</span>(year), <span class="at">fill =</span> drv)) <span class="sc">+</span></span>
+<span id="cb1-5"><a href=""></a>  <span class="fu">geom_bar</span>(<span class="at">position =</span> <span class="st">"dodge"</span>) <span class="sc">+</span></span>
+<span id="cb1-6"><a href=""></a>  <span class="fu">labs</span>(<span class="at">x =</span> <span class="st">"年份"</span>)</span>
+<span id="cb1-7"><a href=""></a></span>
+<span id="cb1-8"><a href=""></a>densities <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(mpg, <span class="fu">aes</span>(hwy, <span class="at">fill =</span> drv)) <span class="sc">+</span></span>
+<span id="cb1-9"><a href=""></a>  <span class="fu">geom_density</span>(<span class="at">colour =</span> <span class="cn">NA</span>) <span class="sc">+</span></span>
+<span id="cb1-10"><a href=""></a>  <span class="fu">facet_grid</span>(<span class="at">rows =</span> <span class="fu">vars</span>(drv))</span>
+<span id="cb1-11"><a href=""></a></span>
+<span id="cb1-12"><a href=""></a>means <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(mpg, <span class="fu">aes</span>(drv, hwy)) <span class="sc">+</span></span>
+<span id="cb1-13"><a href=""></a>  <span class="fu">stat_summary</span>(<span class="fu">aes</span>(<span class="at">fill =</span> drv), <span class="at">geom =</span> <span class="st">"col"</span>, <span class="at">fun.data =</span> mean_se) <span class="sc">+</span></span>
+<span id="cb1-14"><a href=""></a>  <span class="fu">stat_summary</span>(<span class="at">geom =</span> <span class="st">"errorbar"</span>, <span class="at">fun.data =</span> mean_se, <span class="at">width =</span> <span class="fl">0.5</span>)</span></code><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></pre></div>
 </div>
+</section>
+<section class="slide level2">
+
+<p>這四張圖的差異在後面會派上用場。</p>
+<ul>
+<li><p><code>economy</code> 是單純的散佈圖，沒有圖例。</p></li>
+<li><p><code>counts</code> 與 <code>means</code> 各自帶著一個 <code>drv</code> 圖例。</p></li>
+<li><p><code>densities</code> 既帶圖例<strong>又</strong>有分面，所以右緣還有一排分面標籤。</p></li>
+</ul>
+<p>「建一次、重複用」這個習慣本身也值得學。<code>ggplot</code> 物件就是一個普通的值，而拼裝是由值組出來的。</p>
 </section></section>
 <section>
-<section id="把圖並排排列" class="title-slide slide level1 center">
-<h1>把圖並排排列</h1>
+<section id="把圖並排" class="title-slide slide level1 center">
+<h1>把圖並排</h1>
 
 </section>
-<section id="把圖並排排列-1" class="slide level2">
-<h2>把圖並排排列</h2>
-<p>在其核心，patchwork 多載了 <code>+</code> 運算子來組合 ggplot 物件。把兩張圖放在 <code>+</code> 的兩側，便把它們拼裝成一個聯合的呈現：</p>
+<section id="兩張圖一個運算子" class="slide level2">
+<h2>兩張圖，一個運算子</h2>
+<p><code>patchwork</code> 給 <code>+</code> 加了第二層意思。把一張圖加到另一張圖上，得到的是一個拼裝，而不是一個錯誤訊息。</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb2"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb2-1"><a href=""></a>p1 <span class="sc">+</span> p2</span></code></pre></div><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="sourceCode cell-code" id="cb2"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb2-1"><a href=""></a>economy <span class="sc">+</span> counts</span></code><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch9-zh_files/figure-revealjs/unnamed-chunk-2-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:75.0%"></section>
+<img data-src="ch9-zh_files/figure-revealjs/two-plots-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
 <section class="slide level2">
 
-<p>當沒有明確指定布局時，patchwork 套用與 <code>facet_wrap()</code> 相同的啟發式來決定列數與欄數。加入三張圖會產生 1 × 3 的格網；四張圖則產生 2 × 2 的格網：</p>
+<p>兩張圖本身都沒有改變。各自仍有自己的座標軸、自己的尺度、自己的圖例。改變的是兩者現在成了一個物件，會以一張圖的形式印出，也能用一次 <code>ggsave()</code> 存起來。</p>
+<p>整個想法就是這樣。先把每張圖單獨做到正確，然後再組合。</p>
+</section>
+<section id="超過兩張" class="slide level2">
+<h2>超過兩張</h2>
+<p>繼續加下去。如果沒有進一步指示，<code>patchwork</code> 會替你決定格網，用的是 <code>facet_wrap()</code> 決定列數與欄數的同一套規則。</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb3"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb3-1"><a href=""></a>p1 <span class="sc">+</span> p2 <span class="sc">+</span> p3 <span class="sc">+</span> p4</span></code></pre></div><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="sourceCode cell-code" id="cb3"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb3-1"><a href=""></a>economy <span class="sc">+</span> counts <span class="sc">+</span> densities <span class="sc">+</span> means</span></code><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch9-zh_files/figure-revealjs/unnamed-chunk-3-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:80.0%"></section>
+<img data-src="ch9-zh_files/figure-revealjs/four-plots-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:58.0%"></section>
 <section class="slide level2">
 
-<p><strong>自動對齊</strong></p>
-<p>patchwork 把所有拼裝面板的繪圖區域加以對齊。在上面 2 × 2 的例子中，請注意：</p>
+<p>三張圖會排成一列三格，四張圖則排成二乘二。規則是盡量接近正方形。</p>
+<p>請看邊緣，不要只看圖。左邊兩個面板的水平起點完全一致，即使 <code>densities</code> 的刻度標籤比 <code>economy</code> 的寬。上面兩個面板高度相同，即使其中只有一個有圖例。</p>
+</section>
+<section id="對齊才是重點" class="slide level2">
+<h2>對齊才是重點</h2>
+<p>要靠手工做到這件事很煩，而且資料一動就散掉。<code>patchwork</code> 每畫一次就重算一次。</p>
 <ul>
-<li>四個繪圖面板共享對齊的左右邊緣。</li>
-<li>兩個左側面板的 y 軸標題在垂直方向上對齊，即使 <code>p3</code> 的軸刻度標籤比 <code>p1</code> 的更寬。</li>
-<li>分面圖（例如 <code>p3</code>）被正確處理，無須任何手動調整。</li>
+<li><p>同一欄的面板共用左右邊界。</p></li>
+<li><p>同一列的面板共用上下邊界。</p></li>
+<li><p>軸標題彼此對齊，而不是各自遷就刻度標籤所需要的寬度。</p></li>
+<li><p>分面圖與圖例會被自然地吸收進格網，不需要特別處理。</p></li>
 </ul>
-<p>這種自動對齊是 patchwork 相較於手動版面方法的關鍵優勢之一。</p>
+<p>你買到的主要是對齊，運算子只是提出要求的方式。</p>
 </section>
-<section id="掌控布局" class="slide level2">
-<h2>掌控布局</h2>
-<p><strong><code>plot_layout()</code>——明確的格網規格</strong></p>
-<p>覆寫預設布局最直接的方式，是把 <code>plot_layout()</code> 附加到拼裝好的圖上。它的 <code>ncol</code> 與 <code>nrow</code> 引數分別設定欄數與列數：</p>
+<section id="指定列數與欄數" class="slide level2">
+<h2>指定列數與欄數</h2>
+<p>自動格網只是一個猜測。<code>plot_layout()</code> 可以取代它。把它加到拼裝上，然後設定 <code>ncol</code> 或 <code>nrow</code>。</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb4"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb4-1"><a href=""></a>p1 <span class="sc">+</span> p2 <span class="sc">+</span> p3 <span class="sc">+</span> <span class="fu">plot_layout</span>(<span class="at">ncol =</span> <span class="dv">2</span>)</span></code></pre></div><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="sourceCode cell-code" id="cb4"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb4-1"><a href=""></a>economy <span class="sc">+</span> counts <span class="sc">+</span> densities <span class="sc">+</span> <span class="fu">plot_layout</span>(<span class="at">ncol =</span> <span class="dv">2</span>)</span></code><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch9-zh_files/figure-revealjs/unnamed-chunk-4-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:75.0%"></section>
+<img data-src="ch9-zh_files/figure-revealjs/plot-layout-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:58.0%"></section>
 <section class="slide level2">
 
-<p><strong><code>|</code> 與 <code>/</code> 運算子——單列與單欄的捷徑</strong></p>
-<p>兩個專用運算子使常見的排列更易讀：</p>
+<p>三張圖放進兩欄，最後一格就空著。<code>patchwork</code> 仍然把空間分給三個面板，而不是硬把其中一張拉長去填那個洞。</p>
+<p><code>plot_layout()</code> 用 <code>+</code> 加上去，和任何 ggplot 元件一樣。它附著在整個拼裝上，而不是附著在它前面那張圖上。</p>
+</section>
+<section id="強制一列或一欄" class="slide level2">
+<h2>強制一列或一欄</h2>
+<p>另外兩個運算子處理最常見的情況。<code>|</code> 把所有圖排成一列，<code>/</code> 把所有圖疊成一欄。</p>
+<div class="cell" data-layout-align="center">
+<div class="sourceCode cell-code" id="cb5"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb5-1"><a href=""></a>economy <span class="sc">/</span> counts</span></code><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></pre></div>
+
+</div>
+<img data-src="ch9-zh_files/figure-revealjs/stack-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:45.0%"></section>
+<section class="slide level2">
+
+<div class="cell" data-layout-align="center">
+<div class="sourceCode cell-code" id="cb6"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb6-1"><a href=""></a>densities <span class="sc">|</span> means</span></code><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></pre></div>
+
+</div>
+<img data-src="ch9-zh_files/figure-revealjs/row-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
+<section class="slide level2">
+
+<p><code>|</code> 與 <code>/</code> 做的事不多於 <code>plot_layout(nrow = 1)</code> 與 <code>plot_layout(ncol = 1)</code>，但還是請用它們。讀的人可以從運算式的形狀直接看出圖的形狀，而藏在引數裡的布局做不到這件事。</p>
+<p>還要注意 <code>/</code> 的運算優先序高於 <code>|</code>，就像除法的優先序高於那條直線看起來的樣子。不確定的時候就加括號。</p>
+</section>
+<section id="相對大小" class="slide level2">
+<h2>相對大小</h2>
+<p>沒有特別指定時，各面板平分空間。<code>widths</code> 與 <code>heights</code> 接受一組相對大小。</p>
+<div class="cell" data-layout-align="center">
+<div class="sourceCode cell-code" id="cb7"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb7-1"><a href=""></a>economy <span class="sc">+</span> means <span class="sc">+</span> <span class="fu">plot_layout</span>(<span class="at">widths =</span> <span class="fu">c</span>(<span class="dv">2</span>, <span class="dv">1</span>))</span></code><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></pre></div>
+
+</div>
+<img data-src="ch9-zh_files/figure-revealjs/widths-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
+<section class="slide level2">
+
+<p>這些數字是比例，不是單位。<code>c(2, 1)</code> 的意思是第一欄的寬度是第二欄的兩倍，不論整張圖最後多大。</p>
+<p>當一個面板才是真正的重點、另一個只是佐證時，這就是解法。把空間給論點，讀者自然會跟著看過去。</p>
+</section>
+<section id="把運算子疊起來" class="slide level2">
+<h2>把運算子疊起來</h2>
+<p><code>|</code> 與 <code>/</code> 可以互相組合。用括號把子拼裝括起來，它在上一層就會像一張圖一樣運作。</p>
+<div class="cell" data-layout-align="center">
+<div class="sourceCode cell-code" id="cb8"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb8-1"><a href=""></a>densities <span class="sc">|</span> (counts <span class="sc">/</span> (economy <span class="sc">|</span> means))</span></code><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></pre></div>
+
+</div>
+<img data-src="ch9-zh_files/figure-revealjs/nested-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:62.0%"></section>
+<section class="slide level2">
+
+<p>由外往內讀。最外層是兩樣東西並排，右邊那樣是兩樣東西上下疊，下面那樣又是兩樣東西並排。</p>
+<p>這種寫法足以應付大多數不均勻的布局。它處理不了的是「某一面板橫跨三列格網中的兩列」，那要靠下一張投影片的做法。</p>
+</section>
+<section id="自由格式的布局" class="slide level2">
+<h2>自由格式的布局</h2>
+<p><code>plot_layout()</code> 還接受一個 <code>design</code> 引數。把格網直接寫成一段文字，一行一列，一個字元一格。</p>
+<p>每個不同的字母代表一張圖，<code>#</code> 表示這一格留白。同一個字母重複出現在好幾格，該圖就橫跨那幾格。</p>
+<p>字母是依照各圖被加入的順序指派的，所以 <code>A</code> 是運算式中的第一張圖，<code>B</code> 是第二張，依此類推。</p>
+</section>
+<section class="slide level2">
+
+<div class="cell" data-layout-align="center">
+<div class="sourceCode cell-code" id="cb9"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb9-1"><a href=""></a>layout <span class="ot">&lt;-</span> <span class="st">"</span></span>
+<span id="cb9-2"><a href=""></a><span class="st">AAB</span></span>
+<span id="cb9-3"><a href=""></a><span class="st">C#B</span></span>
+<span id="cb9-4"><a href=""></a><span class="st">CDD</span></span>
+<span id="cb9-5"><a href=""></a><span class="st">"</span></span>
+<span id="cb9-6"><a href=""></a></span>
+<span id="cb9-7"><a href=""></a>economy <span class="sc">+</span> counts <span class="sc">+</span> densities <span class="sc">+</span> means <span class="sc">+</span> <span class="fu">plot_layout</span>(<span class="at">design =</span> layout)</span></code><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></pre></div>
+
+</div>
+<img data-src="ch9-zh_files/figure-revealjs/design-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:52.0%"></section>
+<section class="slide level2">
+
+<p>於是 <code>economy</code> 佔住第一列左邊兩格，<code>counts</code> 沿著右欄跨過前兩列，<code>densities</code> 沿著左欄跨過後兩列，<code>means</code> 佔住右下角兩格。</p>
+<p>那段文字就是這張圖的縮影。這正是它比在腦中數列數與欄數更值得用的理由。</p>
+</section>
+<section id="收集圖例" class="slide level2">
+<h2>收集圖例</h2>
+<p>四張圖裡有三張把 <code>drv</code> 映射到 <code>fill</code>，所以三張都會畫出同一個圖例。同一個圖例印三份既浪費空間，也會誘導讀者去找一個根本不存在的差異。</p>
+<p><code>guides = "collect"</code> 把圖例從各面板裡拉出來，只放一次。</p>
+<div class="cell" data-layout-align="center">
+<div class="sourceCode cell-code" id="cb10"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb10-1"><a href=""></a>counts <span class="sc">+</span> densities <span class="sc">+</span> means <span class="sc">+</span> <span class="fu">plot_layout</span>(<span class="at">ncol =</span> <span class="dv">2</span>, <span class="at">guides =</span> <span class="st">"collect"</span>)</span></code><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></pre></div>
+
+</div>
+<img data-src="ch9-zh_files/figure-revealjs/collect-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:55.0%"></section>
+<section class="slide level2">
+
+<p>關於收集的運作方式，有兩點值得知道。</p>
+<p><code>patchwork</code> 比較的是畫出來的圖例，不是背後的尺度。兩個長得一模一樣的圖例會被併成一個，即使它們來自不同圖的不同尺度。只要外觀上有任何差異，兩個都會保留。</p>
+<p>收集到的圖例依整個拼裝的全域主題定位。加上 <code>&amp; theme(legend.position = "bottom")</code> 它就會移動，而面板的位置不受影響。</p>
+</section>
+<section id="讓圖例有地方住" class="slide level2">
+<h2>讓圖例有地方住</h2>
+<p>布局留下空格時，圖例可以放進那一格，不必擠到圖的外面。<code>guide_area()</code> 就是用來佔住那一格的。</p>
+<div class="cell" data-layout-align="center">
+<div class="sourceCode cell-code" id="cb11"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb11-1"><a href=""></a>counts <span class="sc">+</span> densities <span class="sc">+</span> means <span class="sc">+</span> <span class="fu">guide_area</span>() <span class="sc">+</span></span>
+<span id="cb11-2"><a href=""></a>  <span class="fu">plot_layout</span>(<span class="at">ncol =</span> <span class="dv">2</span>, <span class="at">guides =</span> <span class="st">"collect"</span>)</span></code><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></pre></div>
+
+</div>
+<img data-src="ch9-zh_files/figure-revealjs/guide-area-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:55.0%"></section>
+<section class="slide level2">
+
+<p><code>guide_area()</code> 像一張圖那樣佔住布局中的一個位置，所以也可以用 <code>design</code> 來安排它。沒有 <code>guides = "collect"</code> 時它什麼也不做，因為沒有東西可以放進去。</p>
+<p>三張圖排成二乘二時，這通常是那個空格最好的用途。面板變寬了，圖例也不再和面板搶版面。</p>
+</section>
+<section id="收集座標軸" class="slide level2">
+<h2>收集座標軸</h2>
+<p>重複的座標軸是另一種浪費。面板共用同一個尺度時，標籤只需要出現一次。</p>
+<div class="cell" data-layout-align="center">
+<div class="sourceCode cell-code" id="cb12"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb12-1"><a href=""></a>economy <span class="sc">+</span> means <span class="sc">+</span> <span class="fu">plot_layout</span>(<span class="at">axis_titles =</span> <span class="st">"collect"</span>)</span></code><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></pre></div>
+
+</div>
+<img data-src="ch9-zh_files/figure-revealjs/axis-titles-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"><p>兩個面板的縱軸都是 <code>hwy</code>，所以一個標題就夠了。<code>axes = "collect"</code> 走得更遠，連重複的刻度標籤也一併拿掉，但只有在尺度真的相同時這樣做才誠實。</p>
+</section>
+<section id="練習" class="slide level2">
+<h2>練習</h2>
+<ol type="1">
+<li><p>分別建出 <code>economy | counts</code> 與 <code>economy + counts</code> 並印出來。用一句話說明為什麼在這裡兩者看起來一樣，並舉出一個兩者會不一樣的情況。</p></li>
+<li><p>把四張圖用 <code>plot_layout(nrow = 2, byrow = FALSE)</code> 拼起來。說出每張圖各自落在哪裡，以及 <code>byrow</code> 控制的是什麼。</p></li>
+<li><p>把 <code>economy + densities</code> 畫兩次，一次用 <code>widths = c(1, 2)</code>，一次用 <code>widths = c(3, 1)</code>。哪一個版本讓密度面板讀得出東西？為此你放棄了什麼？</p></li>
+</ol>
+</section>
+<section class="slide level2">
+
+<ol start="4" type="1">
+<li><p>寫一個 <code>design</code> 字串，讓 <code>means</code> 橫跨整個最下列，而 <code>economy</code>、<code>counts</code> 與 <code>densities</code> 並排在它上方。畫出來驗證你的答案。</p></li>
+<li><p>把三張帶有 <code>drv</code> 圖例的圖用 <code>guides = "collect"</code> 組合起來。接著把其中一張改成用 <code>colour</code> 而非 <code>fill</code>，再組合一次。收集後還是只剩一個圖例嗎？為什麼？</p></li>
+<li><p>在二乘二布局的空格放上 <code>guide_area()</code>，然後把 <code>guides = "collect"</code> 拿掉。描述發生了什麼，並說明這告訴你這兩個引數的生效順序為何。</p></li>
+</ol>
+</section>
+<section id="伸手改一個面板" class="slide level2">
+<h2>伸手改一個面板</h2>
+<p>拼裝在被畫出來之前，裡面裝的仍然是一張張圖。雙中括號依加入順序索引它們。</p>
+<div class="cell" data-layout-align="center">
+<div class="sourceCode cell-code" id="cb13"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb13-1"><a href=""></a>pair <span class="ot">&lt;-</span> economy <span class="sc">+</span> means</span>
+<span id="cb13-2"><a href=""></a>pair[[<span class="dv">2</span>]] <span class="ot">&lt;-</span> pair[[<span class="dv">2</span>]] <span class="sc">+</span> <span class="fu">theme_light</span>()</span>
+<span id="cb13-3"><a href=""></a>pair</span></code><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></pre></div>
+
+</div>
+<img data-src="ch9-zh_files/figure-revealjs/index-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
+<section class="slide level2">
+
+<p>這行程式讀起來就是一般的 R 取代語法。取出第二個元素，加點東西上去，再放回去。位置二上的圖換成了另一張圖，拼裝的其他部分毫髮無傷。</p>
+<p>當某一個面板真的需要不同待遇時就用它。地圖要換主題，唯一有圖例的那一格要換圖例位置，或某個註解只屬於某一格。</p>
+</section>
+<section id="一次改掉每個面板" class="slide level2">
+<h2>一次改掉每個面板</h2>
+<p>一格一格改會寫得很長。<code>&amp;</code> 運算子把同一樣東西加到拼裝裡的每一張圖上。</p>
+<div class="cell" data-layout-align="center">
+<div class="sourceCode cell-code" id="cb14"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb14-1"><a href=""></a>economy <span class="sc">+</span> means <span class="sc">&amp;</span> <span class="fu">theme_minimal</span>()</span></code><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></pre></div>
+
+</div>
+<img data-src="ch9-zh_files/figure-revealjs/amp-theme-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
+<section class="slide level2">
+
+<p><code>+</code> 與 <code>&amp;</code> 的差別值得背起來，因為很容易弄錯，而且弄錯的結果是一張「差一點就對」的圖。</p>
 <ul>
-<li><code>p1 | p2</code>——強制單一<strong>列</strong>（所有圖水平放置）。</li>
-<li><code>p1 / p2</code>——強制單一<strong>欄</strong>（所有圖垂直堆疊）。</li>
+<li><p><code>+</code> 加到拼裝裡的<strong>最後一張圖</strong>，只有那一格會變。</p></li>
+<li><p><code>&amp;</code> 加到<strong>每一張圖</strong>，也加到拼裝自己的主題上。</p></li>
 </ul>
+<p>試試 <code>economy + means + theme_minimal()</code> 再比較看看。散佈圖維持灰底而長條圖不是，這幾乎不會是任何人想要的結果。</p>
+</section>
+<section id="讓尺度可以比較" class="slide level2">
+<h2>讓尺度可以比較</h2>
+<p>最值得廣播的東西是尺度。共用同一個變數的面板應該共用它的範圍，否則兩根一樣高的長條代表的是兩個不同的數字。</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb5"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb5-1"><a href=""></a>p1 <span class="sc">/</span> p2</span></code></pre></div><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="sourceCode cell-code" id="cb15"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb15-1"><a href=""></a>economy <span class="sc">+</span> means <span class="sc">&amp;</span> <span class="fu">scale_y_continuous</span>(<span class="at">limits =</span> <span class="fu">c</span>(<span class="dv">0</span>, <span class="dv">45</span>))</span></code><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch9-zh_files/figure-revealjs/unnamed-chunk-5-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:70.0%"></section>
+<img data-src="ch9-zh_files/figure-revealjs/amp-scale-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
 <section class="slide level2">
 
+<p>現在兩個縱軸都從 0 到 45，面板可以直接互相比較。</p>
+<p>第二章的那個警告在這裡同樣適用。<code>limits</code> 是把範圍外的觀測值丟掉，不是拉近視角，所以圖層計算出來的東西都是用剩下的資料算的。面板裡有平滑曲線或摘要統計時，請改廣播 <code>coord_cartesian()</code>。</p>
+</section>
+<section id="屬於整張圖的標題" class="slide level2">
+<h2>屬於整張圖的標題</h2>
+<p>圖一旦被拼起來，就會被當成一張圖來讀，所以標題屬於整個拼裝，而不屬於任何一個面板。<code>plot_annotation()</code> 負責把它掛上去。</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb6"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb6-1"><a href=""></a>p3 <span class="sc">|</span> p4</span></code></pre></div><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="sourceCode cell-code" id="cb16"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb16-1"><a href=""></a>annotated <span class="ot">&lt;-</span> densities <span class="sc">+</span> means <span class="sc">+</span> <span class="fu">plot_annotation</span>(</span>
+<span id="cb16-2"><a href=""></a>  <span class="at">title =</span> <span class="st">"驅動方式與高速公路燃油經濟性"</span>,</span>
+<span id="cb16-3"><a href=""></a>  <span class="at">caption =</span> <span class="st">"資料來源：ggplot2 內建的 mpg"</span></span>
+<span id="cb16-4"><a href=""></a>)</span>
+<span id="cb16-5"><a href=""></a>annotated</span></code><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch9-zh_files/figure-revealjs/unnamed-chunk-6-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:75.0%"><p>在底層，<code>|</code> 與 <code>/</code> 分別是 <code>plot_layout(nrow = 1)</code> 與 <code>plot_layout(ncol = 1)</code> 的語法糖，但使用它們能讓人在閱讀程式碼時立即看清布局的預期結構。</p>
+<img data-src="ch9-zh_files/figure-revealjs/annotation-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
+<section class="slide level2">
+
+<p><code>plot_annotation()</code> 接受 <code>title</code>、<code>subtitle</code> 與 <code>caption</code>，它們的行為就像高一層的 <code>labs()</code>。標題在所有東西之上，圖說在所有東西之下，兩者都不綁定任何面板。</p>
+<p>仍然需要自己標題的面板可以保留它。兩個層級並存，而這正是正式出版的圖常見的標示方式。</p>
+</section>
+<section id="替標註設定樣式" class="slide level2">
+<h2>替標註設定樣式</h2>
+<p><code>plot_annotation()</code> 的 <code>theme</code> 引數只控制拼裝自己的文字，其餘一概不動。</p>
+<div class="cell" data-layout-align="center">
+<div class="sourceCode cell-code" id="cb17"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb17-1"><a href=""></a>annotated <span class="sc">+</span> <span class="fu">plot_annotation</span>(</span>
+<span id="cb17-2"><a href=""></a>  <span class="at">theme =</span> <span class="fu">theme</span>(<span class="at">plot.title =</span> <span class="fu">element_text</span>(<span class="at">face =</span> <span class="st">"bold"</span>, <span class="at">hjust =</span> <span class="fl">0.5</span>))</span>
+<span id="cb17-3"><a href=""></a>)</span></code><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></pre></div>
+
+</div>
+<img data-src="ch9-zh_files/figure-revealjs/annotation-theme-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"><p>面板完全沒變，只有那個總標題移了位置、換了字重。</p>
 </section>
 <section class="slide level2">
 
-<p><strong>巢狀布局</strong></p>
-<p><code>|</code> 與 <code>/</code> 運算子可巢狀在括號內，以建構複雜、非均勻的布局：</p>
+<p>要連面板一起改，就用 <code>&amp;</code> 廣播。它會同時打到每一張圖與拼裝的主題。</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb7"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb7-1"><a href=""></a>p3 <span class="sc">|</span> (p2 <span class="sc">/</span> (p1 <span class="sc">|</span> p4))</span></code></pre></div><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="sourceCode cell-code" id="cb18"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb18-1"><a href=""></a>annotated <span class="sc">&amp;</span> <span class="fu">theme</span>(<span class="at">text =</span> <span class="fu">element_text</span>(<span class="at">face =</span> <span class="st">"bold"</span>))</span></code><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch9-zh_files/figure-revealjs/unnamed-chunk-7-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:80.0%"><p>由左至右閱讀這個表達式：<code>p3</code> 占據圖的左半；右半在垂直方向被切分為上方的 <code>p2</code> 與下方 <code>p1</code> 與 <code>p4</code> 的並排排列。</p>
+<img data-src="ch9-zh_files/figure-revealjs/annotation-amp-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"><p>標題變粗是因為拼裝的主題變了，軸標籤變粗是因為每一張圖的主題也變了。</p>
+</section>
+<section id="替面板加標籤" class="slide level2">
+<h2>替面板加標籤</h2>
+<p>正式出版的多面板圖都會替面板編號，好讓圖說可以指名其中一格。<code>tag_levels</code> 會依照各圖被加入的順序，自動完成編號。</p>
+<div class="cell" data-layout-align="center">
+<div class="sourceCode cell-code" id="cb19"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb19-1"><a href=""></a>tagged <span class="ot">&lt;-</span> economy <span class="sc">|</span> (densities <span class="sc">/</span> means)</span>
+<span id="cb19-2"><a href=""></a>tagged <span class="sc">+</span> <span class="fu">plot_annotation</span>(<span class="at">tag_levels =</span> <span class="st">"I"</span>)</span></code><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></pre></div>
+
+</div>
+<img data-src="ch9-zh_files/figure-revealjs/tags-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:62.0%"></section>
+<section class="slide level2">
+
+<p><code>"I"</code> 給的是大寫羅馬數字，其他選項是 <code>"A"</code>、<code>"a"</code> 與 <code>"1"</code>。</p>
+<p><code>tag_prefix</code>、<code>tag_suffix</code> 與 <code>tag_sep</code> 可以加上裝飾，例如 <code>tag_prefix = "Fig. "</code> 會得到 <code>Fig. I</code> 與 <code>Fig. II</code>。</p>
+<p>自動標籤的價值在於它禁得起修改。搬動一個面板、重跑一次，編號就自己更新。手打的標籤做不到。</p>
+</section>
+<section id="兩層標籤" class="slide level2">
+<h2>兩層標籤</h2>
+<p>巢狀的拼裝可以標兩層。用 <code>plot_layout(tag_level = "new")</code> 標記內層拼裝，再給 <code>tag_levels</code> 每一層各一個方案。</p>
+<div class="cell" data-layout-align="center">
+<div class="sourceCode cell-code" id="cb20"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb20-1"><a href=""></a>tagged[[<span class="dv">2</span>]] <span class="ot">&lt;-</span> tagged[[<span class="dv">2</span>]] <span class="sc">+</span> <span class="fu">plot_layout</span>(<span class="at">tag_level =</span> <span class="st">"new"</span>)</span>
+<span id="cb20-2"><a href=""></a>tagged <span class="sc">+</span> <span class="fu">plot_annotation</span>(<span class="at">tag_levels =</span> <span class="fu">c</span>(<span class="st">"I"</span>, <span class="st">"a"</span>))</span></code><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></pre></div>
+
+</div>
+<img data-src="ch9-zh_files/figure-revealjs/nested-tags-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:62.0%"></section>
+<section class="slide level2">
+
+<p>外層用羅馬數字數，內層用字母數，所以上下疊的那兩格變成 <code>IIa</code> 與 <code>IIb</code>。</p>
+<p>一張圖底下帶著一組相關的子面板時，期刊圖說要的就是這種寫法。用兩個引數換到它，比小心翼翼地手打划算得多。</p>
+</section>
+<section id="練習-1" class="slide level2">
+<h2>練習</h2>
+<ol type="1">
+<li><p>建出 <code>economy + counts + densities</code>，然後只用雙中括號索引，把中間那一格的圖例改成水平擺放。說明為什麼這裡用 <code>&amp;</code> 是錯的工具。</p></li>
+<li><p>對同一個拼裝套用 <code>theme_minimal()</code> 兩次，一次用 <code>+</code>，一次用 <code>&amp;</code>。用一句話描述差別，再寫出你選擇兩者的規則。</p></li>
+<li><p>把 <code>economy</code> 與 <code>means</code> 組合起來，廣播 <code>coord_cartesian(ylim = c(10, 45))</code>，然後改成廣播 <code>scale_y_continuous(limits = c(10, 45))</code>。哪一個面板的訊息改變了？為什麼？</p></li>
+</ol>
 </section>
 <section class="slide level2">
 
-<p><strong><code>design</code>——自由形式的布局規格</strong></p>
-<p>對於無法以巢狀的列與欄描述的布局，<code>plot_layout()</code> 接受一個 <code>design</code> 引數——一個多行的字元字串，其中每個字母識別一張圖，而 <code>#</code> 標記一個空白儲存格：</p>
-</section>
-<section class="slide level2">
-
-<div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb8"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb8-1"><a href=""></a>layout <span class="ot">&lt;-</span> <span class="st">"</span></span>
-<span id="cb8-2"><a href=""></a><span class="st">AAB</span></span>
-<span id="cb8-3"><a href=""></a><span class="st">C#B</span></span>
-<span id="cb8-4"><a href=""></a><span class="st">CDD</span></span>
-<span id="cb8-5"><a href=""></a><span class="st">"</span></span>
-<span id="cb8-6"><a href=""></a></span>
-<span id="cb8-7"><a href=""></a>p1 <span class="sc">+</span> p2 <span class="sc">+</span> p3 <span class="sc">+</span> p4 <span class="sc">+</span> <span class="fu">plot_layout</span>(<span class="at">design =</span> layout)</span></code></pre></div><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></div>
-
-</div>
-<img data-src="ch9-zh_files/figure-revealjs/unnamed-chunk-8-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:80.0%"><p>每個字母依各圖以 <code>+</code> 加入的順序對應到一張圖。在這裡：<code>p1</code> 橫跨左上的兩個儲存格，<code>p2</code> 占據右欄橫跨第 1 與第 2 列，<code>p3</code> 橫跨第 2 與第 3 列的左欄，而 <code>p4</code> 橫跨右下的兩個儲存格。</p>
-</section>
-<section class="slide level2">
-
-<p><strong>收集圖例——<code>guides = "collect"</code></strong></p>
-<p>當多個面板共享相同的美學映射時，它們的圖例完全相同，全部顯示出來會浪費空間。在 <code>plot_layout()</code> 中設定 <code>guides = "collect"</code>，會把所有指引收集到單一位置，移除完全重複者，並依全域主題定位它們：</p>
-<div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb9"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb9-1"><a href=""></a>p1 <span class="sc">+</span> p2 <span class="sc">+</span> p3 <span class="sc">+</span> <span class="fu">plot_layout</span>(<span class="at">ncol =</span> <span class="dv">2</span>, <span class="at">guides =</span> <span class="st">"collect"</span>)</span></code></pre></div><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></div>
-
-</div>
-<img data-src="ch9-zh_files/figure-revealjs/unnamed-chunk-9-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:80.0%"></section>
-<section class="slide level2">
-
-<p><strong><code>guide_area()</code>——把收集到的指引放進空白處</strong></p>
-<p>如果布局包含一個空白儲存格（design 字串中的 <code>#</code>），那個空間可被用來容納收集到的指引，而非把它們放在圖的邊界之外。<code>guide_area()</code> 專為此保留一個圖大小的位置：</p>
-<div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb10"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb10-1"><a href=""></a>p1 <span class="sc">+</span> p2 <span class="sc">+</span> p3 <span class="sc">+</span> <span class="fu">guide_area</span>() <span class="sc">+</span> <span class="fu">plot_layout</span>(<span class="at">ncol =</span> <span class="dv">2</span>, <span class="at">guides =</span> <span class="st">"collect"</span>)</span></code></pre></div><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></div>
-
-</div>
-<img data-src="ch9-zh_files/figure-revealjs/unnamed-chunk-10-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:80.0%"><p>2 × 2 格網中的第四個位置如今被收集到的圖例占據，而非空白的留白。</p>
-</section>
-<section id="修改子圖" class="slide level2">
-<h2>修改子圖</h2>
-<p><strong>用 <code>[[]]</code> 索引個別面板</strong></p>
-<p>由於拼裝好的圖在被呈現之前仍是標準的 ggplot 物件，個別的子圖可用 <code>[[]]</code> 雙中括號索引擷取、修改並重新插入。索引對應到該圖在拼裝中的位置（由左至右、由上至下）：</p>
-<div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb11"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb11-1"><a href=""></a>p12 <span class="ot">&lt;-</span> p1 <span class="sc">+</span> p2</span>
-<span id="cb11-2"><a href=""></a>p12[[<span class="dv">2</span>]] <span class="ot">&lt;-</span> p12[[<span class="dv">2</span>]] <span class="sc">+</span> <span class="fu">theme_light</span>()</span>
-<span id="cb11-3"><a href=""></a>p12</span></code></pre></div><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></div>
-
-</div>
-<img data-src="ch9-zh_files/figure-revealjs/unnamed-chunk-11-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:75.0%"><p><code>p12[[2]]</code> 取得第二張圖（<code>p2</code>），套用 <code>theme_light()</code>，並把修改後的版本存回位置 2。</p>
-</section>
-<section class="slide level2">
-
-<p><strong><code>&amp;</code> 運算子——把修改套用到所有子圖</strong></p>
-<p>逐一修改每個子圖很冗長。<code>&amp;</code> 運算子把任何 ggplot2 的添加——主題、尺度、座標系統——同時廣播到拼裝中的<strong>每一個子圖</strong>：</p>
-<div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb12"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb12-1"><a href=""></a>p1 <span class="sc">+</span> p4 <span class="sc">&amp;</span> <span class="fu">theme_minimal</span>()</span></code></pre></div><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></div>
-
-</div>
-<img data-src="ch9-zh_files/figure-revealjs/unnamed-chunk-12-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:75.0%"></section>
-<section class="slide level2">
-
-<p><strong>用 <code>&amp;</code> 同步座標軸</strong></p>
-<p><code>&amp;</code> 在強制讓顯示相同變數的面板共享同一軸範圍時特別有用。把相同的 <code>scale_y_continuous()</code> 套用到所有圖，可確保 y 軸能直接比較：</p>
-<div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb13"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb13-1"><a href=""></a>p1 <span class="sc">+</span> p4 <span class="sc">&amp;</span> <span class="fu">scale_y_continuous</span>(<span class="at">limits =</span> <span class="fu">c</span>(<span class="dv">0</span>, <span class="dv">45</span>))</span></code></pre></div><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></div>
-
-</div>
-<img data-src="ch9-zh_files/figure-revealjs/unnamed-chunk-13-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:75.0%"></section>
-<section id="加上標註" class="slide level2">
-<h2>加上標註</h2>
-<p><strong><code>plot_annotation()</code>——整個拼裝的標題與圖說</strong></p>
-<p>一旦多張圖被組合，它們便作為單一個視覺單元運作。描述這個複合圖——而非任何個別面板——的標題、副標題與圖說，應該用 <code>plot_annotation()</code> 附加到拼裝上：</p>
-<div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb14"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb14-1"><a href=""></a>p34 <span class="ot">&lt;-</span> p3 <span class="sc">+</span> p4 <span class="sc">+</span> <span class="fu">plot_annotation</span>(</span>
-<span id="cb14-2"><a href=""></a>  <span class="at">title   =</span> <span class="st">"細看驅動系統對車輛的影響"</span>,</span>
-<span id="cb14-3"><a href=""></a>  <span class="at">caption =</span> <span class="st">"來源：ggplot2 中的 mpg 資料集"</span></span>
-<span id="cb14-4"><a href=""></a>)</span>
-<span id="cb14-5"><a href=""></a>p34</span></code></pre></div><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></div>
-
-</div>
-<img data-src="ch9-zh_files/figure-revealjs/unnamed-chunk-14-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:75.0%"></section>
-<section class="slide level2">
-
-<p><strong>為標註文字套用主題</strong></p>
-<p><code>plot_annotation()</code> 的 <code>theme</code> 引數控制複合層級之標題、副標題與圖說的字體樣式，獨立於子圖的主題之外：</p>
-<div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb15"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb15-1"><a href=""></a>p34 <span class="sc">+</span> <span class="fu">plot_annotation</span>(<span class="at">theme =</span> <span class="fu">theme_gray</span>(<span class="at">base_family =</span> <span class="st">"mono"</span>))</span></code></pre></div><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></div>
-
-</div>
-<img data-src="ch9-zh_files/figure-revealjs/unnamed-chunk-15-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:75.0%"></section>
-<section class="slide level2">
-
-<p>要一步把相同的主題同時套用到標註文字與所有子圖面板，請用 <code>&amp;</code> 搭配一個主題物件。這會同時修改全域主題（它支配標註的字體）與每個子圖的主題：</p>
-<div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb16"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb16-1"><a href=""></a>p34 <span class="sc">&amp;</span> <span class="fu">theme_gray</span>(<span class="at">base_family =</span> <span class="st">"mono"</span>)</span></code></pre></div><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></div>
-
-</div>
-<img data-src="ch9-zh_files/figure-revealjs/unnamed-chunk-16-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:75.0%"></section>
-<section class="slide level2">
-
-<p><strong><code>tag_levels</code>——自動的子圖標籤</strong></p>
-<p>在科學出版品中，多面板圖慣以字母或數字（A、B、C…… 或 I、II、III……）標示，使圖說能指涉特定面板。patchwork 用 <code>plot_annotation()</code> 的 <code>tag_levels</code> 引數把這自動化：</p>
-<div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb17"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb17-1"><a href=""></a>p123 <span class="ot">&lt;-</span> p1 <span class="sc">|</span> (p2 <span class="sc">/</span> p3)</span>
-<span id="cb17-2"><a href=""></a>p123 <span class="sc">+</span> <span class="fu">plot_annotation</span>(<span class="at">tag_levels =</span> <span class="st">"I"</span>)   <span class="co"># 大寫羅馬數字</span></span></code></pre></div><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></div>
-
-</div>
-<img data-src="ch9-zh_files/figure-revealjs/unnamed-chunk-17-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:75.0%"><p>其他可接受的值有 <code>"A"</code>（大寫拉丁字母）、<code>"a"</code>（小寫拉丁字母）與 <code>"1"</code>（阿拉伯數字）。</p>
-</section>
-<section class="slide level2">
-
-<p><strong>巢狀的標籤層級</strong></p>
-<p>對於包含巢狀 patchwork 的拼裝，可用 <code>plot_layout(tag_level = "new")</code> 在內層拼裝上啟用第二個標示層級。<code>plot_annotation()</code> 的 <code>tag_levels</code> 引數於是接受一個向量，指定每一層級的標示方案：</p>
-<div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb18"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb18-1"><a href=""></a>p123[[<span class="dv">2</span>]] <span class="ot">&lt;-</span> p123[[<span class="dv">2</span>]] <span class="sc">+</span> <span class="fu">plot_layout</span>(<span class="at">tag_level =</span> <span class="st">"new"</span>)</span>
-<span id="cb18-2"><a href=""></a>p123 <span class="sc">+</span> <span class="fu">plot_annotation</span>(<span class="at">tag_levels =</span> <span class="fu">c</span>(<span class="st">"I"</span>, <span class="st">"a"</span>))</span></code></pre></div><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></div>
-
-</div>
-<img data-src="ch9-zh_files/figure-revealjs/unnamed-chunk-18-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:75.0%"><p>外層使用大寫羅馬數字（I、II、……），內層使用小寫拉丁字母（a、b、……），為兩個巢狀面板產生諸如「IIa」與「IIb」的標籤。</p>
+<ol start="4" type="1">
+<li><p>用 <code>plot_annotation()</code> 給拼裝一個標題，再用 <code>labs()</code> 給其中一個面板另一個標題。畫出來，並描述讀者要如何分辨這兩者。</p></li>
+<li><p>把一個四面板的拼裝依序用 <code>"1"</code>、<code>"A"</code>，以及 <code>tag_levels = "a"</code> 搭配 <code>tag_prefix = "("</code> 與 <code>tag_suffix = ")"</code> 標籤。你會把哪一版放進報告？理由是什麼？</p></li>
+<li><p>不動 <code>plot_annotation()</code> 的呼叫，把拼裝裡各圖的順序調換。確認標籤跟著新順序走，並說明這暗示標籤是在什麼時候算出來的。</p></li>
+</ol>
 </section></section>
 <section>
-<section id="把圖疊在彼此之上" class="title-slide slide level1 center">
-<h1>把圖疊在彼此之上</h1>
+<section id="把圖疊在一起" class="title-slide slide level1 center">
+<h1>把圖疊在一起</h1>
 
 </section>
-<section id="把圖疊在彼此之上-1" class="slide level2">
-<h2>把圖疊在彼此之上</h2>
-<p>並排布局把圖放在頁面互不重疊的區域。一個截然不同的使用情境是<strong>嵌入圖（insets）</strong>——放置<em>在</em>較大背景圖<em>之上</em>的小型輔助圖。patchwork 透過 <code>inset_element()</code> 函式處理這點。</p>
-<p><code>inset_element()</code> 把一張圖標記為要疊加在拼裝中<strong>緊接在前</strong>那張圖上的嵌入圖。它的四個必要引數指定嵌入圖的邊界：</p>
-</section>
-<section class="slide level2">
-
-<div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb19"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb19-1"><a href=""></a>p1 <span class="sc">+</span> <span class="fu">inset_element</span>(p2, <span class="at">left =</span> <span class="fl">0.5</span>, <span class="at">bottom =</span> <span class="fl">0.4</span>, <span class="at">right =</span> <span class="fl">0.9</span>, <span class="at">top =</span> <span class="fl">0.95</span>)</span></code></pre></div><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></div>
-
-</div>
-<img data-src="ch9-zh_files/figure-revealjs/unnamed-chunk-19-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:75.0%"></section>
-<section class="slide level2">
-
-<p><strong>位置單位與 <code>align_to</code> 引數</strong></p>
-<p>預設情況下，<code>left</code>、<code>right</code>、<code>top</code> 與 <code>bottom</code> 以 <code>npc</code>（標準化父座標，Normalised Parent Coordinates）表示，它們在背景圖的<strong>面板區域</strong>上從 0 跑到 1。要把嵌入圖相對於<strong>完整繪圖區域</strong>（包括軸標題與標籤）定位，請設定 <code>align_to = "full"</code>。</p>
-<p>任何 <code>grid::unit()</code> 類型都被接受，使精確的度量定位成為可能。下面的例子把嵌入圖恰好放在完整圖右上角 15 公釐處：</p>
+<section id="嵌入圖" class="slide level2">
+<h2>嵌入圖</h2>
+<p>並排布局讓每張圖各有各的地盤，嵌入圖剛好相反。它把一張小圖放在一張大圖上面，落在大圖自己的範圍之內。</p>
+<p>當那張小圖是背景資訊而不是另一個結果時，嵌入圖才划得來。局部圖旁邊的全域地圖、放大軸旁邊的完整範圍、估計值旁邊的樣本數，都屬於這一類。</p>
+<p><code>inset_element()</code> 把一張圖標記成「緊鄰前一張圖的嵌入圖」，四個位置引數則說明它放在哪裡。</p>
 </section>
 <section class="slide level2">
 
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb20"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb20-1"><a href=""></a>p1 <span class="sc">+</span></span>
-<span id="cb20-2"><a href=""></a>  <span class="fu">inset_element</span>(</span>
-<span id="cb20-3"><a href=""></a>    p2,</span>
-<span id="cb20-4"><a href=""></a>    <span class="at">left   =</span> <span class="fl">0.4</span>,</span>
-<span id="cb20-5"><a href=""></a>    <span class="at">bottom =</span> <span class="fl">0.4</span>,</span>
-<span id="cb20-6"><a href=""></a>    <span class="at">right  =</span> <span class="fu">unit</span>(<span class="dv">1</span>, <span class="st">"npc"</span>) <span class="sc">-</span> <span class="fu">unit</span>(<span class="dv">15</span>, <span class="st">"mm"</span>),</span>
-<span id="cb20-7"><a href=""></a>    <span class="at">top    =</span> <span class="fu">unit</span>(<span class="dv">1</span>, <span class="st">"npc"</span>) <span class="sc">-</span> <span class="fu">unit</span>(<span class="dv">15</span>, <span class="st">"mm"</span>),</span>
-<span id="cb20-8"><a href=""></a>    <span class="at">align_to =</span> <span class="st">"full"</span></span>
-<span id="cb20-9"><a href=""></a>  )</span></code></pre></div><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="sourceCode cell-code" id="cb21"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb21-1"><a href=""></a>economy <span class="sc">+</span> <span class="fu">inset_element</span>(means, <span class="at">left =</span> <span class="fl">0.5</span>, <span class="at">bottom =</span> <span class="fl">0.45</span>, <span class="at">right =</span> <span class="fl">0.98</span>, <span class="at">top =</span> <span class="fl">0.98</span>)</span></code><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch9-zh_files/figure-revealjs/unnamed-chunk-20-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:75.0%"></section>
+<img data-src="ch9-zh_files/figure-revealjs/inset-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
 <section class="slide level2">
 
-<p><strong>嵌入圖不限於單一 ggplot</strong></p>
-<p>任何 <code>wrap_elements()</code> 能處理的圖形物件——包括一個巢狀的 patchwork 拼裝——都可作為嵌入圖。下面的例子把一個堆疊的雙面板 patchwork（<code>p2 / p4</code>）嵌入到 <code>p1</code> 上：</p>
-<div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb21"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb21-1"><a href=""></a>p24 <span class="ot">&lt;-</span> p2 <span class="sc">/</span> p4 <span class="sc">+</span> <span class="fu">plot_layout</span>(<span class="at">guides =</span> <span class="st">"collect"</span>)</span>
-<span id="cb21-2"><a href=""></a>p1 <span class="sc">+</span> <span class="fu">inset_element</span>(p24, <span class="at">left =</span> <span class="fl">0.5</span>, <span class="at">bottom =</span> <span class="fl">0.05</span>, <span class="at">right =</span> <span class="fl">0.95</span>, <span class="at">top =</span> <span class="fl">0.9</span>)</span></code></pre></div><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></div>
-
-</div>
-<img data-src="ch9-zh_files/figure-revealjs/unnamed-chunk-21-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:75.0%"></section>
+<p><strong>這些數字是什麼</strong></p>
+<p>預設情況下，這四個數字是背景圖<strong>面板</strong>的比例，也就是座標軸之內那塊灰色矩形。0 是左緣或下緣，1 是右緣或上緣。</p>
+<p>設 <code>align_to = "full"</code> 就改以整張圖為基準，把軸標籤與軸標題也算進去。當嵌入圖該貼在整張圖的角落、而不是資料區的角落時，就用它。</p>
+<p>比例也可以換成任何 <code>grid::unit()</code>，這樣就能讓嵌入圖不論圖多大，都固定離邊緣一段距離。</p>
+</section>
 <section class="slide level2">
 
-<p><strong>拼裝後修改嵌入圖</strong></p>
-<p>嵌入圖在呈現之前都仍是活的 patchwork 子圖，因此 <code>&amp;</code> 運算子會同時把修改套用到背景圖與嵌入圖：</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb22"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb22-1"><a href=""></a>p12 <span class="ot">&lt;-</span> p1 <span class="sc">+</span> <span class="fu">inset_element</span>(p2, <span class="at">left =</span> <span class="fl">0.5</span>, <span class="at">bottom =</span> <span class="fl">0.5</span>, <span class="at">right =</span> <span class="fl">0.9</span>, <span class="at">top =</span> <span class="fl">0.95</span>)</span>
-<span id="cb22-2"><a href=""></a>p12 <span class="sc">&amp;</span> <span class="fu">theme_bw</span>()</span></code></pre></div><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="sourceCode cell-code" id="cb22"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb22-1"><a href=""></a>economy <span class="sc">+</span></span>
+<span id="cb22-2"><a href=""></a>  <span class="fu">inset_element</span>(</span>
+<span id="cb22-3"><a href=""></a>    means,</span>
+<span id="cb22-4"><a href=""></a>    <span class="at">left =</span> <span class="fl">0.45</span>,</span>
+<span id="cb22-5"><a href=""></a>    <span class="at">bottom =</span> <span class="fl">0.45</span>,</span>
+<span id="cb22-6"><a href=""></a>    <span class="at">right =</span> <span class="fu">unit</span>(<span class="dv">1</span>, <span class="st">"npc"</span>) <span class="sc">-</span> <span class="fu">unit</span>(<span class="dv">10</span>, <span class="st">"mm"</span>),</span>
+<span id="cb22-7"><a href=""></a>    <span class="at">top =</span> <span class="fu">unit</span>(<span class="dv">1</span>, <span class="st">"npc"</span>) <span class="sc">-</span> <span class="fu">unit</span>(<span class="dv">10</span>, <span class="st">"mm"</span>),</span>
+<span id="cb22-8"><a href=""></a>    <span class="at">align_to =</span> <span class="st">"full"</span></span>
+<span id="cb22-9"><a href=""></a>  )</span></code><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch9-zh_files/figure-revealjs/unnamed-chunk-22-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:75.0%"></section>
+<img data-src="ch9-zh_files/figure-revealjs/inset-units-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
+<section id="嵌入圖也可以是拼裝" class="slide level2">
+<h2>嵌入圖也可以是拼裝</h2>
+<p>嵌入的不一定要是單一張圖。任何 <code>wrap_elements()</code> 接受的東西都可以，包括一個 <code>patchwork</code> 拼裝。</p>
+<div class="cell" data-layout-align="center">
+<div class="sourceCode cell-code" id="cb23"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb23-1"><a href=""></a>stacked <span class="ot">&lt;-</span> counts <span class="sc">/</span> means <span class="sc">+</span> <span class="fu">plot_layout</span>(<span class="at">guides =</span> <span class="st">"collect"</span>)</span>
+<span id="cb23-2"><a href=""></a></span>
+<span id="cb23-3"><a href=""></a>economy <span class="sc">+</span> <span class="fu">inset_element</span>(stacked, <span class="at">left =</span> <span class="fl">0.45</span>, <span class="at">bottom =</span> <span class="fl">0.05</span>, <span class="at">right =</span> <span class="fl">0.98</span>, <span class="at">top =</span> <span class="fl">0.95</span>)</span></code><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></pre></div>
+
+</div>
+<img data-src="ch9-zh_files/figure-revealjs/inset-patchwork-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
 <section class="slide level2">
 
-<p><strong>自動標示也適用於嵌入圖</strong></p>
-<p>透過 <code>plot_annotation(tag_levels = ...)</code> 指派的子圖標籤，套用到嵌入圖的方式與套用到一般並排面板的方式相同：</p>
+<p>這裡疊了兩層排列。嵌入圖本身是一個兩格的直欄，還帶著自己收集好的圖例，而整個那東西又壓在散佈圖上面。</p>
+<p>這招要小心用。巢狀很好做，也很容易做過頭，而一個需要自己圖例的嵌入圖，通常是一張值得獨立成格的圖。</p>
+</section>
+<section id="嵌入圖仍然是活的" class="slide level2">
+<h2>嵌入圖仍然是活的</h2>
+<p>在圖被畫出來之前，嵌入圖和其他子圖沒有兩樣，所以 <code>&amp;</code> 也碰得到它。</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb23"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb23-1"><a href=""></a>p12 <span class="sc">+</span> <span class="fu">plot_annotation</span>(<span class="at">tag_levels =</span> <span class="st">"A"</span>)</span></code></pre></div><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="sourceCode cell-code" id="cb24"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb24-1"><a href=""></a>with_inset <span class="ot">&lt;-</span> economy <span class="sc">+</span></span>
+<span id="cb24-2"><a href=""></a>  <span class="fu">inset_element</span>(means, <span class="at">left =</span> <span class="fl">0.5</span>, <span class="at">bottom =</span> <span class="fl">0.5</span>, <span class="at">right =</span> <span class="fl">0.98</span>, <span class="at">top =</span> <span class="fl">0.98</span>)</span>
+<span id="cb24-3"><a href=""></a></span>
+<span id="cb24-4"><a href=""></a>with_inset <span class="sc">&amp;</span> <span class="fu">theme_bw</span>()</span></code><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch9-zh_files/figure-revealjs/unnamed-chunk-23-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:75.0%"><p>背景圖與嵌入圖都得到一個標籤，使它們能在圖說中被個別指涉。</p>
+<img data-src="ch9-zh_files/figure-revealjs/inset-theme-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"><p>背景與嵌入圖一起變，這正是讓兩者看起來像同一張圖的關鍵。</p>
+</section>
+<section class="slide level2">
+
+<p>標籤同樣碰得到嵌入圖。</p>
+<div class="cell" data-layout-align="center">
+<div class="sourceCode cell-code" id="cb25"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb25-1"><a href=""></a>with_inset <span class="sc">+</span> <span class="fu">plot_annotation</span>(<span class="at">tag_levels =</span> <span class="st">"A"</span>)</span></code><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></pre></div>
+
+</div>
+<img data-src="ch9-zh_files/figure-revealjs/inset-tags-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"><p>背景圖與嵌入圖各拿到一個標籤，圖說於是可以直接談 <code>B</code>，不必描述它在版面上的位置。嵌入圖只是裝飾、不該被計入時，在 <code>inset_element()</code> 裡加上 <code>ignore_tag = TRUE</code>。</p>
+</section>
+<section id="練習-2" class="slide level2">
+<h2>練習</h2>
+<ol type="1">
+<li><p>把 <code>densities</code> 以 <code>left = 0.5, bottom = 0.5, right = 1, top = 1</code> 嵌進 <code>economy</code>，一次用預設的 <code>align_to</code>，一次用 <code>align_to = "full"</code>。量一下差多少，並說明差異從何而來。</p></li>
+<li><p>用 <code>unit()</code> 把嵌入圖放在 <code>economy</code> 右上角往內 5 公釐處。用兩種不同的 <code>fig.width</code> 各畫一次，說出什麼東西沒有跟著變。</p></li>
+<li><p>用 <code>theme(plot.background = element_rect(fill = "white"))</code> 給嵌入圖一個白色底。為什麼嵌入圖通常需要這個，而並排的面板不需要？</p></li>
+</ol>
+</section>
+<section class="slide level2">
+
+<ol start="4" type="1">
+<li><p>建出 <code>economy + inset_element(means, ...)</code>，然後用 <code>&amp;</code> 廣播 <code>scale_y_continuous(limits = c(0, 45))</code>。結果還讀得懂嗎？這件事告訴你把尺度廣播到嵌入圖上要注意什麼？</p></li>
+<li><p>隨便挑一張嵌入圖，先用 <code>tag_levels = "A"</code> 標籤，再在 <code>inset_element()</code> 裡加上 <code>ignore_tag = TRUE</code>。描述兩種結果，並舉出一個你會想要後者的例子。</p></li>
+<li><p>替這份投影片裡的某一張嵌入圖寫一段反對意見。把它改畫成並排的拼裝，並說出你會拿哪一版去發表。</p></li>
+</ol>
 </section></section>
 <section>
 <section id="收尾" class="title-slide slide level1 center">
 <h1>收尾</h1>
 
 </section>
-<section id="收尾-1" class="slide level2">
-<h2>收尾</h2>
-<p>本章介紹了 <code>patchwork</code> 套件為組合多面板圖所提供的主要工具：</p>
+<section id="工具一覽" class="slide level2">
+<h2>工具一覽</h2>
 <table class="caption-top">
+<colgroup>
+<col style="width: 50%">
+<col style="width: 50%">
+</colgroup>
 <thead>
 <tr class="header">
-<th>運算子／函式</th>
-<th>用途</th>
+<th>你寫的</th>
+<th>它做的事</th>
 </tr>
 </thead>
 <tbody>
 <tr class="odd">
-<td><code>p1 + p2</code></td>
-<td>把圖放在一起（自動布局）</td>
+<td><code>a + b</code></td>
+<td>組合，布局自動決定</td>
 </tr>
 <tr class="even">
-<td><code>p1 \| p2</code></td>
-<td>強制單一列</td>
+<td><code>a \| b</code>、<code>a / b</code></td>
+<td>強制一列、強制一欄</td>
 </tr>
 <tr class="odd">
-<td><code>p1 / p2</code></td>
-<td>強制單一欄</td>
-</tr>
-<tr class="even">
 <td><code>plot_layout()</code></td>
-<td>控制 <code>ncol</code>、<code>nrow</code>、<code>design</code>、<code>guides</code></td>
+<td><code>ncol</code>、<code>nrow</code>、<code>widths</code>、<code>heights</code>、<code>design</code>、<code>guides</code>、<code>axes</code></td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td><code>guide_area()</code></td>
-<td>為收集到的指引保留一個儲存格</td>
-</tr>
-<tr class="even">
-<td><code>p[[i]]</code></td>
-<td>擷取／替換個別子圖</td>
+<td>替收集到的圖例保留一格</td>
 </tr>
 <tr class="odd">
+<td><code>x[[i]] &lt;- ...</code></td>
+<td>換掉其中一個面板</td>
+</tr>
+<tr class="even">
 <td><code>&amp;</code></td>
-<td>把修改廣播到所有子圖</td>
-</tr>
-<tr class="even">
-<td><code>plot_annotation()</code></td>
-<td>加上標題、圖說與自動標籤</td>
+<td>加到每一個面板與整個拼裝</td>
 </tr>
 <tr class="odd">
+<td><code>plot_annotation()</code></td>
+<td>標題、圖說與自動標籤</td>
+</tr>
+<tr class="even">
 <td><code>inset_element()</code></td>
-<td>把圖疊加成嵌入圖</td>
+<td>把一張圖疊到另一張上面</td>
 </tr>
 </tbody>
 </table>
 </section>
-<section class="slide level2">
-
-<p>patchwork 另外透過 <code>wrap_elements()</code> 支援非 ggplot 的圖形物件（基礎 R 圖形、grid grob），並提供一個替代的布局建構子 <code>area()</code>，用於以程式化方式產生複雜的設計。所有這些功能的完整文件與完整範例可見於 <a href="https://patchwork.data-imaginist.com" class="uri">https://patchwork.data-imaginist.com</a>。</p>
+<section id="還有什麼" class="slide level2">
+<h2>還有什麼</h2>
+<p><code>patchwork</code> 並不限於 ggplot 物件。<code>wrap_elements()</code> 接受基礎 R 圖形與 grid grob，圖例、表格或一張示意圖都能藉此進到同一個對齊好的格網裡。</p>
+<p>複雜的設計也可以用 <code>area()</code> 取代那段文字來建構，當布局是由程式產生而不是手打時，這件事就有意義了。</p>
+<p>其餘的都在 <a href="https://patchwork.data-imaginist.com" class="uri">https://patchwork.data-imaginist.com</a>，包括這一章略過的那些角落。</p>
+</section>
+<section id="重點回顧" class="slide level2">
+<h2>重點回顧</h2>
+<ul>
+<li><p>分面是把一張圖拆開，<code>patchwork</code> 是把好幾張圖接起來。兩者解決不同的問題。</p></li>
+<li><p><code>+</code> 用猜的決定布局，<code>|</code> 與 <code>/</code> 直接指定，<code>plot_layout()</code> 做細部控制，<code>design</code> 則把布局畫出來。</p></li>
+<li><p>跨面板的對齊是最難的部分，而這部分是免費奉送的。</p></li>
+<li><p><code>+</code> 改最後一個面板，<code>&amp;</code> 改全部。幾乎所有令人意外的結果都來自搞混這兩者。</p></li>
+<li><p>收集圖例與軸標題，讓版面盡量花在資料上。</p></li>
+<li><p><code>plot_annotation()</code> 標示整張圖，<code>inset_element()</code> 把一張圖放進另一張圖裡。</p></li>
+</ul>
 </section>
 <section id="版權聲明" class="slide level2">
 <h2>版權聲明</h2>
 <ul>
-<li><p><strong>版權聲明。</strong> 本教材改編自 <a href="https://ggplot2-book.org/arranging-plots.html"><strong>ggplot2: Elegant Graphics for Data Analysis (3e)</strong></a>。所有權利均由原作者與出版者保留。</p></li>
-<li><p><strong>僅供非商業用途。</strong> 本教材嚴格限定用於教育目的，不得用於商業獲利。</p></li>
-<li><p><strong>適當標註出處。</strong> 任何對本教材的重製、散布或使用，都必須適當標註原始出處。</p></li>
+<li><p><strong>來源。</strong> 這份投影片依循 <a href="https://ggplot2-book.org/arranging-plots.html"><strong>ggplot2: Elegant Graphics for Data Analysis (3e)</strong></a>（Hadley Wickham、Danielle Navarro、Thomas Lin Pedersen 著）的架構與教學順序。其中的說明、範例與練習題皆為本課程重新撰寫，若有錯誤是我的責任，與原書無關。</p></li>
+<li><p><strong>著作權。</strong> 原書的一切權利由原作者與出版者保留。鼓勵同學直接閱讀原書，該書在網路上免費公開。</p></li>
+<li><p><strong>僅限非商業用途。</strong> 本教材僅供教學使用，不得用於營利。</p></li>
+<li><p><strong>出處標示。</strong> 任何重製或散布，都必須同時標明原書與本課程。</p></li>
 </ul>
 
 </section></section>
@@ -776,7 +936,7 @@
         margin: 0.1,
 
         math: {
-          mathjax: 'https://cdn.jsdelivr.net/npm/mathjax@2.7.9/MathJax.js',
+          mathjax: 'https://cdnjs.cloudflare.com/ajax/libs/mathjax/2.7.9/MathJax.js',
           config: 'TeX-AMS_HTML-full',
           tex2jax: {
             inlineMath: [['\\(','\\)']],
@@ -888,14 +1048,13 @@
           e.clearSelection();
         }
         const getTextToCopy = function(trigger) {
-          const outerScaffold = trigger.parentElement.cloneNode(true);
-          const codeEl = outerScaffold.querySelector('code');
-          for (const childEl of codeEl.children) {
-            if (isCodeAnnotation(childEl)) {
-              childEl.remove();
+            const codeEl = trigger.previousElementSibling.cloneNode(true);
+            for (const childEl of codeEl.children) {
+              if (isCodeAnnotation(childEl)) {
+                childEl.remove();
+              }
             }
-          }
-          return codeEl.innerText;
+            return codeEl.innerText;
         }
         const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
           text: getTextToCopy

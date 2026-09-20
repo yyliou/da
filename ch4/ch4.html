@@ -6,11 +6,11 @@
 <script src="ch4_files/libs/quarto-html/tippy.umd.min.js"></script>
 <link href="ch4_files/libs/quarto-html/tippy.css" rel="stylesheet">
 <link href="ch4_files/libs/quarto-html/light-border.css" rel="stylesheet">
-<link href="ch4_files/libs/quarto-html/quarto-syntax-highlighting-15634bcf2e68342d4ad2dfa704d543f6.css" rel="stylesheet" id="quarto-text-highlighting-styles"><meta charset="utf-8">
-  <meta name="generator" content="quarto-1.9.38">
+<link href="ch4_files/libs/quarto-html/quarto-syntax-highlighting-37eea08aefeeee20ff55810ff984fec1.css" rel="stylesheet" id="quarto-text-highlighting-styles"><meta charset="utf-8">
+  <meta name="generator" content="quarto-1.7.32">
 
   <meta name="author" content="Yu-You Liou">
-  <meta name="dcterms.date" content="2026-08-03">
+  <meta name="dcterms.date" content="2026-09-20">
   <title>Data Analysis</title>
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -18,9 +18,6 @@
   <link rel="stylesheet" href="ch4_files/libs/revealjs/dist/reset.css">
   <link rel="stylesheet" href="ch4_files/libs/revealjs/dist/reveal.css">
   <style>
-    /* Default styles provided by pandoc.
-    ** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
-    */
     code{white-space: pre-wrap;}
     span.smallcaps{font-variant: small-caps;}
     div.columns{display: flex; gap: min(4vw, 1.5em);}
@@ -99,7 +96,7 @@
     code span.vs { color: #20794d; } /* VerbatimString */
     code span.wa { color: #5e5e5e; font-style: italic; } /* Warning */
   </style>
-  <link rel="stylesheet" href="ch4_files/libs/revealjs/dist/theme/quarto-2abc1c5b7b5c7eecd6137558e106e4c3.css">
+  <link rel="stylesheet" href="ch4_files/libs/revealjs/dist/theme/quarto-816793a8a4a837d14f6ea458e2f1c5cb.css">
   <link href="ch4_files/libs/revealjs/plugin/quarto-line-highlight/line-highlight.css" rel="stylesheet">
   <link href="ch4_files/libs/revealjs/plugin/reveal-menu/menu.css" rel="stylesheet">
   <link href="ch4_files/libs/revealjs/plugin/reveal-menu/quarto-menu.css" rel="stylesheet">
@@ -211,307 +208,371 @@ Yu-You Liou
     </div>
 </div>
 
-  <p class="date">2026-08-03</p>
+  <p class="date">2026-09-20</p>
 </section>
 <section>
 <section id="collective-geoms" class="title-slide slide level1 center">
 <h1>Collective geoms</h1>
 
 </section>
-<section id="collective-geoms-1" class="slide level2">
-<h2>Collective geoms</h2>
-<p>Geoms can be broadly classified as either <strong>individual</strong> or <strong>collective</strong>. An individual geom renders one distinct graphical object per row of data — for instance, <code>geom_point()</code> places a single point for each observation.</p>
-<p>A <strong>collective geom</strong>, by contrast, represents multiple observations with a single geometric object. This behaviour may arise from a statistical summary (such as a boxplot) or may be intrinsic to how the geom is defined (such as a polygon).</p>
-<p>Lines and paths occupy an intermediate position: each rendered line is built from a sequence of straight segments, yet each segment encodes two data points.</p>
+<section id="two-kinds-of-geom" class="slide level2">
+<h2>Two kinds of geom</h2>
+<p>An <strong>individual geom</strong> draws one graphical object for every row of the data. <code>geom_point()</code> is the clearest case. Two hundred rows give you two hundred points, and you can point at any one of them and name the observation behind it.</p>
+<p>A <strong>collective geom</strong> draws one graphical object for many rows. Sometimes that is because the layer summarises the data first, as a boxplot does. Sometimes it is built into the shape itself, as with a polygon, which needs a whole sequence of rows before it is anything at all.</p>
+<p>Lines and paths sit between the two. A line is drawn as a chain of straight segments, and each segment is decided by exactly two rows.</p>
+</section>
+<section id="the-group-aesthetic" class="slide level2">
+<h2>The <code>group</code> aesthetic</h2>
+<p>Once a geom can cover several rows, something has to decide which rows belong together. That something is the <code>group</code> aesthetic.</p>
+<p><code>group</code> is an aesthetic like <code>colour</code> or <code>x</code>, with one difference. It is never drawn. It has no scale and produces no legend. Its only job is to partition the rows before the layer runs.</p>
+<p>The mental model is short. Split the data by <code>group</code>, run the layer once on each piece, draw the results on the same panel.</p>
 </section>
 <section class="slide level2">
 
-<p>The mechanism that governs how observations are assigned to graphical elements is the <code>group</code> aesthetic.</p>
-<p>By default, <code>group</code> is derived from the interaction of all discrete variables mapped in the plot. This implicit grouping frequently produces the desired partitioning — but when it does not, or when no discrete variable is present, the grouping structure must be specified explicitly by mapping <code>group</code> to an appropriate variable.</p>
+<p>You almost never set <code>group</code> by hand, because ggplot2 supplies a default. The default group is the <strong>interaction of every discrete variable mapped in the plot</strong>.</p>
+<p>That default is right more often than you would expect, and it fails in two predictable ways.</p>
+<ul>
+<li><p>Nothing discrete is mapped, so every row lands in one group.</p></li>
+<li><p>Something discrete is mapped, but it is not the variable that defines the unit you care about.</p></li>
+</ul>
+<p>Both failures are fixed the same way. Map <code>group</code> to the variable that names the unit.</p>
 </section>
 <section class="slide level2">
 
-<p><strong>The <code>Oxboys</code> dataset</strong></p>
-<p>The examples throughout this chapter draw on the <code>Oxboys</code> dataset from the <code>nlme</code> package. It records the height (<code>height</code>) and centred age (<code>age</code>) of 26 boys (<code>Subject</code>), each measured on nine separate occasions (<code>Occasion</code>). Both <code>Subject</code> and <code>Occasion</code> are stored as ordered factors.</p>
+<p>One consequence is worth stating early, because it surprises people.</p>
+<p><strong><code>group</code> controls the statistical transformation as well as the geometry.</strong> Every layer runs its stat once per group. A <code>geom_smooth()</code> in a plot with 26 groups fits 26 models. A <code>geom_bar()</code> in a plot with 26 groups counts 26 times.</p>
+<p>So a grouping mistake is not only a drawing mistake. It can silently change the numbers the plot reports.</p>
+</section>
+<section id="the-oxboys-data" class="slide level2">
+<h2>The <code>Oxboys</code> data</h2>
+<p>Most examples in this chapter use <code>Oxboys</code>, which ships with the <code>nlme</code> package. It records the height of 26 boys, each measured on nine occasions.</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb1-1"><a href=""></a><span class="fu">library</span>(ggplot2)</span>
-<span id="cb1-2"><a href=""></a><span class="fu">library</span>(nlme)</span>
-<span id="cb1-3"><a href=""></a><span class="fu">data</span>(Oxboys, <span class="at">package =</span> <span class="st">"nlme"</span>)</span>
-<span id="cb1-4"><a href=""></a><span class="fu">head</span>(Oxboys)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="sourceCode cell-code" id="cb1"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb1-1"><a href=""></a><span class="fu">head</span>(Oxboys, <span class="dv">4</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>Grouped Data: height ~ age | Subject
   Subject     age height Occasion
 1       1 -1.0000  140.5        1
 2       1 -0.7479  143.4        2
 3       1 -0.4630  144.8        3
-4       1 -0.1643  147.1        4
-5       1 -0.0027  147.7        5
-6       1  0.2466  150.2        6</code></pre>
+4       1 -0.1643  147.1        4</code></pre>
 </div>
 </div>
+<p><code>Subject</code> names the boy and <code>Occasion</code> names the measurement round, both stored as ordered factors. <code>age</code> is age in years, centred so that zero is the middle of the study. There are 234 rows, nine for each boy.</p>
 </section></section>
 <section>
 <section id="multiple-groups-one-aesthetic" class="title-slide slide level1 center">
 <h1>Multiple groups, one aesthetic</h1>
 
 </section>
-<section id="multiple-groups-one-aesthetic-1" class="slide level2">
-<h2>Multiple groups, one aesthetic</h2>
-<p>A common scenario is wanting to separate data into groups while rendering all groups with the same visual style. The goal is to make individual subjects distinguishable without labelling them. Longitudinal studies with many subjects frequently call for this treatment, and the resulting plots are informally known as <strong>spaghetti plots</strong>.</p>
-<p>The plot below traces the growth trajectory of each boy over time. Setting <code>group = Subject</code> inside <code>aes()</code> instructs <code>geom_line()</code> to draw one connected line per subject:</p>
-</section>
-<section class="slide level2">
-
+<section id="one-line-per-subject" class="slide level2">
+<h2>One line per subject</h2>
+<p>The commonest reason to group is to keep units apart without labelling them. You want to see 26 growth curves as 26 curves, not to look up which is which.</p>
+<p>Mapping <code>group</code> to <code>Subject</code> tells <code>geom_line()</code> where one line ends and the next begins.</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb3"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb3-1"><a href=""></a><span class="fu">ggplot</span>(Oxboys, <span class="fu">aes</span>(age, height, <span class="at">group =</span> Subject)) <span class="sc">+</span></span>
+<div class="sourceCode cell-code" id="cb3"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb3-1"><a href=""></a><span class="fu">ggplot</span>(Oxboys, <span class="fu">aes</span>(age, height, <span class="at">group =</span> Subject)) <span class="sc">+</span></span>
 <span id="cb3-2"><a href=""></a>  <span class="fu">geom_point</span>() <span class="sc">+</span></span>
-<span id="cb3-3"><a href=""></a>  <span class="fu">geom_line</span>()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb3-3"><a href=""></a>  <span class="fu">geom_line</span>()</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch4_files/figure-revealjs/unnamed-chunk-2-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:75.0%"></section>
+<img data-src="ch4_files/figure-revealjs/unnamed-chunk-3-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
 <section class="slide level2">
 
-<p><strong>What happens without the correct grouping?</strong></p>
-<p>If the <code>group</code> aesthetic is omitted, ggplot2 finds no discrete variable and treats all observations as belonging to a single group. The result is a characteristic <strong>sawtooth pattern</strong> — lines connecting observations from different subjects in an arbitrary order — which is clearly misleading:</p>
-<div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb4"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb4-1"><a href=""></a><span class="fu">ggplot</span>(Oxboys, <span class="fu">aes</span>(age, height)) <span class="sc">+</span></span>
-<span id="cb4-2"><a href=""></a>  <span class="fu">geom_point</span>() <span class="sc">+</span></span>
-<span id="cb4-3"><a href=""></a>  <span class="fu">geom_line</span>()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-
-</div>
-<img data-src="ch4_files/figure-revealjs/unnamed-chunk-3-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:70.0%"></section>
-<section class="slide level2">
-
-<p><strong>Grouping by multiple variables</strong></p>
-<p>When a group is defined by the combination of more than one variable rather than a single column, use <code>interaction()</code> to construct a composite grouping key:</p>
-<div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb5"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb5-1"><a href=""></a><span class="co"># Example: grouping by school and student together</span></span>
-<span id="cb5-2"><a href=""></a><span class="fu">aes</span>(<span class="at">group =</span> <span class="fu">interaction</span>(school_id, student_id))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-</div>
-<p>This ensures that observations sharing the same school <em>and</em> the same student identifier are treated as belonging to the same group.</p>
+<p>Plots like this are called spaghetti plots, and they answer a question a summary cannot.</p>
+<p>The lines are close to straight and close to parallel. Growth over this period is steady, and the boys grow at broadly similar rates. What separates them is where they started. The spread between the highest and the lowest line is far larger than the change in that spread over four years, so almost all of the variation in height is variation between boys rather than variation in how fast they grow.</p>
 </section>
-<section id="exercises" class="slide level2">
-<h2>Exercises</h2>
-<ol type="1">
-<li><p>Draw a boxplot of <code>hwy</code> for each value of <code>cyl</code>, without converting <code>cyl</code> into a factor. What additional aesthetic must you set to make this work?</p></li>
-<li><p>Modify the plot below so that a separate boxplot is produced for each integer value of <code>displ</code>:</p></li>
-</ol>
-<div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb6"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb6-1"><a href=""></a><span class="fu">ggplot</span>(mpg, <span class="fu">aes</span>(displ, cty)) <span class="sc">+</span></span>
-<span id="cb6-2"><a href=""></a>  <span class="fu">geom_boxplot</span>()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<section id="what-the-default-does-here" class="slide level2">
+<h2>What the default does here</h2>
+<p>Drop the <code>group</code> mapping and the plot becomes nonsense.</p>
+<div class="cell" data-layout-align="center">
+<div class="sourceCode cell-code" id="cb4"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb4-1"><a href=""></a><span class="fu">ggplot</span>(Oxboys, <span class="fu">aes</span>(age, height)) <span class="sc">+</span></span>
+<span id="cb4-2"><a href=""></a>  <span class="fu">geom_point</span>() <span class="sc">+</span></span>
+<span id="cb4-3"><a href=""></a>  <span class="fu">geom_line</span>()</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+
 </div>
+<img data-src="ch4_files/figure-revealjs/unnamed-chunk-4-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
+<section class="slide level2">
+
+<p>The sawtooth is not a feature of the data. It is the default grouping doing exactly what it was told.</p>
+<p><code>age</code> and <code>height</code> are both continuous, so no discrete variable is mapped, so there is one group containing all 234 rows. <code>geom_line()</code> sorts them by <code>age</code> and joins them into a single path. Every time the path reaches the end of one boy’s measurements it jumps down to the next boy’s earliest one, and that jump is the downstroke of the tooth.</p>
+<p>Note that nothing went wrong. The layer drew the group it was given.</p>
+</section>
+<section id="grouping-on-more-than-one-variable" class="slide level2">
+<h2>Grouping on more than one variable</h2>
+<p>Sometimes the unit is a combination of columns rather than a single column. <code>interaction()</code> builds the composite key.</p>
+<div class="cell" data-layout-align="center">
+<div class="sourceCode cell-code" id="cb5"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb5-1"><a href=""></a><span class="fu">ggplot</span>(mpg, <span class="fu">aes</span>(drv, hwy, <span class="at">group =</span> <span class="fu">interaction</span>(drv, year))) <span class="sc">+</span></span>
+<span id="cb5-2"><a href=""></a>  <span class="fu">geom_boxplot</span>()</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+
+</div>
+<img data-src="ch4_files/figure-revealjs/unnamed-chunk-5-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
+<section class="slide level2">
+
+<p>Here the unit is a drivetrain in a given model year, so each drivetrain gets two boxes instead of one.</p>
+<p>The mapping is needed because <code>year</code> is stored as a number. ggplot2 only puts discrete variables into the default group, so without <code>interaction()</code> the two years would be pooled into a single box per drivetrain and the comparison would disappear.</p>
+<p><code>interaction(drv, year)</code> and <code>interaction(year, drv)</code> give the same partition. The order only changes the labels of the levels, which nobody sees, because <code>group</code> is not drawn.</p>
 </section></section>
 <section>
 <section id="different-groups-on-different-layers" class="title-slide slide level1 center">
 <h1>Different groups on different layers</h1>
 
 </section>
-<section id="different-groups-on-different-layers-1" class="slide level2">
-<h2>Different groups on different layers</h2>
-<p>There are situations in which different layers of a plot require different levels of aggregation. For example, one layer may display individual trajectories while another overlays a single overall trend line.</p>
-<p>If the grouping aesthetic is set globally in <code>ggplot()</code>, it propagates to every layer — including <code>geom_smooth()</code>. The result is one smoothed line per group, which is typically not what we want:</p>
-</section>
-<section class="slide level2">
-
+<section id="when-a-global-group-is-too-much" class="slide level2">
+<h2>When a global group is too much</h2>
+<p>Layers often want different levels of aggregation. Here we want one line per boy and one trend line for the cohort.</p>
+<p>Setting <code>group</code> in <code>ggplot()</code> cannot do that, because a mapping in <code>ggplot()</code> is inherited by every layer.</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb7"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb7-1"><a href=""></a><span class="fu">ggplot</span>(Oxboys, <span class="fu">aes</span>(age, height, <span class="at">group =</span> Subject)) <span class="sc">+</span></span>
-<span id="cb7-2"><a href=""></a>  <span class="fu">geom_line</span>() <span class="sc">+</span></span>
-<span id="cb7-3"><a href=""></a>  <span class="fu">geom_smooth</span>(<span class="at">method =</span> <span class="st">"lm"</span>, <span class="at">se =</span> <span class="cn">FALSE</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="sourceCode cell-code" id="cb6"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb6-1"><a href=""></a><span class="fu">ggplot</span>(Oxboys, <span class="fu">aes</span>(age, height, <span class="at">group =</span> Subject)) <span class="sc">+</span></span>
+<span id="cb6-2"><a href=""></a>  <span class="fu">geom_line</span>() <span class="sc">+</span></span>
+<span id="cb6-3"><a href=""></a>  <span class="fu">geom_smooth</span>(<span class="at">method =</span> <span class="st">"lm"</span>, <span class="at">se =</span> <span class="cn">FALSE</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch4_files/figure-revealjs/unnamed-chunk-6-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:70.0%"><p>This produces one linear fit per subject, rather than a single trend line summarising all boys together. Remember: grouping controls not only the geometry but also the statistical transformations — each stat runs independently for each group.</p>
-</section>
+<img data-src="ch4_files/figure-revealjs/unnamed-chunk-6-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
 <section class="slide level2">
 
-<p><strong>Fixing the problem: layer-specific grouping</strong></p>
-<p>The solution is to move the <code>group</code> aesthetic from the global <code>ggplot()</code> call into <code>geom_line()</code> alone. The <code>geom_smooth()</code> layer then has no discrete variable to group by, so it defaults to treating all observations as one group and produces a single overall smooth:</p>
+<p>There are 26 fitted lines in that plot, one per boy, drawn on top of 26 raw lines.</p>
+<p>This is the stat consequence from the first section made visible. <code>geom_smooth()</code> inherited <code>group = Subject</code>, so <code>lm()</code> ran 26 times on nine points each. The result is not wrong, it just answers a question about individual boys when we asked one about the cohort.</p>
+</section>
+<section id="grouping-one-layer-only" class="slide level2">
+<h2>Grouping one layer only</h2>
+<p>Move the mapping out of <code>ggplot()</code> and into the layer that needs it.</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb8"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb8-1"><a href=""></a><span class="fu">ggplot</span>(Oxboys, <span class="fu">aes</span>(age, height)) <span class="sc">+</span></span>
-<span id="cb8-2"><a href=""></a>  <span class="fu">geom_line</span>(<span class="fu">aes</span>(<span class="at">group =</span> Subject)) <span class="sc">+</span></span>
-<span id="cb8-3"><a href=""></a>  <span class="fu">geom_smooth</span>(<span class="at">method =</span> <span class="st">"lm"</span>, <span class="at">linewidth =</span> <span class="dv">2</span>, <span class="at">se =</span> <span class="cn">FALSE</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="sourceCode cell-code" id="cb7"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb7-1"><a href=""></a><span class="fu">ggplot</span>(Oxboys, <span class="fu">aes</span>(age, height)) <span class="sc">+</span></span>
+<span id="cb7-2"><a href=""></a>  <span class="fu">geom_line</span>(<span class="fu">aes</span>(<span class="at">group =</span> Subject)) <span class="sc">+</span></span>
+<span id="cb7-3"><a href=""></a>  <span class="fu">geom_smooth</span>(<span class="at">method =</span> <span class="st">"lm"</span>, <span class="at">linewidth =</span> <span class="dv">2</span>, <span class="at">se =</span> <span class="cn">FALSE</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch4_files/figure-revealjs/unnamed-chunk-7-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:65.0%"></section>
+<img data-src="ch4_files/figure-revealjs/unnamed-chunk-7-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
 <section class="slide level2">
 
-<p><strong>Key takeaway</strong></p>
-<p>Aesthetics set inside <code>ggplot()</code> are <strong>global</strong> and apply to every subsequent layer. Aesthetics set inside an individual geom function are <strong>local</strong> and apply only to that layer. This distinction is critical when different layers require different grouping structures.</p>
+<p><code>geom_line()</code> now has a grouping and <code>geom_smooth()</code> does not. Since no discrete variable is mapped in the plot, the smooth layer falls back to one group and fits a single model to all 234 rows.</p>
+<p>The rule to remember is the general one about aesthetics, not a special rule about grouping. Mappings in <code>ggplot()</code> are global and reach every layer. Mappings inside a geom are local and stop there. <code>group</code> obeys it like everything else.</p>
+<p>The thick line is the average growth curve of the cohort. Read it against the thin lines to see how little of the spread it accounts for.</p>
 </section></section>
 <section>
 <section id="overriding-the-default-grouping" class="title-slide slide level1 center">
 <h1>Overriding the default grouping</h1>
 
 </section>
-<section id="overriding-the-default-grouping-1" class="slide level2">
-<h2>Overriding the default grouping</h2>
-<p>Sometimes a plot has a discrete x-axis, yet we still want to draw lines that connect observations <em>across</em> groups rather than within them. This pattern appears in interaction plots, profile plots, and parallel coordinate plots, among others.</p>
-<p>Consider boxplots of <code>height</code> at each measurement <code>Occasion</code>. Since <code>Occasion</code> is a discrete variable, ggplot2 automatically draws one boxplot per occasion:</p>
+<section id="when-the-default-is-what-you-want" class="slide level2">
+<h2>When the default is what you want</h2>
+<p><code>Occasion</code> is a factor, so it becomes the default group, and <code>geom_boxplot()</code> produces one box per measurement round.</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb9"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb9-1"><a href=""></a><span class="fu">ggplot</span>(Oxboys, <span class="fu">aes</span>(Occasion, height)) <span class="sc">+</span></span>
-<span id="cb9-2"><a href=""></a>  <span class="fu">geom_boxplot</span>()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="sourceCode cell-code" id="cb8"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb8-1"><a href=""></a><span class="fu">ggplot</span>(Oxboys, <span class="fu">aes</span>(Occasion, height)) <span class="sc">+</span></span>
+<span id="cb8-2"><a href=""></a>  <span class="fu">geom_boxplot</span>()</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch4_files/figure-revealjs/unnamed-chunk-8-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:65.0%"></section>
-<section class="slide level2">
-
-<p><strong>Naïvely adding lines does not work</strong></p>
-<p>Simply adding <code>geom_line()</code> to the boxplot produces lines drawn <em>within</em> each occasion (connecting observations at the same x position), not <em>across</em> occasions per subject. This is because the default grouping is driven by <code>Occasion</code>:</p>
-<div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb10"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb10-1"><a href=""></a><span class="fu">ggplot</span>(Oxboys, <span class="fu">aes</span>(Occasion, height)) <span class="sc">+</span></span>
-<span id="cb10-2"><a href=""></a>  <span class="fu">geom_boxplot</span>() <span class="sc">+</span></span>
-<span id="cb10-3"><a href=""></a>  <span class="fu">geom_line</span>(<span class="at">colour =</span> <span class="st">"#3366FF"</span>, <span class="at">alpha =</span> <span class="fl">0.5</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-
-</div>
-<img data-src="ch4_files/figure-revealjs/unnamed-chunk-9-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:65.0%"></section>
-<section class="slide level2">
-
-<p><strong>Overriding the grouping in a single layer</strong></p>
-<p>The fix is to explicitly override the grouping in <code>geom_line()</code> to specify one line per subject. The boxplot layer retains its default grouping by <code>Occasion</code>, while the line layer uses <code>Subject</code>:</p>
-<div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb11"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb11-1"><a href=""></a><span class="fu">ggplot</span>(Oxboys, <span class="fu">aes</span>(Occasion, height)) <span class="sc">+</span></span>
-<span id="cb11-2"><a href=""></a>  <span class="fu">geom_boxplot</span>() <span class="sc">+</span></span>
-<span id="cb11-3"><a href=""></a>  <span class="fu">geom_line</span>(<span class="fu">aes</span>(<span class="at">group =</span> Subject), <span class="at">colour =</span> <span class="st">"#3366FF"</span>, <span class="at">alpha =</span> <span class="fl">0.5</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-
-</div>
-<img data-src="ch4_files/figure-revealjs/unnamed-chunk-10-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:65.0%"><p>Each blue line now traces an individual boy’s growth across all nine occasions, exactly as intended.</p>
+<img data-src="ch4_files/figure-revealjs/unnamed-chunk-8-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"><p>Nine boxes, no <code>group</code> mapping written anywhere. This is the default working.</p>
 </section>
-<section id="exercises-1" class="slide level2">
-<h2>Exercises</h2>
-<ol start="3" type="1">
-<li>When illustrating the difference between mapping a continuous vs.&nbsp;a discrete colour to a line, the discrete example required <code>aes(group = 1)</code>. Why? What happens when it is omitted? What is the difference between <code>aes(group = 1)</code> and <code>aes(group = 2)</code>?</li>
-</ol>
+<section id="the-same-default-in-the-wrong-layer" class="slide level2">
+<h2>The same default in the wrong layer</h2>
+<p>Now add the individual trajectories on top.</p>
+<div class="cell" data-layout-align="center">
+<div class="sourceCode cell-code" id="cb9"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb9-1"><a href=""></a><span class="fu">ggplot</span>(Oxboys, <span class="fu">aes</span>(Occasion, height)) <span class="sc">+</span></span>
+<span id="cb9-2"><a href=""></a>  <span class="fu">geom_boxplot</span>() <span class="sc">+</span></span>
+<span id="cb9-3"><a href=""></a>  <span class="fu">geom_line</span>(<span class="at">colour =</span> <span class="st">"#3366FF"</span>, <span class="at">alpha =</span> <span class="fl">0.5</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+
+</div>
+<img data-src="ch4_files/figure-revealjs/unnamed-chunk-9-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
+<section class="slide level2">
+
+<p>The lines are vertical, which tells you what they connect.</p>
+<p><code>geom_line()</code> inherited the same default group as the boxplots, so it drew one line per occasion. Each line joins the 26 boys measured at that occasion, all of whom share an <code>x</code> value. The layer did the only thing it could with the grouping it had.</p>
+<p>A discrete axis is where this problem lives. The variable on <code>x</code> is discrete, so it becomes the default group, so any layer that wants to connect points <strong>across</strong> the axis has to say so.</p>
+</section>
+<section id="override-in-the-layer-that-needs-it" class="slide level2">
+<h2>Override in the layer that needs it</h2>
+<div class="cell" data-layout-align="center">
+<div class="sourceCode cell-code" id="cb10"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb10-1"><a href=""></a><span class="fu">ggplot</span>(Oxboys, <span class="fu">aes</span>(Occasion, height)) <span class="sc">+</span></span>
+<span id="cb10-2"><a href=""></a>  <span class="fu">geom_boxplot</span>() <span class="sc">+</span></span>
+<span id="cb10-3"><a href=""></a>  <span class="fu">geom_line</span>(<span class="fu">aes</span>(<span class="at">group =</span> Subject), <span class="at">colour =</span> <span class="st">"#3366FF"</span>, <span class="at">alpha =</span> <span class="fl">0.5</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+
+</div>
+<img data-src="ch4_files/figure-revealjs/unnamed-chunk-10-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
+<section class="slide level2">
+
+<p>Two layers, two different groupings, one plot. The boxplots keep the default and summarise each occasion. The lines override it and follow each boy.</p>
+<p>This combination is the basis of interaction plots, profile plots and parallel coordinate plots. In all of them a discrete axis carries the groups and a line layer crosses them.</p>
+<p>The reading is also better than either layer alone. The boxes show the cohort rising steadily. The lines cross, but rarely by much, so a boy near the bottom at occasion one is usually still near the bottom at occasion nine. That is the same conclusion the first spaghetti plot reached, now with the cohort summary drawn beside it.</p>
 </section></section>
 <section>
 <section id="matching-aesthetics-to-graphic-objects" class="title-slide slide level1 center">
 <h1>Matching aesthetics to graphic objects</h1>
 
 </section>
-<section id="matching-aesthetics-to-graphic-objects-1" class="slide level2">
-<h2>Matching aesthetics to graphic objects</h2>
-<p>An important question arises with collective geoms: when individual observations carry different aesthetic values, how should those values be mapped onto a single geometric object?</p>
-<p>ggplot2 handles this differently depending on the geom type.</p>
+<section id="one-object-several-values" class="slide level2">
+<h2>One object, several values</h2>
+<p>A collective geom raises a question an individual geom never does. If the rows in a group carry different values of <code>colour</code>, what colour is the object?</p>
+<p>ggplot2 gives two different answers, and which one applies depends on whether the object can be cut into pieces that each belong to one row.</p>
+</section>
+<section id="lines-take-the-value-of-the-first-point" class="slide level2">
+<h2>Lines take the value of the first point</h2>
+<p>A line can be cut up, because each segment comes from two rows. The rule is that a segment takes the aesthetic of the <strong>first</strong> of its two points.</p>
+<div class="cell" data-layout-align="center">
+<div class="sourceCode cell-code" id="cb11"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb11-1"><a href=""></a>segments <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(<span class="at">x =</span> <span class="dv">1</span><span class="sc">:</span><span class="dv">3</span>, <span class="at">y =</span> <span class="dv">1</span><span class="sc">:</span><span class="dv">3</span>, <span class="at">colour =</span> <span class="fu">c</span>(<span class="dv">1</span>, <span class="dv">3</span>, <span class="dv">5</span>))</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</div>
+<p>Three rows and three colour values give two segments, so one value has to go unused.</p>
 </section>
 <section class="slide level2">
 
-<p><strong>Lines and paths: the “first value” rule</strong></p>
-<p>For <code>geom_line()</code> and <code>geom_path()</code>, each segment is defined by two consecutive observations. ggplot2 applies the aesthetic value (e.g., <code>colour</code>) from the <strong>first</strong> of the two observations to each segment. The aesthetic of the final observation is never applied to any segment.</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb12"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb12-1"><a href=""></a><span class="fu">library</span>(patchwork)</span>
-<span id="cb12-2"><a href=""></a>df <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(<span class="at">x =</span> <span class="dv">1</span><span class="sc">:</span><span class="dv">3</span>, <span class="at">y =</span> <span class="dv">1</span><span class="sc">:</span><span class="dv">3</span>, <span class="at">colour =</span> <span class="fu">c</span>(<span class="dv">1</span>, <span class="dv">3</span>, <span class="dv">5</span>))</span>
-<span id="cb12-3"><a href=""></a></span>
-<span id="cb12-4"><a href=""></a>p1 <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(df, <span class="fu">aes</span>(x, y, <span class="at">colour =</span> <span class="fu">factor</span>(colour))) <span class="sc">+</span></span>
+<div class="sourceCode cell-code" id="cb12"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb12-1"><a href=""></a>discrete <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(segments, <span class="fu">aes</span>(x, y, <span class="at">colour =</span> <span class="fu">factor</span>(colour))) <span class="sc">+</span></span>
+<span id="cb12-2"><a href=""></a>  <span class="fu">geom_line</span>(<span class="fu">aes</span>(<span class="at">group =</span> <span class="dv">1</span>), <span class="at">linewidth =</span> <span class="dv">2</span>) <span class="sc">+</span></span>
+<span id="cb12-3"><a href=""></a>  <span class="fu">geom_point</span>(<span class="at">size =</span> <span class="dv">5</span>)</span>
+<span id="cb12-4"><a href=""></a>continuous <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(segments, <span class="fu">aes</span>(x, y, <span class="at">colour =</span> colour)) <span class="sc">+</span></span>
 <span id="cb12-5"><a href=""></a>  <span class="fu">geom_line</span>(<span class="fu">aes</span>(<span class="at">group =</span> <span class="dv">1</span>), <span class="at">linewidth =</span> <span class="dv">2</span>) <span class="sc">+</span></span>
 <span id="cb12-6"><a href=""></a>  <span class="fu">geom_point</span>(<span class="at">size =</span> <span class="dv">5</span>)</span>
 <span id="cb12-7"><a href=""></a></span>
-<span id="cb12-8"><a href=""></a>p2 <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(df, <span class="fu">aes</span>(x, y, <span class="at">colour =</span> colour)) <span class="sc">+</span></span>
-<span id="cb12-9"><a href=""></a>  <span class="fu">geom_line</span>(<span class="fu">aes</span>(<span class="at">group =</span> <span class="dv">1</span>), <span class="at">linewidth =</span> <span class="dv">2</span>) <span class="sc">+</span></span>
-<span id="cb12-10"><a href=""></a>  <span class="fu">geom_point</span>(<span class="at">size =</span> <span class="dv">5</span>)</span>
-<span id="cb12-11"><a href=""></a></span>
-<span id="cb12-12"><a href=""></a>p1 <span class="sc">|</span> p2</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb12-8"><a href=""></a>discrete <span class="sc">|</span> continuous</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch4_files/figure-revealjs/unnamed-chunk-11-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:70.0%"></section>
+<img data-src="ch4_files/figure-revealjs/unnamed-chunk-12-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
 <section class="slide level2">
 
-<p>In the left panel (discrete colour), the first point and first segment are red, the second point and second segment are green, and the last point (no segment follows it) is blue.</p>
-<p>In the right panel (continuous colour), the same “first value” principle applies to three shades of blue. Crucially, ggplot2 does <strong>not</strong> smoothly interpolate between aesthetic values — even for a continuous variable. If a smooth colour gradient along the line is desired, the interpolation must be performed manually:</p>
+<p>In the left panel the first segment is the colour of the first point and the second segment is the colour of the second point. The third point’s colour is drawn as a point and never reaches a segment.</p>
+<p>The right panel maps the same numbers to a continuous scale and behaves identically. This is the part people expect to be different. <strong>ggplot2 never blends an aesthetic along a path</strong>, even when the variable is continuous. You get two flat segments, not a gradient.</p>
+<p>The <code>aes(group = 1)</code> in the left panel is doing real work. Exercise 3 asks why.</p>
 </section>
-<section class="slide level2">
-
-<p><strong>Manual linear interpolation for smooth colour gradients</strong></p>
+<section id="making-the-gradient-yourself" class="slide level2">
+<h2>Making the gradient yourself</h2>
+<p>If you want a gradient you have to supply the rows that make one. Interpolate the position and the aesthetic on the same grid.</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb13"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb13-1"><a href=""></a>xgrid <span class="ot">&lt;-</span> <span class="fu">with</span>(df, <span class="fu">seq</span>(<span class="fu">min</span>(x), <span class="fu">max</span>(x), <span class="at">length =</span> <span class="dv">50</span>))</span>
+<div class="sourceCode cell-code" id="cb13"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb13-1"><a href=""></a>xgrid <span class="ot">&lt;-</span> <span class="fu">with</span>(segments, <span class="fu">seq</span>(<span class="fu">min</span>(x), <span class="fu">max</span>(x), <span class="at">length =</span> <span class="dv">50</span>))</span>
 <span id="cb13-2"><a href=""></a>interp <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(</span>
-<span id="cb13-3"><a href=""></a>  <span class="at">x      =</span> xgrid,</span>
-<span id="cb13-4"><a href=""></a>  <span class="at">y      =</span> <span class="fu">approx</span>(df<span class="sc">$</span>x, df<span class="sc">$</span>y,      <span class="at">xout =</span> xgrid)<span class="sc">$</span>y,</span>
-<span id="cb13-5"><a href=""></a>  <span class="at">colour =</span> <span class="fu">approx</span>(df<span class="sc">$</span>x, df<span class="sc">$</span>colour, <span class="at">xout =</span> xgrid)<span class="sc">$</span>y</span>
-<span id="cb13-6"><a href=""></a>)</span>
-<span id="cb13-7"><a href=""></a><span class="fu">ggplot</span>(interp, <span class="fu">aes</span>(x, y, <span class="at">colour =</span> colour)) <span class="sc">+</span></span>
-<span id="cb13-8"><a href=""></a>  <span class="fu">geom_line</span>(<span class="at">linewidth =</span> <span class="dv">2</span>) <span class="sc">+</span></span>
-<span id="cb13-9"><a href=""></a>  <span class="fu">geom_point</span>(<span class="at">data =</span> df, <span class="at">size =</span> <span class="dv">5</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-
+<span id="cb13-3"><a href=""></a>  <span class="at">x =</span> xgrid,</span>
+<span id="cb13-4"><a href=""></a>  <span class="at">y =</span> <span class="fu">approx</span>(segments<span class="sc">$</span>x, segments<span class="sc">$</span>y, <span class="at">xout =</span> xgrid)<span class="sc">$</span>y,</span>
+<span id="cb13-5"><a href=""></a>  <span class="at">colour =</span> <span class="fu">approx</span>(segments<span class="sc">$</span>x, segments<span class="sc">$</span>colour, <span class="at">xout =</span> xgrid)<span class="sc">$</span>y</span>
+<span id="cb13-6"><a href=""></a>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 </div>
-<img data-src="ch4_files/figure-revealjs/unnamed-chunk-12-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:70.0%"><p>The <code>approx()</code> function linearly interpolates both the <code>y</code> coordinate and the <code>colour</code> value at 50 evenly spaced positions, producing a smooth gradient along the path.</p>
+<p>Fifty rows give 49 segments. Each is still a single flat colour, but consecutive colours are now close enough that the eye reads the result as continuous.</p>
 </section>
 <section class="slide level2">
 
-<p><strong>Additional constraint: constant line type</strong></p>
-<p>An important limitation applies to paths and lines: the <code>linetype</code> aesthetic must remain constant over the entire line. R has no mechanism for rendering a line whose type (solid, dashed, dotted, etc.) varies continuously along its length.</p>
-</section>
-<section class="slide level2">
-
-<p><strong>Polygons and other complex collective geoms</strong></p>
-<p>For geoms more complex than lines — such as polygons — a single geometric object may map onto many observations, making it ambiguous how differing aesthetic values should be reconciled. For example, how would a polygon be filled if each of its border vertices specifies a different fill colour?</p>
-<p>ggplot2 resolves this ambiguity with a simple rule: <strong>aesthetics from the individual observations are used only when they are all identical across the group</strong>. If the aesthetic values differ, ggplot2 falls back to its default value instead.</p>
-</section>
-<section class="slide level2">
-
-<p><strong>Discrete variables: splitting into sub-groups</strong></p>
-<p>For <strong>discrete</strong> fill or colour variables, ggplot2 incorporates the variable into the group aesthetic automatically. This splits the collective geom into smaller pieces. For bar and area charts, stacking these pieces preserves the shape of the ungrouped data:</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb14"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb14-1"><a href=""></a>p1 <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(mpg, <span class="fu">aes</span>(class)) <span class="sc">+</span></span>
-<span id="cb14-2"><a href=""></a>  <span class="fu">geom_bar</span>()</span>
-<span id="cb14-3"><a href=""></a>p2 <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(mpg, <span class="fu">aes</span>(class, <span class="at">fill =</span> drv)) <span class="sc">+</span></span>
-<span id="cb14-4"><a href=""></a>  <span class="fu">geom_bar</span>()</span>
-<span id="cb14-5"><a href=""></a>p1 <span class="sc">|</span> p2</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="sourceCode cell-code" id="cb14"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb14-1"><a href=""></a><span class="fu">ggplot</span>(interp, <span class="fu">aes</span>(x, y, <span class="at">colour =</span> colour)) <span class="sc">+</span></span>
+<span id="cb14-2"><a href=""></a>  <span class="fu">geom_line</span>(<span class="at">linewidth =</span> <span class="dv">2</span>) <span class="sc">+</span></span>
+<span id="cb14-3"><a href=""></a>  <span class="fu">geom_point</span>(<span class="at">data =</span> segments, <span class="at">size =</span> <span class="dv">5</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch4_files/figure-revealjs/unnamed-chunk-13-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:70.0%"></section>
+<img data-src="ch4_files/figure-revealjs/unnamed-chunk-14-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
 <section class="slide level2">
 
-<p><strong>Continuous fill with bars: a common pitfall</strong></p>
-<p>Mapping a <strong>continuous</strong> variable to <code>fill</code> in <code>geom_bar()</code> does not work the same way. Because each bar spans multiple observations with different <code>hwy</code> values, no single colour can summarise them, and ggplot2 reverts to the default grey:</p>
-<div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb15"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb15-1"><a href=""></a><span class="fu">ggplot</span>(mpg, <span class="fu">aes</span>(class, <span class="at">fill =</span> hwy)) <span class="sc">+</span></span>
-<span id="cb15-2"><a href=""></a>  <span class="fu">geom_bar</span>()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-
-</div>
-<img data-src="ch4_files/figure-revealjs/unnamed-chunk-14-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:65.0%"></section>
-<section class="slide level2">
-
-<p><strong>Fixing it: override the grouping</strong></p>
-<p>To display multiple fill colours within each bar, we must override the grouping so that each unique <code>hwy</code> value forms its own sub-bar. The stacked result reveals the distribution of highway fuel economy within each vehicle class:</p>
-<div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb16"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb16-1"><a href=""></a><span class="fu">ggplot</span>(mpg, <span class="fu">aes</span>(class, <span class="at">fill =</span> hwy, <span class="at">group =</span> hwy)) <span class="sc">+</span></span>
-<span id="cb16-2"><a href=""></a>  <span class="fu">geom_bar</span>()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-
-</div>
-<img data-src="ch4_files/figure-revealjs/unnamed-chunk-15-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:65.0%"><p>When this technique is used, the bars are stacked in the order defined by the grouping variable (here, <code>hwy</code>). If precise control over the stacking order is needed, convert <code>hwy</code> to a factor with levels arranged accordingly.</p>
+<p>The same trick does not rescue <code>linetype</code>. A dash pattern has to be constant along a whole line, because R draws lines that way and there is no mechanism underneath for a pattern that changes as it goes.</p>
+<p>If you need the dash pattern to change, you need separate lines.</p>
 </section>
-<section id="exercises-2" class="slide level2">
+<section id="polygons-cannot-be-cut-up" class="slide level2">
+<h2>Polygons cannot be cut up</h2>
+<p>A polygon has no first row to prefer. It is one closed shape over many vertices, and there is no sensible way to fill it with four colours at once.</p>
+<p>So ggplot2 uses a different rule for objects like this. <strong>The rows’ aesthetic is used only if every row in the group agrees on it.</strong> If the rows disagree, the default value is used instead and the mapping is quietly ignored.</p>
+<p>Grey bars where you expected colour are almost always this rule firing.</p>
+</section>
+<section id="discrete-fill-splits-the-geom" class="slide level2">
+<h2>Discrete fill splits the geom</h2>
+<p>Before that rule can bite, ggplot2 tries something else. A discrete variable mapped to <code>fill</code> or <code>colour</code> is added to the default group, which splits the collective geom into smaller ones.</p>
+<div class="cell" data-layout-align="center">
+<div class="sourceCode cell-code" id="cb15"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb15-1"><a href=""></a>plain <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(mpg, <span class="fu">aes</span>(class)) <span class="sc">+</span> <span class="fu">geom_bar</span>()</span>
+<span id="cb15-2"><a href=""></a>split <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(mpg, <span class="fu">aes</span>(class, <span class="at">fill =</span> drv)) <span class="sc">+</span> <span class="fu">geom_bar</span>()</span>
+<span id="cb15-3"><a href=""></a></span>
+<span id="cb15-4"><a href=""></a>plain <span class="sc">|</span> split</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+
+</div>
+<img data-src="ch4_files/figure-revealjs/unnamed-chunk-15-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
+<section class="slide level2">
+
+<p><code>drv</code> is discrete, so the group key becomes <code>class</code> crossed with <code>drv</code> and each bar breaks into up to three pieces. Every row is still counted once, so stacking the pieces rebuilds the original bar exactly.</p>
+<p>That is why this works for bars and areas. The pieces are disjoint and their heights add up, so splitting the geom costs nothing.</p>
+</section>
+<section id="continuous-fill-does-not" class="slide level2">
+<h2>Continuous fill does not</h2>
+<div class="cell" data-layout-align="center">
+<div class="sourceCode cell-code" id="cb16"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb16-1"><a href=""></a><span class="fu">ggplot</span>(mpg, <span class="fu">aes</span>(class, <span class="at">fill =</span> hwy)) <span class="sc">+</span></span>
+<span id="cb16-2"><a href=""></a>  <span class="fu">geom_bar</span>()</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stderr">
+<pre><code>Warning: The following aesthetics were dropped during statistical transformation: fill
+ℹ This can happen when ggplot fails to infer the correct grouping structure in
+  the data.
+ℹ Did you forget to specify a `group` aesthetic or to convert a numerical
+  variable into a factor?</code></pre>
+</div>
+
+</div>
+<img data-src="ch4_files/figure-revealjs/unnamed-chunk-16-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
+<section class="slide level2">
+
+<p>The bars are grey, the legend is gone, and a warning explains why.</p>
+<p><code>hwy</code> is continuous, so it is not added to the group. Each bar therefore covers many rows with many different <code>hwy</code> values, the rows disagree, and the polygon rule sends ggplot2 back to the default fill. The <code>fill</code> scale has nothing left to label, so it is dropped too.</p>
+<p>Recent versions of ggplot2 warn about exactly this and name the likely cause. Older versions drew the grey bars in silence, so this is a warning worth reading rather than suppressing.</p>
+</section>
+<section id="force-the-split" class="slide level2">
+<h2>Force the split</h2>
+<p>Add the grouping the continuous variable did not get.</p>
+<div class="cell" data-layout-align="center">
+<div class="sourceCode cell-code" id="cb18"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb18-1"><a href=""></a><span class="fu">ggplot</span>(mpg, <span class="fu">aes</span>(class, <span class="at">fill =</span> hwy, <span class="at">group =</span> hwy)) <span class="sc">+</span></span>
+<span id="cb18-2"><a href=""></a>  <span class="fu">geom_bar</span>()</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+
+</div>
+<img data-src="ch4_files/figure-revealjs/unnamed-chunk-17-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
+<section class="slide level2">
+
+<p>Each distinct value of <code>hwy</code> is now its own group, so each bar is a stack of thin pieces and every piece has rows that agree on <code>fill</code>.</p>
+<p>Read each bar as a distribution. Pickups and SUVs are dark from top to bottom, so those classes are uniformly poor on the highway. Subcompacts run from pale at the bottom to dark at the top, so that class covers a wide range and an average would hide it.</p>
+<p>Pieces are stacked in order of the grouping variable, largest at the bottom. If you need a different order, make the grouping variable a factor with the levels arranged the way you want them.</p>
+</section></section>
+<section>
+<section id="exercises" class="title-slide slide level1 center">
+<h1>Exercises</h1>
+
+</section>
+<section id="exercises-1" class="slide level2">
 <h2>Exercises</h2>
+<ol type="1">
+<li><p><code>ggplot(mpg, aes(cyl, cty)) + geom_boxplot()</code> draws a single box. Get one box per cylinder count without converting <code>cyl</code> to a factor. Say which aesthetic you set, and explain in one sentence why mapping <code>cyl</code> to <code>x</code> was not enough on its own.</p></li>
+<li><p>Draw boxplots of <code>cty</code> by <code>drv</code> with the 1999 and the 2008 cars shown as separate boxes inside each drivetrain. <code>year</code> is stored as a number, so you will need <code>interaction()</code>. Then say in one sentence what changed between the two years.</p></li>
+<li><p>Take the two panel colour example and delete <code>aes(group = 1)</code> from the left panel. Describe what you see and explain it. Now put <code>aes(group = 2)</code> in its place. Does the picture change? What does the value of <code>group</code> actually do?</p></li>
+</ol>
+</section>
+<section class="slide level2">
+
 <ol start="4" type="1">
-<li>How many bars are displayed in each of the following plots? Explain your reasoning.</li>
+<li><p>For each plot below, write down how many rectangles you expect <strong>before</strong> running it, then check by adding <code>colour = "white"</code> to the layer. Explain any prediction you got wrong.</p>
+<div class="cell" data-layout-align="center">
+<div class="sourceCode cell-code" id="cb19"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb19-1"><a href=""></a><span class="fu">ggplot</span>(mpg, <span class="fu">aes</span>(drv)) <span class="sc">+</span> <span class="fu">geom_bar</span>()</span>
+<span id="cb19-2"><a href=""></a><span class="fu">ggplot</span>(mpg, <span class="fu">aes</span>(drv, <span class="at">fill =</span> cty)) <span class="sc">+</span> <span class="fu">geom_bar</span>()</span>
+<span id="cb19-3"><a href=""></a><span class="fu">ggplot</span>(mpg, <span class="fu">aes</span>(drv, <span class="at">fill =</span> cty, <span class="at">group =</span> cty)) <span class="sc">+</span> <span class="fu">geom_bar</span>()</span>
+<span id="cb19-4"><a href=""></a><span class="fu">ggplot</span>(mpg, <span class="fu">aes</span>(drv, <span class="at">fill =</span> cty, <span class="at">group =</span> model)) <span class="sc">+</span> <span class="fu">geom_bar</span>()</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</div></li>
 </ol>
-<div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb17"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb17-1"><a href=""></a><span class="fu">ggplot</span>(mpg, <span class="fu">aes</span>(drv)) <span class="sc">+</span></span>
-<span id="cb17-2"><a href=""></a>  <span class="fu">geom_bar</span>()</span>
-<span id="cb17-3"><a href=""></a></span>
-<span id="cb17-4"><a href=""></a><span class="fu">ggplot</span>(mpg, <span class="fu">aes</span>(drv, <span class="at">fill =</span> hwy, <span class="at">group =</span> hwy)) <span class="sc">+</span></span>
-<span id="cb17-5"><a href=""></a>  <span class="fu">geom_bar</span>()</span>
-<span id="cb17-6"><a href=""></a></span>
-<span id="cb17-7"><a href=""></a><span class="fu">library</span>(dplyr)</span>
-<span id="cb17-8"><a href=""></a>mpg2 <span class="ot">&lt;-</span> mpg <span class="sc">|&gt;</span> <span class="fu">arrange</span>(hwy) <span class="sc">|&gt;</span> <span class="fu">mutate</span>(<span class="at">id =</span> <span class="fu">seq_along</span>(hwy))</span>
-<span id="cb17-9"><a href=""></a><span class="fu">ggplot</span>(mpg2, <span class="fu">aes</span>(drv, <span class="at">fill =</span> hwy, <span class="at">group =</span> id)) <span class="sc">+</span></span>
-<span id="cb17-10"><a href=""></a>  <span class="fu">geom_bar</span>()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-</div>
-<p><em>(Hint: add <code>colour = "white"</code> to outline individual sub-bars.)</em></p>
+</section>
+<section class="slide level2">
+
 <ol start="5" type="1">
-<li>Install the <code>babynames</code> package and run the code below. Identify what is wrong with the resulting graph and fix it. Why does the uncorrected version look unexpected?</li>
+<li><p>Install the <code>babynames</code> package and run the code below. The line has the sawtooth problem from earlier in this chapter. Find the column responsible, fix the plot in two different ways, and say what the fixed version shows that the broken one hid.</p>
+<div class="cell" data-layout-align="center">
+<div class="sourceCode cell-code" id="cb20"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb20-1"><a href=""></a><span class="fu">library</span>(babynames)</span>
+<span id="cb20-2"><a href=""></a>quinn <span class="ot">&lt;-</span> dplyr<span class="sc">::</span><span class="fu">filter</span>(babynames, name <span class="sc">==</span> <span class="st">"Quinn"</span>)</span>
+<span id="cb20-3"><a href=""></a><span class="fu">ggplot</span>(quinn, <span class="fu">aes</span>(year, prop)) <span class="sc">+</span></span>
+<span id="cb20-4"><a href=""></a>  <span class="fu">geom_line</span>()</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</div></li>
+<li><p><code>ggplot(mpg, aes(class, fill = hwy)) + geom_bar()</code> gives grey bars and a warning. Put the warning into your own words, then build two different plots that do answer “how does highway economy vary within each class”. Say which of the two you would put in a report and why.</p></li>
 </ol>
-<div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb18"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb18-1"><a href=""></a><span class="fu">library</span>(babynames)</span>
-<span id="cb18-2"><a href=""></a>hadley <span class="ot">&lt;-</span> dplyr<span class="sc">::</span><span class="fu">filter</span>(babynames, name <span class="sc">==</span> <span class="st">"Hadley"</span>)</span>
-<span id="cb18-3"><a href=""></a><span class="fu">ggplot</span>(hadley, <span class="fu">aes</span>(year, n)) <span class="sc">+</span></span>
-<span id="cb18-4"><a href=""></a>  <span class="fu">geom_line</span>()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-</div>
+</section>
+<section id="recap" class="slide level2">
+<h2>Recap</h2>
+<ul>
+<li><p>An individual geom draws one object per row. A collective geom draws one object for many rows, and <code>group</code> decides which rows go together.</p></li>
+<li><p>The default <code>group</code> is the interaction of every discrete variable in the plot. With nothing discrete mapped, every row is in one group.</p></li>
+<li><p><code>group</code> changes the statistics as well as the picture. Each stat runs once per group, so a grouping mistake can change the numbers.</p></li>
+<li><p>Mappings in <code>ggplot()</code> reach every layer. Put <code>group</code> inside a single geom when only that layer needs it.</p></li>
+<li><p>A segment takes the aesthetic of its first point, and nothing is blended along a path. Build the intermediate rows yourself if you want a gradient.</p></li>
+<li><p>A polygon uses the rows’ aesthetic only when all the rows agree. Discrete fill splits the geom first, continuous fill does not, which is where grey bars come from.</p></li>
+</ul>
 </section>
 <section id="acknowledgement" class="slide level2">
 <h2>Acknowledgement</h2>
 <ul>
-<li><p><strong>Copyright notice.</strong> These teaching materials have been adapted from <a href="https://ggplot2-book.org/collective-geoms.html"><strong>ggplot2: Elegant Graphics for Data Analysis (3e)</strong></a>. All rights are reserved by the original authors and publishers.</p></li>
-<li><p><strong>Non-commercial use only.</strong> These materials are strictly intended for educational purposes and must not be used for commercial gain or profit.</p></li>
-<li><p><strong>Proper attribution.</strong> Any reproduction, distribution, or use of these materials must provide proper attribution to the original source.</p></li>
+<li><p><strong>Source.</strong> These slides follow the structure and the teaching sequence of <a href="https://ggplot2-book.org/collective-geoms.html"><strong>ggplot2: Elegant Graphics for Data Analysis (3e)</strong></a> by Hadley Wickham, Danielle Navarro and Thomas Lin Pedersen. The explanations, examples and exercises here have been rewritten for this course; any errors in them are mine and not the book’s.</p></li>
+<li><p><strong>Copyright.</strong> All rights in the original work are reserved by its authors and publishers. Students are encouraged to read the book itself, which is freely available online.</p></li>
+<li><p><strong>Non-commercial use only.</strong> These materials are for teaching and must not be used for commercial gain.</p></li>
+<li><p><strong>Attribution.</strong> Any reuse or redistribution must credit both the original book and this course.</p></li>
 </ul>
 
 </section></section>
@@ -705,7 +766,7 @@ Yu-You Liou
         margin: 0.1,
 
         math: {
-          mathjax: 'https://cdn.jsdelivr.net/npm/mathjax@2.7.9/MathJax.js',
+          mathjax: 'https://cdnjs.cloudflare.com/ajax/libs/mathjax/2.7.9/MathJax.js',
           config: 'TeX-AMS_HTML-full',
           tex2jax: {
             inlineMath: [['\\(','\\)']],
@@ -817,14 +878,13 @@ Yu-You Liou
           e.clearSelection();
         }
         const getTextToCopy = function(trigger) {
-          const outerScaffold = trigger.parentElement.cloneNode(true);
-          const codeEl = outerScaffold.querySelector('code');
-          for (const childEl of codeEl.children) {
-            if (isCodeAnnotation(childEl)) {
-              childEl.remove();
+            const codeEl = trigger.previousElementSibling.cloneNode(true);
+            for (const childEl of codeEl.children) {
+              if (isCodeAnnotation(childEl)) {
+                childEl.remove();
+              }
             }
-          }
-          return codeEl.innerText;
+            return codeEl.innerText;
         }
         const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
           text: getTextToCopy

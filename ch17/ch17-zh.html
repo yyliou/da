@@ -6,11 +6,11 @@
 <script src="ch17-zh_files/libs/quarto-html/tippy.umd.min.js"></script>
 <link href="ch17-zh_files/libs/quarto-html/tippy.css" rel="stylesheet">
 <link href="ch17-zh_files/libs/quarto-html/light-border.css" rel="stylesheet">
-<link href="ch17-zh_files/libs/quarto-html/quarto-syntax-highlighting-15634bcf2e68342d4ad2dfa704d543f6.css" rel="stylesheet" id="quarto-text-highlighting-styles"><meta charset="utf-8">
-  <meta name="generator" content="quarto-1.9.38">
+<link href="ch17-zh_files/libs/quarto-html/quarto-syntax-highlighting-37eea08aefeeee20ff55810ff984fec1.css" rel="stylesheet" id="quarto-text-highlighting-styles"><meta charset="utf-8">
+  <meta name="generator" content="quarto-1.7.32">
 
   <meta name="author" content="劉昱佑">
-  <meta name="dcterms.date" content="2026-08-03">
+  <meta name="dcterms.date" content="2026-09-20">
   <title>資料分析</title>
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -18,9 +18,6 @@
   <link rel="stylesheet" href="ch17-zh_files/libs/revealjs/dist/reset.css">
   <link rel="stylesheet" href="ch17-zh_files/libs/revealjs/dist/reveal.css">
   <style>
-    /* Default styles provided by pandoc.
-    ** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
-    */
     code{white-space: pre-wrap;}
     span.smallcaps{font-variant: small-caps;}
     div.columns{display: flex; gap: min(4vw, 1.5em);}
@@ -99,7 +96,7 @@
     code span.vs { color: #20794d; } /* VerbatimString */
     code span.wa { color: #5e5e5e; font-style: italic; } /* Warning */
   </style>
-  <link rel="stylesheet" href="ch17-zh_files/libs/revealjs/dist/theme/quarto-2abc1c5b7b5c7eecd6137558e106e4c3.css">
+  <link rel="stylesheet" href="ch17-zh_files/libs/revealjs/dist/theme/quarto-816793a8a4a837d14f6ea458e2f1c5cb.css">
   <link href="ch17-zh_files/libs/revealjs/plugin/quarto-line-highlight/line-highlight.css" rel="stylesheet">
   <link href="ch17-zh_files/libs/revealjs/plugin/reveal-menu/menu.css" rel="stylesheet">
   <link href="ch17-zh_files/libs/revealjs/plugin/reveal-menu/quarto-menu.css" rel="stylesheet">
@@ -211,22 +208,27 @@
     </div>
 </div>
 
-  <p class="date">2026-08-03</p>
+  <p class="date">2026-09-20</p>
 </section>
 <section>
 <section id="主題" class="title-slide slide level1 center">
 <h1>主題</h1>
 
 </section>
-<section id="概覽" class="slide level2">
-<h2>概覽</h2>
-<p><strong>主題系統（theme system）</strong>讓你能精細控制圖形中<em>非資料</em>的元素——字型、刻度、分面標籤條、背景、圖例。主題<strong>不會</strong>改變 geom 如何渲染資料或尺度如何轉換它；它讓圖形更美觀，或符合風格指南。</p>
-<p>這個分離是關鍵理念：先決定<em>資料如何顯示</em>，再——在圖<em>存在之後</em>——編輯其渲染的每個細節。此系統有四個成分：</p>
+<section id="主題系統管的是什麼" class="slide level2">
+<h2>主題系統管的是什麼</h2>
+<p>一張圖上的東西，不是資料就是非資料。資料的部分由 geom 與尺度負責，其餘的全部歸主題系統管。字型、刻度線、面板背景、分面標籤條、圖例外面那個框，都在這裡。</p>
+<p>這樣切開才是重點。你可以先把「這張圖要說什麼」定下來，之後才花時間處理「它看起來如何」。主題不會移動任何一個點，也不會改變任何一個數字。</p>
+<p>第 2 章與第 11 章講到旋轉過擠的座標軸標籤、以及把畫好的圖存成檔案時，指的就是這一章。</p>
+</section>
+<section class="slide level2">
+
+<p>整套系統由四個部分組成。</p>
 <ul>
-<li><strong>元素（Elements）</strong>——你能控制的非資料部分（<code>plot.title</code>、<code>axis.ticks.x</code>……）</li>
-<li><strong>元素函式（Element functions）</strong>——描述元素的外觀（<code>element_text()</code>、<code>element_line()</code>、<code>element_rect()</code>、<code>element_blank()</code>）</li>
-<li><strong><code>theme()</code></strong>——覆寫個別元素</li>
-<li><strong>完整主題（Complete themes）</strong>——如 <code>theme_grey()</code>，把所有元素設成協調的值</li>
+<li><p><strong>元素（elements）</strong>是你可以控制的零件，大約有四十個，名字像 <code>plot.title</code>、<code>axis.ticks.x</code>。</p></li>
+<li><p><strong>元素函式（element functions）</strong>負責描述一個零件該長什麼樣子，總共只有四個。</p></li>
+<li><p><strong><code>theme()</code></strong> 接收元素名稱與元素函式，一次覆寫一個元素的現有設定。</p></li>
+<li><p><strong>完整主題（complete themes）</strong>，例如 <code>theme_grey()</code>，一口氣把所有元素設成一組彼此搭配好的值。</p></li>
 </ul>
 </section></section>
 <section>
@@ -234,108 +236,161 @@
 <h1>一個引導範例</h1>
 
 </section>
-<section id="從探索到出版" class="slide level2">
-<h2>從探索到出版</h2>
-<p>假設你有一張探索性圖形。要出版它，你先用前幾章的工具改善標籤、標題與顏色尺度：</p>
+<section id="你為自己畫的那張圖" class="slide level2">
+<h2>你為自己畫的那張圖</h2>
+<p>探索用的圖能回答你自己的問題，但印出來會讓你尷尬。</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb1-1"><a href=""></a>base <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(mpg, <span class="fu">aes</span>(cty, hwy, <span class="at">colour =</span> <span class="fu">factor</span>(cyl))) <span class="sc">+</span></span>
-<span id="cb1-2"><a href=""></a>  <span class="fu">geom_jitter</span>() <span class="sc">+</span> <span class="fu">geom_abline</span>(<span class="at">colour =</span> <span class="st">"grey50"</span>, <span class="at">linewidth =</span> <span class="dv">2</span>)</span>
-<span id="cb1-3"><a href=""></a>labelled <span class="ot">&lt;-</span> base <span class="sc">+</span></span>
-<span id="cb1-4"><a href=""></a>  <span class="fu">labs</span>(<span class="at">x =</span> <span class="st">"City mileage/gallon"</span>, <span class="at">y =</span> <span class="st">"Highway mileage/gallon"</span>,</span>
-<span id="cb1-5"><a href=""></a>       <span class="at">colour =</span> <span class="st">"Cylinders"</span>,</span>
-<span id="cb1-6"><a href=""></a>       <span class="at">title =</span> <span class="st">"Highway and city mileage are highly correlated"</span>) <span class="sc">+</span></span>
-<span id="cb1-7"><a href=""></a>  <span class="fu">scale_colour_brewer</span>(<span class="at">type =</span> <span class="st">"seq"</span>, <span class="at">palette =</span> <span class="st">"Spectral"</span>)</span>
-<span id="cb1-8"><a href=""></a>labelled</span></code></pre></div><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="sourceCode cell-code" id="cb1"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb1-1"><a href=""></a>exploratory <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(mpg, <span class="fu">aes</span>(cty, hwy, <span class="at">colour =</span> <span class="fu">factor</span>(cyl))) <span class="sc">+</span></span>
+<span id="cb1-2"><a href=""></a>  <span class="fu">geom_jitter</span>() <span class="sc">+</span></span>
+<span id="cb1-3"><a href=""></a>  <span class="fu">geom_abline</span>(<span class="at">colour =</span> <span class="st">"grey50"</span>, <span class="at">linewidth =</span> <span class="dv">2</span>)</span>
+<span id="cb1-4"><a href=""></a>exploratory</span></code><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch17-zh_files/figure-revealjs/unnamed-chunk-1-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:48.0%"></section>
+<img data-src="ch17-zh_files/figure-revealjs/unnamed-chunk-2-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:48.0%"></section>
+<section id="先處理標籤與顏色" class="slide level2">
+<h2>先處理標籤與顏色</h2>
+<p>動主題之前，先把讀者真正得讀的東西修好。這些工具來自第 11 章與第 12 章。</p>
+<div class="cell" data-layout-align="center">
+<div class="sourceCode cell-code" id="cb2"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb2-1"><a href=""></a>labelled <span class="ot">&lt;-</span> exploratory <span class="sc">+</span></span>
+<span id="cb2-2"><a href=""></a>  <span class="fu">labs</span>(<span class="at">x =</span> <span class="st">"City mileage/gallon"</span>, <span class="at">y =</span> <span class="st">"Highway mileage/gallon"</span>,</span>
+<span id="cb2-3"><a href=""></a>       <span class="at">colour =</span> <span class="st">"Cylinders"</span>,</span>
+<span id="cb2-4"><a href=""></a>       <span class="at">title =</span> <span class="st">"Highway and city mileage are highly correlated"</span>) <span class="sc">+</span></span>
+<span id="cb2-5"><a href=""></a>  <span class="fu">scale_colour_brewer</span>(<span class="at">type =</span> <span class="st">"seq"</span>, <span class="at">palette =</span> <span class="st">"Spectral"</span>)</span>
+<span id="cb2-6"><a href=""></a>labelled</span></code><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></pre></div>
+
+</div>
+<img data-src="ch17-zh_files/figure-revealjs/unnamed-chunk-3-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:48.0%"></section>
+<section id="再處理版面規範" class="slide level2">
+<h2>再處理版面規範</h2>
+<p>白色面板、圖例放進面板裡、主格線淡一點、拿掉次格線、標題改成 12pt 粗體。</p>
+<div class="cell" data-layout-align="center">
+<div class="sourceCode cell-code" id="cb3"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb3-1"><a href=""></a>styled <span class="ot">&lt;-</span> labelled <span class="sc">+</span></span>
+<span id="cb3-2"><a href=""></a>  <span class="fu">theme_bw</span>() <span class="sc">+</span></span>
+<span id="cb3-3"><a href=""></a>  <span class="fu">theme</span>(</span>
+<span id="cb3-4"><a href=""></a>    <span class="at">plot.title =</span> <span class="fu">element_text</span>(<span class="at">face =</span> <span class="st">"bold"</span>, <span class="at">size =</span> <span class="dv">12</span>),</span>
+<span id="cb3-5"><a href=""></a>    <span class="at">legend.background =</span> <span class="fu">element_rect</span>(<span class="at">fill =</span> <span class="st">"white"</span>, <span class="at">colour =</span> <span class="st">"white"</span>),</span>
+<span id="cb3-6"><a href=""></a>    <span class="at">legend.justification =</span> <span class="fu">c</span>(<span class="dv">0</span>, <span class="dv">1</span>),</span>
+<span id="cb3-7"><a href=""></a>    <span class="at">legend.position =</span> <span class="fu">c</span>(<span class="dv">0</span>, <span class="dv">1</span>),</span>
+<span id="cb3-8"><a href=""></a>    <span class="at">axis.ticks =</span> <span class="fu">element_line</span>(<span class="at">colour =</span> <span class="st">"grey70"</span>, <span class="at">linewidth =</span> <span class="fl">0.2</span>),</span>
+<span id="cb3-9"><a href=""></a>    <span class="at">panel.grid.major =</span> <span class="fu">element_line</span>(<span class="at">colour =</span> <span class="st">"grey70"</span>, <span class="at">linewidth =</span> <span class="fl">0.2</span>),</span>
+<span id="cb3-10"><a href=""></a>    <span class="at">panel.grid.minor =</span> <span class="fu">element_blank</span>()</span>
+<span id="cb3-11"><a href=""></a>  )</span>
+<span id="cb3-12"><a href=""></a>styled</span></code><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></pre></div>
+
+</div>
+<img data-src="ch17-zh_files/figure-revealjs/unnamed-chunk-4-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:42.0%"></section>
 <section class="slide level2">
 
-<p>接著用 <code>theme_bw()</code> 加上一個 <code>theme()</code> 呼叫，符合期刊風格——白色背景、圖例置於圖內、淡色主格線、無次格線、12pt 粗體標題：</p>
-<div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb2"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb2-1"><a href=""></a>styled <span class="ot">&lt;-</span> labelled <span class="sc">+</span></span>
-<span id="cb2-2"><a href=""></a>  <span class="fu">theme_bw</span>() <span class="sc">+</span></span>
-<span id="cb2-3"><a href=""></a>  <span class="fu">theme</span>(</span>
-<span id="cb2-4"><a href=""></a>    <span class="at">plot.title =</span> <span class="fu">element_text</span>(<span class="at">face =</span> <span class="st">"bold"</span>, <span class="at">size =</span> <span class="dv">12</span>),</span>
-<span id="cb2-5"><a href=""></a>    <span class="at">legend.background =</span> <span class="fu">element_rect</span>(<span class="at">fill =</span> <span class="st">"white"</span>, <span class="at">linewidth =</span> <span class="dv">4</span>, <span class="at">colour =</span> <span class="st">"white"</span>),</span>
-<span id="cb2-6"><a href=""></a>    <span class="at">legend.justification =</span> <span class="fu">c</span>(<span class="dv">0</span>, <span class="dv">1</span>),</span>
-<span id="cb2-7"><a href=""></a>    <span class="at">legend.position =</span> <span class="fu">c</span>(<span class="dv">0</span>, <span class="dv">1</span>),</span>
-<span id="cb2-8"><a href=""></a>    <span class="at">axis.ticks =</span> <span class="fu">element_line</span>(<span class="at">colour =</span> <span class="st">"grey70"</span>, <span class="at">linewidth =</span> <span class="fl">0.2</span>),</span>
-<span id="cb2-9"><a href=""></a>    <span class="at">panel.grid.major =</span> <span class="fu">element_line</span>(<span class="at">colour =</span> <span class="st">"grey70"</span>, <span class="at">linewidth =</span> <span class="fl">0.2</span>),</span>
-<span id="cb2-10"><a href=""></a>    <span class="at">panel.grid.minor =</span> <span class="fu">element_blank</span>()</span>
-<span id="cb2-11"><a href=""></a>  )</span>
-<span id="cb2-12"><a href=""></a>styled</span></code></pre></div><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></div>
-
-</div>
-<img data-src="ch17-zh_files/figure-revealjs/unnamed-chunk-2-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:46.0%"></section></section>
+<p>上面那個 <code>theme()</code> 呼叫可以當成七條修正來讀。每一條都指名一個元素，再交給它一份外觀說明。</p>
+<p>順序有差。<code>theme_bw()</code> 先跑，把所有元素設了一遍，接著 <code>theme()</code> 再覆寫版面規範在意的那七項。如果把完整主題擺在後面，剛剛改的東西會被整組洗掉。</p>
+</section></section>
 <section>
 <section id="完整主題" class="title-slide slide level1 center">
 <h1>完整主題</h1>
 
 </section>
-<section id="內建主題" class="slide level2">
-<h2>內建主題</h2>
-<p>招牌主題是 <code>theme_grey()</code>——淺灰背景配白色格線，設計上把資料推到前面、同時仍支援位置判斷。ggplot2 另內建七個：</p>
+<section id="ggplot2-內建的八個" class="slide level2">
+<h2>ggplot2 內建的八個</h2>
 <table class="caption-top">
 <thead>
 <tr class="header">
 <th>主題</th>
-<th>特性</th>
+<th>長什麼樣子</th>
 </tr>
 </thead>
 <tbody>
 <tr class="odd">
+<td><code>theme_grey()</code></td>
+<td>灰底面板配白色格線，預設值</td>
+</tr>
+<tr class="even">
 <td><code>theme_bw()</code></td>
-<td>白色背景、細灰格線</td>
+<td>白底面板配細灰格線</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td><code>theme_linedraw()</code></td>
-<td>僅黑線，如線描畫</td>
+<td>只有黑線，像線描圖</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td><code>theme_light()</code></td>
-<td>淺灰線，注意力放在資料</td>
+<td>淡灰色線條，下手非常輕</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td><code>theme_dark()</code></td>
-<td><code>theme_light()</code> 的深色版</td>
-</tr>
-<tr class="odd">
-<td><code>theme_minimal()</code></td>
-<td>無背景註記</td>
+<td>同樣的概念，但換成深色面板</td>
 </tr>
 <tr class="even">
-<td><code>theme_classic()</code></td>
-<td>有軸線、無格線</td>
+<td><code>theme_minimal()</code></td>
+<td>有格線，但沒有面板背景</td>
 </tr>
 <tr class="odd">
+<td><code>theme_classic()</code></td>
+<td>有軸線，沒有格線</td>
+</tr>
+<tr class="even">
 <td><code>theme_void()</code></td>
-<td>完全空白</td>
+<td>只剩資料</td>
 </tr>
 </tbody>
 </table>
+<p>預設值不是隨便選的。灰色面板讓白色格線不會跟資料點搶注意力，同時又留得住讓你讀出位置的線。</p>
 </section>
 <section class="slide level2">
 
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb3"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb3-1"><a href=""></a>df <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(<span class="at">x =</span> <span class="dv">1</span><span class="sc">:</span><span class="dv">3</span>, <span class="at">y =</span> <span class="dv">1</span><span class="sc">:</span><span class="dv">3</span>)</span>
-<span id="cb3-2"><a href=""></a>base <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(df, <span class="fu">aes</span>(x, y)) <span class="sc">+</span> <span class="fu">geom_point</span>()</span>
-<span id="cb3-3"><a href=""></a>a <span class="ot">&lt;-</span> base <span class="sc">+</span> <span class="fu">theme_grey</span>()    <span class="sc">+</span> <span class="fu">ggtitle</span>(<span class="st">"theme_grey()"</span>)</span>
-<span id="cb3-4"><a href=""></a>b <span class="ot">&lt;-</span> base <span class="sc">+</span> <span class="fu">theme_bw</span>()      <span class="sc">+</span> <span class="fu">ggtitle</span>(<span class="st">"theme_bw()"</span>)</span>
-<span id="cb3-5"><a href=""></a>c <span class="ot">&lt;-</span> base <span class="sc">+</span> <span class="fu">theme_minimal</span>() <span class="sc">+</span> <span class="fu">ggtitle</span>(<span class="st">"theme_minimal()"</span>)</span>
-<span id="cb3-6"><a href=""></a><span class="fu">library</span>(patchwork)</span>
-<span id="cb3-7"><a href=""></a>(a<span class="sc">|</span>b<span class="sc">|</span>c)</span></code></pre></div><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="sourceCode cell-code" id="cb4"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb4-1"><a href=""></a>points <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(mpg, <span class="fu">aes</span>(displ, hwy)) <span class="sc">+</span> <span class="fu">geom_point</span>()</span>
+<span id="cb4-2"><a href=""></a></span>
+<span id="cb4-3"><a href=""></a>points <span class="sc">+</span> <span class="fu">theme_grey</span>() <span class="sc">+</span> <span class="fu">ggtitle</span>(<span class="st">"theme_grey()"</span>) <span class="sc">|</span></span>
+<span id="cb4-4"><a href=""></a>  points <span class="sc">+</span> <span class="fu">theme_bw</span>() <span class="sc">+</span> <span class="fu">ggtitle</span>(<span class="st">"theme_bw()"</span>) <span class="sc">|</span></span>
+<span id="cb4-5"><a href=""></a>  points <span class="sc">+</span> <span class="fu">theme_linedraw</span>() <span class="sc">+</span> <span class="fu">ggtitle</span>(<span class="st">"theme_linedraw()"</span>)</span></code><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch17-zh_files/figure-revealjs/unnamed-chunk-3-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:32.0%"><p>每個主題都有 <code>base_size</code> 引數控制基準字型大小（軸標題）；圖標題較大（1.2×），刻度與標籤條較小（0.8×）。</p>
+<img data-src="ch17-zh_files/figure-revealjs/unnamed-chunk-5-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
+<section class="slide level2">
+
+<div class="cell" data-layout-align="center">
+<div class="sourceCode cell-code" id="cb5"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb5-1"><a href=""></a>points <span class="sc">+</span> <span class="fu">theme_minimal</span>() <span class="sc">+</span> <span class="fu">ggtitle</span>(<span class="st">"theme_minimal()"</span>) <span class="sc">|</span></span>
+<span id="cb5-2"><a href=""></a>  points <span class="sc">+</span> <span class="fu">theme_classic</span>() <span class="sc">+</span> <span class="fu">ggtitle</span>(<span class="st">"theme_classic()"</span>) <span class="sc">|</span></span>
+<span id="cb5-3"><a href=""></a>  points <span class="sc">+</span> <span class="fu">theme_void</span>() <span class="sc">+</span> <span class="fu">ggtitle</span>(<span class="st">"theme_void()"</span>)</span></code><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></pre></div>
+
+</div>
+<img data-src="ch17-zh_files/figure-revealjs/unnamed-chunk-6-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"><p><code>theme_void()</code> 比看起來有用。地圖與網絡圖的位置本身有意義，但座標軸完全不值得印出來。</p>
+</section>
+<section id="基準字體大小" class="slide level2">
+<h2>基準字體大小</h2>
+<p>每個完整主題都接受 <code>base_size</code>。它設定的是軸標題的字體大小，其餘文字都相對於它定義。標題是它的 1.2 倍，刻度標籤與標籤條文字是 0.8 倍。</p>
+<div class="cell" data-layout-align="center">
+<div class="sourceCode cell-code" id="cb6"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb6-1"><a href=""></a>points <span class="sc">+</span> <span class="fu">theme_grey</span>(<span class="at">base_size =</span> <span class="dv">8</span>) <span class="sc">|</span> points <span class="sc">+</span> <span class="fu">theme_grey</span>(<span class="at">base_size =</span> <span class="dv">18</span>)</span></code><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></pre></div>
+
+</div>
+<img data-src="ch17-zh_files/figure-revealjs/unnamed-chunk-7-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
+<section class="slide level2">
+
+<p>一個引數勝過手動設六個文字元素，而且比例不會跑掉。挑的時候要看圖最後印出來有多大，不是看你螢幕上有多大。</p>
+<p><code>theme_set()</code> 會替換掉預設主題，之後畫的每張圖都適用。它會把被換掉的那個主題回傳，所以想得回去就把回傳值留著。</p>
+<div class="cell" data-layout-align="center">
+<div class="sourceCode cell-code" id="cb7"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb7-1"><a href=""></a>old_theme <span class="ot">&lt;-</span> <span class="fu">theme_set</span>(<span class="fu">theme_bw</span>())</span></code><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</div>
 </section>
 <section class="slide level2">
 
-<p>可對單一圖套用主題，也可用 <code>theme_set()</code> 改變所有圖的<strong>預設</strong>：</p>
-<div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb4"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb4-1"><a href=""></a><span class="fu">theme_set</span>(<span class="fu">theme_bw</span>())   <span class="co"># 之後每張圖都白色背景</span></span></code></pre></div><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></div>
-</div>
-<p>你不限於內建主題。<strong>ggthemes</strong> 等套件加入更多，如 <code>theme_tufte()</code>、<code>theme_economist()</code>、<code>theme_solarized()</code>。完整主題是很好的起點，但提供的細部控制有限——若要細控，就修改個別元素。</p>
+<p>你不必只用這八個。<strong>ggthemes</strong> 套件補上一長串，包括 <code>theme_tufte()</code>、<code>theme_solarized()</code> 與 <code>theme_excel()</code>。</p>
+<p>現成主題只要打一行就能走很遠。它做不到的，是讓你只改其中一個細節而不必連帶接受另外四十個。這正是本章接下來要處理的事。</p>
+</section>
+<section id="練習" class="slide level2">
+<h2>練習</h2>
+<ol type="1">
+<li><p>用 <code>theme_light()</code> 與 <code>theme_dark()</code> 各畫一次以 <code>drv</code> 上色的 <code>hwy</code> 對 <code>displ</code> 散佈圖。哪一個比較能分開三種驅動方式？面板的什麼性質造成了這個差別？</p></li>
+<li><p>找一張你這個月讀過的論文或報紙上的圖。它最接近這八個主題裡的哪一個？再指出兩件它做了、而八個主題都沒做的事。</p></li>
+<li><p>用 <code>base_size = 8</code> 與 <code>base_size = 20</code> 各畫一次 <code>class</code> 的長條圖，都用 <code>ggsave(width = 4, height = 3)</code> 存檔。打開檔案比較，哪一張讀得動？這件事告訴你字體大小該怎麼挑？</p></li>
+</ol>
+</section>
+<section class="slide level2">
+
+<ol start="4" type="1">
+<li><p>把 <code>theme_void()</code> 套到 <code>cty</code> 對 <code>hwy</code> 的散佈圖上。說明讀者還能從圖裡看出什麼，以及失去了什麼。</p></li>
+<li><p>執行 <code>old &lt;- theme_set(theme_minimal())</code>，畫兩張圖，再用 <code>theme_set(old)</code> 還原。收工時這樣做，為什麼比直接打 <code>theme_set(theme_grey())</code> 安全？</p></li>
+</ol>
 </section></section>
 <section>
 <section id="修改主題成分" class="title-slide slide level1 center">
@@ -344,74 +399,92 @@
 </section>
 <section id="四個元素函式" class="slide level2">
 <h2>四個元素函式</h2>
-<p>要修改一個成分：<code>plot + theme(element.name = element_function())</code>。有四個基本元素函式：</p>
+<p>寫法一律是 <code>plot + theme(element.name = element_function())</code>。</p>
 <ul>
-<li><code>element_text()</code>——標籤與標題：<code>family</code>、<code>face</code>、<code>colour</code>、<code>size</code>、<code>hjust</code>、<code>vjust</code>、<code>angle</code>、<code>lineheight</code>，以及 <code>margin()</code></li>
-<li><code>element_line()</code>——線：<code>colour</code>、<code>linewidth</code>、<code>linetype</code></li>
-<li><code>element_rect()</code>——矩形／背景：<code>fill</code>，加上邊框 <code>colour</code>、<code>linewidth</code>、<code>linetype</code></li>
-<li><code>element_blank()</code>——什麼都不畫，<strong>且</strong>不配置空間</li>
+<li><p><code>element_text()</code> 管所有由文字構成的東西。<code>family</code>、<code>face</code>、<code>colour</code>、<code>size</code>、<code>hjust</code>、<code>vjust</code>、<code>angle</code>、<code>lineheight</code>，還有控制周圍空間的 <code>margin</code>。</p></li>
+<li><p><code>element_line()</code> 管線條。<code>colour</code>、<code>linewidth</code>、<code>linetype</code>。</p></li>
+<li><p><code>element_rect()</code> 管有填色的方框。<code>fill</code> 管裡面，<code>colour</code>、<code>linewidth</code>、<code>linetype</code> 管邊框。</p></li>
+<li><p><code>element_blank()</code> 管刪除。</p></li>
 </ul>
+<p>元素的名字會告訴你該用哪一個函式。結尾是 <code>.text</code> 的要 <code>element_text()</code>，結尾是 <code>.background</code> 的要 <code>element_rect()</code>。</p>
 </section>
 <section class="slide level2">
 
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb5"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb5-1"><a href=""></a>base_t <span class="ot">&lt;-</span> base <span class="sc">+</span> <span class="fu">labs</span>(<span class="at">title =</span> <span class="st">"This is a ggplot"</span>) <span class="sc">+</span> <span class="fu">xlab</span>(<span class="cn">NULL</span>) <span class="sc">+</span> <span class="fu">ylab</span>(<span class="cn">NULL</span>)</span>
-<span id="cb5-2"><a href=""></a>a <span class="ot">&lt;-</span> base_t <span class="sc">+</span> <span class="fu">theme</span>(<span class="at">plot.title =</span> <span class="fu">element_text</span>(<span class="at">size =</span> <span class="dv">16</span>))</span>
-<span id="cb5-3"><a href=""></a>b <span class="ot">&lt;-</span> base_t <span class="sc">+</span> <span class="fu">theme</span>(<span class="at">plot.title =</span> <span class="fu">element_text</span>(<span class="at">face =</span> <span class="st">"bold"</span>, <span class="at">colour =</span> <span class="st">"red"</span>))</span>
-<span id="cb5-4"><a href=""></a>c <span class="ot">&lt;-</span> base_t <span class="sc">+</span> <span class="fu">theme</span>(<span class="at">plot.title =</span> <span class="fu">element_text</span>(<span class="at">hjust =</span> <span class="dv">1</span>))</span>
-<span id="cb5-5"><a href=""></a><span class="fu">library</span>(patchwork)</span>
-<span id="cb5-6"><a href=""></a>(a<span class="sc">|</span>b<span class="sc">|</span>c)</span></code></pre></div><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="sourceCode cell-code" id="cb8"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb8-1"><a href=""></a>titled <span class="ot">&lt;-</span> points <span class="sc">+</span> <span class="fu">labs</span>(<span class="at">title =</span> <span class="st">"燃油經濟性"</span>) <span class="sc">+</span> <span class="fu">xlab</span>(<span class="cn">NULL</span>) <span class="sc">+</span> <span class="fu">ylab</span>(<span class="cn">NULL</span>)</span>
+<span id="cb8-2"><a href=""></a></span>
+<span id="cb8-3"><a href=""></a>titled <span class="sc">+</span> <span class="fu">theme</span>(<span class="at">plot.title =</span> <span class="fu">element_text</span>(<span class="at">size =</span> <span class="dv">16</span>)) <span class="sc">|</span></span>
+<span id="cb8-4"><a href=""></a>  titled <span class="sc">+</span> <span class="fu">theme</span>(<span class="at">plot.title =</span> <span class="fu">element_text</span>(<span class="at">face =</span> <span class="st">"bold"</span>, <span class="at">colour =</span> <span class="st">"red"</span>)) <span class="sc">|</span></span>
+<span id="cb8-5"><a href=""></a>  titled <span class="sc">+</span> <span class="fu">theme</span>(<span class="at">plot.title =</span> <span class="fu">element_text</span>(<span class="at">hjust =</span> <span class="dv">1</span>))</span></code><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch17-zh_files/figure-revealjs/unnamed-chunk-5-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:32.0%"></section>
+<img data-src="ch17-zh_files/figure-revealjs/unnamed-chunk-9-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
 <section class="slide level2">
 
-<p><code>element_line()</code> 與 <code>element_rect()</code> 參數化線與背景：</p>
+<p>線條與方框的用法完全一樣。</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb6"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb6-1"><a href=""></a>a <span class="ot">&lt;-</span> base <span class="sc">+</span> <span class="fu">theme</span>(<span class="at">panel.grid.major =</span> <span class="fu">element_line</span>(<span class="at">colour =</span> <span class="st">"black"</span>))</span>
-<span id="cb6-2"><a href=""></a>b <span class="ot">&lt;-</span> base <span class="sc">+</span> <span class="fu">theme</span>(<span class="at">panel.grid.major =</span> <span class="fu">element_line</span>(<span class="at">linetype =</span> <span class="st">"dotted"</span>))</span>
-<span id="cb6-3"><a href=""></a>c <span class="ot">&lt;-</span> base <span class="sc">+</span> <span class="fu">theme</span>(<span class="at">panel.background =</span> <span class="fu">element_rect</span>(<span class="at">fill =</span> <span class="st">"linen"</span>))</span>
-<span id="cb6-4"><a href=""></a><span class="fu">library</span>(patchwork)</span>
-<span id="cb6-5"><a href=""></a>(a<span class="sc">|</span>b<span class="sc">|</span>c)</span></code></pre></div><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="sourceCode cell-code" id="cb9"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb9-1"><a href=""></a>points <span class="sc">+</span> <span class="fu">theme</span>(<span class="at">panel.grid.major =</span> <span class="fu">element_line</span>(<span class="at">colour =</span> <span class="st">"black"</span>)) <span class="sc">|</span></span>
+<span id="cb9-2"><a href=""></a>  points <span class="sc">+</span> <span class="fu">theme</span>(<span class="at">panel.grid.major =</span> <span class="fu">element_line</span>(<span class="at">linetype =</span> <span class="st">"dotted"</span>)) <span class="sc">|</span></span>
+<span id="cb9-3"><a href=""></a>  points <span class="sc">+</span> <span class="fu">theme</span>(<span class="at">panel.background =</span> <span class="fu">element_rect</span>(<span class="at">fill =</span> <span class="st">"linen"</span>))</span></code><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch17-zh_files/figure-revealjs/unnamed-chunk-6-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:32.0%"><p><code>element_blank()</code> 會完全抑制一個元素。注意圖會<strong>收回</strong>釋出的空間——若想保留空間（例如要與其他圖對齊），改用 <code>colour = NA, fill = NA</code> 製造仍佔空間的隱形元素。</p>
+<img data-src="ch17-zh_files/figure-revealjs/unnamed-chunk-10-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
+<section id="blank-與看不見不一樣" class="slide level2">
+<h2>blank 與「看不見」不一樣</h2>
+<p><code>element_blank()</code> 做了兩件事。它讓元素不再被畫出來，同時把該元素原本佔的空間還回去，面板會長大填進那個缺口。</p>
+<div class="cell" data-layout-align="center">
+<div class="sourceCode cell-code" id="cb10"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb10-1"><a href=""></a>points <span class="sc">+</span> <span class="fu">theme</span>(<span class="at">axis.text =</span> <span class="fu">element_blank</span>(), <span class="at">axis.ticks =</span> <span class="fu">element_blank</span>()) <span class="sc">|</span></span>
+<span id="cb10-2"><a href=""></a>  points <span class="sc">+</span> <span class="fu">theme</span>(<span class="at">axis.text =</span> <span class="fu">element_text</span>(<span class="at">colour =</span> <span class="cn">NA</span>),</span>
+<span id="cb10-3"><a href=""></a>                 <span class="at">axis.ticks =</span> <span class="fu">element_line</span>(<span class="at">colour =</span> <span class="cn">NA</span>))</span></code><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></pre></div>
+
+</div>
+<img data-src="ch17-zh_files/figure-revealjs/unnamed-chunk-11-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
+<section class="slide level2">
+
+<p>左邊的面板比右邊寬，因為它把刻度標籤讓出來的位置收回去了。右邊的標籤其實還在，只是被畫成沒有顏色，所以版面一點也沒變。</p>
+<p>只要有好幾張圖必須對齊、而其中只有部分帶標籤，就該用第二種寫法。不然各張圖的面板大小不一，比較起來會比想像中吃力。</p>
 </section>
-<section class="slide level2">
-
-<p>要為<strong>所有未來的圖</strong>修改元素，用 <code>theme_update()</code>，它會回傳先前的設定，方便你還原：</p>
+<section id="修改預設值" class="slide level2">
+<h2>修改預設值</h2>
+<p><code>theme_update()</code> 把一個 <code>theme()</code> 呼叫套用到目前的預設主題上，之後畫的每張圖都會繼承。它跟 <code>theme_set()</code> 一樣會回傳被換掉的設定。</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb7"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb7-1"><a href=""></a>old_theme <span class="ot">&lt;-</span> <span class="fu">theme_update</span>(</span>
-<span id="cb7-2"><a href=""></a>  <span class="at">plot.background  =</span> <span class="fu">element_rect</span>(<span class="at">fill =</span> <span class="st">"lightblue3"</span>, <span class="at">colour =</span> <span class="cn">NA</span>),</span>
-<span id="cb7-3"><a href=""></a>  <span class="at">panel.background =</span> <span class="fu">element_rect</span>(<span class="at">fill =</span> <span class="st">"lightblue"</span>,  <span class="at">colour =</span> <span class="cn">NA</span>),</span>
-<span id="cb7-4"><a href=""></a>  <span class="at">axis.text  =</span> <span class="fu">element_text</span>(<span class="at">colour =</span> <span class="st">"linen"</span>),</span>
-<span id="cb7-5"><a href=""></a>  <span class="at">axis.title =</span> <span class="fu">element_text</span>(<span class="at">colour =</span> <span class="st">"linen"</span>)</span>
-<span id="cb7-6"><a href=""></a>)</span>
-<span id="cb7-7"><a href=""></a><span class="co"># ... 畫一些圖 ...</span></span>
-<span id="cb7-8"><a href=""></a><span class="fu">theme_set</span>(old_theme)  <span class="co"># 還原</span></span></code></pre></div><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="sourceCode cell-code" id="cb11"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb11-1"><a href=""></a>old_theme <span class="ot">&lt;-</span> <span class="fu">theme_update</span>(</span>
+<span id="cb11-2"><a href=""></a>  <span class="at">plot.background  =</span> <span class="fu">element_rect</span>(<span class="at">fill =</span> <span class="st">"lightblue3"</span>, <span class="at">colour =</span> <span class="cn">NA</span>),</span>
+<span id="cb11-3"><a href=""></a>  <span class="at">panel.background =</span> <span class="fu">element_rect</span>(<span class="at">fill =</span> <span class="st">"lightblue"</span>,  <span class="at">colour =</span> <span class="cn">NA</span>),</span>
+<span id="cb11-4"><a href=""></a>  <span class="at">axis.text  =</span> <span class="fu">element_text</span>(<span class="at">colour =</span> <span class="st">"linen"</span>),</span>
+<span id="cb11-5"><a href=""></a>  <span class="at">axis.title =</span> <span class="fu">element_text</span>(<span class="at">colour =</span> <span class="st">"linen"</span>)</span>
+<span id="cb11-6"><a href=""></a>)</span>
+<span id="cb11-7"><a href=""></a></span>
+<span id="cb11-8"><a href=""></a><span class="fu">theme_set</span>(old_theme)</span></code><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></pre></div>
 </div>
+<p>務必接住那個回傳值。沒有它，要回到原狀就只剩下重開 R 這條路。</p>
 </section></section>
 <section>
 <section id="主題元素" class="title-slide slide level1 center">
 <h1>主題元素</h1>
 
 </section>
-<section id="五個元素類別" class="slide level2">
-<h2>五個元素類別</h2>
-<p>約有 40 個元素控制圖形外觀，分成五個類別。<strong>圖（plot）</strong>元素影響整張圖：</p>
+<section id="五大類" class="slide level2">
+<h2>五大類</h2>
+<p>四十來個元素分成五類。一類管整張圖，其餘四類分別管座標軸、圖例、面板與分面標籤條。</p>
+<p>名字是階層式的，繼承也是。<code>axis.text</code> 同時管兩個軸，<code>axis.text.x</code> 只管其中一個，而且沒自己設的部分都向上繼承。</p>
+<p>這就是主題通常寫不了幾行的原因。<code>axis.text</code> 設一次，兩個軸都跟上，真的有差異時再單獨覆寫某一個軸。</p>
+</section>
+<section id="整張圖的元素" class="slide level2">
+<h2>整張圖的元素</h2>
 <table class="caption-top">
 <thead>
 <tr class="header">
 <th>元素</th>
-<th>設定器</th>
-<th>說明</th>
+<th>函式</th>
+<th>是什麼</th>
 </tr>
 </thead>
 <tbody>
 <tr class="odd">
 <td><code>plot.background</code></td>
 <td><code>element_rect()</code></td>
-<td>一切之下的背景</td>
+<td>所有東西後面的那個矩形</td>
 </tr>
 <tr class="even">
 <td><code>plot.title</code></td>
@@ -421,272 +494,314 @@
 <tr class="odd">
 <td><code>plot.margin</code></td>
 <td><code>margin()</code></td>
-<td>圖周圍的邊距</td>
+<td>整張圖外圍的留白</td>
 </tr>
 </tbody>
 </table>
+<p><code>plot.background</code> 位在面板與所有標籤的下方，投影片底色不是白的時候要設的就是它。<code>margin()</code> 依序收上、右、下、左四個尺寸。</p>
 </section>
 <section class="slide level2">
 
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb8"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb8-1"><a href=""></a>a <span class="ot">&lt;-</span> base <span class="sc">+</span> <span class="fu">theme</span>(<span class="at">plot.background =</span> <span class="fu">element_rect</span>(<span class="at">colour =</span> <span class="st">"grey50"</span>, <span class="at">linewidth =</span> <span class="dv">2</span>))</span>
-<span id="cb8-2"><a href=""></a>b <span class="ot">&lt;-</span> base <span class="sc">+</span> <span class="fu">theme</span>(<span class="at">plot.background =</span> <span class="fu">element_rect</span>(<span class="at">fill =</span> <span class="st">"lightblue"</span>))</span>
-<span id="cb8-3"><a href=""></a><span class="fu">library</span>(patchwork)</span>
-<span id="cb8-4"><a href=""></a>(a<span class="sc">|</span>b)</span></code></pre></div><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="sourceCode cell-code" id="cb12"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb12-1"><a href=""></a>points <span class="sc">+</span> <span class="fu">theme</span>(<span class="at">plot.background =</span> <span class="fu">element_rect</span>(<span class="at">colour =</span> <span class="st">"grey50"</span>, <span class="at">linewidth =</span> <span class="dv">2</span>)) <span class="sc">|</span></span>
+<span id="cb12-2"><a href=""></a>  points <span class="sc">+</span> <span class="fu">theme</span>(<span class="at">plot.background =</span> <span class="fu">element_rect</span>(<span class="at">fill =</span> <span class="st">"lightblue"</span>)) <span class="sc">|</span></span>
+<span id="cb12-3"><a href=""></a>  points <span class="sc">+</span> <span class="fu">theme</span>(<span class="at">plot.margin =</span> <span class="fu">margin</span>(<span class="fl">0.6</span>, <span class="fl">0.6</span>, <span class="fl">0.6</span>, <span class="fl">0.6</span>, <span class="st">"cm"</span>),</span>
+<span id="cb12-4"><a href=""></a>                 <span class="at">plot.background =</span> <span class="fu">element_rect</span>(<span class="at">fill =</span> <span class="st">"lightblue"</span>))</span></code><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch17-zh_files/figure-revealjs/unnamed-chunk-8-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:38.0%"></section>
-<section class="slide level2">
-
-<h3 id="軸元素">軸元素</h3>
+<img data-src="ch17-zh_files/figure-revealjs/unnamed-chunk-13-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
+<section id="座標軸元素" class="slide level2">
+<h2>座標軸元素</h2>
 <table class="caption-top">
 <thead>
 <tr class="header">
 <th>元素</th>
-<th>設定器</th>
-<th>說明</th>
+<th>函式</th>
+<th>是什麼</th>
 </tr>
 </thead>
 <tbody>
 <tr class="odd">
-<td><code>axis.line</code></td>
+<td><code>axis.line</code>、<code>.x</code>、<code>.y</code></td>
 <td><code>element_line()</code></td>
-<td>軸線（預設隱藏）</td>
+<td>沿著軸的線，預設是空的</td>
 </tr>
 <tr class="even">
-<td><code>axis.text</code> / <code>.x</code> / <code>.y</code></td>
+<td><code>axis.text</code>、<code>.x</code>、<code>.y</code></td>
 <td><code>element_text()</code></td>
 <td>刻度標籤</td>
 </tr>
 <tr class="odd">
-<td><code>axis.title</code> / <code>.x</code> / <code>.y</code></td>
+<td><code>axis.title</code>、<code>.x</code>、<code>.y</code></td>
 <td><code>element_text()</code></td>
 <td>軸標題</td>
 </tr>
 <tr class="even">
-<td><code>axis.ticks</code></td>
+<td><code>axis.ticks</code>、<code>.x</code>、<code>.y</code></td>
 <td><code>element_line()</code></td>
 <td>刻度線</td>
 </tr>
 <tr class="odd">
 <td><code>axis.ticks.length</code></td>
 <td><code>unit()</code></td>
-<td>刻度長度</td>
+<td>刻度線伸出去多長</td>
 </tr>
 </tbody>
 </table>
-<p><code>axis.text</code> 同時設定兩軸；<code>axis.text.x</code> / <code>.y</code> 會繼承它並可逐軸覆寫。最常見的調整是旋轉過長的 x 標籤——負角度最好看，搭配 <code>hjust = 0, vjust = 1</code>：</p>
+<p><code>axis.line</code> 要你開口才會畫。它跟 <code>theme_classic()</code> 搭起來好看，跟任何已經畫了面板邊框的主題放在一起就很怪。</p>
 </section>
 <section class="slide level2">
 
+<p>第 2 章那張 <code>manufacturer</code> 長條圖，車廠名字全疊在一起。旋轉就是解法。負角度讀起來比較快，而且要搭配 <code>hjust = 0</code> 與 <code>vjust = 1</code>，讓每個標籤的開頭對上自己的刻度。</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb9"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb9-1"><a href=""></a>df2 <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(<span class="at">x =</span> <span class="fu">c</span>(<span class="st">"label"</span>, <span class="st">"a long label"</span>, <span class="st">"an even longer label"</span>), <span class="at">y =</span> <span class="dv">1</span><span class="sc">:</span><span class="dv">3</span>)</span>
-<span id="cb9-2"><a href=""></a>b2 <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(df2, <span class="fu">aes</span>(x, y)) <span class="sc">+</span> <span class="fu">geom_point</span>()</span>
-<span id="cb9-3"><a href=""></a>a <span class="ot">&lt;-</span> b2</span>
-<span id="cb9-4"><a href=""></a>b <span class="ot">&lt;-</span> b2 <span class="sc">+</span> <span class="fu">theme</span>(<span class="at">axis.text.x =</span> <span class="fu">element_text</span>(<span class="at">angle =</span> <span class="sc">-</span><span class="dv">30</span>, <span class="at">vjust =</span> <span class="dv">1</span>, <span class="at">hjust =</span> <span class="dv">0</span>)) <span class="sc">+</span></span>
-<span id="cb9-5"><a href=""></a>  <span class="fu">xlab</span>(<span class="cn">NULL</span>) <span class="sc">+</span> <span class="fu">ylab</span>(<span class="cn">NULL</span>)</span>
-<span id="cb9-6"><a href=""></a><span class="fu">library</span>(patchwork)</span>
-<span id="cb9-7"><a href=""></a>(a<span class="sc">|</span>b)</span></code></pre></div><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="sourceCode cell-code" id="cb13"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb13-1"><a href=""></a>makers <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(mpg, <span class="fu">aes</span>(manufacturer)) <span class="sc">+</span></span>
+<span id="cb13-2"><a href=""></a>  <span class="fu">geom_bar</span>() <span class="sc">+</span></span>
+<span id="cb13-3"><a href=""></a>  <span class="fu">labs</span>(<span class="at">x =</span> <span class="st">"製造商"</span>, <span class="at">y =</span> <span class="st">"車款數"</span>)</span>
+<span id="cb13-4"><a href=""></a></span>
+<span id="cb13-5"><a href=""></a>makers <span class="sc">|</span> makers <span class="sc">+</span> <span class="fu">theme</span>(<span class="at">axis.text.x =</span> <span class="fu">element_text</span>(<span class="at">angle =</span> <span class="sc">-</span><span class="dv">30</span>, <span class="at">hjust =</span> <span class="dv">0</span>, <span class="at">vjust =</span> <span class="dv">1</span>),</span>
+<span id="cb13-6"><a href=""></a>                        <span class="at">plot.margin =</span> <span class="fu">margin</span>(<span class="dv">6</span>, <span class="dv">24</span>, <span class="dv">6</span>, <span class="dv">6</span>))</span></code><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch17-zh_files/figure-revealjs/unnamed-chunk-9-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:40.0%"></section>
+<img data-src="ch17-zh_files/figure-revealjs/unnamed-chunk-14-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
 <section class="slide level2">
 
-<h3 id="圖例元素">圖例元素</h3>
+<p>旋轉後的標籤會斜出面板邊緣，所以右側的 <code>plot.margin</code> 要加寬，留位置給它們。</p>
+<p>第 2 章對同一個問題給過另一種解法，就是把 <code>manufacturer</code> 放到 <code>y</code> 軸，讓長條橫著長。兩種都可行。</p>
+<p>旋轉保住了直立的長條，而直立長條比較容易用高度互相比較。轉成橫的則給了標籤無限的空間。看你比較在意哪一邊來選，另外角度超過四十五度左右就別再轉了，因為那時候讀者是一個字一個字在拼。</p>
+</section>
+<section id="圖例元素" class="slide level2">
+<h2>圖例元素</h2>
 <table class="caption-top">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
 <thead>
 <tr class="header">
 <th>元素</th>
-<th>設定器</th>
-<th>說明</th>
+<th>函式</th>
+<th>是什麼</th>
 </tr>
 </thead>
 <tbody>
 <tr class="odd">
 <td><code>legend.background</code></td>
 <td><code>element_rect()</code></td>
-<td>整個圖例的背景</td>
+<td>整個圖例外面的框</td>
 </tr>
 <tr class="even">
 <td><code>legend.key</code></td>
 <td><code>element_rect()</code></td>
-<td>鍵後方的背景</td>
+<td>每個鍵後面的底色塊</td>
 </tr>
 <tr class="odd">
-<td><code>legend.key.height</code> / <code>.width</code></td>
+<td><code>legend.key.size</code>、<code>.height</code>、<code>.width</code></td>
 <td><code>unit()</code></td>
-<td>鍵的尺寸</td>
+<td>鍵有多大</td>
 </tr>
 <tr class="even">
-<td><code>legend.text</code></td>
-<td><code>element_text()</code></td>
-<td>鍵標籤</td>
+<td><code>legend.margin</code></td>
+<td><code>margin()</code></td>
+<td>圖例周圍的空間</td>
 </tr>
 <tr class="odd">
-<td><code>legend.title</code></td>
+<td><code>legend.text</code>、<code>legend.title</code></td>
 <td><code>element_text()</code></td>
-<td>圖例名稱</td>
+<td>鍵的標籤與圖例名稱</td>
 </tr>
 </tbody>
 </table>
-<p>版面另由 <code>legend.position</code>、<code>legend.direction</code>、<code>legend.justification</code>、<code>legend.box</code> 掌控（見 §11.7）。</p>
+<p>圖例擺在哪裡不是元素。<code>legend.position</code>、<code>legend.direction</code>、<code>legend.justification</code> 與 <code>legend.box</code> 是 <code>theme()</code> 的一般引數，第 11 章談過。鍵裡面放什麼則由 <code>guide_legend()</code> 與 <code>guide_colourbar()</code> 決定。</p>
 </section>
 <section class="slide level2">
 
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb10"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb10-1"><a href=""></a><span class="fu">library</span>(patchwork)</span>
-<span id="cb10-2"><a href=""></a>df3 <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(<span class="at">x =</span> <span class="dv">1</span><span class="sc">:</span><span class="dv">4</span>, <span class="at">y =</span> <span class="dv">1</span><span class="sc">:</span><span class="dv">4</span>, <span class="at">z =</span> <span class="fu">rep</span>(<span class="fu">c</span>(<span class="st">"a"</span>, <span class="st">"b"</span>), <span class="at">each =</span> <span class="dv">2</span>))</span>
-<span id="cb10-3"><a href=""></a>b3 <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(df3, <span class="fu">aes</span>(x, y, <span class="at">colour =</span> z)) <span class="sc">+</span> <span class="fu">geom_point</span>()</span>
-<span id="cb10-4"><a href=""></a>a <span class="ot">&lt;-</span> b3 <span class="sc">+</span> <span class="fu">theme</span>(<span class="at">legend.background =</span> <span class="fu">element_rect</span>(</span>
-<span id="cb10-5"><a href=""></a>  <span class="at">fill =</span> <span class="st">"lemonchiffon"</span>, <span class="at">colour =</span> <span class="st">"grey50"</span>, <span class="at">linewidth =</span> <span class="dv">1</span>))</span>
-<span id="cb10-6"><a href=""></a>b <span class="ot">&lt;-</span> b3 <span class="sc">+</span> <span class="fu">theme</span>(</span>
-<span id="cb10-7"><a href=""></a>  <span class="at">legend.text  =</span> <span class="fu">element_text</span>(<span class="at">size =</span> <span class="dv">15</span>),</span>
-<span id="cb10-8"><a href=""></a>  <span class="at">legend.title =</span> <span class="fu">element_text</span>(<span class="at">size =</span> <span class="dv">15</span>, <span class="at">face =</span> <span class="st">"bold"</span>))</span>
-<span id="cb10-9"><a href=""></a>(a<span class="sc">|</span>b)</span></code></pre></div><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="sourceCode cell-code" id="cb14"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb14-1"><a href=""></a>drive <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(mpg, <span class="fu">aes</span>(displ, hwy, <span class="at">colour =</span> drv)) <span class="sc">+</span></span>
+<span id="cb14-2"><a href=""></a>  <span class="fu">geom_point</span>() <span class="sc">+</span></span>
+<span id="cb14-3"><a href=""></a>  <span class="fu">labs</span>(<span class="at">colour =</span> <span class="st">"驅動方式"</span>)</span>
+<span id="cb14-4"><a href=""></a></span>
+<span id="cb14-5"><a href=""></a>drive <span class="sc">+</span> <span class="fu">theme</span>(<span class="at">legend.background =</span> <span class="fu">element_rect</span>(<span class="at">fill =</span> <span class="st">"lemonchiffon"</span>,</span>
+<span id="cb14-6"><a href=""></a>                                               <span class="at">colour =</span> <span class="st">"grey50"</span>)) <span class="sc">|</span></span>
+<span id="cb14-7"><a href=""></a>  drive <span class="sc">+</span> <span class="fu">theme</span>(<span class="at">legend.key =</span> <span class="fu">element_rect</span>(<span class="at">fill =</span> <span class="st">"grey60"</span>),</span>
+<span id="cb14-8"><a href=""></a>                <span class="at">legend.key.height =</span> <span class="fu">unit</span>(<span class="fl">1.1</span>, <span class="st">"cm"</span>),</span>
+<span id="cb14-9"><a href=""></a>                <span class="at">legend.title =</span> <span class="fu">element_text</span>(<span class="at">face =</span> <span class="st">"bold"</span>))</span></code><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch17-zh_files/figure-revealjs/unnamed-chunk-10-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:40.0%"></section>
-<section class="slide level2">
-
-<h3 id="面板元素">面板元素</h3>
+<img data-src="ch17-zh_files/figure-revealjs/unnamed-chunk-15-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
+<section id="面板元素" class="slide level2">
+<h2>面板元素</h2>
 <table class="caption-top">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
 <thead>
 <tr class="header">
 <th>元素</th>
-<th>設定器</th>
-<th>說明</th>
+<th>函式</th>
+<th>是什麼</th>
 </tr>
 </thead>
 <tbody>
 <tr class="odd">
 <td><code>panel.background</code></td>
 <td><code>element_rect()</code></td>
-<td>面板背景（資料下方）</td>
+<td>畫在資料下面</td>
 </tr>
 <tr class="even">
 <td><code>panel.border</code></td>
 <td><code>element_rect()</code></td>
-<td>面板邊框（資料上方）</td>
+<td>畫在資料上面</td>
 </tr>
 <tr class="odd">
-<td><code>panel.grid.major</code> / <code>.minor</code></td>
+<td><code>panel.grid.major</code>、<code>.minor</code></td>
 <td><code>element_line()</code></td>
-<td>格線</td>
+<td>格線，另有 <code>.x</code> 與 <code>.y</code> 版本</td>
 </tr>
 <tr class="even">
 <td><code>aspect.ratio</code></td>
 <td>數值</td>
-<td>面板長寬比</td>
+<td>面板高除以面板寬</td>
 </tr>
 </tbody>
 </table>
-<p><code>panel.background</code> 畫在資料<em>下方</em>、<code>panel.border</code> 畫在<em>上方</em>——所以覆寫邊框時務必設 <code>fill = NA</code>。<code>aspect.ratio</code> 控制的是<strong>面板</strong>、而非整張圖：</p>
+<p>邊框畫在資料點上面，所以永遠要給它 <code>fill = NA</code>。給了填色，它就會把你的資料蓋掉。</p>
+<p><code>aspect.ratio</code> 固定的是面板的形狀，不是整張圖的形狀。標籤與圖例仍然在面板外面各取所需。</p>
 </section>
 <section class="slide level2">
 
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb11"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb11-1"><a href=""></a><span class="fu">library</span>(patchwork)</span>
-<span id="cb11-2"><a href=""></a>a <span class="ot">&lt;-</span> base <span class="sc">+</span> <span class="fu">theme</span>(<span class="at">panel.background =</span> <span class="fu">element_rect</span>(<span class="at">fill =</span> <span class="st">"lightblue"</span>))</span>
-<span id="cb11-3"><a href=""></a>b <span class="ot">&lt;-</span> base <span class="sc">+</span> <span class="fu">theme</span>(<span class="at">panel.grid.major =</span> <span class="fu">element_line</span>(<span class="at">colour =</span> <span class="st">"gray60"</span>, <span class="at">linewidth =</span> <span class="fl">0.8</span>))</span>
-<span id="cb11-4"><a href=""></a>c <span class="ot">&lt;-</span> base <span class="sc">+</span> <span class="fu">theme</span>(<span class="at">aspect.ratio =</span> <span class="dv">9</span> <span class="sc">/</span> <span class="dv">16</span>)</span>
-<span id="cb11-5"><a href=""></a>(a<span class="sc">|</span>b<span class="sc">|</span>c)</span></code></pre></div><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="sourceCode cell-code" id="cb15"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb15-1"><a href=""></a>points <span class="sc">+</span> <span class="fu">theme</span>(<span class="at">panel.background =</span> <span class="fu">element_rect</span>(<span class="at">fill =</span> <span class="st">"lightblue"</span>)) <span class="sc">|</span></span>
+<span id="cb15-2"><a href=""></a>  points <span class="sc">+</span> <span class="fu">theme</span>(<span class="at">panel.grid.major.x =</span> <span class="fu">element_blank</span>(),</span>
+<span id="cb15-3"><a href=""></a>                 <span class="at">panel.grid.minor =</span> <span class="fu">element_blank</span>()) <span class="sc">|</span></span>
+<span id="cb15-4"><a href=""></a>  points <span class="sc">+</span> <span class="fu">theme</span>(<span class="at">aspect.ratio =</span> <span class="dv">2</span>)</span></code><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch17-zh_files/figure-revealjs/unnamed-chunk-11-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:32.0%"></section>
-<section class="slide level2">
-
-<h3 id="分面元素">分面元素</h3>
+<img data-src="ch17-zh_files/figure-revealjs/unnamed-chunk-16-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
+<section id="分面元素" class="slide level2">
+<h2>分面元素</h2>
 <table class="caption-top">
 <thead>
 <tr class="header">
 <th>元素</th>
-<th>設定器</th>
-<th>說明</th>
+<th>函式</th>
+<th>是什麼</th>
 </tr>
 </thead>
 <tbody>
 <tr class="odd">
 <td><code>strip.background</code></td>
 <td><code>element_rect()</code></td>
-<td>標籤條的背景</td>
+<td>承載面板標籤的那條橫槓</td>
 </tr>
 <tr class="even">
-<td><code>strip.text</code> / <code>.x</code> / <code>.y</code></td>
+<td><code>strip.text</code>、<code>.x</code>、<code>.y</code></td>
 <td><code>element_text()</code></td>
-<td>標籤條文字</td>
+<td>標籤文字本身</td>
 </tr>
 <tr class="odd">
-<td><code>panel.spacing</code> / <code>.x</code> / <code>.y</code></td>
+<td><code>panel.spacing</code>、<code>.x</code>、<code>.y</code></td>
 <td><code>unit()</code></td>
-<td>面板之間的邊距</td>
+<td>面板之間的間隔</td>
 </tr>
 </tbody>
 </table>
-<p><code>strip.text.x</code> 同時影響 <code>facet_wrap()</code> 與 <code>facet_grid()</code>；<code>strip.text.y</code> 只影響 <code>facet_grid()</code>。</p>
+<p><code>strip.text.x</code> 管的是上緣的標籤條，所以 <code>facet_wrap()</code> 與 <code>facet_grid()</code> 都適用。<code>strip.text.y</code> 管的是右側的標籤條，而只有 <code>facet_grid()</code> 會產生它。</p>
 </section>
 <section class="slide level2">
 
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb12"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb12-1"><a href=""></a>df4 <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(<span class="at">x =</span> <span class="dv">1</span><span class="sc">:</span><span class="dv">4</span>, <span class="at">y =</span> <span class="dv">1</span><span class="sc">:</span><span class="dv">4</span>, <span class="at">z =</span> <span class="fu">c</span>(<span class="st">"a"</span>, <span class="st">"a"</span>, <span class="st">"b"</span>, <span class="st">"b"</span>))</span>
-<span id="cb12-2"><a href=""></a>bf <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(df4, <span class="fu">aes</span>(x, y)) <span class="sc">+</span> <span class="fu">geom_point</span>() <span class="sc">+</span> <span class="fu">facet_wrap</span>(<span class="sc">~</span>z)</span>
-<span id="cb12-3"><a href=""></a>a <span class="ot">&lt;-</span> bf <span class="sc">+</span> <span class="fu">theme</span>(<span class="at">panel.spacing =</span> <span class="fu">unit</span>(<span class="fl">0.5</span>, <span class="st">"in"</span>))</span>
-<span id="cb12-4"><a href=""></a>b <span class="ot">&lt;-</span> bf <span class="sc">+</span> <span class="fu">theme</span>(<span class="at">strip.text =</span> <span class="fu">element_text</span>(<span class="at">colour =</span> <span class="st">"white"</span>),</span>
-<span id="cb12-5"><a href=""></a>           <span class="at">strip.background =</span> <span class="fu">element_rect</span>(<span class="at">fill =</span> <span class="st">"grey20"</span>, <span class="at">colour =</span> <span class="st">"grey80"</span>, <span class="at">linewidth =</span> <span class="dv">1</span>))</span>
-<span id="cb12-6"><a href=""></a><span class="fu">library</span>(patchwork)</span>
-<span id="cb12-7"><a href=""></a>(a<span class="sc">|</span>b)</span></code></pre></div><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="sourceCode cell-code" id="cb16"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb16-1"><a href=""></a>faceted <span class="ot">&lt;-</span> points <span class="sc">+</span> <span class="fu">facet_wrap</span>(<span class="sc">~</span>drv)</span>
+<span id="cb16-2"><a href=""></a></span>
+<span id="cb16-3"><a href=""></a>faceted <span class="sc">+</span> <span class="fu">theme</span>(<span class="at">panel.spacing =</span> <span class="fu">unit</span>(<span class="fl">0.4</span>, <span class="st">"in"</span>)) <span class="sc">|</span></span>
+<span id="cb16-4"><a href=""></a>  faceted <span class="sc">+</span> <span class="fu">theme</span>(<span class="at">strip.text =</span> <span class="fu">element_text</span>(<span class="at">colour =</span> <span class="st">"white"</span>),</span>
+<span id="cb16-5"><a href=""></a>                  <span class="at">strip.background =</span> <span class="fu">element_rect</span>(<span class="at">fill =</span> <span class="st">"grey20"</span>))</span></code><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch17-zh_files/figure-revealjs/unnamed-chunk-12-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:40.0%"></section></section>
-<section>
-<section id="儲存輸出" class="title-slide slide level1 center">
-<h1>儲存輸出</h1>
-
-</section>
-<section id="點陣-vs.-向量" class="slide level2">
-<h2>點陣 vs.&nbsp;向量</h2>
-<p>匯出圖形時，你在兩大輸出家族間做選擇：</p>
-<ul>
-<li><strong>向量（Vector）</strong>圖（pdf、svg）描述繪圖操作，因此可說是無限縮放、無細節損失。除非有理由，否則優先選它。</li>
-<li><strong>點陣（Raster）</strong>圖（png、jpg）是固定最佳尺寸的像素陣列。當圖有上千個物件（向量檔會龐大又慢）、或要嵌入向量支援不佳的 MS Office 時使用。</li>
-</ul>
-</section>
-<section class="slide level2">
-
-<p>ggplot2 提供 <code>ggsave()</code>，為互動使用而最佳化——畫完圖後立即呼叫即可：</p>
-<div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb13"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb13-1"><a href=""></a><span class="fu">ggplot</span>(mpg, <span class="fu">aes</span>(displ, cty)) <span class="sc">+</span> <span class="fu">geom_point</span>()</span>
-<span id="cb13-2"><a href=""></a><span class="fu">ggsave</span>(<span class="st">"output.pdf"</span>)</span></code></pre></div><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></div>
-</div>
-<p>重要引數：</p>
-<ul>
-<li><code>filename</code>——副檔名自動選擇裝置（<code>.eps</code>、<code>.pdf</code>、<code>.svg</code>、<code>.png</code>、<code>.jpg</code>、<code>.tiff</code>……）</li>
-<li><code>width</code>、<code>height</code>——以英吋為單位的輸出尺寸（預設用螢幕裝置大小）</li>
-<li><code>dpi</code>——點陣輸出的解析度（列印用 300、高解析用 600、螢幕用 96）</li>
-</ul>
-</section>
-<section id="練習" class="slide level2">
+<img data-src="ch17-zh_files/figure-revealjs/unnamed-chunk-17-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
+<section id="練習-1" class="slide level2">
 <h2>練習</h2>
 <ol type="1">
-<li><p>結合盡量多的刺眼 <code>theme()</code> 設定，做出你能做到最醜的圖。哪些元素的視覺衝擊最大？</p></li>
-<li><p><code>theme_dark()</code> 只把圖內變暗。也把<em>圖</em>背景改成黑色，再更新文字顏色，使標籤仍可讀。</p></li>
-<li><p>做一個雅致的主題，背景用 “linen”、所有文字用襯線（serif）字型。</p></li>
+<li><p>在單一個 <code>theme()</code> 呼叫裡，把 <code>mpg</code> 散佈圖弄到你能做到的最醜。然後一項一項刪掉設定，直到它只是「不好看」為止。哪一項設定造成的破壞最大？</p></li>
+<li><p><code>theme_dark()</code> 只把面板變暗，周圍仍然是白的。加一個 <code>theme()</code> 呼叫，讓整張圖都變暗，而且每個標籤都還讀得到。除了 <code>plot.background</code>，你還動到哪些元素？</p></li>
+<li><p>為紙本講義寫一個主題。linen 底色、全部用襯線字型、沒有次格線。把它套到以 <code>year</code> 分面的 <code>hwy</code> 對 <code>drv</code> 圖上，再說明如果講義要黑白影印，你會改什麼。</p></li>
 </ol>
 </section>
 <section class="slide level2">
 
 <ol start="4" type="1">
-<li><p>重現引導範例的出版級 <code>mpg</code> 圖：從 <code>theme_bw()</code> 出發，用單一 <code>theme()</code> 呼叫把圖例移到圖內、淡化主格線、移除次格線、並把 12pt 標題加粗。</p></li>
-<li><p>對一個多行的圖標題，系統性地改變 <code>hjust</code>。為什麼 <code>vjust</code> 對標題沒有可見效果？</p></li>
-<li><p>比較 <code>panel.background</code> 與 <code>panel.border</code>。為什麼覆寫邊框時必須設 <code>fill = NA</code>？</p></li>
-<li><p>用 <code>ggsave()</code> 把同一張圖存成 <code>.pdf</code> 與 600 dpi 的 <code>.png</code>。各種格式何時該選用？</p></li>
+<li><p>用 <code>\n</code> 給一張圖兩行的標題，然後把 <code>hjust</code> 從 0 變到 1，再改 <code>vjust</code>。其中一個看起來毫無作用，請解釋原因。</p></li>
+<li><p>同一張圖畫兩次，一次用 <code>panel.border = element_rect(colour = "black")</code>，一次再加上 <code>fill = NA</code>。描述資料點發生了什麼事，並說明是哪個元素畫在哪個元素上面。</p></li>
+<li><p>拿 <code>manufacturer</code> 長條圖，先把標籤轉成 <code>angle = 45, hjust = 1</code>，再轉成 <code>angle = -30, hjust = 0</code>。哪一個讀起來比較快？如果名字再長一倍，你會選哪一個，為什麼？</p></li>
+<li><p>在同一個 <code>theme()</code> 呼叫裡設 <code>axis.text = element_text(colour = "grey40")</code> 與 <code>axis.text.x = element_text(colour = "red")</code>。先預測兩個軸各是什麼顏色，跑完之後用繼承的概念解釋結果。</p></li>
 </ol>
+</section></section>
+<section>
+<section id="儲存輸出" class="title-slide slide level1 center">
+<h1>儲存輸出</h1>
+
+</section>
+<section id="點陣還是向量" class="slide level2">
+<h2>點陣還是向量</h2>
+<p>檔案格式分成兩大家族，每張圖選一次。</p>
+<p><strong>向量</strong>格式如 <code>.pdf</code>、<code>.svg</code>、<code>.eps</code> 存的是繪圖指令。放到任何尺寸都能重畫而不會糊掉，裡面的文字也還是文字。沒有特別理由就用它。</p>
+<p><strong>點陣</strong>格式如 <code>.png</code>、<code>.jpg</code>、<code>.tiff</code> 存的是固定尺寸下的像素網格。當一張圖裡有好幾萬個物件時用它，因為那種向量檔會大到開起來很慢。要把圖放進對向量支援很差的軟體時，也用它。</p>
+</section>
+<section id="ggsave" class="slide level2">
+<h2><code>ggsave()</code></h2>
+<p><code>ggsave()</code> 把圖寫成檔案。沒有指定圖的話，它會存剛剛畫的那一張，這正是它在主控台裡好用的原因。</p>
+<div class="cell" data-layout-align="center">
+<div class="sourceCode cell-code" id="cb17"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb17-1"><a href=""></a><span class="fu">ggplot</span>(mpg, <span class="fu">aes</span>(displ, cty)) <span class="sc">+</span> <span class="fu">geom_point</span>()</span>
+<span id="cb17-2"><a href=""></a><span class="fu">ggsave</span>(<span class="st">"mileage.pdf"</span>)</span></code><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</div>
+<p>副檔名會決定用哪個繪圖裝置，所以你幾乎不需要自己指定。</p>
+</section>
+<section class="slide level2">
+
+<p>值得記住的引數：</p>
+<ul>
+<li><p><code>filename</code>，副檔名決定格式。<code>.pdf</code>、<code>.svg</code>、<code>.eps</code>、<code>.png</code>、<code>.jpg</code>、<code>.tiff</code> 還有好幾種。</p></li>
+<li><p><code>plot</code>，要存的圖物件。預設是最後畫的那一張。</p></li>
+<li><p><code>path</code>，要寫進哪個資料夾，這樣檔名就能保持簡短。</p></li>
+<li><p><code>width</code> 與 <code>height</code>，單位是英吋。不給的話會沿用目前的繪圖裝置，存出來的圖常常因此跟螢幕上看到的差很多。</p></li>
+<li><p><code>dpi</code>，只對點陣格式有用。印刷用 300，印刷品質好的時候用 600，純螢幕用 96。</p></li>
+</ul>
+</section>
+<section class="slide level2">
+
+<p>尺寸要在存檔的時候用 <code>width</code> 與 <code>height</code> 設好，不要事後在文書軟體裡縮放。縮放一張存好的圖會把裡面的文字一起縮，圖表的軸標籤就是這樣變得沒人看得懂。</p>
+<p>這裡也是 <code>base_size</code> 回本的地方。先決定圖在紙上有多大，再挑一個在那個尺寸下讀得動的字體大小。如果還是覺得擠，該做的是從圖裡拿掉東西，而不是把字再調小。</p>
+</section>
+<section id="練習-2" class="slide level2">
+<h2>練習</h2>
+<ol type="1">
+<li><p>把同一張 <code>mpg</code> 散佈圖存成 <code>.pdf</code> 與 <code>dpi = 96</code> 的 <code>.png</code>，兩者都用 <code>width = 6, height = 4</code>。比較檔案大小，再把兩個檔都放大到 400%，用一句話描述差別。</p></li>
+<li><p>把 <code>diamonds</code> 裡 <code>price</code> 對 <code>carat</code> 的散佈圖（全部 54,000 個點）存成兩種格式。這次哪個檔比較大？解釋為什麼反過來了。</p></li>
+<li><p>同一張圖分別存成 <code>width = 8, height = 6</code> 與 <code>width = 3, height = 2.25</code>。比例完全相同，為什麼只有一個能用？</p></li>
+<li><p>把同一張圖存成 300 dpi 與 600 dpi 的 <code>.png</code>。印到多大的尺寸差別才看得出來？多付出的檔案大小是多少？</p></li>
+<li><p>存一張分面圖，先不給 <code>width</code> 與 <code>height</code>，再把它們設到每個面板大致是正方形。為了設好，你必須先知道什麼？</p></li>
+</ol>
+</section>
+<section id="重點回顧" class="slide level2">
+<h2>重點回顧</h2>
+<ul>
+<li><p>主題管的是所有非資料的部分。它不改變圖說了什麼，只改變圖怎麼被讀。</p></li>
+<li><p>完整主題一次設定所有元素，<code>theme()</code> 只覆寫你在意的那幾個。完整主題要放在前面。</p></li>
+<li><p>四個元素函式就夠用了。文字、線條、方框、刪除。元素的名字會告訴你該用哪一個。</p></li>
+<li><p><code>element_blank()</code> 連元素帶空間一起拿掉，<code>colour = NA</code> 只把它藏起來而保留空間。多張圖要對齊時要的是後者。</p></li>
+<li><p>元素名稱會繼承，所以 <code>axis.text</code> 管的是 <code>axis.text.x</code> 沒有覆寫掉的部分。</p></li>
+<li><p>用 <code>ggsave()</code> 存檔，選向量格式，尺寸要用圖實際會被印出來的大小，<code>base_size</code> 也照這個尺寸挑。</p></li>
+</ul>
 </section>
 <section id="版權聲明" class="slide level2">
 <h2>版權聲明</h2>
 <ul>
-<li><p><strong>版權聲明。</strong> 本教材改編自 <a href="https://ggplot2-book.org/themes.html"><strong>ggplot2: Elegant Graphics for Data Analysis (3e)</strong></a>。所有權利均由原作者與出版者保留。</p></li>
-<li><p><strong>僅供非商業用途。</strong> 本教材嚴格限定用於教育目的，不得用於商業獲利。</p></li>
-<li><p><strong>適當標註出處。</strong> 任何對本教材的重製、散布或使用，都必須適當標註原始出處。</p></li>
+<li><p><strong>來源。</strong> 這份投影片依循 <a href="https://ggplot2-book.org/themes.html"><strong>ggplot2: Elegant Graphics for Data Analysis (3e)</strong></a>（Hadley Wickham、Danielle Navarro、Thomas Lin Pedersen 著）的架構與教學順序。其中的說明、範例與練習題皆為本課程重新撰寫，若有錯誤是我的責任，與原書無關。</p></li>
+<li><p><strong>著作權。</strong> 原書的一切權利由原作者與出版者保留。鼓勵同學直接閱讀原書，該書在網路上免費公開。</p></li>
+<li><p><strong>僅限非商業用途。</strong> 本教材僅供教學使用，不得用於營利。</p></li>
+<li><p><strong>出處標示。</strong> 任何重製或散布，都必須同時標明原書與本課程。</p></li>
 </ul>
 
 </section></section>
@@ -880,7 +995,7 @@
         margin: 0.1,
 
         math: {
-          mathjax: 'https://cdn.jsdelivr.net/npm/mathjax@2.7.9/MathJax.js',
+          mathjax: 'https://cdnjs.cloudflare.com/ajax/libs/mathjax/2.7.9/MathJax.js',
           config: 'TeX-AMS_HTML-full',
           tex2jax: {
             inlineMath: [['\\(','\\)']],
@@ -992,14 +1107,13 @@
           e.clearSelection();
         }
         const getTextToCopy = function(trigger) {
-          const outerScaffold = trigger.parentElement.cloneNode(true);
-          const codeEl = outerScaffold.querySelector('code');
-          for (const childEl of codeEl.children) {
-            if (isCodeAnnotation(childEl)) {
-              childEl.remove();
+            const codeEl = trigger.previousElementSibling.cloneNode(true);
+            for (const childEl of codeEl.children) {
+              if (isCodeAnnotation(childEl)) {
+                childEl.remove();
+              }
             }
-          }
-          return codeEl.innerText;
+            return codeEl.innerText;
         }
         const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
           text: getTextToCopy

@@ -36,247 +36,558 @@ include-after-body:
     </script>
 ---
 
+```{r}
+#| label: setup
+#| include: false
+library(ggplot2)
+library(patchwork)
+library(dplyr)
+
+knitr::opts_chunk$set(
+  echo = TRUE,
+  message = FALSE,
+  warning = FALSE,
+  fig.align = "center",
+  fig.width = 9,
+  fig.height = 3.6,
+  out.width = "72%"
+)
+```
+
 # Faceting
 
-## Overview
+## Small multiples
 
-**Faceting** generates *small multiples*: a grid of panels, each showing a different subset of the data. Small multiples are a powerful tool for exploratory analysis — you can rapidly compare patterns across subsets and judge whether they are the same or different.
+Faceting splits the data into subsets and draws the same plot once for each subset.
+Every panel is built on the same axes, so a difference in position on the screen is a
+difference in the data.
 
-There are three types of faceting:
+That is why faceting is the workhorse of exploratory analysis. You can scan a dozen
+panels in a second and decide whether the groups behave the same way or not.
 
-- `facet_null()` — a single plot (the default)
-- `facet_wrap()` — wraps a 1D ribbon of panels into 2D
-- `facet_grid()` — a 2D grid of panels defined by row and column variables
+There are three faceting functions.
 
-Throughout we use a trimmed subset of `mpg` with a manageable number of levels:
+-   `facet_null()` draws a single panel. Every plot uses it unless you say otherwise.
 
-```{r, echo=TRUE, warning=FALSE, message=FALSE}
-library(ggplot2)
+-   `facet_wrap()` takes one variable, makes a ribbon of panels, and wraps the ribbon
+    into a rectangle.
+
+-   `facet_grid()` takes two variables and crosses them into a table of panels.
+
+---
+
+Chapter 2 used `facet_wrap()` once, just to show that it exists. This chapter is about
+the decisions that one call hides.
+
+How many rows the panels should occupy. Whether the panels share their axes. What
+happens to a layer whose data does not contain the faceting variable. When a facet is
+the wrong answer and a colour is the right one.
+
+Faceting also has a limit worth knowing in advance. The eye compares things that are
+close together, and panels are never close together. Everything in this chapter is a
+way of paying that cost or avoiding it.
+
+## The data for these slides
+
+`mpg` contains a few categories that are too rare to deserve a panel of their own.
+Trimming them once keeps every later example readable.
+
+```{r}
 mpg2 <- subset(mpg, cyl != 5 & drv %in% c("4", "f") & class != "2seater")
 ```
 
-# Facet Wrap
+Five cylinder engines, rear wheel drive and two seaters are each represented by a
+handful of cars. A panel drawn from four observations says almost nothing, and it takes
+up exactly as much room as a panel drawn from forty.
 
-## Facet Wrap
+# Facet wrap
 
-`facet_wrap()` makes a long ribbon of panels and wraps it into 2D — ideal for a single variable with many levels. You control the layout with:
+## Wrapping a ribbon of panels
 
-- `ncol` / `nrow` — number of columns or rows (set only one)
-- `as.table` — `TRUE` lays out like a table (highest values bottom-right); `FALSE` like a plot (highest top-right)
-- `dir` — wrap direction: **h**orizontal or **v**ertical
+`facet_wrap()` fills panels in reading order and starts a new row when it runs out of
+width. Three arguments control the shape of the result.
 
-```{r, echo=TRUE, warning=FALSE, out.width="42%", fig.align='center'}
-base <- ggplot(mpg2, aes(displ, hwy)) + geom_blank() + xlab(NULL) + ylab(NULL)
-a <- base + facet_wrap(~class, ncol = 3)
-b <- base + facet_wrap(~class, ncol = 3, as.table = FALSE)
+-   `nrow` and `ncol` fix one dimension. Set one of them and let `ggplot2` work out the
+    other. Setting both usually means you have miscounted the levels.
+
+-   `as.table` decides where the last level lands. `TRUE` puts it bottom right, the way
+    a table is read. `FALSE` puts it top right, the way an axis grows.
+
+-   `dir` decides the filling order. `"h"` fills row by row, `"v"` fills column by
+    column.
+
+---
+
+The examples below draw nothing inside the panels. With `geom_blank()` the layout is
+the only thing left to look at.
+
+```{r}
+base <- ggplot(mpg2, aes(displ, hwy)) + geom_blank() + labs(x = NULL, y = NULL)
+```
+
+Storing the shared part of a plot in an object and adding to it is worth doing in real
+work too. It keeps the difference between two plots visible in the code.
+
+---
+
+```{r}
+#| fig.height: 3.2
+table_order <- base + facet_wrap(~class, ncol = 3)
+plot_order <- base + facet_wrap(~class, ncol = 3, as.table = FALSE)
+
+table_order + plot_order
 ```
 
 ---
 
-```{r, echo=TRUE, warning=FALSE, out.width="42%", fig.align='center'}
-library(patchwork)
-(a|b)
+Both versions hold the same six classes in the same alphabetical order. Only the
+starting corner has moved.
+
+`as.table = TRUE` is the default and is almost always the right choice. Readers start at
+the top left and expect the sequence to finish at the bottom right, which is exactly
+what a table does.
+
+---
+
+```{r}
+#| fig.height: 3.2
+horizontal <- base + facet_wrap(~class, nrow = 3)
+vertical <- base + facet_wrap(~class, nrow = 3, dir = "v")
+
+horizontal + vertical
 ```
 
 ---
 
-The same facets, wrapped by rows and in vertical direction:
+`dir` earns its keep when the faceting variable is ordered. Filling by column puts
+consecutive levels one above the other, so the reader compares them down a column
+instead of jumping to the start of the next row.
 
-```{r, echo=TRUE, warning=FALSE, out.width="42%", fig.align='center'}
-a <- base + facet_wrap(~class, nrow = 3)
-b <- base + facet_wrap(~class, nrow = 3, dir = "v")
+Pick the direction that matches the comparison you want to be easy.
+
+# Facet grid
+
+## Crossing two variables
+
+`facet_grid()` reads a formula written as `rows ~ cols`. A dot means "nothing on this
+side".
+
+-   `. ~ a` spreads `a` across the columns. Panels standing side by side share a y axis,
+    so vertical position is comparable.
+
+-   `b ~ .` spreads `b` down the rows. Panels stacked on top of each other share an x
+    axis, so horizontal position and the shape of a distribution are comparable.
+
+-   `b ~ a` does both at once.
+
+---
+
+```{r}
+#| fig.height: 2.8
+across <- base + facet_grid(. ~ cyl)
+down <- base + facet_grid(drv ~ .)
+crossed <- base + facet_grid(drv ~ cyl)
+
+across + down + crossed
 ```
 
 ---
 
-```{r, echo=TRUE, warning=FALSE, out.width="42%", fig.align='center'}
-library(patchwork)
-(a|b)
-```
+Choose the side from the comparison you care about. Distributions are easiest to compare
+when they are stacked and share an x axis. Levels of a category are easiest to compare
+when they sit side by side and share a y axis.
 
-# Facet Grid
+One practical rule. Put the variable with more levels in the columns. Screens are wider
+than they are tall, so a wide grid wastes less space than a tall one.
 
-## Facet Grid
+## Nested and crossed
 
-`facet_grid()` lays out panels in a 2D grid defined by a **formula**:
+A side of the formula can hold more than one variable, written `a + b ~ c + d`.
 
-- `. ~ a` — spread `a` across **columns** (aligns vertical scales → compare y position)
-- `b ~ .` — spread `b` down **rows** (aligns horizontal scales → compare x position / distributions)
-- `b ~ a` — `a` across columns, `b` down rows
+Variables on the same side are **nested**. Only the combinations that actually occur get
+a panel. Variables on opposite sides are **crossed**. Every combination gets a panel,
+whether or not any observation falls in it.
 
-```{r, echo=TRUE, warning=FALSE, out.width="32%", fig.align='center'}
-a <- base + facet_grid(. ~ cyl)
-b <- base + facet_grid(drv ~ .)
-c <- base + facet_grid(drv ~ cyl)
+`facet_wrap()` always nests, so putting the two side by side shows the difference
+directly.
+
+---
+
+```{r}
+#| fig.height: 4.4
+#| out.width: 58%
+nested <- base + facet_wrap(~drv + class)
+crossed <- base + facet_grid(drv ~ class)
+
+nested / crossed
 ```
 
 ---
 
-```{r, echo=TRUE, warning=FALSE, out.width="32%", fig.align='center'}
-library(patchwork)
-(a|b|c)
-```
+The wrapped version has nine panels, the grid has twelve. Three combinations never occur
+in these data. No minivan is four wheel drive, and no pickup or SUV is front wheel
+drive.
 
-Put the variable with the most levels in the columns to exploit a wide screen.
+The empty panels are not a failure. They report a fact about the data that the wrapped
+version quietly hides. Use the grid when the absence is part of the story, and the wrap
+when it is only clutter.
 
----
+# Controlling scales
 
-You can use **multiple** variables on a side by adding them: `a + b ~ c + d`. Variables grouped on the same side are **nested** — only combinations present in the data appear. Variables split across rows and columns are **crossed** — all combinations appear, possibly producing empty panels.
+## Fixed scales and free scales
 
-# Controlling Scales
-
-## Free vs. Fixed Scales
-
-By default every panel shares the same position scales. The `scales` argument relaxes this:
+By default every panel uses the same position scales. The `scales` argument relaxes
+that.
 
 | Value | Effect |
 |---|---|
-| `"fixed"` | x and y fixed across all panels (default) |
-| `"free_x"` | x free, y fixed |
-| `"free_y"` | y free, x fixed |
-| `"free"` | both x and y vary |
+| `"fixed"` | x and y shared by all panels, the default |
+| `"free_x"` | x varies by panel, y shared |
+| `"free_y"` | y varies by panel, x shared |
+| `"free"` | both vary by panel |
 
-Fixed scales make it easier to compare *across* panels; free scales make it easier to see patterns *within* a panel. `facet_grid()` adds a constraint: a column shares one x scale and a row shares one y scale.
+Fixed scales make comparison *between* panels possible. Free scales make the pattern
+*inside* a panel visible. You cannot have both, and picking the wrong one is the most
+common way a faceted plot misleads.
 
 ---
 
-```{r, echo=TRUE, warning=FALSE, out.width="42%", fig.align='center'}
-p <- ggplot(mpg2, aes(cty, hwy)) +
-  geom_abline() + geom_jitter(width = 0.1, height = 0.1)
-a <- p + facet_wrap(~cyl)
-b <- p + facet_wrap(~cyl, scales = "free")
+`facet_grid()` is stricter than `facet_wrap()`. A column of the grid has to share one x
+scale and a row has to share one y scale, because the panels are aligned.
+
+```{r}
+#| fig.height: 3.0
+mileage <- ggplot(mpg2, aes(cty, hwy)) +
+  geom_abline() +
+  geom_jitter(width = 0.1, height = 0.1)
+
+mileage + facet_wrap(~cyl) | mileage + facet_wrap(~cyl, scales = "free")
 ```
 
 ---
 
-```{r, echo=TRUE, warning=FALSE, out.width="32%", fig.align='center'}
-library(patchwork)
-(a|b)
-```
+On the left the four cylinder panel sits high and to the right, and the eight cylinder
+panel sits low and to the left. That difference is the finding.
 
-Free scales are also useful for stacking time series measured on different scales — convert to long form, then `facet_wrap(~variable, scales = "free_y", ncol = 1)`.
+On the right each panel has been zoomed to its own data, so all three clouds look alike
+and the finding has disappeared. What free scales do show is that the relationship
+within each group is tight and roughly parallel to the diagonal.
 
 ---
 
-### The `space` Argument
+Free scales are not optional when the panels measure different things. `economics_long`
+stacks five US economic series whose units have nothing in common.
 
-`facet_grid()` also has a `space` argument (taking the same values as `scales`). When `space = "free"`, each row or column is sized **proportionally** to the range of its scale, so 1 cm maps to the same data range everywhere. This is most useful for categorical scales with differing numbers of levels:
+```{r}
+#| fig.height: 4.2
+#| out.width: 55%
+ggplot(economics_long, aes(date, value)) +
+  geom_line() +
+  facet_wrap(~variable, scales = "free_y", ncol = 1)
+```
 
-```{r, echo=TRUE, warning=FALSE, out.width="45%", fig.align='center'}
-mpg2$model        <- reorder(mpg2$model, mpg2$cty)
+---
+
+With a fixed y scale, `pop` runs to hundreds of thousands and flattens the other four
+series into straight lines at the bottom of the plot.
+
+`ncol = 1` matters as much as `scales = "free_y"`. A single column keeps the dates
+aligned, so a downturn that appears in three series at the same moment lines up
+vertically and is easy to spot.
+
+## Sizing panels with `space`
+
+`facet_grid()` has a second argument, `space`, taking the same four values as `scales`.
+By default every panel is given the same amount of room.
+
+When `space = "free"`, a row or column is sized in proportion to the range of its own
+scale. One centimetre of screen then stands for the same amount of data everywhere.
+
+This is mostly a fix for categorical axes. A manufacturer with one model should not get
+the same vertical space as a manufacturer with eight.
+
+---
+
+```{r}
+mpg2$model <- reorder(mpg2$model, mpg2$cty)
 mpg2$manufacturer <- reorder(mpg2$manufacturer, -mpg2$cty)
+```
+
+Both variables are reordered by city fuel economy first. Alphabetical order carries no
+information, and a plot that is sorted by the value it shows is much faster to read.
+
+---
+
+```{r}
+#| fig.height: 4.4
+#| out.width: 52%
 ggplot(mpg2, aes(cty, model)) +
   geom_point() +
   facet_grid(manufacturer ~ ., scales = "free", space = "free") +
   theme(strip.text.y = element_text(angle = 0))
 ```
 
-# Missing Variables & Grouping
+---
 
-## Missing Faceting Variables
+Each strip now holds exactly as many rows as that manufacturer has models, and every row
+is the same height. Without `space = "free"` the single model manufacturers would each
+be stretched across a whole panel.
 
-What if a layer's dataset lacks the faceting variable? This commonly arises when adding **context** that should appear in every panel. ggplot2 does the sensible thing: a missing faceting variable is treated as having *all* values, so the layer is drawn in **every** facet.
+Rotating the strip text to horizontal is a small thing that makes the labels readable.
+Vertical text is the default only because it fits.
 
-```{r, echo=TRUE, warning=FALSE, out.width="48%", fig.align='center'}
-library(ggplot2)
-df1 <- data.frame(x = 1:3, y = 1:3, gender = c("f", "f", "m"))
-df2 <- data.frame(x = 2, y = 2)
-ggplot(df1, aes(x, y)) +
-  geom_point(data = df2, colour = "red", size = 2) +
+# Missing faceting variables
+
+## A layer that has no facet
+
+Faceting works by splitting each layer's data by the faceting variable. If a layer's
+data does not contain that variable, there is nothing to split.
+
+`ggplot2` treats the missing variable as taking *every* value, so the layer is drawn in
+full in every panel. This is a deliberate design choice, not an accident, and it is the
+standard way of putting the same context into all panels.
+
+```{r}
+#| fig.height: 2.6
+#| out.width: 45%
+observations <- data.frame(x = 1:3, y = 1:3, gender = c("f", "f", "m"))
+reference <- data.frame(x = 2, y = 2)
+
+ggplot(observations, aes(x, y)) +
+  geom_point(data = reference, colour = "red", size = 3) +
   geom_point() +
   facet_wrap(~gender)
 ```
 
-The single red point from `df2` appears in both panels.
+---
 
-## Grouping vs. Faceting
+`reference` has no `gender` column, so its single point is drawn in both panels. The
+black points, which come from `observations`, are split as usual.
 
-Faceting is an alternative to using aesthetics (colour, shape, size) to distinguish groups. The trade-off is about *position*:
+Remember this rule. Most of the annotation tricks later in the chapter are just this
+behaviour used on purpose, by handing a layer a data frame with the faceting variable
+removed.
 
-- **Grouping** — groups are close together and may overlap; small differences are easy to see.
-- **Faceting** — each group sits in its own panel with no overlap; good when groups overlap heavily, but small differences are harder to spot.
+# Grouping vs. faceting
 
-```{r, echo=TRUE, warning=FALSE, out.width="40%", fig.align='center'}
+## Two ways to show the same variable
+
+A categorical variable can go into a plot as an aesthetic or as a facet. The choice is
+about position.
+
+**Grouping** keeps everything in one panel. The groups are close together, so small
+differences are easy to see. The cost is overlap. Once the groups sit on top of each
+other you cannot tell what is underneath.
+
+**Faceting** gives each group its own panel. There is no overlap and the shape of each
+group is clear. The cost is distance. The eye has to travel, and it is bad at carrying a
+position with it.
+
+---
+
+```{r}
+#| fig.height: 3.0
 set.seed(1)
-df <- data.frame(x = rnorm(120, c(0, 2, 4)), y = rnorm(120, c(1, 2, 1)),
-                 z = letters[1:3])
-a <- ggplot(df, aes(x, y)) + geom_point(aes(colour = z))   # grouping
-b <- ggplot(df, aes(x, y)) + geom_point() + facet_wrap(~z) # faceting
+clusters <- data.frame(
+  x = rnorm(120, c(0, 2, 4)), y = rnorm(120, c(1, 2, 1)), group = letters[1:3]
+)
+
+ggplot(clusters, aes(x, y)) + geom_point(aes(colour = group)) |
+  ggplot(clusters, aes(x, y)) + geom_point() + facet_wrap(~group)
 ```
 
 ---
 
-```{r, echo=TRUE, warning=FALSE, out.width="40%", fig.align='center'}
-library(patchwork)
-(a|b)
+These three groups overlap only a little, so grouping wins. The relative position of the
+clusters is obvious on the left and has to be reconstructed from the axes on the right.
+
+Reverse the situation, with heavy overlap or a dozen groups, and faceting wins. There is
+no rule that settles it in advance. Draw both, which costs one extra line.
+
+## Annotating a faceted plot
+
+Faceting is easier to read when each panel carries something that ties it back to the
+whole. The trick from the previous section does the work.
+
+Group means, for example. Compute them, then rename the grouping column so that the
+summary layer no longer has the faceting variable.
+
+```{r}
+cluster_means <- clusters |>
+  group_by(group) |>
+  summarise(x = mean(x), y = mean(y)) |>
+  rename(centre = group)
 ```
 
 ---
 
-Faceted comparisons benefit from **annotation**. A useful trick is to put all the data in the background of every panel in grey, so each subset is seen against the whole:
-
-```{r, echo=TRUE, warning=FALSE, out.width="55%", fig.align='center'}
-df2 <- dplyr::select(df, -z)
-ggplot(df, aes(x, y)) +
-  geom_point(data = df2, colour = "grey70") +
-  geom_point(aes(colour = z)) +
-  facet_wrap(~z)
+```{r}
+#| fig.height: 3.0
+#| out.width: 62%
+ggplot(clusters, aes(x, y)) +
+  geom_point() +
+  geom_point(data = cluster_means, aes(colour = centre), size = 4) +
+  facet_wrap(~group)
 ```
 
-# Continuous Variables
+---
 
-## Faceting Continuous Variables
+All three means appear in every panel. Each panel now says where its own group sits
+relative to the other two, which is the comparison faceting normally throws away.
 
-To facet a continuous variable you must first **discretise** it. ggplot2 provides three helpers:
+Had the column kept the name `group`, each panel would have shown one mean, and the plot
+would have been useless.
 
-| Helper | Behaviour |
+---
+
+The other standard annotation is a grey backdrop of the complete data behind each panel.
+
+```{r}
+#| fig.height: 3.0
+#| out.width: 62%
+backdrop <- select(clusters, -group)
+
+ggplot(clusters, aes(x, y)) +
+  geom_point(data = backdrop, colour = "grey70") +
+  geom_point(aes(colour = group)) +
+  facet_wrap(~group)
+```
+
+---
+
+Dropping the `group` column is what makes the backdrop appear everywhere. The grey points
+are the same 120 observations in all three panels.
+
+Now each subset is seen against the whole. The panel is still a panel, but the reader no
+longer has to remember the other two while looking at this one. This costs one line and
+is worth adding to almost any faceted plot.
+
+# Continuous variables
+
+## Discretise first
+
+A continuous variable has as many values as it has observations, so it cannot be
+faceted directly. You have to cut it into bins first. `ggplot2` supplies three helpers.
+
+| Helper | Bins |
 |---|---|
-| `cut_interval(x, n)` | `n` bins of equal *length* |
-| `cut_width(x, width)` | bins of equal *width* |
-| `cut_number(x, n)` | `n` bins of equal *count* |
+| `cut_width(x, width)` | bins of the width you give |
+| `cut_interval(x, n)` | `n` bins of equal length |
+| `cut_number(x, n)` | `n` bins holding equal numbers of observations |
 
-```{r, echo=TRUE, warning=FALSE, out.width="32%", fig.align='center'}
-mpg2$disp_w <- cut_width(mpg2$displ, 1)
-mpg2$disp_i <- cut_interval(mpg2$displ, 6)
-mpg2$disp_n <- cut_number(mpg2$displ, 6)
-a <- plot <- ggplot(mpg2, aes(cty, hwy)) + geom_point() + labs(x = NULL, y = NULL)
-b <- plot + facet_wrap(~disp_w, nrow = 1)
-c <- plot + facet_wrap(~disp_i, nrow = 1)
-d <- plot + facet_wrap(~disp_n, nrow = 1)
+The three answer different questions. Equal width and equal length bins keep the x axis
+honest and let the counts fall where they may. Equal count bins keep every panel equally
+reliable and distort the axis instead.
+
+---
+
+```{r}
+mpg2$disp_width <- cut_width(mpg2$displ, 1)
+mpg2$disp_interval <- cut_interval(mpg2$displ, 6)
+mpg2$disp_number <- cut_number(mpg2$displ, 6)
+```
+
+Building the variable first is the habit worth keeping. Current versions of `ggplot2`
+will also evaluate a call inside the formula, as in `facet_wrap(~cut_width(displ, 1))`,
+but then the whole call becomes the strip label.
+
+---
+
+```{r}
+#| fig.height: 3.2
+#| out.width: 82%
+panel <- ggplot(mpg2, aes(cty, hwy)) + geom_point() + labs(x = NULL, y = NULL)
+
+(panel + facet_wrap(~disp_width, nrow = 1)) /
+  (panel + facet_wrap(~disp_interval, nrow = 1))
 ```
 
 ---
 
-```{r, echo=TRUE, warning=FALSE, out.width="32%", fig.align='center'}
-library(patchwork)
-(a|b)/(c|d)
+`cut_width(displ, 1)` gives five panels, one per litre. `cut_interval(displ, 6)` gives
+six panels of equal length, which here works out at about 0.9 litres each.
+
+In both cases the end panels are nearly empty, because very small and very large engines
+are rare. That is an honest picture of the distribution and a poor use of the screen.
+
+---
+
+```{r}
+#| fig.height: 2.4
+#| out.width: 82%
+panel + facet_wrap(~disp_number, nrow = 1)
 ```
 
-Note: the faceting formula can compute variables on the fly, e.g. `facet_wrap(~cut_width(displ, 1))`, though creating the discretised variable first often keeps labels tidier.
+Equal counts fill every panel. The price is an axis that is no longer even, so the
+apparent spread of a panel now depends on how wide its bin happens to be.
 
 ## Exercises
 
-1. Display the distribution of diamond `price` conditional on `cut` and `carat`. Try faceting by `cut` and grouping by `carat`, then the reverse. Which do you prefer, and why?
+1.  Draw `depth` against `table` from `diamonds`, faceted by `cut`, once with the
+    default scales and once with `scales = "free"`. Which version would persuade a
+    reader that one cut behaves differently from the rest, and what does the other
+    version hide?
 
-2. Compare the relationship between `price` and `carat` for each diamond `color`. What makes the groups hard to compare? Is grouping or faceting better here?
+2.  Facet a sample of `diamonds` by `cut` and `color` with `facet_grid()`. Are any panels
+    empty or nearly empty? Say whether an empty panel here is a statement about diamonds
+    or an accident of your sample.
 
-3. Why is `facet_wrap()` generally more useful than `facet_grid()`?
+3.  Facet `mpg2` with `drv` in the rows and `cyl` in the columns, then swap the two
+    sides. Which version is easier to read on a wide screen, and which comparison does
+    each version make easy?
 
 ---
 
-4. Recreate a plot that facets `mpg2` by `class` while overlaying a single smooth curve fit to the *full* dataset. (Hint: give the smooth layer a dataset without the faceting variable.)
+4.  Cut `displ` with `cut_number(displ, 4)` and then with `cut_width(displ, 1.5)`, and
+    facet the `cty` against `hwy` scatterplot by each. Count how many cars land in the
+    emptiest panel of each version. Which cut would you use to compare the slope across
+    panels, and why?
 
-5. Use `facet_grid()` with `space = "free"` to plot `cty` against a reordered `model`, grouped by `manufacturer`. Why does proportional spacing help here?
+5.  Facet `mpg2` by `class` and add a single `geom_smooth()` fitted to the whole data set
+    to every panel. (Give the smooth layer a copy of the data with `class` removed.)
+    Name one class that departs from the overall trend and say in which direction.
 
-6. Discretise `displ` three ways with `cut_width()`, `cut_interval()`, and `cut_number()`, then facet by each. How do the panel contents differ?
+6.  Redraw the `economics_long` plot with `scales = "fixed"`. Describe what happens, then
+    state the condition under which free scales stop being a convenience and become
+    necessary.
 
-7. Demonstrate the "all data in grey background" annotation trick on a faceted plot. Why does it aid comparison across panels?
+7.  Add the grey backdrop trick to a plot of `mpg2` faceted by `class`. Write one
+    sentence about what the backdrop lets you see that the plain facets do not.
+
+## Recap
+
+-   Faceting buys you room and charges you distance. Everything else in this chapter is
+    about managing that trade.
+
+-   `facet_wrap()` wraps one variable and draws only the combinations that occur.
+    `facet_grid()` crosses two and draws all of them, empty panels included.
+
+-   Fixed scales let you compare panels. Free scales let you read inside one. Choose
+    deliberately, because the default is a choice too.
+
+-   `space = "free"` sizes each row and column by its own range, which is what
+    categorical axes with uneven numbers of levels need.
+
+-   A layer whose data lacks the faceting variable is drawn in every panel. Group means
+    and grey backdrops are that one rule, used on purpose.
+
+-   Continuous variables have to be cut before they can be faceted. Equal width, equal
+    length and equal count bins each distort something different.
 
 ## Acknowledgement
 
--   **Copyright notice.** These teaching materials have been adapted from [**ggplot2: Elegant Graphics for Data Analysis (3e)**](https://ggplot2-book.org/facet.html). All rights are reserved by the original authors and publishers.
+-   **Source.** These slides follow the structure and the teaching sequence of
+    [**ggplot2: Elegant Graphics for Data Analysis (3e)**](https://ggplot2-book.org/facet.html)
+    by Hadley Wickham, Danielle Navarro and Thomas Lin Pedersen. The explanations,
+    examples and exercises here have been rewritten for this course; any errors in
+    them are mine and not the book's.
 
--   **Non-commercial use only.** These materials are strictly intended for educational purposes and must not be used for commercial gain or profit.
+-   **Copyright.** All rights in the original work are reserved by its authors and
+    publishers. Students are encouraged to read the book itself, which is freely
+    available online.
 
--   **Proper attribution.** Any reproduction, distribution, or use of these materials must provide proper attribution to the original source.
+-   **Non-commercial use only.** These materials are for teaching and must not be used
+    for commercial gain.
 
+-   **Attribution.** Any reuse or redistribution must credit both the original book and
+    this course.

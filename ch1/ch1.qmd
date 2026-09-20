@@ -37,197 +37,444 @@ include-after-body:
     </script>
 ---
 
+```{r}
+#| label: setup
+#| include: false
+library(ggplot2)
+library(patchwork)
+
+knitr::opts_chunk$set(
+  echo = TRUE,
+  message = FALSE,
+  warning = FALSE,
+  fig.align = "center",
+  fig.width = 9,
+  fig.height = 3.6,
+  out.width = "72%"
+)
+```
+
 # Welcome to `ggplot2`
 
-## Data
+## What this course is
 
-```{r,echo=T,message=FALSE,warning=FALSE,out.width = "80%",fig.align='center'}
-library(ggplot2)
-data(diamonds)
-dim(diamonds)
-diamonds[1:15,]
+This course teaches you to draw statistical graphics in R using `ggplot2`.
+
+`ggplot2` is not a menu of finished chart types. It is a small set of parts that you
+combine yourself. That sounds like extra work, and for the first week it is. The payoff
+comes the moment your data asks for a picture that nobody has written a function for.
+
+The slides follow the course book chapter for chapter. Read the book chapter first,
+come to the slides for the worked version, then do the exercises.
+
+## What is expected of you
+
+Three habits, every week.
+
+-   **Run the code.** Reading a plotting call teaches you almost nothing. Typing it,
+    changing one argument and watching what moves teaches you most of the chapter.
+
+-   **Do the exercises.** They are the part that turns recognition into recall. The
+    slides are only the setup.
+
+-   **Ask early.** An error message you bring to class on Tuesday costs five minutes.
+    The same error message the night before a deadline costs you the assignment.
+
+You are not expected to have used R before. Chapter 1 is about getting the software
+onto your machine and knowing what the rest of the course is for.
+
+## A first look at some data
+
+```{r}
+diamonds
 ```
 
-## Example
+---
 
-```{r,echo=T,message=FALSE,warning=FALSE,out.width = "80%",fig.align='center'}
-ggplot(data = diamonds, aes(x = carat, y = price, color = cut)) +
-  geom_point(alpha = 0.3) + labs(
-    title = "Diamond Price vs Carat",
-    subtitle = "Colored by Cut Quality",
-    x = "Carat", y = "Price (USD)", color = "Cut"
-  ) + theme_minimal(base_size = 14)
+`diamonds` comes with `ggplot2`, so installing the package is all it takes to get it.
+
+It records the price, the weight and three quality grades for close to 54,000 stones.
+We start with it because it is large enough to misbehave. A data set of twenty rows
+makes every plot look fine, which teaches you nothing about which plots are honest.
+
+## A first plot
+
+```{r}
+ggplot(diamonds, aes(carat, price, colour = cut)) +
+  geom_point(alpha = 0.2)
 ```
 
-## History
+---
 
-`ggplot2` is an R package for producing statistical, or data, graphics. Unlike most other graphics packages, `ggplot2` has an underlying grammar, based on the Grammar of Graphics [@wilkinson2011grammar], that allows you to compose graphs by combining independent components. This makes `ggplot2` powerful.
+Read that call as three answers. Which data? `diamonds`. Which variable is shown by
+which visual property? Weight across, price up, cut quality as colour. How is each
+stone drawn? As one semi-transparent point.
 
-Rather than being limited to sets of pre-defined graphics, you can create novel graphics that are tailored to your specific problem. While the idea of having to learn a grammar may sound overwhelming, `ggplot2` is actually easy to learn: there is a simple set of core principles and there are very few special cases. The hard part is that it may take a little time to forget all the preconceptions that you bring over from using other graphics tools.
+Those three answers are all any `ggplot2` plot ever needs. Everything else in the
+course is a longer answer to one of them.
 
-## Advantages
+## Plots are built up, not chosen
 
-**Time-saving**
+A `ggplot` object is an ordinary R value. You can store it, add to it and reuse it.
 
-`ggplot2` provides beautiful, hassle-free plots that take care of fiddly details like drawing legends. In fact, its carefully chosen defaults mean that you can produce publication-quality graphics in seconds. However, if you do have special formatting requirements, `ggplot2`’s comprehensive theming system makes it easy to do what you want. Ultimately, this means that rather than spending your time making your graph look pretty, you can instead focus on creating the graph that best reveals the message in your data.
+```{r}
+raw <- ggplot(diamonds, aes(carat, price)) +
+  geom_point(alpha = 0.1)
+summarised <- raw + geom_smooth()
 
-**Iteration**
+raw + summarised
+```
 
-`ggplot2` is designed to work iteratively. You start with a layer that shows the raw data. Then you add layers of annotations and statistical summaries. This allows you to produce graphics using the same structured thinking that you would use to design an analysis. This reduces the distance between the plot in your head and the one on the page. This is especially helpful for students who have not yet developed the structured approach to analysis used by experts.
+---
 
-## Complicated tasks
+The right hand plot is the left hand plot plus one more line of code. Nothing was
+redrawn from scratch and nothing was retyped.
 
-Learning the grammar will not only help you create graphics that you’re familiar with, but will also help you to create newer, better graphics. Without a grammar, there is no underlying theory, so most graphics packages are just a big collection of special cases. For example, in base R, if you design a new graphic, it’s composed of raw plot elements like lines and points so it’s hard to design new components that combine with existing plots. In `ggplot2`, the expressions used to create a new graphic are composed of higher-level elements, like representations of the raw data and statistical transformations, that can easily be combined with new datasets and other plots.
+This is the working style the whole course uses. Start with a layer that shows the raw
+data, then add summaries, labels and annotations on top, checking the picture after
+each addition. It matches the way you would think through the analysis anyway.
 
-## About the book
+## What the grammar buys you
 
-**Example**
+-   **Speed.** The defaults are good. Legends, axes, breaks and colours are chosen for
+    you, so a publishable draft takes seconds rather than an afternoon of fiddling.
 
-This book provides a hands-on introduction to `ggplot2` with lots of example code and graphics. It also explains the grammar on which ggplot2 is based. Like other formal systems, `ggplot2` is useful even when you don’t understand the underlying model. However, the more you learn about it, the more effectively you’ll be able to use `ggplot2`.
+-   **Control when you want it.** Every default can be overridden. You spend your
+    effort on the plots that need it instead of on all of them.
 
-**Easy**
+-   **Room to grow.** New plots are made from the same parts as old ones. In systems
+    that ship a fixed list of chart types, anything off the list means drawing lines
+    and points by hand.
 
-This book will introduce you to `ggplot2` assuming that you’re a novice, unfamiliar with the grammar; teach you the basics so that you can re-create plots you are already familiar with; show you how to use the grammar to create new types of graphics; and eventually turn you into an expert who can build new components to extend the grammar.
+The cost is a vocabulary of about eight words. Learn those and the rest is combination.
 
 # What is the grammar of graphics?
 
-## Grammar of graphics
+## The question it answers
 
-@wilkinson2011grammar created the grammar of graphics to describe the fundamental features that underlie all statistical graphics. The grammar of graphics is an answer to the question of what is a statistical graphic? `ggplot2` [@wickham2010layered] builds on Wilkinson’s grammar by focussing on the primacy of layers and adapting it for use in R.
+@wilkinson2011grammar asked what a statistical graphic actually is, and answered with a
+grammar. Not a list of chart types, but a description of the pieces that every chart is
+assembled from. `ggplot2` [@wickham2010layered] is a version of that grammar for R,
+rearranged so that layers come first.
 
-In brief, the grammar tells us that a graphic maps the data to the aesthetic attributes (colour, shape, size) of geometric objects (points, lines, bars). The plot may also include statistical transformations of the data and information about the plot’s coordinate system. Facetting can be used to plot for different subsets of the data. The combination of these independent components are what make up a graphic.
+The short version. A graphic maps variables in your data onto visual properties of
+geometric objects. It may transform the data statistically before drawing. It places
+the result in a coordinate system, and it may repeat the whole picture for subsets of
+the data.
 
-## Components
+## The components
 
-As the book progresses, the formal grammar will be explained in greater detail. The first description of the components follows below. It introduces some of the terminology that will be used throughout the book and outlines the basic function of each component. Don’t worry if it doesn’t make sense right away: you’ll have many more opportunities to learn about the components and how they work together.
+You will meet all of these again, in their own chapters. Do not try to absorb them now.
+Just learn that these are the slots you will be filling.
 
-- All plots are composed of the **data**, the information you want to visualise, and a mapping, the description of how the data’s variables are mapped to aesthetic attributes. There are five mapping components:
+-   **Data** is the data frame you are plotting.
 
-- A **layer** is a collection of geometric elements and statistical transformations. Geometric elements, geoms for short, represent what you actually see in the plot: points, lines, polygons, etc. Statistical transformations, stats for short, summarise the data: for example, binning and counting observations to create a histogram, or fitting a linear model.
+-   **Mappings** say which variable is shown by which visual property. Position,
+    colour, shape and size are the usual ones.
+
+-   **Layers** are what you actually see. A layer pairs a **geom**, the shape drawn for
+    each observation, with a **stat**, the summary computed before drawing. A histogram
+    is a bar geom on top of a binning stat.
 
 ---
 
-- **Scales** map values in the data space to values in the aesthetic space. This includes the use of colour, shape or size. Scales also draw the legend and axes, which make it possible to read the original data values from the plot (an inverse mapping).
+-   **Scales** do the translation between data values and visual values. A scale also
+    builds the axis or the legend, which is what lets a reader run the translation
+    backwards and recover a number from the picture.
 
-- A **coord**, or coordinate system, describes how data coordinates are mapped to the plane of the graphic. It also provides axes and gridlines to help read the graph. We normally use the Cartesian coordinate system, but a number of others are available, including polar coordinates and map projections.
+-   The **coordinate system** places the result on the page. Cartesian almost always.
+    Polar coordinates and map projections when the data demand them.
 
-- A **facet** specifies how to break up and display subsets of data as small multiples. This is also known as conditioning or latticing/trellising.
+-   **Facets** split the data into subsets and draw the same plot for each, on shared
+    axes.
 
-- A **theme** controls the finer points of display, like the font size and background colour. While the defaults in `ggplot2` have been chosen with care, you may need to consult other references to create an attractive plot. A good starting place is Tufte’s early works [@tufte1991envisioning; @tufte1997visual; @tufte1983visual].
+-   The **theme** controls everything that carries no data. Fonts, background, grid
+    lines, spacing. Good typography will not rescue a bad plot, but bad typography will
+    sink a good one [@tufte1983visual].
 
----
+## What the grammar will not do for you
 
-It’s also important to note what the grammar doesn’t do:
+**It will not tell you which plot to draw.** The grammar describes how to build any
+plot you can specify. Deciding which plot answers your question is a separate skill,
+and it is the harder one. @cleveland1993visualizing and @tukey1977exploratory are the
+places to start on that.
 
-**Suggestion**
-
-It doesn’t suggest which graphics to use. While this book endeavours to promote a sensible process for producing plots, the focus is on how to produce the plots you want, not on which plot to produce. For more advice on choosing or creating plots to answer the question you’re interested in, you may want to consult @robbins2005creating, @cleveland1993visualizing, @chambers2018graphical, and @tukey1977exploratory.
-
-**Interactive graphics**
-
-It doesn’t describe interactive graphics, only static ones. There is essentially no difference between displaying ggplot2 graphs on a computer screen and printing them on a piece of paper.
+**It does not cover interaction.** Everything here is static. A `ggplot2` figure on a
+screen and the same figure printed on paper are the same object. Interactive graphics
+are a different tradition with different tools.
 
 # How does `ggplot2` fit in with other R graphics?
 
-## Discussion
+## Base graphics
 
-There are a number of other graphics systems available in R: base graphics, grid graphics and trellis/lattice graphics. How does `ggplot2` differ from them?
+R ships with a plotting system that predates all of this. It follows a pen on paper
+model. You draw, and then you can only draw on top. There is no object holding the
+plot, so nothing can be modified or removed after the fact.
 
-- Base graphics were written by Ross Ihaka based on experience implementing the S graphics driver and partly looking at @chambers2018graphical. Base graphics has a pen on paper model: you can only draw on top of the plot, you cannot modify or delete existing content. There is no (user accessible) representation of the graphics, apart from their appearance on the screen. Base graphics includes both tools for drawing primitives and entire plots. Base graphics functions are generally fast, but have limited scope. If you’ve created a single scatterplot, or histogram, or a set of boxplots in the past, you’ve probably used base graphics.
-
----
-
-- The development of “grid” graphics, a much richer system of graphical primitives, started in 2000. Grid is developed by Paul Murrell, growing out of his PhD work [@murrell1998investigations]. Grid grobs (graphical objects) can be represented independently of the plot and modified later. A system of viewports (each containing its own coordinate system) makes it easier to lay out complex graphics. Grid provides drawing primitives, but no tools for producing statistical graphics.
-
-- The `lattice` package, developed by Deepayan Sarkar, uses grid graphics to implement the trellis graphics system of @cleveland1993visualizing and is a considerable improvement over base graphics. You can easily produce conditioned plots and some plotting details (e.g., legends) are taken care of automatically. However, lattice graphics lacks a formal model, which can make it hard to extend. Lattice graphics are explained in depth in @sarkar2008multivariate.
-
----
-
-- `ggplot2`, started in 2005, is an attempt to take the good things about base and lattice graphics and improve on them with a strong underlying model which supports the production of any kind of statistical graphic, based on the principles outlined above. The solid underlying model of `ggplot2` makes it easy to describe a wide range of graphics with a compact syntax, and independent components make extension easy. Like lattice, `ggplot2` uses grid to draw the graphics, which means you can exercise much low-level control over the appearance of the plot.
-
-- [`htmlwidgets`](https://www.htmlwidgets.org) provides a common framework for accessing web visualisation tools from R. Packages built on top of [`htmlwidgets`](https://www.htmlwidgets.org) include [`leaflet`](https://rstudio.github.io/leaflet/) for maps, [`dygraph`](https://rstudio.github.io/dygraphs/) for time series and [`networkD3`](https://christophergandrud.github.io/networkD3/) for networks.
-
-- [`plotly`](https://plotly-r.com) is a popular javascript visualisation toolkit with an R interface. It’s a great tool if you want to make interactive graphics for HTML documents, and even comes with a `ggplotly()` function that can convert many `ggplot2` graphics into their interactive equivalents.
+Base graphics are fast and the syntax is short for simple cases. If you have ever typed
+`plot(x, y)` or `hist(x)`, that was base graphics. The limits appear as soon as you
+want a legend, a shared axis across panels, or anything the function's author did not
+anticipate.
 
 ---
 
-Many other R packages, such as `vcd` [@meyer2007strucplot], `plotrix` [@lemon2008plotrix] and `gplots` [@warnes2005gplots], implement specialist graphics, but no others provide a framework for producing statistical graphics. A comprehensive list of all graphical tools available in other packages can be found in the CRAN Task Views at <https://cran.r-project.org/web/views/>.
+**grid**
 
-# About this Book
+A much richer set of drawing primitives, written by Paul Murrell
+[@murrell1998investigations]. Objects drawn with grid persist and can be edited, and
+its viewports make complex layouts manageable. What grid does not provide is any
+statistical graphics. It is the engine, not the car.
 
-## About this Book
+**lattice**
 
-- The first chapter, Chapter 2, describes how to quickly get started using `ggplot2` to make useful graphics. This chapter introduces several important `ggplot2` concepts: geoms, aesthetic mappings and facetting.
-
-- Chapter 3 to Chapter 9 explore how to use the basic toolbox to solve a wide range of visualisation problems that you’re likely to encounter in practice.
-
-- Then Chapter 10 to Chapter 12 show you how to control the most important scales, allowing you to tweak the details of axes and legends.
-
-- In “The Grammar” we describe the layered grammar of graphics which underlies `ggplot2`. The theory is illustrated in Chapter 13 which demonstrates how to add additional layers to your plot, exercising full control over the geoms and stats used within them.
+Deepayan Sarkar's implementation of Cleveland's trellis system, built on grid. Panelled
+plots and automatic legends are its strengths, and it was a clear advance on base
+graphics. It has no formal model underneath, though, so extending it means special
+cases on top of special cases.
 
 ---
 
-- Understanding how scales work is crucial for fine-tuning the perceptual properties of your plot. Customising scales gives fine control over the exact appearance of the plot and helps to support the story that you are telling. Chapter 10, Chapter 11 and Chapter 12 will show you what scales are available, how to adjust their parameters, and how to control the appearance of axes and legends.
-- Coordinate systems and facetting control the position of elements of the plot. These are described in §13.7. Faceting is a very powerful graphical tool as it allows you to rapidly compare different subsets of your data. Different coordinate systems are less commonly needed, but are very important for certain types of data.
-- To polish your plots for publication, you will need to learn about the tools described in Chapter 17. There you will learn about how to control the theming system of `ggplot2` and how to save plots to disk.
+**`ggplot2`**
+
+Started in 2005 as an attempt to keep what base and lattice got right and put a real
+model underneath. Like lattice it draws through grid, so low level control is still
+available when you need it. Unlike lattice, a new kind of plot is usually a new
+combination of existing parts rather than a new function.
+
+**Interactive graphics**
+
+`htmlwidgets` gives R a common interface to JavaScript visualisation libraries, with
+`leaflet` for maps and `networkD3` for networks built on top of it. `plotly` is the
+best known of these, and its `ggplotly()` converts many `ggplot2` plots into
+interactive versions with one call.
+
+---
+
+**Specialist packages**
+
+Plenty of packages draw one particular kind of picture well, usually for one field.
+None of them offers a general framework, which is why they are worth reaching for when
+you need exactly that picture and not otherwise.
+
+The CRAN Task Views at <https://cran.r-project.org/web/views/> keep an organised list
+of what is available. It is a better first stop than a search engine when you suspect
+someone has already solved your problem.
+
+# About this course
+
+## The route through the chapters
+
+-   **Chapter 2** gets you drawing immediately. Geoms, aesthetic mappings and facets,
+    with the theory postponed.
+
+-   **Chapters 3 to 9** are the working toolbox. Distributions, categories, overlapping
+    points, time, maps, annotations, and the plots you will meet in practice.
+
+-   **Chapters 10 to 12** cover scales. This is where axes and legends stop being
+    whatever `ggplot2` decided and start saying what you want them to say.
+
+---
+
+-   **Chapters 13 to 16** are the grammar itself. Building layers by hand, choosing
+    stats and position adjustments, changing the coordinate system, and faceting
+    properly.
+
+-   **Chapter 17** is polish. Themes, fonts, sizes, and saving a figure at a resolution
+    that survives a projector.
+
+-   **Chapter 18** treats plots as objects that code can build, which matters as soon
+    as you need the same figure for forty different groups.
+
+The numbering here matches the book, so a reference to Chapter 11 means the same
+chapter in both.
 
 # Prerequisites
 
-## Prerequisites
+## R
 
-Before we continue, make sure you have all the software you need for this book:
+Install R first. Everything else in the course sits on top of it, and nothing works
+until it is there. Get it from <https://cran.r-project.org>.
 
-- **R**: This course does not assume you have used R before — we start from the beginning. Install it first; everything else builds on it. If you would like extra reading alongside the course, [R for Data Science](https://r4ds.hadley.nz) is a good companion.
+No prior R experience is assumed. We start from the beginning, and the early chapters
+deliberately use small, tidy data sets so that the R gets out of the way of the
+graphics.
 
-- **RStudio**: a free and open source development environment for R. Other editors exist, but **this course requires RStudio** — the assignment workflow (the Knit button and the official template) assumes it. Download RStudio Desktop from <https://posit.co/download/rstudio-desktop>
+If you want extra reading alongside the course, [R for Data
+Science](https://r4ds.hadley.nz) is free online and covers the data handling that
+happens just before the plotting.
 
----
+## RStudio
 
-- **R packages**: For assignments you only need `install.packages(c("tidyverse", "patchwork", "uuid", "rmarkdown", "knitr", "tinytex"))` — see the [course R page](https://yyliou.github.io/da/r.html). The longer list below covers every example used across all seventeen chapters; install it when you have time, and note that `sf` and `stars` can take a while to build:
+RStudio is a free editor for R. The course book treats it as optional. **This course
+requires it**, because the assignment workflow depends on the Knit button and on the
+official template.
 
-```{r,echo=TRUE,eval=FALSE}
+Download RStudio Desktop from <https://posit.co/download/rstudio-desktop>, and install
+it after R rather than before.
+
+## Packages
+
+For the assignments you need only this:
+
+```{r}
+#| eval: false
 install.packages(c(
-  "colorBlindness", "directlabels", "dplyr", "ggforce", "gghighlight", 
-  "ggnewscale", "ggplot2", "ggraph", "ggrepel", "ggtext", "ggthemes", 
-  "gridExtra", "hexbin", "Hmisc", "mapproj", "maps", "munsell", "ozmaps",
-  "paletteer", "patchwork", "rmapshaper", "scico", "seriation", "sf",
-  "showtext", "stars", "tidygraph", "tidyr", "wesanderson"
+  "tidyverse", "patchwork", "uuid", "rmarkdown", "knitr", "tinytex"
 ))
 ```
 
+The [course R page](https://yyliou.github.io/da/r.html) has the current instructions
+and the template.
+
+---
+
+The longer list below covers every example used in the rest of the course. Install
+it when you have an hour to spare, and expect `sf` and `stars` to take a while, since
+they compile against system libraries.
+
+```{r}
+#| eval: false
+install.packages(c(
+  "colorBlindness", "directlabels", "dplyr", "ggforce", "gghighlight",
+  "ggnewscale", "ggplot2", "ggraph", "ggrepel", "ggtext", "ggthemes",
+  "hexbin", "Hmisc", "mapproj", "maps", "munsell", "ozmaps", "paletteer",
+  "patchwork", "rmapshaper", "scico", "seriation", "sf", "showtext",
+  "stars", "tidygraph", "tidyr", "wesanderson"
+))
+```
+
+A failed install is normal and is not your fault. Read the last line of the error,
+bring it to class, and install the rest in the meantime.
+
+## Exercises
+
+1.  Install R and RStudio, open RStudio, and report what `R.version.string` prints.
+    Say in one sentence whether your version is newer or older than the one used to
+    build these slides.
+
+2.  Run `install.packages("tidyverse")`. When it finishes, run `library(ggplot2)`.
+    What is the difference between what those two commands do, and which one do you
+    have to repeat every time you restart R?
+
+3.  Type `diamonds` and then `nrow(diamonds)` and `ncol(diamonds)`. Name three columns
+    that are numbers and two that are categories.
+
+---
+
+4.  Run `ggplot(diamonds, aes(carat, price)) + geom_point()`. Now delete `+
+    geom_point()` and run it again. Describe what you get and explain which of the
+    three required parts is missing.
+
+5.  Deliberately break something. Run `ggplot(diamonds, aes(carat, prices)) +
+    geom_point()` with the typo. Copy the error message and say, in your own words,
+    what it is complaining about.
+
+6.  Create a new Quarto or R Markdown document in RStudio, paste the plot from
+    exercise 4 into a code chunk, and press Knit. Confirm that an HTML file appears.
+    This is the workflow every assignment uses.
+
 # Other resources
 
-## Other resources
+## The built-in help
 
-This book teaches you the elements of `ggplot2`’s grammar and how they fit together, but it does not document every function in complete detail. You will need additional documentation as your use of `ggplot2` becomes more complex and varied.
+These slides teach the grammar and the common cases. They do not document every
+argument of every function, and you will need that detail sooner than you expect.
 
-**Built-in documentation**
+The help pages are the authority, and they are already on your machine:
 
-The best resource for specific details of `ggplot2` functions and their arguments will always be the built-in documentation. This is accessible online, <https://ggplot2.tidyverse.org/reference/index.html>, and from within R using the usual help syntax. The advantage of the online documentation is that you can see all the example plots and navigate between topics more easily.
+```{r}
+#| eval: false
+?geom_point
+vignette("ggplot2-specs")
+```
+
+The same pages are online at
+<https://ggplot2.tidyverse.org/reference/index.html>, where the example plots are
+rendered and you can move between related topics by clicking.
+
+## When you are stuck
+
+Most of your questions have been asked before. Search
+[stackoverflow](https://stackoverflow.com) before you post, and search the `ggplot2`
+[issue tracker](https://github.com/tidyverse/ggplot2/issues) if you suspect a bug.
+
+When you do ask, supply a **reproducible example**. That means the smallest piece of
+code that fails, using a data set the reader already has, such as `mpg` or `diamonds`.
+The `reprex` package formats one for you and checks that it really does run on its own.
+
+A question with a reproducible example usually gets an answer. A question that says
+"my plot looks wrong" usually does not. This applies in class too.
+
+## Cheatsheets and the book
+
+The number of functions is genuinely large. Nobody remembers them all. The `ggplot2`
+[cheatsheet](https://posit.co/resources/cheatsheets/) fits the common ones onto two
+pages and is worth printing.
+
+The course book is free to read at <https://ggplot2-book.org>, and its full source,
+including the code for every figure, is at <https://github.com/hadley/ggplot2-book>.
+If you ever wonder how a figure in the book was made, the answer is in that repository.
+
+# How these slides are built
+
+## Reproducibility
+
+Every figure in these slides is produced by the code printed next to it. Nothing is
+pasted in from elsewhere. The deck is written in Quarto, and each render runs the code
+again from scratch.
+
+This matters more than it sounds. A figure that cannot be regenerated cannot be
+checked, and a result that cannot be checked is not a result. Your assignments are
+marked the same way, which is why the Knit button is not optional.
 
 ---
 
-**Mailing list/stackoverflow**
+Two commands report the versions your own plots were made with. Include them when you
+report a problem.
 
-If you use `ggplot2` regularly, it’s a good idea to follow the `ggplot2` [issue tracker](https://github.com/tidyverse/ggplot2/issues). The tracker has relatively low traffic and is very friendly to new users. Another useful resource is [stackoverflow](https://stackoverflow.com). There is an active `ggplot2` community on stackoverflow, and many common questions have already been asked and answered. In either place, you’re much more likely to get help if you create a minimal reproducible example. The reprex package by Jenny Bryan provides a convenient way to do this, and also include advice on creating a good example. The more information you provide, the easier it is for the community to help you.
+```{r}
+R.version.string
+packageVersion("ggplot2")
+```
 
----
+If your output differs from the slides, a version difference is the first thing to
+suspect and the easiest to check.
 
-**RStudio cheatsheets**
+## Recap
 
-The number of functions in `ggplot2` can be overwhelming, but RStudio provides some great [cheatsheets](https://github.com/rstudio/cheatsheets) to jog your memory.
+-   `ggplot2` gives you parts to combine, not a list of charts to pick from.
 
-**This book**
+-   Every plot answers three questions. Which data, which variable maps to which visual
+    property, and how each observation is drawn.
 
-Finally, the complete source code for the book is available online at <https://github.com/hadley/ggplot2-book>. This contains the complete text for the book, as well as all the code and data needed to recreate all the plots.
+-   The grammar's vocabulary is data, mappings, layers, scales, coordinates, facets and
+    themes. The rest of the course fills in one slot at a time.
+
+-   A plot is an R object. Build it in layers, store it, add to it.
+
+-   The grammar builds any plot you specify. Choosing which plot to specify is still
+    your job.
+
+-   Install R and RStudio this week, get the assignment packages working, and bring
+    any error message to class.
 
 ## Acknowledgement
 
-- **Copyright notice.** These teaching materials have been adapted from [**ggplot2: Elegant Graphics for Data Analysis (3e)**](https://ggplot2-book.org/getting-started.html). All rights are reserved by the original authors and publishers.
+-   **Source.** These slides follow the structure and the teaching sequence of
+    [**ggplot2: Elegant Graphics for Data Analysis (3e)**](https://ggplot2-book.org/introduction.html)
+    by Hadley Wickham, Danielle Navarro and Thomas Lin Pedersen. The explanations,
+    examples and exercises here have been rewritten for this course; any errors in
+    them are mine and not the book's.
 
-- **Non-commercial use only.** These materials are strictly intended for educational purposes and must not be used for commercial gain or profit.
+-   **Copyright.** All rights in the original work are reserved by its authors and
+    publishers. Students are encouraged to read the book itself, which is freely
+    available online.
 
-- **Proper attribution.** Any reproduction, distribution, or use of these materials must provide proper attribution to the original source.
+-   **Non-commercial use only.** These materials are for teaching and must not be used
+    for commercial gain.
+
+-   **Attribution.** Any reuse or redistribution must credit both the original book and
+    this course.
 
 ## References {.scrollable}
 

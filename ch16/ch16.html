@@ -6,11 +6,11 @@
 <script src="ch16_files/libs/quarto-html/tippy.umd.min.js"></script>
 <link href="ch16_files/libs/quarto-html/tippy.css" rel="stylesheet">
 <link href="ch16_files/libs/quarto-html/light-border.css" rel="stylesheet">
-<link href="ch16_files/libs/quarto-html/quarto-syntax-highlighting-15634bcf2e68342d4ad2dfa704d543f6.css" rel="stylesheet" id="quarto-text-highlighting-styles"><meta charset="utf-8">
-  <meta name="generator" content="quarto-1.9.38">
+<link href="ch16_files/libs/quarto-html/quarto-syntax-highlighting-37eea08aefeeee20ff55810ff984fec1.css" rel="stylesheet" id="quarto-text-highlighting-styles"><meta charset="utf-8">
+  <meta name="generator" content="quarto-1.7.32">
 
   <meta name="author" content="Yu-You Liou">
-  <meta name="dcterms.date" content="2026-08-03">
+  <meta name="dcterms.date" content="2026-09-20">
   <title>Data Analysis</title>
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -18,9 +18,6 @@
   <link rel="stylesheet" href="ch16_files/libs/revealjs/dist/reset.css">
   <link rel="stylesheet" href="ch16_files/libs/revealjs/dist/reveal.css">
   <style>
-    /* Default styles provided by pandoc.
-    ** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
-    */
     code{white-space: pre-wrap;}
     span.smallcaps{font-variant: small-caps;}
     div.columns{display: flex; gap: min(4vw, 1.5em);}
@@ -99,7 +96,7 @@
     code span.vs { color: #20794d; } /* VerbatimString */
     code span.wa { color: #5e5e5e; font-style: italic; } /* Warning */
   </style>
-  <link rel="stylesheet" href="ch16_files/libs/revealjs/dist/theme/quarto-2abc1c5b7b5c7eecd6137558e106e4c3.css">
+  <link rel="stylesheet" href="ch16_files/libs/revealjs/dist/theme/quarto-816793a8a4a837d14f6ea458e2f1c5cb.css">
   <link href="ch16_files/libs/revealjs/plugin/quarto-line-highlight/line-highlight.css" rel="stylesheet">
   <link href="ch16_files/libs/revealjs/plugin/reveal-menu/menu.css" rel="stylesheet">
   <link href="ch16_files/libs/revealjs/plugin/reveal-menu/quarto-menu.css" rel="stylesheet">
@@ -211,111 +208,149 @@ Yu-You Liou
     </div>
 </div>
 
-  <p class="date">2026-08-03</p>
+  <p class="date">2026-09-20</p>
 </section>
 <section>
 <section id="faceting" class="title-slide slide level1 center">
 <h1>Faceting</h1>
 
 </section>
-<section id="overview" class="slide level2">
-<h2>Overview</h2>
-<p><strong>Faceting</strong> generates <em>small multiples</em>: a grid of panels, each showing a different subset of the data. Small multiples are a powerful tool for exploratory analysis — you can rapidly compare patterns across subsets and judge whether they are the same or different.</p>
-<p>There are three types of faceting:</p>
+<section id="small-multiples" class="slide level2">
+<h2>Small multiples</h2>
+<p>Faceting splits the data into subsets and draws the same plot once for each subset. Every panel is built on the same axes, so a difference in position on the screen is a difference in the data.</p>
+<p>That is why faceting is the workhorse of exploratory analysis. You can scan a dozen panels in a second and decide whether the groups behave the same way or not.</p>
+<p>There are three faceting functions.</p>
 <ul>
-<li><code>facet_null()</code> — a single plot (the default)</li>
-<li><code>facet_wrap()</code> — wraps a 1D ribbon of panels into 2D</li>
-<li><code>facet_grid()</code> — a 2D grid of panels defined by row and column variables</li>
+<li><p><code>facet_null()</code> draws a single panel. Every plot uses it unless you say otherwise.</p></li>
+<li><p><code>facet_wrap()</code> takes one variable, makes a ribbon of panels, and wraps the ribbon into a rectangle.</p></li>
+<li><p><code>facet_grid()</code> takes two variables and crosses them into a table of panels.</p></li>
 </ul>
-<p>Throughout we use a trimmed subset of <code>mpg</code> with a manageable number of levels:</p>
-<div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb1-1"><a href=""></a><span class="fu">library</span>(ggplot2)</span>
-<span id="cb1-2"><a href=""></a>mpg2 <span class="ot">&lt;-</span> <span class="fu">subset</span>(mpg, cyl <span class="sc">!=</span> <span class="dv">5</span> <span class="sc">&amp;</span> drv <span class="sc">%in%</span> <span class="fu">c</span>(<span class="st">"4"</span>, <span class="st">"f"</span>) <span class="sc">&amp;</span> class <span class="sc">!=</span> <span class="st">"2seater"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</section>
+<section class="slide level2">
+
+<p>Chapter 2 used <code>facet_wrap()</code> once, just to show that it exists. This chapter is about the decisions that one call hides.</p>
+<p>How many rows the panels should occupy. Whether the panels share their axes. What happens to a layer whose data does not contain the faceting variable. When a facet is the wrong answer and a colour is the right one.</p>
+<p>Faceting also has a limit worth knowing in advance. The eye compares things that are close together, and panels are never close together. Everything in this chapter is a way of paying that cost or avoiding it.</p>
+</section>
+<section id="the-data-for-these-slides" class="slide level2">
+<h2>The data for these slides</h2>
+<p><code>mpg</code> contains a few categories that are too rare to deserve a panel of their own. Trimming them once keeps every later example readable.</p>
+<div class="cell" data-layout-align="center">
+<div class="sourceCode cell-code" id="cb1"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb1-1"><a href=""></a>mpg2 <span class="ot">&lt;-</span> <span class="fu">subset</span>(mpg, cyl <span class="sc">!=</span> <span class="dv">5</span> <span class="sc">&amp;</span> drv <span class="sc">%in%</span> <span class="fu">c</span>(<span class="st">"4"</span>, <span class="st">"f"</span>) <span class="sc">&amp;</span> class <span class="sc">!=</span> <span class="st">"2seater"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 </div>
+<p>Five cylinder engines, rear wheel drive and two seaters are each represented by a handful of cars. A panel drawn from four observations says almost nothing, and it takes up exactly as much room as a panel drawn from forty.</p>
 </section></section>
 <section>
 <section id="facet-wrap" class="title-slide slide level1 center">
-<h1>Facet Wrap</h1>
+<h1>Facet wrap</h1>
 
 </section>
-<section id="facet-wrap-1" class="slide level2">
-<h2>Facet Wrap</h2>
-<p><code>facet_wrap()</code> makes a long ribbon of panels and wraps it into 2D — ideal for a single variable with many levels. You control the layout with:</p>
+<section id="wrapping-a-ribbon-of-panels" class="slide level2">
+<h2>Wrapping a ribbon of panels</h2>
+<p><code>facet_wrap()</code> fills panels in reading order and starts a new row when it runs out of width. Three arguments control the shape of the result.</p>
 <ul>
-<li><code>ncol</code> / <code>nrow</code> — number of columns or rows (set only one)</li>
-<li><code>as.table</code> — <code>TRUE</code> lays out like a table (highest values bottom-right); <code>FALSE</code> like a plot (highest top-right)</li>
-<li><code>dir</code> — wrap direction: <strong>h</strong>orizontal or <strong>v</strong>ertical</li>
+<li><p><code>nrow</code> and <code>ncol</code> fix one dimension. Set one of them and let <code>ggplot2</code> work out the other. Setting both usually means you have miscounted the levels.</p></li>
+<li><p><code>as.table</code> decides where the last level lands. <code>TRUE</code> puts it bottom right, the way a table is read. <code>FALSE</code> puts it top right, the way an axis grows.</p></li>
+<li><p><code>dir</code> decides the filling order. <code>"h"</code> fills row by row, <code>"v"</code> fills column by column.</p></li>
 </ul>
+</section>
+<section class="slide level2">
+
+<p>The examples below draw nothing inside the panels. With <code>geom_blank()</code> the layout is the only thing left to look at.</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb2"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb2-1"><a href=""></a>base <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(mpg2, <span class="fu">aes</span>(displ, hwy)) <span class="sc">+</span> <span class="fu">geom_blank</span>() <span class="sc">+</span> <span class="fu">xlab</span>(<span class="cn">NULL</span>) <span class="sc">+</span> <span class="fu">ylab</span>(<span class="cn">NULL</span>)</span>
-<span id="cb2-2"><a href=""></a>a <span class="ot">&lt;-</span> base <span class="sc">+</span> <span class="fu">facet_wrap</span>(<span class="sc">~</span>class, <span class="at">ncol =</span> <span class="dv">3</span>)</span>
-<span id="cb2-3"><a href=""></a>b <span class="ot">&lt;-</span> base <span class="sc">+</span> <span class="fu">facet_wrap</span>(<span class="sc">~</span>class, <span class="at">ncol =</span> <span class="dv">3</span>, <span class="at">as.table =</span> <span class="cn">FALSE</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="sourceCode cell-code" id="cb2"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb2-1"><a href=""></a>base <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(mpg2, <span class="fu">aes</span>(displ, hwy)) <span class="sc">+</span> <span class="fu">geom_blank</span>() <span class="sc">+</span> <span class="fu">labs</span>(<span class="at">x =</span> <span class="cn">NULL</span>, <span class="at">y =</span> <span class="cn">NULL</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 </div>
+<p>Storing the shared part of a plot in an object and adding to it is worth doing in real work too. It keeps the difference between two plots visible in the code.</p>
 </section>
 <section class="slide level2">
 
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb3"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb3-1"><a href=""></a><span class="fu">library</span>(patchwork)</span>
-<span id="cb3-2"><a href=""></a>(a<span class="sc">|</span>b)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="sourceCode cell-code" id="cb3"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb3-1"><a href=""></a>table_order <span class="ot">&lt;-</span> base <span class="sc">+</span> <span class="fu">facet_wrap</span>(<span class="sc">~</span>class, <span class="at">ncol =</span> <span class="dv">3</span>)</span>
+<span id="cb3-2"><a href=""></a>plot_order <span class="ot">&lt;-</span> base <span class="sc">+</span> <span class="fu">facet_wrap</span>(<span class="sc">~</span>class, <span class="at">ncol =</span> <span class="dv">3</span>, <span class="at">as.table =</span> <span class="cn">FALSE</span>)</span>
+<span id="cb3-3"><a href=""></a></span>
+<span id="cb3-4"><a href=""></a>table_order <span class="sc">+</span> plot_order</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch16_files/figure-revealjs/unnamed-chunk-3-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:42.0%"></section>
+<img data-src="ch16_files/figure-revealjs/unnamed-chunk-4-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
 <section class="slide level2">
 
-<p>The same facets, wrapped by rows and in vertical direction:</p>
-<div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb4"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb4-1"><a href=""></a>a <span class="ot">&lt;-</span> base <span class="sc">+</span> <span class="fu">facet_wrap</span>(<span class="sc">~</span>class, <span class="at">nrow =</span> <span class="dv">3</span>)</span>
-<span id="cb4-2"><a href=""></a>b <span class="ot">&lt;-</span> base <span class="sc">+</span> <span class="fu">facet_wrap</span>(<span class="sc">~</span>class, <span class="at">nrow =</span> <span class="dv">3</span>, <span class="at">dir =</span> <span class="st">"v"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-</div>
+<p>Both versions hold the same six classes in the same alphabetical order. Only the starting corner has moved.</p>
+<p><code>as.table = TRUE</code> is the default and is almost always the right choice. Readers start at the top left and expect the sequence to finish at the bottom right, which is exactly what a table does.</p>
 </section>
 <section class="slide level2">
 
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb5"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb5-1"><a href=""></a><span class="fu">library</span>(patchwork)</span>
-<span id="cb5-2"><a href=""></a>(a<span class="sc">|</span>b)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="sourceCode cell-code" id="cb4"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb4-1"><a href=""></a>horizontal <span class="ot">&lt;-</span> base <span class="sc">+</span> <span class="fu">facet_wrap</span>(<span class="sc">~</span>class, <span class="at">nrow =</span> <span class="dv">3</span>)</span>
+<span id="cb4-2"><a href=""></a>vertical <span class="ot">&lt;-</span> base <span class="sc">+</span> <span class="fu">facet_wrap</span>(<span class="sc">~</span>class, <span class="at">nrow =</span> <span class="dv">3</span>, <span class="at">dir =</span> <span class="st">"v"</span>)</span>
+<span id="cb4-3"><a href=""></a></span>
+<span id="cb4-4"><a href=""></a>horizontal <span class="sc">+</span> vertical</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch16_files/figure-revealjs/unnamed-chunk-5-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:42.0%"></section></section>
+<img data-src="ch16_files/figure-revealjs/unnamed-chunk-5-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
+<section class="slide level2">
+
+<p><code>dir</code> earns its keep when the faceting variable is ordered. Filling by column puts consecutive levels one above the other, so the reader compares them down a column instead of jumping to the start of the next row.</p>
+<p>Pick the direction that matches the comparison you want to be easy.</p>
+</section></section>
 <section>
 <section id="facet-grid" class="title-slide slide level1 center">
-<h1>Facet Grid</h1>
+<h1>Facet grid</h1>
 
 </section>
-<section id="facet-grid-1" class="slide level2">
-<h2>Facet Grid</h2>
-<p><code>facet_grid()</code> lays out panels in a 2D grid defined by a <strong>formula</strong>:</p>
+<section id="crossing-two-variables" class="slide level2">
+<h2>Crossing two variables</h2>
+<p><code>facet_grid()</code> reads a formula written as <code>rows ~ cols</code>. A dot means “nothing on this side”.</p>
 <ul>
-<li><code>. ~ a</code> — spread <code>a</code> across <strong>columns</strong> (aligns vertical scales → compare y position)</li>
-<li><code>b ~ .</code> — spread <code>b</code> down <strong>rows</strong> (aligns horizontal scales → compare x position / distributions)</li>
-<li><code>b ~ a</code> — <code>a</code> across columns, <code>b</code> down rows</li>
+<li><p><code>. ~ a</code> spreads <code>a</code> across the columns. Panels standing side by side share a y axis, so vertical position is comparable.</p></li>
+<li><p><code>b ~ .</code> spreads <code>b</code> down the rows. Panels stacked on top of each other share an x axis, so horizontal position and the shape of a distribution are comparable.</p></li>
+<li><p><code>b ~ a</code> does both at once.</p></li>
 </ul>
-<div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb6"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb6-1"><a href=""></a>a <span class="ot">&lt;-</span> base <span class="sc">+</span> <span class="fu">facet_grid</span>(. <span class="sc">~</span> cyl)</span>
-<span id="cb6-2"><a href=""></a>b <span class="ot">&lt;-</span> base <span class="sc">+</span> <span class="fu">facet_grid</span>(drv <span class="sc">~</span> .)</span>
-<span id="cb6-3"><a href=""></a>c <span class="ot">&lt;-</span> base <span class="sc">+</span> <span class="fu">facet_grid</span>(drv <span class="sc">~</span> cyl)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-</div>
 </section>
 <section class="slide level2">
 
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb7"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb7-1"><a href=""></a><span class="fu">library</span>(patchwork)</span>
-<span id="cb7-2"><a href=""></a>(a<span class="sc">|</span>b<span class="sc">|</span>c)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="sourceCode cell-code" id="cb5"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb5-1"><a href=""></a>across <span class="ot">&lt;-</span> base <span class="sc">+</span> <span class="fu">facet_grid</span>(. <span class="sc">~</span> cyl)</span>
+<span id="cb5-2"><a href=""></a>down <span class="ot">&lt;-</span> base <span class="sc">+</span> <span class="fu">facet_grid</span>(drv <span class="sc">~</span> .)</span>
+<span id="cb5-3"><a href=""></a>crossed <span class="ot">&lt;-</span> base <span class="sc">+</span> <span class="fu">facet_grid</span>(drv <span class="sc">~</span> cyl)</span>
+<span id="cb5-4"><a href=""></a></span>
+<span id="cb5-5"><a href=""></a>across <span class="sc">+</span> down <span class="sc">+</span> crossed</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch16_files/figure-revealjs/unnamed-chunk-7-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:32.0%"><p>Put the variable with the most levels in the columns to exploit a wide screen.</p>
+<img data-src="ch16_files/figure-revealjs/unnamed-chunk-6-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
+<section class="slide level2">
+
+<p>Choose the side from the comparison you care about. Distributions are easiest to compare when they are stacked and share an x axis. Levels of a category are easiest to compare when they sit side by side and share a y axis.</p>
+<p>One practical rule. Put the variable with more levels in the columns. Screens are wider than they are tall, so a wide grid wastes less space than a tall one.</p>
+</section>
+<section id="nested-and-crossed" class="slide level2">
+<h2>Nested and crossed</h2>
+<p>A side of the formula can hold more than one variable, written <code>a + b ~ c + d</code>.</p>
+<p>Variables on the same side are <strong>nested</strong>. Only the combinations that actually occur get a panel. Variables on opposite sides are <strong>crossed</strong>. Every combination gets a panel, whether or not any observation falls in it.</p>
+<p><code>facet_wrap()</code> always nests, so putting the two side by side shows the difference directly.</p>
 </section>
 <section class="slide level2">
 
-<p>You can use <strong>multiple</strong> variables on a side by adding them: <code>a + b ~ c + d</code>. Variables grouped on the same side are <strong>nested</strong> — only combinations present in the data appear. Variables split across rows and columns are <strong>crossed</strong> — all combinations appear, possibly producing empty panels.</p>
+<div class="cell" data-layout-align="center">
+<div class="sourceCode cell-code" id="cb6"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb6-1"><a href=""></a>nested <span class="ot">&lt;-</span> base <span class="sc">+</span> <span class="fu">facet_wrap</span>(<span class="sc">~</span>drv <span class="sc">+</span> class)</span>
+<span id="cb6-2"><a href=""></a>crossed <span class="ot">&lt;-</span> base <span class="sc">+</span> <span class="fu">facet_grid</span>(drv <span class="sc">~</span> class)</span>
+<span id="cb6-3"><a href=""></a></span>
+<span id="cb6-4"><a href=""></a>nested <span class="sc">/</span> crossed</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+
+</div>
+<img data-src="ch16_files/figure-revealjs/unnamed-chunk-7-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:58.0%"></section>
+<section class="slide level2">
+
+<p>The wrapped version has nine panels, the grid has twelve. Three combinations never occur in these data. No minivan is four wheel drive, and no pickup or SUV is front wheel drive.</p>
+<p>The empty panels are not a failure. They report a fact about the data that the wrapped version quietly hides. Use the grid when the absence is part of the story, and the wrap when it is only clutter.</p>
 </section></section>
 <section>
 <section id="controlling-scales" class="title-slide slide level1 center">
-<h1>Controlling Scales</h1>
+<h1>Controlling scales</h1>
 
 </section>
-<section id="free-vs.-fixed-scales" class="slide level2">
-<h2>Free vs.&nbsp;Fixed Scales</h2>
-<p>By default every panel shares the same position scales. The <code>scales</code> argument relaxes this:</p>
+<section id="fixed-scales-and-free-scales" class="slide level2">
+<h2>Fixed scales and free scales</h2>
+<p>By default every panel uses the same position scales. The <code>scales</code> argument relaxes that.</p>
 <table class="caption-top">
 <thead>
 <tr class="header">
@@ -326,183 +361,282 @@ Yu-You Liou
 <tbody>
 <tr class="odd">
 <td><code>"fixed"</code></td>
-<td>x and y fixed across all panels (default)</td>
+<td>x and y shared by all panels, the default</td>
 </tr>
 <tr class="even">
 <td><code>"free_x"</code></td>
-<td>x free, y fixed</td>
+<td>x varies by panel, y shared</td>
 </tr>
 <tr class="odd">
 <td><code>"free_y"</code></td>
-<td>y free, x fixed</td>
+<td>y varies by panel, x shared</td>
 </tr>
 <tr class="even">
 <td><code>"free"</code></td>
-<td>both x and y vary</td>
+<td>both vary by panel</td>
 </tr>
 </tbody>
 </table>
-<p>Fixed scales make it easier to compare <em>across</em> panels; free scales make it easier to see patterns <em>within</em> a panel. <code>facet_grid()</code> adds a constraint: a column shares one x scale and a row shares one y scale.</p>
+<p>Fixed scales make comparison <em>between</em> panels possible. Free scales make the pattern <em>inside</em> a panel visible. You cannot have both, and picking the wrong one is the most common way a faceted plot misleads.</p>
+</section>
+<section class="slide level2">
+
+<p><code>facet_grid()</code> is stricter than <code>facet_wrap()</code>. A column of the grid has to share one x scale and a row has to share one y scale, because the panels are aligned.</p>
+<div class="cell" data-layout-align="center">
+<div class="sourceCode cell-code" id="cb7"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb7-1"><a href=""></a>mileage <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(mpg2, <span class="fu">aes</span>(cty, hwy)) <span class="sc">+</span></span>
+<span id="cb7-2"><a href=""></a>  <span class="fu">geom_abline</span>() <span class="sc">+</span></span>
+<span id="cb7-3"><a href=""></a>  <span class="fu">geom_jitter</span>(<span class="at">width =</span> <span class="fl">0.1</span>, <span class="at">height =</span> <span class="fl">0.1</span>)</span>
+<span id="cb7-4"><a href=""></a></span>
+<span id="cb7-5"><a href=""></a>mileage <span class="sc">+</span> <span class="fu">facet_wrap</span>(<span class="sc">~</span>cyl) <span class="sc">|</span> mileage <span class="sc">+</span> <span class="fu">facet_wrap</span>(<span class="sc">~</span>cyl, <span class="at">scales =</span> <span class="st">"free"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+
+</div>
+<img data-src="ch16_files/figure-revealjs/unnamed-chunk-8-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
+<section class="slide level2">
+
+<p>On the left the four cylinder panel sits high and to the right, and the eight cylinder panel sits low and to the left. That difference is the finding.</p>
+<p>On the right each panel has been zoomed to its own data, so all three clouds look alike and the finding has disappeared. What free scales do show is that the relationship within each group is tight and roughly parallel to the diagonal.</p>
+</section>
+<section class="slide level2">
+
+<p>Free scales are not optional when the panels measure different things. <code>economics_long</code> stacks five US economic series whose units have nothing in common.</p>
+<div class="cell" data-layout-align="center">
+<div class="sourceCode cell-code" id="cb8"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb8-1"><a href=""></a><span class="fu">ggplot</span>(economics_long, <span class="fu">aes</span>(date, value)) <span class="sc">+</span></span>
+<span id="cb8-2"><a href=""></a>  <span class="fu">geom_line</span>() <span class="sc">+</span></span>
+<span id="cb8-3"><a href=""></a>  <span class="fu">facet_wrap</span>(<span class="sc">~</span>variable, <span class="at">scales =</span> <span class="st">"free_y"</span>, <span class="at">ncol =</span> <span class="dv">1</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+
+</div>
+<img data-src="ch16_files/figure-revealjs/unnamed-chunk-9-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:55.0%"></section>
+<section class="slide level2">
+
+<p>With a fixed y scale, <code>pop</code> runs to hundreds of thousands and flattens the other four series into straight lines at the bottom of the plot.</p>
+<p><code>ncol = 1</code> matters as much as <code>scales = "free_y"</code>. A single column keeps the dates aligned, so a downturn that appears in three series at the same moment lines up vertically and is easy to spot.</p>
+</section>
+<section id="sizing-panels-with-space" class="slide level2">
+<h2>Sizing panels with <code>space</code></h2>
+<p><code>facet_grid()</code> has a second argument, <code>space</code>, taking the same four values as <code>scales</code>. By default every panel is given the same amount of room.</p>
+<p>When <code>space = "free"</code>, a row or column is sized in proportion to the range of its own scale. One centimetre of screen then stands for the same amount of data everywhere.</p>
+<p>This is mostly a fix for categorical axes. A manufacturer with one model should not get the same vertical space as a manufacturer with eight.</p>
 </section>
 <section class="slide level2">
 
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb8"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb8-1"><a href=""></a>p <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(mpg2, <span class="fu">aes</span>(cty, hwy)) <span class="sc">+</span></span>
-<span id="cb8-2"><a href=""></a>  <span class="fu">geom_abline</span>() <span class="sc">+</span> <span class="fu">geom_jitter</span>(<span class="at">width =</span> <span class="fl">0.1</span>, <span class="at">height =</span> <span class="fl">0.1</span>)</span>
-<span id="cb8-3"><a href=""></a>a <span class="ot">&lt;-</span> p <span class="sc">+</span> <span class="fu">facet_wrap</span>(<span class="sc">~</span>cyl)</span>
-<span id="cb8-4"><a href=""></a>b <span class="ot">&lt;-</span> p <span class="sc">+</span> <span class="fu">facet_wrap</span>(<span class="sc">~</span>cyl, <span class="at">scales =</span> <span class="st">"free"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="sourceCode cell-code" id="cb9"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb9-1"><a href=""></a>mpg2<span class="sc">$</span>model <span class="ot">&lt;-</span> <span class="fu">reorder</span>(mpg2<span class="sc">$</span>model, mpg2<span class="sc">$</span>cty)</span>
+<span id="cb9-2"><a href=""></a>mpg2<span class="sc">$</span>manufacturer <span class="ot">&lt;-</span> <span class="fu">reorder</span>(mpg2<span class="sc">$</span>manufacturer, <span class="sc">-</span>mpg2<span class="sc">$</span>cty)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 </div>
+<p>Both variables are reordered by city fuel economy first. Alphabetical order carries no information, and a plot that is sorted by the value it shows is much faster to read.</p>
 </section>
 <section class="slide level2">
 
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb9"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb9-1"><a href=""></a><span class="fu">library</span>(patchwork)</span>
-<span id="cb9-2"><a href=""></a>(a<span class="sc">|</span>b)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="sourceCode cell-code" id="cb10"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb10-1"><a href=""></a><span class="fu">ggplot</span>(mpg2, <span class="fu">aes</span>(cty, model)) <span class="sc">+</span></span>
+<span id="cb10-2"><a href=""></a>  <span class="fu">geom_point</span>() <span class="sc">+</span></span>
+<span id="cb10-3"><a href=""></a>  <span class="fu">facet_grid</span>(manufacturer <span class="sc">~</span> ., <span class="at">scales =</span> <span class="st">"free"</span>, <span class="at">space =</span> <span class="st">"free"</span>) <span class="sc">+</span></span>
+<span id="cb10-4"><a href=""></a>  <span class="fu">theme</span>(<span class="at">strip.text.y =</span> <span class="fu">element_text</span>(<span class="at">angle =</span> <span class="dv">0</span>))</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch16_files/figure-revealjs/unnamed-chunk-9-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:32.0%"><p>Free scales are also useful for stacking time series measured on different scales — convert to long form, then <code>facet_wrap(~variable, scales = "free_y", ncol = 1)</code>.</p>
-</section>
+<img data-src="ch16_files/figure-revealjs/unnamed-chunk-11-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:52.0%"></section>
 <section class="slide level2">
 
-<h3 id="the-space-argument">The <code>space</code> Argument</h3>
-<p><code>facet_grid()</code> also has a <code>space</code> argument (taking the same values as <code>scales</code>). When <code>space = "free"</code>, each row or column is sized <strong>proportionally</strong> to the range of its scale, so 1 cm maps to the same data range everywhere. This is most useful for categorical scales with differing numbers of levels:</p>
-<div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb10"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb10-1"><a href=""></a>mpg2<span class="sc">$</span>model        <span class="ot">&lt;-</span> <span class="fu">reorder</span>(mpg2<span class="sc">$</span>model, mpg2<span class="sc">$</span>cty)</span>
-<span id="cb10-2"><a href=""></a>mpg2<span class="sc">$</span>manufacturer <span class="ot">&lt;-</span> <span class="fu">reorder</span>(mpg2<span class="sc">$</span>manufacturer, <span class="sc">-</span>mpg2<span class="sc">$</span>cty)</span>
-<span id="cb10-3"><a href=""></a><span class="fu">ggplot</span>(mpg2, <span class="fu">aes</span>(cty, model)) <span class="sc">+</span></span>
-<span id="cb10-4"><a href=""></a>  <span class="fu">geom_point</span>() <span class="sc">+</span></span>
-<span id="cb10-5"><a href=""></a>  <span class="fu">facet_grid</span>(manufacturer <span class="sc">~</span> ., <span class="at">scales =</span> <span class="st">"free"</span>, <span class="at">space =</span> <span class="st">"free"</span>) <span class="sc">+</span></span>
-<span id="cb10-6"><a href=""></a>  <span class="fu">theme</span>(<span class="at">strip.text.y =</span> <span class="fu">element_text</span>(<span class="at">angle =</span> <span class="dv">0</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-
-</div>
-<img data-src="ch16_files/figure-revealjs/unnamed-chunk-10-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:45.0%"></section></section>
+<p>Each strip now holds exactly as many rows as that manufacturer has models, and every row is the same height. Without <code>space = "free"</code> the single model manufacturers would each be stretched across a whole panel.</p>
+<p>Rotating the strip text to horizontal is a small thing that makes the labels readable. Vertical text is the default only because it fits.</p>
+</section></section>
 <section>
-<section id="missing-variables-grouping" class="title-slide slide level1 center">
-<h1>Missing Variables &amp; Grouping</h1>
+<section id="missing-faceting-variables" class="title-slide slide level1 center">
+<h1>Missing faceting variables</h1>
 
 </section>
-<section id="missing-faceting-variables" class="slide level2">
-<h2>Missing Faceting Variables</h2>
-<p>What if a layer’s dataset lacks the faceting variable? This commonly arises when adding <strong>context</strong> that should appear in every panel. ggplot2 does the sensible thing: a missing faceting variable is treated as having <em>all</em> values, so the layer is drawn in <strong>every</strong> facet.</p>
+<section id="a-layer-that-has-no-facet" class="slide level2">
+<h2>A layer that has no facet</h2>
+<p>Faceting works by splitting each layer’s data by the faceting variable. If a layer’s data does not contain that variable, there is nothing to split.</p>
+<p><code>ggplot2</code> treats the missing variable as taking <em>every</em> value, so the layer is drawn in full in every panel. This is a deliberate design choice, not an accident, and it is the standard way of putting the same context into all panels.</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb11"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb11-1"><a href=""></a><span class="fu">library</span>(ggplot2)</span>
-<span id="cb11-2"><a href=""></a>df1 <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(<span class="at">x =</span> <span class="dv">1</span><span class="sc">:</span><span class="dv">3</span>, <span class="at">y =</span> <span class="dv">1</span><span class="sc">:</span><span class="dv">3</span>, <span class="at">gender =</span> <span class="fu">c</span>(<span class="st">"f"</span>, <span class="st">"f"</span>, <span class="st">"m"</span>))</span>
-<span id="cb11-3"><a href=""></a>df2 <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(<span class="at">x =</span> <span class="dv">2</span>, <span class="at">y =</span> <span class="dv">2</span>)</span>
-<span id="cb11-4"><a href=""></a><span class="fu">ggplot</span>(df1, <span class="fu">aes</span>(x, y)) <span class="sc">+</span></span>
-<span id="cb11-5"><a href=""></a>  <span class="fu">geom_point</span>(<span class="at">data =</span> df2, <span class="at">colour =</span> <span class="st">"red"</span>, <span class="at">size =</span> <span class="dv">2</span>) <span class="sc">+</span></span>
+<div class="sourceCode cell-code" id="cb11"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb11-1"><a href=""></a>observations <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(<span class="at">x =</span> <span class="dv">1</span><span class="sc">:</span><span class="dv">3</span>, <span class="at">y =</span> <span class="dv">1</span><span class="sc">:</span><span class="dv">3</span>, <span class="at">gender =</span> <span class="fu">c</span>(<span class="st">"f"</span>, <span class="st">"f"</span>, <span class="st">"m"</span>))</span>
+<span id="cb11-2"><a href=""></a>reference <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(<span class="at">x =</span> <span class="dv">2</span>, <span class="at">y =</span> <span class="dv">2</span>)</span>
+<span id="cb11-3"><a href=""></a></span>
+<span id="cb11-4"><a href=""></a><span class="fu">ggplot</span>(observations, <span class="fu">aes</span>(x, y)) <span class="sc">+</span></span>
+<span id="cb11-5"><a href=""></a>  <span class="fu">geom_point</span>(<span class="at">data =</span> reference, <span class="at">colour =</span> <span class="st">"red"</span>, <span class="at">size =</span> <span class="dv">3</span>) <span class="sc">+</span></span>
 <span id="cb11-6"><a href=""></a>  <span class="fu">geom_point</span>() <span class="sc">+</span></span>
-<span id="cb11-7"><a href=""></a>  <span class="fu">facet_wrap</span>(<span class="sc">~</span>gender)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb11-7"><a href=""></a>  <span class="fu">facet_wrap</span>(<span class="sc">~</span>gender)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch16_files/figure-revealjs/unnamed-chunk-11-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:48.0%"><p>The single red point from <code>df2</code> appears in both panels.</p>
+<img data-src="ch16_files/figure-revealjs/unnamed-chunk-12-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:45.0%"></section>
+<section class="slide level2">
+
+<p><code>reference</code> has no <code>gender</code> column, so its single point is drawn in both panels. The black points, which come from <code>observations</code>, are split as usual.</p>
+<p>Remember this rule. Most of the annotation tricks later in the chapter are just this behaviour used on purpose, by handing a layer a data frame with the faceting variable removed.</p>
+</section></section>
+<section>
+<section id="grouping-vs.-faceting" class="title-slide slide level1 center">
+<h1>Grouping vs.&nbsp;faceting</h1>
+
 </section>
-<section id="grouping-vs.-faceting" class="slide level2">
-<h2>Grouping vs.&nbsp;Faceting</h2>
-<p>Faceting is an alternative to using aesthetics (colour, shape, size) to distinguish groups. The trade-off is about <em>position</em>:</p>
-<ul>
-<li><strong>Grouping</strong> — groups are close together and may overlap; small differences are easy to see.</li>
-<li><strong>Faceting</strong> — each group sits in its own panel with no overlap; good when groups overlap heavily, but small differences are harder to spot.</li>
-</ul>
+<section id="two-ways-to-show-the-same-variable" class="slide level2">
+<h2>Two ways to show the same variable</h2>
+<p>A categorical variable can go into a plot as an aesthetic or as a facet. The choice is about position.</p>
+<p><strong>Grouping</strong> keeps everything in one panel. The groups are close together, so small differences are easy to see. The cost is overlap. Once the groups sit on top of each other you cannot tell what is underneath.</p>
+<p><strong>Faceting</strong> gives each group its own panel. There is no overlap and the shape of each group is clear. The cost is distance. The eye has to travel, and it is bad at carrying a position with it.</p>
+</section>
+<section class="slide level2">
+
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb12"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb12-1"><a href=""></a><span class="fu">set.seed</span>(<span class="dv">1</span>)</span>
-<span id="cb12-2"><a href=""></a>df <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(<span class="at">x =</span> <span class="fu">rnorm</span>(<span class="dv">120</span>, <span class="fu">c</span>(<span class="dv">0</span>, <span class="dv">2</span>, <span class="dv">4</span>)), <span class="at">y =</span> <span class="fu">rnorm</span>(<span class="dv">120</span>, <span class="fu">c</span>(<span class="dv">1</span>, <span class="dv">2</span>, <span class="dv">1</span>)),</span>
-<span id="cb12-3"><a href=""></a>                 <span class="at">z =</span> letters[<span class="dv">1</span><span class="sc">:</span><span class="dv">3</span>])</span>
-<span id="cb12-4"><a href=""></a>a <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(df, <span class="fu">aes</span>(x, y)) <span class="sc">+</span> <span class="fu">geom_point</span>(<span class="fu">aes</span>(<span class="at">colour =</span> z))   <span class="co"># grouping</span></span>
-<span id="cb12-5"><a href=""></a>b <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(df, <span class="fu">aes</span>(x, y)) <span class="sc">+</span> <span class="fu">geom_point</span>() <span class="sc">+</span> <span class="fu">facet_wrap</span>(<span class="sc">~</span>z) <span class="co"># faceting</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="sourceCode cell-code" id="cb12"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb12-1"><a href=""></a><span class="fu">set.seed</span>(<span class="dv">1</span>)</span>
+<span id="cb12-2"><a href=""></a>clusters <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(</span>
+<span id="cb12-3"><a href=""></a>  <span class="at">x =</span> <span class="fu">rnorm</span>(<span class="dv">120</span>, <span class="fu">c</span>(<span class="dv">0</span>, <span class="dv">2</span>, <span class="dv">4</span>)), <span class="at">y =</span> <span class="fu">rnorm</span>(<span class="dv">120</span>, <span class="fu">c</span>(<span class="dv">1</span>, <span class="dv">2</span>, <span class="dv">1</span>)), <span class="at">group =</span> letters[<span class="dv">1</span><span class="sc">:</span><span class="dv">3</span>]</span>
+<span id="cb12-4"><a href=""></a>)</span>
+<span id="cb12-5"><a href=""></a></span>
+<span id="cb12-6"><a href=""></a><span class="fu">ggplot</span>(clusters, <span class="fu">aes</span>(x, y)) <span class="sc">+</span> <span class="fu">geom_point</span>(<span class="fu">aes</span>(<span class="at">colour =</span> group)) <span class="sc">|</span></span>
+<span id="cb12-7"><a href=""></a>  <span class="fu">ggplot</span>(clusters, <span class="fu">aes</span>(x, y)) <span class="sc">+</span> <span class="fu">geom_point</span>() <span class="sc">+</span> <span class="fu">facet_wrap</span>(<span class="sc">~</span>group)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+
+</div>
+<img data-src="ch16_files/figure-revealjs/unnamed-chunk-13-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
+<section class="slide level2">
+
+<p>These three groups overlap only a little, so grouping wins. The relative position of the clusters is obvious on the left and has to be reconstructed from the axes on the right.</p>
+<p>Reverse the situation, with heavy overlap or a dozen groups, and faceting wins. There is no rule that settles it in advance. Draw both, which costs one extra line.</p>
+</section>
+<section id="annotating-a-faceted-plot" class="slide level2">
+<h2>Annotating a faceted plot</h2>
+<p>Faceting is easier to read when each panel carries something that ties it back to the whole. The trick from the previous section does the work.</p>
+<p>Group means, for example. Compute them, then rename the grouping column so that the summary layer no longer has the faceting variable.</p>
+<div class="cell" data-layout-align="center">
+<div class="sourceCode cell-code" id="cb13"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb13-1"><a href=""></a>cluster_means <span class="ot">&lt;-</span> clusters <span class="sc">|&gt;</span></span>
+<span id="cb13-2"><a href=""></a>  <span class="fu">group_by</span>(group) <span class="sc">|&gt;</span></span>
+<span id="cb13-3"><a href=""></a>  <span class="fu">summarise</span>(<span class="at">x =</span> <span class="fu">mean</span>(x), <span class="at">y =</span> <span class="fu">mean</span>(y)) <span class="sc">|&gt;</span></span>
+<span id="cb13-4"><a href=""></a>  <span class="fu">rename</span>(<span class="at">centre =</span> group)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 </div>
 </section>
 <section class="slide level2">
 
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb13"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb13-1"><a href=""></a><span class="fu">library</span>(patchwork)</span>
-<span id="cb13-2"><a href=""></a>(a<span class="sc">|</span>b)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="sourceCode cell-code" id="cb14"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb14-1"><a href=""></a><span class="fu">ggplot</span>(clusters, <span class="fu">aes</span>(x, y)) <span class="sc">+</span></span>
+<span id="cb14-2"><a href=""></a>  <span class="fu">geom_point</span>() <span class="sc">+</span></span>
+<span id="cb14-3"><a href=""></a>  <span class="fu">geom_point</span>(<span class="at">data =</span> cluster_means, <span class="fu">aes</span>(<span class="at">colour =</span> centre), <span class="at">size =</span> <span class="dv">4</span>) <span class="sc">+</span></span>
+<span id="cb14-4"><a href=""></a>  <span class="fu">facet_wrap</span>(<span class="sc">~</span>group)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch16_files/figure-revealjs/unnamed-chunk-13-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:40.0%"></section>
+<img data-src="ch16_files/figure-revealjs/unnamed-chunk-15-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:62.0%"></section>
 <section class="slide level2">
 
-<p>Faceted comparisons benefit from <strong>annotation</strong>. A useful trick is to put all the data in the background of every panel in grey, so each subset is seen against the whole:</p>
+<p>All three means appear in every panel. Each panel now says where its own group sits relative to the other two, which is the comparison faceting normally throws away.</p>
+<p>Had the column kept the name <code>group</code>, each panel would have shown one mean, and the plot would have been useless.</p>
+</section>
+<section class="slide level2">
+
+<p>The other standard annotation is a grey backdrop of the complete data behind each panel.</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb14"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb14-1"><a href=""></a>df2 <span class="ot">&lt;-</span> dplyr<span class="sc">::</span><span class="fu">select</span>(df, <span class="sc">-</span>z)</span>
-<span id="cb14-2"><a href=""></a><span class="fu">ggplot</span>(df, <span class="fu">aes</span>(x, y)) <span class="sc">+</span></span>
-<span id="cb14-3"><a href=""></a>  <span class="fu">geom_point</span>(<span class="at">data =</span> df2, <span class="at">colour =</span> <span class="st">"grey70"</span>) <span class="sc">+</span></span>
-<span id="cb14-4"><a href=""></a>  <span class="fu">geom_point</span>(<span class="fu">aes</span>(<span class="at">colour =</span> z)) <span class="sc">+</span></span>
-<span id="cb14-5"><a href=""></a>  <span class="fu">facet_wrap</span>(<span class="sc">~</span>z)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="sourceCode cell-code" id="cb15"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb15-1"><a href=""></a>backdrop <span class="ot">&lt;-</span> <span class="fu">select</span>(clusters, <span class="sc">-</span>group)</span>
+<span id="cb15-2"><a href=""></a></span>
+<span id="cb15-3"><a href=""></a><span class="fu">ggplot</span>(clusters, <span class="fu">aes</span>(x, y)) <span class="sc">+</span></span>
+<span id="cb15-4"><a href=""></a>  <span class="fu">geom_point</span>(<span class="at">data =</span> backdrop, <span class="at">colour =</span> <span class="st">"grey70"</span>) <span class="sc">+</span></span>
+<span id="cb15-5"><a href=""></a>  <span class="fu">geom_point</span>(<span class="fu">aes</span>(<span class="at">colour =</span> group)) <span class="sc">+</span></span>
+<span id="cb15-6"><a href=""></a>  <span class="fu">facet_wrap</span>(<span class="sc">~</span>group)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch16_files/figure-revealjs/unnamed-chunk-14-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:55.0%"></section></section>
+<img data-src="ch16_files/figure-revealjs/unnamed-chunk-16-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:62.0%"></section>
+<section class="slide level2">
+
+<p>Dropping the <code>group</code> column is what makes the backdrop appear everywhere. The grey points are the same 120 observations in all three panels.</p>
+<p>Now each subset is seen against the whole. The panel is still a panel, but the reader no longer has to remember the other two while looking at this one. This costs one line and is worth adding to almost any faceted plot.</p>
+</section></section>
 <section>
 <section id="continuous-variables" class="title-slide slide level1 center">
-<h1>Continuous Variables</h1>
+<h1>Continuous variables</h1>
 
 </section>
-<section id="faceting-continuous-variables" class="slide level2">
-<h2>Faceting Continuous Variables</h2>
-<p>To facet a continuous variable you must first <strong>discretise</strong> it. ggplot2 provides three helpers:</p>
+<section id="discretise-first" class="slide level2">
+<h2>Discretise first</h2>
+<p>A continuous variable has as many values as it has observations, so it cannot be faceted directly. You have to cut it into bins first. <code>ggplot2</code> supplies three helpers.</p>
 <table class="caption-top">
 <thead>
 <tr class="header">
 <th>Helper</th>
-<th>Behaviour</th>
+<th>Bins</th>
 </tr>
 </thead>
 <tbody>
 <tr class="odd">
-<td><code>cut_interval(x, n)</code></td>
-<td><code>n</code> bins of equal <em>length</em></td>
+<td><code>cut_width(x, width)</code></td>
+<td>bins of the width you give</td>
 </tr>
 <tr class="even">
-<td><code>cut_width(x, width)</code></td>
-<td>bins of equal <em>width</em></td>
+<td><code>cut_interval(x, n)</code></td>
+<td><code>n</code> bins of equal length</td>
 </tr>
 <tr class="odd">
 <td><code>cut_number(x, n)</code></td>
-<td><code>n</code> bins of equal <em>count</em></td>
+<td><code>n</code> bins holding equal numbers of observations</td>
 </tr>
 </tbody>
 </table>
-<div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb15"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb15-1"><a href=""></a>mpg2<span class="sc">$</span>disp_w <span class="ot">&lt;-</span> <span class="fu">cut_width</span>(mpg2<span class="sc">$</span>displ, <span class="dv">1</span>)</span>
-<span id="cb15-2"><a href=""></a>mpg2<span class="sc">$</span>disp_i <span class="ot">&lt;-</span> <span class="fu">cut_interval</span>(mpg2<span class="sc">$</span>displ, <span class="dv">6</span>)</span>
-<span id="cb15-3"><a href=""></a>mpg2<span class="sc">$</span>disp_n <span class="ot">&lt;-</span> <span class="fu">cut_number</span>(mpg2<span class="sc">$</span>displ, <span class="dv">6</span>)</span>
-<span id="cb15-4"><a href=""></a>a <span class="ot">&lt;-</span> plot <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(mpg2, <span class="fu">aes</span>(cty, hwy)) <span class="sc">+</span> <span class="fu">geom_point</span>() <span class="sc">+</span> <span class="fu">labs</span>(<span class="at">x =</span> <span class="cn">NULL</span>, <span class="at">y =</span> <span class="cn">NULL</span>)</span>
-<span id="cb15-5"><a href=""></a>b <span class="ot">&lt;-</span> plot <span class="sc">+</span> <span class="fu">facet_wrap</span>(<span class="sc">~</span>disp_w, <span class="at">nrow =</span> <span class="dv">1</span>)</span>
-<span id="cb15-6"><a href=""></a>c <span class="ot">&lt;-</span> plot <span class="sc">+</span> <span class="fu">facet_wrap</span>(<span class="sc">~</span>disp_i, <span class="at">nrow =</span> <span class="dv">1</span>)</span>
-<span id="cb15-7"><a href=""></a>d <span class="ot">&lt;-</span> plot <span class="sc">+</span> <span class="fu">facet_wrap</span>(<span class="sc">~</span>disp_n, <span class="at">nrow =</span> <span class="dv">1</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-</div>
+<p>The three answer different questions. Equal width and equal length bins keep the x axis honest and let the counts fall where they may. Equal count bins keep every panel equally reliable and distort the axis instead.</p>
 </section>
 <section class="slide level2">
 
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb16"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb16-1"><a href=""></a><span class="fu">library</span>(patchwork)</span>
-<span id="cb16-2"><a href=""></a>(a<span class="sc">|</span>b)<span class="sc">/</span>(c<span class="sc">|</span>d)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="sourceCode cell-code" id="cb16"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb16-1"><a href=""></a>mpg2<span class="sc">$</span>disp_width <span class="ot">&lt;-</span> <span class="fu">cut_width</span>(mpg2<span class="sc">$</span>displ, <span class="dv">1</span>)</span>
+<span id="cb16-2"><a href=""></a>mpg2<span class="sc">$</span>disp_interval <span class="ot">&lt;-</span> <span class="fu">cut_interval</span>(mpg2<span class="sc">$</span>displ, <span class="dv">6</span>)</span>
+<span id="cb16-3"><a href=""></a>mpg2<span class="sc">$</span>disp_number <span class="ot">&lt;-</span> <span class="fu">cut_number</span>(mpg2<span class="sc">$</span>displ, <span class="dv">6</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</div>
+<p>Building the variable first is the habit worth keeping. Current versions of <code>ggplot2</code> will also evaluate a call inside the formula, as in <code>facet_wrap(~cut_width(displ, 1))</code>, but then the whole call becomes the strip label.</p>
+</section>
+<section class="slide level2">
+
+<div class="cell" data-layout-align="center">
+<div class="sourceCode cell-code" id="cb17"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb17-1"><a href=""></a>panel <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(mpg2, <span class="fu">aes</span>(cty, hwy)) <span class="sc">+</span> <span class="fu">geom_point</span>() <span class="sc">+</span> <span class="fu">labs</span>(<span class="at">x =</span> <span class="cn">NULL</span>, <span class="at">y =</span> <span class="cn">NULL</span>)</span>
+<span id="cb17-2"><a href=""></a></span>
+<span id="cb17-3"><a href=""></a>(panel <span class="sc">+</span> <span class="fu">facet_wrap</span>(<span class="sc">~</span>disp_width, <span class="at">nrow =</span> <span class="dv">1</span>)) <span class="sc">/</span></span>
+<span id="cb17-4"><a href=""></a>  (panel <span class="sc">+</span> <span class="fu">facet_wrap</span>(<span class="sc">~</span>disp_interval, <span class="at">nrow =</span> <span class="dv">1</span>))</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch16_files/figure-revealjs/unnamed-chunk-16-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:32.0%"><p>Note: the faceting formula can compute variables on the fly, e.g.&nbsp;<code>facet_wrap(~cut_width(displ, 1))</code>, though creating the discretised variable first often keeps labels tidier.</p>
+<img data-src="ch16_files/figure-revealjs/unnamed-chunk-18-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:82.0%"></section>
+<section class="slide level2">
+
+<p><code>cut_width(displ, 1)</code> gives five panels, one per litre. <code>cut_interval(displ, 6)</code> gives six panels of equal length, which here works out at about 0.9 litres each.</p>
+<p>In both cases the end panels are nearly empty, because very small and very large engines are rare. That is an honest picture of the distribution and a poor use of the screen.</p>
+</section>
+<section class="slide level2">
+
+<div class="cell" data-layout-align="center">
+<div class="sourceCode cell-code" id="cb18"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb18-1"><a href=""></a>panel <span class="sc">+</span> <span class="fu">facet_wrap</span>(<span class="sc">~</span>disp_number, <span class="at">nrow =</span> <span class="dv">1</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+
+</div>
+<img data-src="ch16_files/figure-revealjs/unnamed-chunk-19-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:82.0%"><p>Equal counts fill every panel. The price is an axis that is no longer even, so the apparent spread of a panel now depends on how wide its bin happens to be.</p>
 </section>
 <section id="exercises" class="slide level2">
 <h2>Exercises</h2>
 <ol type="1">
-<li><p>Display the distribution of diamond <code>price</code> conditional on <code>cut</code> and <code>carat</code>. Try faceting by <code>cut</code> and grouping by <code>carat</code>, then the reverse. Which do you prefer, and why?</p></li>
-<li><p>Compare the relationship between <code>price</code> and <code>carat</code> for each diamond <code>color</code>. What makes the groups hard to compare? Is grouping or faceting better here?</p></li>
-<li><p>Why is <code>facet_wrap()</code> generally more useful than <code>facet_grid()</code>?</p></li>
+<li><p>Draw <code>depth</code> against <code>table</code> from <code>diamonds</code>, faceted by <code>cut</code>, once with the default scales and once with <code>scales = "free"</code>. Which version would persuade a reader that one cut behaves differently from the rest, and what does the other version hide?</p></li>
+<li><p>Facet a sample of <code>diamonds</code> by <code>cut</code> and <code>color</code> with <code>facet_grid()</code>. Are any panels empty or nearly empty? Say whether an empty panel here is a statement about diamonds or an accident of your sample.</p></li>
+<li><p>Facet <code>mpg2</code> with <code>drv</code> in the rows and <code>cyl</code> in the columns, then swap the two sides. Which version is easier to read on a wide screen, and which comparison does each version make easy?</p></li>
 </ol>
 </section>
 <section class="slide level2">
 
 <ol start="4" type="1">
-<li><p>Recreate a plot that facets <code>mpg2</code> by <code>class</code> while overlaying a single smooth curve fit to the <em>full</em> dataset. (Hint: give the smooth layer a dataset without the faceting variable.)</p></li>
-<li><p>Use <code>facet_grid()</code> with <code>space = "free"</code> to plot <code>cty</code> against a reordered <code>model</code>, grouped by <code>manufacturer</code>. Why does proportional spacing help here?</p></li>
-<li><p>Discretise <code>displ</code> three ways with <code>cut_width()</code>, <code>cut_interval()</code>, and <code>cut_number()</code>, then facet by each. How do the panel contents differ?</p></li>
-<li><p>Demonstrate the “all data in grey background” annotation trick on a faceted plot. Why does it aid comparison across panels?</p></li>
+<li><p>Cut <code>displ</code> with <code>cut_number(displ, 4)</code> and then with <code>cut_width(displ, 1.5)</code>, and facet the <code>cty</code> against <code>hwy</code> scatterplot by each. Count how many cars land in the emptiest panel of each version. Which cut would you use to compare the slope across panels, and why?</p></li>
+<li><p>Facet <code>mpg2</code> by <code>class</code> and add a single <code>geom_smooth()</code> fitted to the whole data set to every panel. (Give the smooth layer a copy of the data with <code>class</code> removed.) Name one class that departs from the overall trend and say in which direction.</p></li>
+<li><p>Redraw the <code>economics_long</code> plot with <code>scales = "fixed"</code>. Describe what happens, then state the condition under which free scales stop being a convenience and become necessary.</p></li>
+<li><p>Add the grey backdrop trick to a plot of <code>mpg2</code> faceted by <code>class</code>. Write one sentence about what the backdrop lets you see that the plain facets do not.</p></li>
 </ol>
+</section>
+<section id="recap" class="slide level2">
+<h2>Recap</h2>
+<ul>
+<li><p>Faceting buys you room and charges you distance. Everything else in this chapter is about managing that trade.</p></li>
+<li><p><code>facet_wrap()</code> wraps one variable and draws only the combinations that occur. <code>facet_grid()</code> crosses two and draws all of them, empty panels included.</p></li>
+<li><p>Fixed scales let you compare panels. Free scales let you read inside one. Choose deliberately, because the default is a choice too.</p></li>
+<li><p><code>space = "free"</code> sizes each row and column by its own range, which is what categorical axes with uneven numbers of levels need.</p></li>
+<li><p>A layer whose data lacks the faceting variable is drawn in every panel. Group means and grey backdrops are that one rule, used on purpose.</p></li>
+<li><p>Continuous variables have to be cut before they can be faceted. Equal width, equal length and equal count bins each distort something different.</p></li>
+</ul>
 </section>
 <section id="acknowledgement" class="slide level2">
 <h2>Acknowledgement</h2>
 <ul>
-<li><p><strong>Copyright notice.</strong> These teaching materials have been adapted from <a href="https://ggplot2-book.org/facet.html"><strong>ggplot2: Elegant Graphics for Data Analysis (3e)</strong></a>. All rights are reserved by the original authors and publishers.</p></li>
-<li><p><strong>Non-commercial use only.</strong> These materials are strictly intended for educational purposes and must not be used for commercial gain or profit.</p></li>
-<li><p><strong>Proper attribution.</strong> Any reproduction, distribution, or use of these materials must provide proper attribution to the original source.</p></li>
+<li><p><strong>Source.</strong> These slides follow the structure and the teaching sequence of <a href="https://ggplot2-book.org/facet.html"><strong>ggplot2: Elegant Graphics for Data Analysis (3e)</strong></a> by Hadley Wickham, Danielle Navarro and Thomas Lin Pedersen. The explanations, examples and exercises here have been rewritten for this course; any errors in them are mine and not the book’s.</p></li>
+<li><p><strong>Copyright.</strong> All rights in the original work are reserved by its authors and publishers. Students are encouraged to read the book itself, which is freely available online.</p></li>
+<li><p><strong>Non-commercial use only.</strong> These materials are for teaching and must not be used for commercial gain.</p></li>
+<li><p><strong>Attribution.</strong> Any reuse or redistribution must credit both the original book and this course.</p></li>
 </ul>
 
 </section></section>
@@ -696,7 +830,7 @@ Yu-You Liou
         margin: 0.1,
 
         math: {
-          mathjax: 'https://cdn.jsdelivr.net/npm/mathjax@2.7.9/MathJax.js',
+          mathjax: 'https://cdnjs.cloudflare.com/ajax/libs/mathjax/2.7.9/MathJax.js',
           config: 'TeX-AMS_HTML-full',
           tex2jax: {
             inlineMath: [['\\(','\\)']],
@@ -808,14 +942,13 @@ Yu-You Liou
           e.clearSelection();
         }
         const getTextToCopy = function(trigger) {
-          const outerScaffold = trigger.parentElement.cloneNode(true);
-          const codeEl = outerScaffold.querySelector('code');
-          for (const childEl of codeEl.children) {
-            if (isCodeAnnotation(childEl)) {
-              childEl.remove();
+            const codeEl = trigger.previousElementSibling.cloneNode(true);
+            for (const childEl of codeEl.children) {
+              if (isCodeAnnotation(childEl)) {
+                childEl.remove();
+              }
             }
-          }
-          return codeEl.innerText;
+            return codeEl.innerText;
         }
         const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
           text: getTextToCopy

@@ -36,425 +36,720 @@ include-after-body:
     </script>
 ---
 
+```{r}
+#| label: setup
+#| include: false
+library(ggplot2)
+library(patchwork)
+library(dplyr)
+
+knitr::opts_chunk$set(
+  echo = TRUE,
+  message = FALSE,
+  warning = FALSE,
+  fig.align = "center",
+  fig.width = 9,
+  fig.height = 3.6,
+  out.width = "72%"
+)
+```
+
 # Annotations
 
-## Annotations
+## What annotations are for
 
-When building a data visualisation, supplying the plot itself is rarely sufficient — readers also need **context**. Annotations provide that context: they are metadata attached to the visual display that help readers interpret what they are seeing.
+A plot on its own almost never explains itself. The reader needs to know what the
+axes mean, which group is which, and which few points are the ones you want them to
+look at.
 
-Conceptually, annotations are simply data about data. Because of this, ggplot2 implements annotations using the exact same geoms used for plotting data, with a small set of helper functions layered on top for convenience.
+Annotations carry that information. They are data about the plot rather than data
+from the study, but `ggplot2` draws them with the same machinery it uses for
+everything else.
+
+That is the useful idea in this chapter. There is no separate annotation system to
+learn. You add another layer, give it its own data, and the geoms you already know do
+the work.
 
 ---
 
-**Chapter roadmap**
+**What the chapter covers**
 
-- **§8.1** — Setting plot and axis titles with `labs()`.
-- **§8.2** — Adding text labels with `geom_text()` and `geom_label()`.
-- **§8.3** — Building custom annotations using geoms and `annotate()`.
-- **§8.4** — Direct labelling with `directlabels`, `ggforce`, and `gghighlight`.
-- **§8.5** — Annotation across facets.
+-   Titles for the plot and for the axes, with `labs()`.
+
+-   Text on the panel itself, with `geom_text()` and `geom_label()`.
+
+-   Boxes, lines, arrows and one-off marks, with the annotation geoms and `annotate()`.
+
+-   Labelling groups in place instead of in a legend.
+
+-   Annotations that repeat across every facet.
+
+Each part is small. The judgement is in knowing when an annotation earns its ink and
+when it is clutter.
 
 # Plot and axis titles
 
-## Plot and axis titles
+## `labs()`
 
-The `labs()` helper function provides a unified interface for setting all text labels associated with a plot: the main title, subtitle, caption, axis labels, and legend titles. Labels are specified as named arguments using the aesthetic or label name as the key:
+`labs()` sets every piece of text that sits outside the panel. You name the thing you
+want to change and give it a string.
 
-```{r,echo=T,warning=FALSE,message=FALSE,out.width="70%",fig.align='center'}
-library(ggplot2)
-library(patchwork)
+The names are either aesthetics (`x`, `y`, `colour`, `fill`, `size`) or the
+plot-level slots `title`, `subtitle` and `caption`. An aesthetic name sets the axis
+label or the legend title for that aesthetic.
 
-a <- ggplot(mpg, aes(displ, hwy)) +
+---
+
+```{r}
+#| label: labs-basic
+ggplot(mpg, aes(displ, hwy)) +
   geom_point(aes(colour = factor(cyl))) +
   labs(
-    x        = "Engine displacement (litres)",
-    y        = "Highway miles per gallon",
-    colour   = "Number of cylinders",
-    title    = "Mileage by engine size and cylinders",
-    subtitle = "Source: https://fueleconomy.gov"
+    x = "Engine displacement (litres)",
+    y = "Highway fuel economy (mpg)",
+    colour = "Cylinders",
+    title = "Bigger engines cost fuel"
   )
 ```
 
 ---
 
-```{r,echo=T,warning=FALSE,message=FALSE,out.width="70%",fig.align='center'}
-a
-```
+Three things changed at once. Both axis labels now read as English rather than as
+column names, and the legend lost the `factor(cyl)` heading that told the reader
+nothing.
+
+Get into the habit of writing `labs()` last, once the plot is finished. Column names
+are for you while you work. They are not for the person reading the finished figure.
+
+`title` sits above the plot, `subtitle` below the title, and `caption` in the bottom
+right. Use the caption for the data source, which is the fact readers most often want
+and most often cannot find.
+
+## Mathematics in a label
+
+Labels are ordinary strings, and `\n` starts a new line inside one. When you need a
+symbol or a formula, pass an expression wrapped in `quote()` instead of a string.
+
+R renders it with plotmath, the same notation used by base graphics. `?plotmath`
+lists the operators and symbol names.
 
 ---
 
+```{r}
+#| label: labs-plotmath
+cubic <- data.frame(x = seq(-2, 2, by = 0.01))
 
-**Mathematical expressions in labels**
-
-Label values are usually plain character strings, with `\n` used to insert line breaks. When a label requires a mathematical expression, wrap it in `quote()` and use R's plotmath syntax. The available symbols and operators are documented at `?plotmath`:
-
-```{r,echo=T,warning=FALSE,out.width="65%",fig.align='center'}
-values <- seq(from = -2, to = 2, by = .01)
-df <- data.frame(x = values, y = values ^ 3)
-
-ggplot(df, aes(x, y)) +
+ggplot(cubic, aes(x, x ^ 3)) +
   geom_path() +
   labs(y = quote(f(x) == x^3))
 ```
 
 ---
 
-**Markdown in labels with `ggtext`**
+Note `==` rather than `=`. Plotmath reads the expression as R code before it draws
+it, so the label has to be something R can parse. A single `=` is an assignment and
+will fail.
 
-The `ggtext` package (Wilke 2020) enables a subset of Markdown syntax — italics, bold, inline HTML — to be rendered inside axis and legend titles. To activate Markdown rendering for a specific element, set the corresponding theme element to `ggtext::element_markdown()`:
+Plotmath covers subscripts, superscripts, Greek letters, fractions and integrals.
+That is enough for most axis labels in a statistics course.
+
+## Markdown with `ggtext`
+
+Plotmath cannot put one word of a label in bold. The `ggtext` package can. It lets
+you write a small amount of Markdown in a label and have it rendered.
+
+Markdown is off by default. You switch it on for one theme element at a time by
+setting that element to `ggtext::element_markdown()`.
 
 ---
 
-```{r,echo=T,warning=FALSE,out.width="70%",fig.align='center'}
-df <- data.frame(x = 1:3, y = 1:3)
-base <- ggplot(df, aes(x, y)) +
+```{r}
+#| label: labs-markdown
+plain <- ggplot(mpg, aes(displ, hwy)) +
   geom_point() +
-  labs(x = "Axis title with *italics* and **boldface**")
+  labs(x = "engine size in *litres*, **not** gallons")
 
-p1 <- base + ggtitle("Default (no markdown)")
-p2 <- base +
-  theme(axis.title.x = ggtext::element_markdown()) +
-  ggtitle("With element_markdown()")
+marked <- plain + theme(axis.title.x = ggtext::element_markdown())
 
-p1 | p2
+plain + marked
 ```
 
 ---
 
-**Removing axis labels**
+On the left the asterisks are printed as asterisks, because a default axis title is
+plain text. On the right the same string is parsed, and the emphasis comes out as
+italic and bold.
 
-Two strategies exist for removing an axis label, and they behave differently:
+The same trick works on legend titles, facet strips and axis text. It is the
+straightforward way to colour one category name in a title so that it matches the
+colour of its line in the plot.
 
-- `labs(x = "")` — removes the label text but preserves the space it would have occupied.
-- `labs(x = NULL)` — removes both the label text and its allocated space, bringing the axis closer to the plot panel.
+## Removing a label
 
-The relationship between `labs()` and the underlying scale name system is discussed further in Chapter 14.
+There are two ways to make an axis label go away, and they are not the same.
+
+`labs(x = "")` replaces the label with an empty string. The label is gone but the row
+it occupied is still reserved, so the panel does not move.
+
+`labs(x = NULL)` deletes the label entirely. The space goes back to the panel.
+
+---
+
+```{r}
+#| label: labs-remove
+blank <- ggplot(mpg, aes(displ, hwy)) + geom_point() + labs(x = "")
+dropped <- ggplot(mpg, aes(displ, hwy)) + geom_point() + labs(x = NULL)
+
+blank + dropped
+```
+
+---
+
+The difference is a few millimetres, which sounds trivial until you are fitting four
+panels onto one slide.
+
+Use `NULL` when the label is genuinely redundant, for example a date axis in a time
+series. Use `""` when you are lining several plots up and want their panels to start
+at the same height.
+
+Chapter 14 comes back to this. `labs()` is a convenience wrapper, and every label it
+sets is really the `name` argument of a scale.
+
+## Exercises
+
+1.  Take the `displ` against `hwy` scatterplot and give it a title, a subtitle and a
+    caption naming the data source. Which of the three does a reader notice first,
+    and where would you put the sample size?
+
+2.  Map `drv` to colour and then set both the legend title and the axis labels with a
+    single `labs()` call. Confirm that the legend title changed by removing the
+    `colour` argument and rerunning.
+
+3.  Plot `hwy` against `cty` and label the `y` axis with a plotmath expression for
+    "miles per gallon" using a subscript. Say what happens if you forget `quote()`.
+
+4.  Draw the same plot twice, once with `labs(y = "")` and once with
+    `labs(y = NULL)`, and combine them with `+`. Describe in one sentence what moved.
+
+5.  Use `ggtext::element_markdown()` to put the word "highway" in bold in the `y`
+    axis title. Then try the same string without the theme change and explain what
+    you see.
 
 # Text labels
 
-## Text labels
+## Text on the panel
 
-Adding text directly to a plot is one of the most common annotation techniques. While labelling every data point is rarely advisable, flagging outliers, notable observations, or small groups of interest is highly effective.
+`geom_text()` draws a string at an (`x`, `y`) position. It needs a `label` aesthetic
+on top of the usual two.
 
-The primary geom for text annotation is `geom_text()`, which places a `label` string at a specified (`x`, `y`) position. It exposes more aesthetics than almost any other geom in ggplot2.
+Labelling every point is almost always a mistake. Labelling five points is often the
+most useful thing you can do to a scatterplot, because it turns anonymous dots into
+named cases the reader can reason about.
 
----
+`geom_text()` takes more aesthetics than any other geom in `ggplot2`. The next few
+slides work through the ones that matter.
 
-**The `family` aesthetic — font selection**
+## `family`
 
-The `family` aesthetic accepts a font name. Three values are guaranteed to render correctly on all platforms and output devices:
+`family` chooses the typeface. Only three values are safe everywhere, because they
+are names R maps to whatever the device has available.
 
-- `"sans"` — a sans-serif font (the default).
-- `"serif"` — a serif font.
-- `"mono"` — a monospace font.
+```{r}
+#| label: text-family
+fonts <- data.frame(x = 1, y = 3:1, family = c("sans", "serif", "mono"))
 
----
-
-```{r,echo=T,warning=FALSE,out.width="65%",fig.align='center'}
-df <- data.frame(x = 1, y = 3:1, family = c("sans", "serif", "mono"))
-ggplot(df, aes(x, y)) +
-  geom_text(aes(label = family, family = family))
+ggplot(fonts, aes(x, y)) +
+  geom_text(aes(label = family, family = family), size = 8)
 ```
 
 ---
 
-**Font rendering across graphics devices**
+Anything else is a gamble. A font that renders on your screen may be missing when the
+same code writes a PDF, and the result is silently substituted or blank.
 
-System fonts beyond the three guaranteed values may not render consistently across all graphics devices (screen vs. file). Two packages address this:
+Two packages fix this. `showtext` turns text into polygons, so the glyphs are drawn
+the same way on every device. `extrafont` registers the fonts already installed on
+your machine so that every device can find them.
 
-- **showtext** (<https://github.com/yixuan/showtext>) — converts text to polygons, making font rendering device-independent.
-- **extrafont** (<https://github.com/fbertran/extrafont>) — registers installed system fonts so all devices can use a common format.
+Both work. `showtext` is the easier one to start with, and it is what these slides
+use for their Chinese version.
 
-Each approach has trade-offs; it is worth testing both in your workflow.
+## `fontface`
 
----
+`fontface` takes `"plain"`, `"bold"` or `"italic"`. There is no half weight and no
+underline, because those are not properties the graphics devices agree on.
 
-**The `fontface` aesthetic — text style**
+```{r}
+#| label: text-fontface
+faces <- data.frame(x = 1, y = 3:1, face = c("plain", "bold", "italic"))
 
-`fontface` accepts three values controlling the typographic weight and slant of the text:
-
-```{r,echo=T,warning=FALSE,out.width="65%",fig.align='center'}
-df <- data.frame(x = 1, y = 3:1, face = c("plain", "bold", "italic"))
-ggplot(df, aes(x, y)) +
-  geom_text(aes(label = face, fontface = face))
+ggplot(faces, aes(x, y)) +
+  geom_text(aes(label = face, fontface = face), size = 8)
 ```
 
----
+## `hjust` and `vjust`
 
-**The `hjust` and `vjust` aesthetics — alignment**
+These control where the label sits relative to its anchor point. `hjust` accepts
+`"left"`, `"centre"`, `"right"`, and `vjust` accepts `"bottom"`, `"middle"`, `"top"`.
+Both also take a number from 0 to 1.
 
-`hjust` (horizontal justification) and `vjust` (vertical justification) control how a label is positioned relative to its anchor point. Both accept named strings or numeric values in [0, 1].
+Two extra values are worth memorising. `"inward"` pushes every label towards the
+middle of the panel and `"outward"` pushes it away, and which direction that means is
+decided separately for each label.
 
-Particularly useful values are `"inward"` / `"outward"`, which align text *towards* or *away from* the centre of the plot regardless of the label's position — ensuring that labels stay within the plot boundaries:
-
----
-
-```{r,echo=T,warning=FALSE,out.width="70%",fig.align='center'}
-df <- data.frame(
-  x    = c(1, 1, 2, 2, 1.5),
-  y    = c(1, 2, 1, 2, 1.5),
-  text = c("bottom-left", "top-left", "bottom-right", "top-right", "center")
+```{r}
+#| label: text-corners
+corners <- data.frame(
+  x = c(1, 1, 2, 2, 1.5),
+  y = c(1, 2, 1, 2, 1.5),
+  label = c("bottom left", "top left", "bottom right", "top right", "centre")
 )
-
-p1 <- ggplot(df, aes(x, y)) + geom_text(aes(label = text)) +
-  ggtitle("Default alignment")
-p2 <- ggplot(df, aes(x, y)) +
-  geom_text(aes(label = text), vjust = "inward", hjust = "inward") +
-  ggtitle("Inward alignment")
-p1 | p2
 ```
 
 ---
 
-**The `size` aesthetic — font size**
+```{r}
+#| label: text-justify
+centred <- ggplot(corners, aes(x, y)) + geom_text(aes(label = label))
+inward <- ggplot(corners, aes(x, y)) +
+  geom_text(aes(label = label), hjust = "inward", vjust = "inward")
 
-Font size is specified in **millimetres (mm)**, not points. This keeps text sizes consistent with the units used for all other size aesthetics in ggplot2. To convert from points to mm: multiply by 25.4 / 72.27.
-
-**The `angle` parameter — rotation**
-
-`angle` rotates the label by the specified number of degrees, measured counter-clockwise from horizontal.
+centred + inward
+```
 
 ---
 
-**Nudging labels — `nudge_x` and `nudge_y`**
+On the left the corner labels run off the panel, because each one is centred on a
+point that sits at the edge of the data. On the right they have all been turned to
+face the centre and they fit.
 
-When labelling existing data points, overlapping text and points is a common problem. The `nudge_x` and `nudge_y` parameters shift the label by a fixed amount relative to the data point, without altering the position used for the `x`/`y` aesthetics:
+This is the reason `"inward"` exists. You rarely know in advance which of your labels
+will land near an edge, and `"inward"` handles all of them with one argument.
 
-```{r,echo=T,warning=FALSE,out.width="65%",fig.align='center'}
-df <- data.frame(treatment = c("a", "b", "c"), response = c(1.2, 3.4, 2.5))
+## `size` and `angle`
 
-ggplot(df, aes(treatment, response)) +
+`size` is in millimetres, not points. Every other size in `ggplot2` is a physical
+length, and text was made to match.
+
+To convert a point size, multiply by `25.4 / 72.27`. A 12 point font is about
+4.2 millimetres.
+
+`angle` rotates the label anticlockwise from horizontal, in degrees. It is mostly
+used at 90 degrees to squeeze long category names onto a crowded axis, and it is
+worth remembering that rotated text is genuinely slower to read.
+
+## Nudging a label off its point
+
+When you label a data point, the text lands on top of the point. `nudge_x` and
+`nudge_y` shift the text by a fixed amount without touching the position the
+aesthetics gave it.
+
+```{r}
+#| label: text-nudge
+trial <- data.frame(treatment = c("a", "b", "c"), response = c(1.2, 3.4, 2.5))
+
+ggplot(trial, aes(treatment, response)) +
   geom_point() +
-  geom_text(
-    aes(label = paste0("(", response, ")")),
-    nudge_x = -0.3
-  ) +
-  ylim(1.1, 3.6)
+  geom_text(aes(label = response), nudge_x = 0.2) +
+  ylim(1, 3.6)
 ```
 
 ---
 
-**Removing overlapping labels — `check_overlap`**
+Nudging moves the label only. The point stays where the data put it, which is what
+you want, because the label is an annotation and the point is the measurement.
 
-Setting `check_overlap = TRUE` automatically suppresses labels that would overlap previously plotted labels. Labels are evaluated in data frame row order — earlier rows take priority. If you sort your data by importance before plotting, the result is a label set that emphasises the most important observations:
+Note the `ylim()` call. Without it the top label would sit half outside the panel.
+That is not a coincidence, and the next few slides explain why.
 
-```{r,echo=T,warning=FALSE,out.width="70%",fig.align='center'}
-p1 <- ggplot(mpg, aes(displ, hwy)) +
-  geom_text(aes(label = model)) + xlim(1, 8) +
-  ggtitle("check_overlap = FALSE")
-p2 <- ggplot(mpg, aes(displ, hwy)) +
-  geom_text(aes(label = model), check_overlap = TRUE) + xlim(1, 8) +
-  ggtitle("check_overlap = TRUE")
-p1 | p2
+## `check_overlap`
+
+Setting `check_overlap = TRUE` throws away any label that would collide with a label
+already drawn. Nothing is moved and nothing is shrunk. The clashing label is simply
+not drawn.
+
+```{r}
+#| label: text-overlap
+crowded <- ggplot(mpg, aes(displ, hwy, label = model)) +
+  geom_text() + xlim(1, 8)
+thinned <- ggplot(mpg, aes(displ, hwy, label = model)) +
+  geom_text(check_overlap = TRUE) + xlim(1, 8)
+
+crowded + thinned
 ```
 
 ---
 
-**`geom_label()` — text with a background box**
+Labels are drawn in row order, so the earlier a row sits in the data frame, the
+better its chance of surviving. That gives you a lever. Sort the data so that the
+cases you care about come first and `check_overlap` will keep exactly those.
 
-`geom_label()` is a variant of `geom_text()` that draws a rounded rectangle behind the text. The opaque background ensures legibility on complex or colourful plot backgrounds:
+What it will not do is find a better arrangement. If two important points sit close
+together, one of them loses its label no matter how you sort.
 
-```{r,echo=T,warning=FALSE,out.width="65%",fig.align='center'}
-label <- data.frame(
-  waiting   = c(55, 80),
-  eruptions = c(2, 4.3),
-  label     = c("peak one", "peak two")
+## `geom_label()`
+
+`geom_label()` is `geom_text()` with a rounded box behind it. The box is opaque, so
+the text stays readable over a busy background.
+
+```{r}
+#| label: text-label
+peaks <- data.frame(
+  waiting = c(55, 80), eruptions = c(2, 4.3),
+  label = c("short eruptions", "long eruptions")
 )
 
 ggplot(faithfuld, aes(waiting, eruptions)) +
   geom_tile(aes(fill = density)) +
-  geom_label(data = label, aes(label = label))
+  geom_label(data = peaks, aes(label = label))
 ```
 
 ---
 
-**Common challenges with text labels**
+Over a filled surface like this one, plain text would be dark grey on dark blue in
+some places and dark grey on pale blue in others. The box removes the problem.
 
-- **Labels do not expand plot limits.** Because a label has a fixed physical size (e.g., 3 cm) that is independent of plot dimensions, ggplot2 cannot automatically expand the plot boundaries to accommodate it. Adjust `xlim()` / `ylim()` manually.
+The cost is ink. A label box is much heavier than a string, so use it when the
+background is genuinely fighting the text and use `geom_text()` otherwise.
 
-- **Avoiding overlap with many labels.** The `ggrepel` package (<https://github.com/slowkow/ggrepel>) by Kamil Slowikowski provides `geom_text_repel()`, which optimises label placement to minimise overlaps:
+Notice that both layers here have their own data. `geom_tile()` uses `faithfuld` from
+the `ggplot()` call and `geom_label()` uses the two-row `peaks` frame. Mixing data
+sets across layers is normal in annotation work.
 
----
+## Two problems text will give you
 
-```{r,echo=T,warning=FALSE,message=FALSE,out.width="65%",fig.align='center'}
+**Text does not push the panel out.** A label has a fixed physical size in
+millimetres, and the panel has a size in data units. `ggplot2` cannot solve for both
+at once, so it ignores the text when it works out the limits. Long labels near an
+edge get cut off, and you fix that by widening the range yourself with `xlim()` or
+`ylim()`.
+
+**Overlapping labels stay overlapping.** `check_overlap` deletes collisions rather
+than resolving them. When you need to keep every label, you need a package that moves
+them.
+
+## `ggrepel`
+
+`ggrepel` provides `geom_text_repel()` and `geom_label_repel()`. They run a small
+physical simulation that pushes labels apart and away from the points, then draws a
+short line segment from each label back to what it belongs to.
+
+```{r}
+#| label: text-repel
 set.seed(42)
-mini_mpg <- mpg[sample(nrow(mpg), 20), ]
+sampled <- mpg[sample(nrow(mpg), 20), ]
+
 ggplot(mpg, aes(displ, hwy)) +
-  geom_point(colour = "red") +
-  ggrepel::geom_text_repel(data = mini_mpg, aes(label = class))
+  geom_point(colour = "grey70") +
+  ggrepel::geom_text_repel(data = sampled, aes(label = class))
 ```
 
-- **Fitting labels inside bars or tiles.** The `ggfittext` package by David Wilkins provides geoms that automatically resize or trim text to fit within a specified bounding region.
+---
+
+All twenty labels survive, which `check_overlap` could not have managed, and the
+connecting segments keep the mapping unambiguous.
+
+Two warnings. The layout is random, so set a seed if you want the figure to come back
+the same way tomorrow. And repelling twenty labels works well while repelling two
+hundred does not, because there is nowhere left to push them.
+
+For labels that must sit inside a bar or a tile, `ggfittext` shrinks or wraps the
+text until it fits the shape. That is a different problem from repelling, and it
+needs a different package.
+
+## Exercises
+
+1.  Label the five cars in `mpg` with the highest `cty` using `geom_text()`, leaving
+    the rest as plain points. Say in one sentence what those five have in common.
+
+2.  Redraw the plot from question 1 with `ggrepel::geom_text_repel()`. Which version
+    would you put in a report, and what did the segments cost you?
+
+3.  Build a data frame of the mean `hwy` for each `class` and label each mean with
+    `geom_label()`. Then switch to `geom_text()` with `nudge_y`. Which is easier to
+    read here, and why?
+
+4.  Take the `check_overlap` plot from these slides and sort `mpg` by `hwy` in
+    descending order first. Which labels appear now that did not before, and explain
+    the mechanism in one sentence.
+
+---
+
+5.  Put a `geom_text()` label at the largest `displ` value in `mpg` with a long
+    string such as the full model name. Show that it is clipped, then fix it two
+    different ways and say which fix you prefer.
+
+6.  Set `size = 3` and then `size = 3 * 25.4 / 72.27` on the same labels. Explain
+    what the second number is doing.
 
 # Building custom annotations
 
-## Building custom annotations
+## The annotation geoms
 
-Beyond text labels, ggplot2 provides several geoms suited to annotating specific types of information. These geoms work exactly like data-plotting geoms — they accept either a separate data frame or are placed using the `annotate()` helper function.
+Text is only one kind of annotation. These geoms cover the rest, and they behave like
+any other layer.
 
-**Key annotation geoms:**
+-   `geom_rect()` shades a rectangular region, positioned with `xmin`, `xmax`, `ymin`
+    and `ymax`.
 
-- `geom_rect()` — fills a rectangular region; uses `xmin`, `xmax`, `ymin`, `ymax` aesthetics.
-- `geom_segment()` / `geom_line()` / `geom_path()` — draw line segments or paths; all accept an `arrow` argument for arrowheads (created with `arrow(angle, length, ends, type)`).
-- `geom_curve()` — draws a curved arc between two points; useful for connecting a label to a data point.
-- `geom_vline()` / `geom_hline()` / `geom_abline()` — draw reference lines spanning the full extent of the plot.
+-   `geom_segment()`, `geom_line()` and `geom_path()` draw straight connections. All
+    three take an `arrow` argument, built with `arrow()`, for an arrowhead.
+
+-   `geom_curve()` draws an arc between two points, which is how you connect a label
+    to something without running the line through your data.
+
+-   `geom_vline()`, `geom_hline()` and `geom_abline()` draw reference lines that span
+    the whole panel.
+
+## `-Inf` and `Inf`
+
+An annotation often needs to reach the edge of the panel, and you do not know where
+the edge is until the data are drawn.
+
+Give the position as `-Inf` for the bottom or left limit and `Inf` for the top or
+right. The layer then stretches to whatever the panel turns out to be.
+
+This is what makes background shading practical. A `geom_rect()` with
+`ymin = -Inf, ymax = Inf` fills its column of the plot no matter how the `y` scale
+ends up.
+
+## A worked example
+
+`economics` records US unemployment monthly since 1967. `presidential` records who
+was in office and from when. The question is whether unemployment tracks the party in
+power, and the only way to see it is to put both on one plot.
+
+```{r}
+#| label: annot-terms
+terms <- subset(presidential, start > min(economics$date))
+```
+
+The two data sets do not start in the same year, so the first step is to drop the
+terms that finished before the unemployment series begins.
 
 ---
 
-**Using `-Inf` and `Inf` as position values**
-
-When a geom should extend to the very edge of the plot panel — regardless of the data range — use `-Inf` (bottom/left limit) and `Inf` (top/right limit) as position values. This is especially useful for `geom_rect()` when creating background shading.
-
----
-
-**Example: annotating a time series with presidential terms**
-
-The `economics` dataset records US unemployment over time. We will overlay shaded rectangles indicating presidential terms, vertical lines at term boundaries, and president name labels, using four separate layers:
-
-```{r,echo=T,warning=FALSE,message=FALSE,out.width="70%",fig.align='center'}
-presidential_sub <- subset(presidential, start > economics$date[1])
-
-fig <- ggplot(economics) +
+```{r}
+#| label: annot-shading
+shading <- ggplot(economics) +
   geom_rect(
-    aes(xmin = start, xmax = end, fill = party),
-    ymin = -Inf, ymax = Inf, alpha = 0.2,
-    data = presidential_sub
+    data = terms, alpha = 0.2, ymin = -Inf, ymax = Inf,
+    aes(xmin = start, xmax = end, fill = party)
   ) +
-  geom_vline(
-    aes(xintercept = start),
-    data = presidential_sub, colour = "grey50", alpha = 0.5
-  ) +
+  scale_fill_manual(values = c("blue", "red"))
+
+shading
+```
+
+---
+
+```{r}
+#| label: annot-layers
+shading +
+  geom_vline(aes(xintercept = start), data = terms, colour = "grey50") +
   geom_text(
-    aes(x = start, y = 2500, label = name),
-    data = presidential_sub, size = 3, vjust = 0, hjust = 0, nudge_x = 50
+    aes(x = start, y = 2500, label = name), data = terms,
+    size = 3, hjust = 0, vjust = 0, nudge_x = 50
   ) +
-  geom_line(aes(date, unemploy)) +
-  scale_fill_manual(values = c("blue", "red")) +
-  labs(x = "Date", y = "Unemployment")
+  geom_line(aes(date, unemploy))
 ```
 
 ---
 
-```{r,echo=T,warning=FALSE,message=FALSE,out.width="70%",fig.align='center'}
-fig 
-```
+Four layers, three of them annotation. Every annotation layer names `data = terms`,
+while `geom_line()` inherits `economics` from the `ggplot()` call. That is the normal
+pattern once a plot carries context as well as data.
 
-Each layer draws from its **own data frame** — note how `data = presidential_sub` is specified inside each annotation geom while `geom_line()` inherits the default `economics` data. This is the standard pattern for mixing annotation data with the primary dataset.
+Order matters. The shading and the rules go on first so the unemployment line is
+drawn over the top of them, not under. Swap the layers and the line disappears into
+the background.
 
----
+The plot does not settle the political argument, and it was not going to. What it
+does is make the argument discussable, because now you can point at a term and a
+slope at the same time.
 
-**`annotate()` — a shorthand for single annotations**
+## `annotate()`
 
-Adding a single annotation via a geom requires constructing a one-row data frame, which is verbose. The `annotate()` helper function constructs this data frame internally:
+Annotating one thing with a geom means building a one-row data frame first. That is
+tedious, and it puts a `data.frame()` call in the middle of a plot specification.
 
-```{r,echo=T,eval=FALSE}
-# Verbose approach (using a data frame)
+`annotate()` builds that frame for you. You name the geom as a string and pass the
+aesthetics as ordinary arguments, using plain values rather than variables.
+
+```{r}
+#| label: annot-text
 ggplot(economics, aes(date, unemploy)) +
   geom_line() +
-  geom_text(
-    aes(x, y, label = caption),
-    data = data.frame(x = xrng[1], y = yrng[2], caption = caption),
+  annotate(
+    "text", x = min(economics$date), y = max(economics$unemploy),
+    label = "Unemployment moves in long cycles,\nnot in a steady trend",
     hjust = 0, vjust = 1, size = 4
   )
 ```
 
-```{r,echo=T,warning=FALSE,out.width="65%",fig.align='center'}
-# Concise approach using annotate()
-yrng    <- range(economics$unemploy)
-xrng    <- range(economics$date)
-caption <- paste(strwrap(
-  "Unemployment rates in the US have varied a lot over the years", 40
-), collapse = "\n")
-
-fig <- ggplot(economics, aes(date, unemploy)) +
-  geom_line() +
-  annotate(
-    geom = "text", x = xrng[1], y = yrng[2],
-    label = caption, hjust = 0, vjust = 1, size = 4
-  )
-```
-
 ---
 
-```{r,echo=T,warning=FALSE,out.width="65%",fig.align='center'}
-fig
-```
+The `\n` in the middle of the string starts a second line. For a longer caption,
+`strwrap()` will break a sentence into pieces of a given width and `paste()` with
+`collapse = "\n"` will join them back up, which saves you counting characters.
 
----
+`hjust = 0` and `vjust = 1` anchor the block by its top left corner. Combined with
+the minimum date and the maximum count, that puts the text in the top left of the
+panel and lets it grow downwards.
 
-**Highlighting a subset with manual annotation**
+An `annotate()` layer has no variables in it, so it draws once. A `geom_text()` layer
+drawing the same constant string would draw it once per row of the data, which is
+slow and looks bold from the overprinting.
 
-A common pattern is to highlight a subgroup by plotting it twice — once with a larger, differently-coloured point underneath the main scatter layer — and then labelling it with `annotate()`:
+## Highlighting a subgroup
 
-```{r,echo=T,warning=FALSE,out.width="65%",fig.align='center'}
-p <- ggplot(mpg, aes(displ, hwy)) +
+A common job is to make one group stand out without giving up the rest of the data.
+Draw the subgroup first as larger coloured points, then draw everything on top in the
+normal style.
+
+```{r}
+#| label: annot-subaru
+subaru <- ggplot(mpg, aes(displ, hwy)) +
   geom_point(
-    data  = dplyr::filter(mpg, manufacturer == "subaru"),
+    data = filter(mpg, manufacturer == "subaru"),
     colour = "orange", size = 3
   ) +
   geom_point()
 
-p +
-  annotate(geom = "point", x = 5.5, y = 40, colour = "orange", size = 3) +
-  annotate(geom = "point", x = 5.5, y = 40) +
-  annotate(geom = "text",  x = 5.6, y = 40, label = "subaru", hjust = "left")
+subaru
 ```
 
 ---
 
-**Curved connectors with `geom_curve()`**
+Every Subaru in the data is four wheel drive, and they sit noticeably above the other
+four wheel drive cars. That is the finding, and it is visible only because the rest of
+`mpg` is still on the plot as a comparison.
 
-When a label must be placed away from its target to avoid clutter, `geom_curve()` draws a curved arc with an optional arrowhead to visually connect the two. Use `curvature` to control the arc's degree of bending (positive = clockwise, negative = counter-clockwise):
+There is no legend, because nothing was mapped. The orange came from a constant
+inside a layer. If we want a key, we have to draw one.
 
-```{r,echo=T,warning=FALSE,out.width="65%",fig.align='center'}
-p +
-  annotate(
-    geom      = "curve",
-    x = 4, y = 35, xend = 2.65, yend = 27,
-    curvature = .3,
-    arrow     = arrow(length = unit(2, "mm"))
-  ) +
-  annotate(geom = "text", x = 4.1, y = 35, label = "subaru", hjust = "left")
+---
+
+```{r}
+#| label: annot-key
+subaru +
+  annotate("point", x = 5.5, y = 40, colour = "orange", size = 3) +
+  annotate("point", x = 5.5, y = 40) +
+  annotate("text", x = 5.6, y = 40, label = "Subaru", hjust = "left")
 ```
+
+---
+
+Three `annotate()` calls reproduce exactly what a point looks like in the highlight
+layer, then put a word next to it. The reader gets a key without a legend box eating
+into the panel.
+
+This is a deliberate trade. A real legend is generated from the data and stays
+correct when the data change. A hand-built key is a set of coordinates you typed, and
+it will quietly become wrong the day the axis range moves.
+
+## Curved connectors
+
+When the label cannot sit next to the thing it names, connect the two. `geom_curve()`
+draws an arc, and `curvature` controls how much it bends and in which direction.
+
+```{r}
+#| label: annot-curve
+subaru +
+  annotate(
+    "curve", x = 4, y = 35, xend = 2.65, yend = 27,
+    curvature = 0.3, arrow = arrow(length = unit(2, "mm"))
+  ) +
+  annotate("text", x = 4.1, y = 35, label = "Subaru", hjust = "left")
+```
+
+---
+
+A positive `curvature` bends the arc one way and a negative value bends it the other.
+Zero gives a straight line, which is `geom_segment()`.
+
+The arrowhead is built by `arrow()`, and `length = unit(2, "mm")` keeps it small. A
+large arrowhead on a small plot reads as a warning sign rather than as a pointer.
+
+Both endpoints are in data units. That is convenient while you are working and
+fragile afterwards, because changing the axis limits moves your arrow but not your
+data.
+
+## Exercises
+
+1.  Shade the region of the `mpg` scatterplot where `hwy` exceeds 35 using one
+    `geom_rect()` with `xmin = -Inf` and `xmax = Inf`. Which cars are inside it?
+
+2.  Add a horizontal line at the mean `hwy` and a vertical line at the mean `displ`
+    to the same plot. Which of the four quadrants is empty, and what does that tell
+    you about engines?
+
+3.  Rewrite question 2 using `annotate()` instead of `geom_hline()` and
+    `geom_vline()`. Explain why the reference-line geoms are still the better choice
+    here.
+
+---
+
+4.  Using `economics`, mark the single month with the highest `unemploy` with a
+    point, a curved arrow and a label giving the date. Put the label where it does
+    not cross the series.
+
+5.  Take the presidential plot and move `geom_line()` to be the first layer instead
+    of the last. Describe what happens and state the rule you have just demonstrated.
+
+6.  Annotate the `diamonds` plot of `carat` against `price` with a text box giving
+    the number of diamonds and the median price. Say why `annotate()` is a better fit
+    than `geom_text()` for this.
 
 # Direct labelling
 
-## Direct labelling
+## Labels instead of a legend
 
-**Direct labelling** refers to the practice of placing group labels directly on the plot — adjacent to or within the data they identify — rather than in a separate legend. This approach typically reduces the visual distance between a label and its data, making the chart faster to read.
+A legend asks the reader to do a lookup. They see a colour on the panel, move their
+eye to the legend, find the matching swatch, read the name, and move back.
 
-Three packages in the broader ggplot2 ecosystem provide tools for automated direct labelling.
+Direct labelling removes that trip. The group name is written on or beside the group
+itself, so the colour never has to be decoded.
 
----
+It is not free. Labels take space inside the panel, and they only work when the
+groups are separated enough to be labelled without collisions. Three packages
+automate the placement.
 
-**`directlabels` — smart label placement**
+## `directlabels`
 
-The `directlabels` package (Hocking) provides `geom_dl()`, which adds group labels at algorithmically determined positions. The `method` argument selects a placement strategy:
+`directlabels::geom_dl()` places a label per group at a position it computes. The
+`method` argument chooses the placement strategy.
 
----
-
-```{r,echo=T,warning=FALSE,message=FALSE,out.width="70%",fig.align='center'}
-p1 <- ggplot(mpg, aes(displ, hwy, colour = class)) +
-  geom_point() +
-  ggtitle("Legend (default)")
-
-p2 <- ggplot(mpg, aes(displ, hwy, colour = class)) +
+```{r}
+#| label: direct-dl
+legend_version <- ggplot(mpg, aes(displ, hwy, colour = class)) +
+  geom_point()
+labelled_version <- ggplot(mpg, aes(displ, hwy, colour = class)) +
   geom_point(show.legend = FALSE) +
-  directlabels::geom_dl(aes(label = class), method = "smart.grid") +
-  ggtitle("Direct labels (smart.grid)")
+  directlabels::geom_dl(aes(label = class), method = "smart.grid")
 
-p1 | p2
+legend_version + labelled_version
 ```
 
-`"smart.grid"` is a good default for scatterplots. For line plots and frequency polygons, other methods (e.g., `"last.points"`, `"angled.boxes"`) are more appropriate. See the directlabels website (<https://directlabels.netlify.app>) for a complete catalogue.
-
 ---
 
-**`ggforce` — ellipse highlight marks**
+`"smart.grid"` is the sensible default for a scatterplot. It looks for a gap inside
+each cloud of points and puts the name there.
 
-The `ggforce` package (Pedersen) extends ggplot2 with a range of specialised geoms, including `geom_mark_ellipse()`. This geom draws an elliptical highlight around each group of points and adds a label, making group membership immediately apparent without a legend:
+Line plots want something different. `"last.points"` writes the name at the right-hand
+end of each line, which is how most published time series are labelled, and
+`"angled.boxes"` tilts the label to follow the slope.
 
-```{r,echo=T,warning=FALSE,message=FALSE,out.width="70%",fig.align='center'}
+Note `show.legend = FALSE` on the point layer. Without it you get the labels and the
+legend, which defeats the purpose.
+
+## `ggforce`
+
+`ggforce::geom_mark_ellipse()` draws an ellipse around each group and hangs a label
+off it. It says "these points belong together" more strongly than a colour does.
+
+```{r}
+#| label: direct-ellipse
 ggplot(mpg, aes(displ, hwy)) +
   geom_point() +
   ggforce::geom_mark_ellipse(aes(label = cyl, group = cyl))
@@ -462,36 +757,70 @@ ggplot(mpg, aes(displ, hwy)) +
 
 ---
 
-**`gghighlight` — emphasising selected data**
+The ellipses overlap, which is honest. Four and six cylinder cars really do share a
+region of this plot, and a legend would have hidden that behind two tidy colours.
 
-The `gghighlight` package (Yutani) is designed to visually emphasise a subset of observations while showing the full dataset in the background for context. It is particularly effective for longitudinal or grouped data:
+`ggforce` also offers rectangular, circular and hull marks, plus a `description`
+aesthetic for a second line of text under the label. Use marks when the groups are
+compact and few. With ten overlapping groups the ellipses become the clutter.
 
----
+## `gghighlight`
 
-```{r,echo=T,warning=FALSE,message=FALSE,out.width="70%",fig.align='center'}
+`gghighlight::gghighlight()` takes a condition, keeps the matching observations in
+full colour, and redraws everything else in grey behind them.
+
+```{r}
+#| label: direct-highlight
 data(Oxboys, package = "nlme")
 
 ggplot(Oxboys, aes(age, height, group = Subject)) +
   geom_line() +
-  geom_point() +
   gghighlight::gghighlight(Subject %in% 1:3)
 ```
 
-The highlighted subjects are drawn in full colour; all other trajectories are rendered in a muted grey, providing the visual context of the whole dataset without competing for attention.
+---
 
-# Annotation across facets
+Three boys are followed and the other twenty-three stay on the plot as context. You
+can see at once that the highlighted trajectories are roughly parallel, and that one
+of them sits well below the rest of the cohort at every age.
 
-## Annotation across facets
+Filtering the data to three subjects would have produced three lines with no sense of
+scale. Keeping the grey is what turns the plot into a comparison.
 
-Annotations become especially powerful in faceted plots, where they can provide a shared visual reference that makes between-panel comparisons easier.
+`gghighlight()` also labels the highlighted groups for you, which is why it belongs
+in this section and not in a chapter about subsetting.
 
-**Motivating example: faceted diamond price vs carat**
+## Exercises
 
-The plot below facets the relationship between `log10(carat)` and `log10(price)` by diamond `cut`. The within-facet relationship is clear, but the subtle differences in slope or intercept across cut grades are difficult to perceive without a reference:
+1.  Label the `drv` groups directly on a `displ` against `hwy` scatterplot using
+    `geom_dl()`, then try `method = "smart.grid"` and one other method. Which reads
+    better with only three groups?
+
+2.  Draw `hwy` over `displ` for each `manufacturer` as separate lines and use
+    `gghighlight()` to pick out the two manufacturers with the highest mean `hwy`.
+    State what the grey lines are doing for the reader.
+
+3.  Put ellipses around the `drv` groups with `geom_mark_ellipse()`. Do the ellipses
+    overlap, and what does that say about drivetrain and fuel economy?
 
 ---
 
-```{r,echo=T,warning=FALSE,message=FALSE,out.width="80%",fig.align='center'}
+4.  Take the `Oxboys` plot and highlight the three tallest boys at the final
+    measurement instead of subjects 1 to 3. Were they also the tallest at the start?
+
+5.  Argue in three sentences for the legend version of the `class` plot over the
+    directly labelled version. Then argue the other way. Which situation decides it?
+
+# Annotation across facets
+
+## The problem facets create
+
+Faceting gives each group its own panel and shared axes. Comparison within a panel
+gets easier and comparison between panels gets harder, because the eye has to carry a
+shape across a gap.
+
+```{r}
+#| label: facet-plain
 ggplot(diamonds, aes(log10(carat), log10(price))) +
   geom_bin2d() +
   facet_wrap(vars(cut), nrow = 1)
@@ -499,49 +828,125 @@ ggplot(diamonds, aes(log10(carat), log10(price))) +
 
 ---
 
-**Adding a shared reference line across all facets**
+Five panels, all of them showing the same strong relationship between size and price.
+Whether the fair-cut diamonds sit above or below the ideal ones at the same size is
+not something you can read off this figure.
 
-Fitting a single regression line to the full dataset and overlaying it in every facet gives the eye a fixed reference. Deviations from this line — or differences in the cloud's position relative to the line — now pop out visually:
+The fix is to give every panel the same reference. An annotation layer with no
+faceting variable in its data is drawn identically in every panel, which is exactly
+what we need.
 
----
+## A shared reference line
 
-```{r,echo=T,warning=FALSE,message=FALSE,out.width="80%",fig.align='center'}
-mod_coef <- coef(lm(log10(price) ~ log10(carat), data = diamonds))
+Fit one model to all the diamonds, then draw that single line in each facet.
+
+```{r}
+#| label: facet-abline
+fit <- coef(lm(log10(price) ~ log10(carat), data = diamonds))
 
 ggplot(diamonds, aes(log10(carat), log10(price))) +
   geom_bin2d() +
   geom_abline(
-    intercept = mod_coef[1],
-    slope     = mod_coef[2],
-    colour    = "white",
-    linewidth = 1
+    intercept = fit[1], slope = fit[2], colour = "white", linewidth = 1
   ) +
   facet_wrap(vars(cut), nrow = 1)
 ```
 
-Each facet now shows its data relative to the **same** regression line, making cross-facet comparisons unambiguous. Using a white line against the 2D bin colour scale makes it legible without overpowering the data.
-
 ---
 
-**`gghighlight` inside facets — greyed background data**
+Now the panels are comparable. Each one shows its cloud against the same fixed line,
+so a panel sitting above the line is one where diamonds of that cut fetch more than
+the overall relationship predicts.
 
-Another effective pattern is to facet by group while showing the full dataset greyed out in every panel. Each facet highlights one group in colour while all other data remains visible for context. `gghighlight::gghighlight()` with no filtering argument achieves this automatically:
+The line is white on purpose. On a filled surface a dark line reads as data and a
+white line reads as a grid, and we want the reader to treat it as scaffolding.
 
----
+The general rule is worth stating plainly. A layer whose data contain the faceting
+variable is split across panels. A layer whose data do not contain it is repeated in
+every panel.
 
-```{r,echo=T,warning=FALSE,message=FALSE,out.width="75%",fig.align='center'}
+## Greying out with facets
+
+`gghighlight()` with no condition combines with faceting to do something neat. Each
+panel highlights its own group and shows the whole data set in grey underneath.
+
+```{r}
+#| label: facet-highlight
 ggplot(mpg, aes(displ, hwy, colour = factor(cyl))) +
   geom_point() +
   gghighlight::gghighlight() +
   facet_wrap(vars(cyl))
 ```
 
-Each panel foregrounds the data for one cylinder group while maintaining the full context of the dataset in grey. This technique elegantly combines the detail of faceting with the contextual richness of showing all data simultaneously.
+---
+
+Every panel now carries its own context. The four cylinder cars are recognisably the
+small-engine, high-economy corner of the whole cloud, and the eight cylinder cars are
+the opposite corner, and you can see both claims without leaving a panel.
+
+Compare this with the plain faceted version, where each panel shows a cluster of
+points floating in empty space with no indication of where in the data it sits.
+
+This is the pattern to reach for whenever a facet contains too little data to
+interpret on its own.
+
+## Exercises
+
+1.  Facet the `mpg` scatterplot by `drv` and add a single `geom_smooth()` fitted to
+    all the data as a reference. Which drivetrain sits furthest from the shared
+    curve?
+
+2.  Add a `geom_hline()` at the overall mean `hwy` to a plot faceted by `class`. How
+    many classes sit entirely on one side of it?
+
+3.  Facet the same plot by `class` and put a `geom_text()` label giving the panel's
+    own mean `hwy` in each panel. You will need a summary data frame. Explain why the
+    label differs per panel here but the line in question 2 did not.
+
+---
+
+4.  Redraw question 2 with the mean computed per class instead of overall. Which
+    version answers "is this class above average" and which answers "is this car
+    above average for its class"?
+
+5.  Use `gghighlight()` with `facet_wrap(vars(class))` on `mpg`. Name one class where
+    the grey background changes your reading of the panel.
+
+## Recap
+
+-   `labs()` sets every label outside the panel. Write it last, and never ship a
+    figure whose axes still say the column names.
+
+-   `geom_text()` puts a string at a position. `hjust`, `vjust`, `nudge_x` and
+    `nudge_y` decide where exactly, and text never widens the panel for you.
+
+-   `check_overlap` deletes clashing labels and `ggrepel` moves them. Pick the one
+    that matches how much you care about the labels you would lose.
+
+-   Annotation layers are ordinary layers with their own data. Order them so the data
+    are drawn over the context, not under it.
+
+-   `annotate()` is the shortcut for a single mark. It takes values rather than
+    variables and draws once.
+
+-   Direct labelling trades panel space for a shorter path from a mark to its name.
+    Annotations without a faceting variable repeat in every panel, which is what makes
+    cross-panel comparison possible.
 
 ## Acknowledgement
 
--   **Copyright notice.** These teaching materials have been adapted from [**ggplot2: Elegant Graphics for Data Analysis (3e)**](https://ggplot2-book.org/annotations.html). All rights are reserved by the original authors and publishers.
+-   **Source.** These slides follow the structure and the teaching sequence of
+    [**ggplot2: Elegant Graphics for Data Analysis (3e)**](https://ggplot2-book.org/annotations.html)
+    by Hadley Wickham, Danielle Navarro and Thomas Lin Pedersen. The explanations,
+    examples and exercises here have been rewritten for this course; any errors in
+    them are mine and not the book's.
 
--   **Non-commercial use only.** These materials are strictly intended for educational purposes and must not be used for commercial gain or profit.
+-   **Copyright.** All rights in the original work are reserved by its authors and
+    publishers. Students are encouraged to read the book itself, which is freely
+    available online.
 
--   **Proper attribution.** Any reproduction, distribution, or use of these materials must provide proper attribution to the original source.
+-   **Non-commercial use only.** These materials are for teaching and must not be used
+    for commercial gain.
+
+-   **Attribution.** Any reuse or redistribution must credit both the original book and
+    this course.

@@ -36,243 +36,452 @@ include-after-body:
     </script>
 ---
 
-```{r setup, include=FALSE}
+```{r}
+#| label: setup
+#| include: false
 library(ggplot2)
+library(patchwork)
+library(dplyr)
 library(showtext)
 
-# 載入中文字型，讓圖內中文正常顯示
 font_add_google("Noto Sans TC", "noto")
 showtext_auto()
-theme_update(text = element_text(family = "noto"))
+theme_set(theme_grey(base_family = "noto"))
 
-knitr::opts_chunk$set(fig.align = "center")
+knitr::opts_chunk$set(
+  echo = TRUE,
+  message = FALSE,
+  warning = FALSE,
+  fig.align = "center",
+  fig.width = 9,
+  fig.height = 3.6,
+  out.width = "72%"
+)
 ```
 
 # 分面
 
-## 概覽
+## 小型多重圖
 
-**分面（faceting）**會產生*小型多重圖（small multiples）*：一個面板網格，每個面板顯示資料的不同子集。小型多重圖是探索性分析的強大工具——你能迅速比較各子集的型態，判斷它們是否相同。
+分面會把資料切成幾個子集，再對每個子集各畫一次同樣的圖。每個面板都建立在同一組座標軸上，所以畫面上的位置差異，就是資料上的差異。
 
-分面有三種類型：
+這正是分面在探索性分析裡好用的原因。一眼掃過十幾個面板，你就能判斷這些組別的行為是不是一樣。
 
-- `facet_null()`——單一圖（預設）
-- `facet_wrap()`——把 1D 面板帶狀條捲繞成 2D
-- `facet_grid()`——由列與欄變數定義的 2D 面板網格
+分面函式有三個。
 
-全章我們使用一個水準數可控的 `mpg` 子集：
+-   `facet_null()` 只畫一個面板。沒有特別指定時，每張圖用的都是它。
 
-```{r, echo=TRUE, warning=FALSE, message=FALSE}
+-   `facet_wrap()` 吃一個變數，把面板排成一長條，再把長條捲成一個矩形。
+
+-   `facet_grid()` 吃兩個變數，交叉成一張面板的表格。
+
+---
+
+第二章用過一次 `facet_wrap()`，目的只是讓你知道有這個東西。這一章要談的，是那一行呼叫背後藏起來的決定。
+
+面板要排成幾列。面板要不要共用座標軸。如果某個圖層的資料裡根本沒有分面變數會怎樣。什麼時候分面是錯的答案、而顏色才是對的。
+
+分面還有一個值得先知道的限制。人眼擅長比較靠在一起的東西，而面板永遠不會靠在一起。這一章接下來的內容，都是在想辦法支付或迴避這個代價。
+
+## 這份投影片用的資料
+
+`mpg` 裡有幾個類別稀少到不值得給它一個面板。先修一次，後面每個例子都會好讀很多。
+
+```{r}
 mpg2 <- subset(mpg, cyl != 5 & drv %in% c("4", "f") & class != "2seater")
 ```
 
-# Facet Wrap
+五汽缸引擎、後輪驅動與雙人座，各自都只有寥寥幾輛車。用四筆觀測畫出來的面板幾乎說不了什麼，但它佔掉的版面跟用四十筆畫出來的一模一樣。
 
-## Facet Wrap
+# Facet wrap
 
-`facet_wrap()` 把一長條面板帶捲繞成 2D——對單一變數有許多水準時最理想。你以下列方式控制版面：
+## 把一長條面板捲起來
 
-- `ncol` / `nrow`——欄數或列數（只需設一個）
-- `as.table`——`TRUE` 像表格排列（最大值在右下）；`FALSE` 像圖排列（最大值在右上）
-- `dir`——捲繞方向：**h**orizontal（水平）或 **v**ertical（垂直）
+`facet_wrap()` 依閱讀順序填入面板，寬度用完就換下一列。版面的形狀由三個引數決定。
 
-```{r, echo=TRUE, warning=FALSE, out.width="42%", fig.align='center'}
-base <- ggplot(mpg2, aes(displ, hwy)) + geom_blank() + xlab(NULL) + ylab(NULL)
-a <- base + facet_wrap(~class, ncol = 3)
-b <- base + facet_wrap(~class, ncol = 3, as.table = FALSE)
+-   `nrow` 與 `ncol` 固定其中一個維度。設一個就好，另一個讓 `ggplot2` 自己算。兩個都設，通常代表你把水準數算錯了。
+
+-   `as.table` 決定最後一個水準落在哪裡。`TRUE` 放在右下角，像讀一張表。`FALSE` 放在右上角，像座標軸往上長。
+
+-   `dir` 決定填入順序。`"h"` 一列一列填，`"v"` 一欄一欄填。
+
+---
+
+下面的例子在面板裡什麼都不畫。用 `geom_blank()` 之後，唯一剩下可看的就是版面本身。
+
+```{r}
+base <- ggplot(mpg2, aes(displ, hwy)) + geom_blank() + labs(x = NULL, y = NULL)
+```
+
+把兩張圖共用的部分存成物件再往上加，在實際工作裡也值得這樣做。它讓兩張圖的差別直接顯示在程式碼上。
+
+---
+
+```{r}
+#| fig.height: 3.2
+table_order <- base + facet_wrap(~class, ncol = 3)
+plot_order <- base + facet_wrap(~class, ncol = 3, as.table = FALSE)
+
+table_order + plot_order
 ```
 
 ---
 
-```{r, echo=TRUE, warning=FALSE, out.width="42%", fig.align='center'}
-library(patchwork)
-(a|b)
+兩個版本裝的是同樣六個車型，順序也同樣是字母序。移動的只有起點那一角。
+
+`as.table = TRUE` 是預設，也幾乎總是對的選擇。讀者從左上角開始看，並期待序列在右下角結束，而這正是一張表的行為。
+
+---
+
+```{r}
+#| fig.height: 3.2
+horizontal <- base + facet_wrap(~class, nrow = 3)
+vertical <- base + facet_wrap(~class, nrow = 3, dir = "v")
+
+horizontal + vertical
 ```
 
 ---
 
-同樣的分面，改以列捲繞、並採垂直方向：
+當分面變數本身有順序時，`dir` 才真正派上用場。一欄一欄填，會讓相鄰的水準上下相疊，讀者就沿著欄往下比，而不必跳到下一列的開頭。
 
-```{r, echo=TRUE, warning=FALSE, out.width="42%", fig.align='center'}
-library(patchwork)
-a <- base + facet_wrap(~class, nrow = 3)
-b <- base + facet_wrap(~class, nrow = 3, dir = "v")
-(a|b)
-```
+選哪個方向，取決於你希望哪一種比較變得容易。
 
-# Facet Grid
+# Facet grid
 
-## Facet Grid
+## 把兩個變數交叉
 
-`facet_grid()` 以**公式**定義的 2D 網格排列面板：
+`facet_grid()` 讀的是 `rows ~ cols` 形式的公式。點號代表「這一側什麼都不放」。
 
-- `. ~ a`——把 `a` 攤在**欄**（對齊垂直尺度 → 比較 y 位置）
-- `b ~ .`——把 `b` 攤在**列**（對齊水平尺度 → 比較 x 位置／分布）
-- `b ~ a`——`a` 在欄、`b` 在列
+-   `. ~ a` 把 `a` 攤在欄上。並排的面板共用 y 軸，因此垂直位置可以互相比較。
+
+-   `b ~ .` 把 `b` 攤在列上。上下堆疊的面板共用 x 軸，因此水平位置與分布的形狀可以互相比較。
+
+-   `b ~ a` 兩件事一起做。
 
 ---
 
-```{r, echo=TRUE, warning=FALSE, out.width="32%", fig.align='center'}
-library(patchwork)
-a <- base + facet_grid(. ~ cyl)
-b <- base + facet_grid(drv ~ .)
-c <- base + facet_grid(drv ~ cyl)
-(a|b|c)
+```{r}
+#| fig.height: 2.8
+across <- base + facet_grid(. ~ cyl)
+down <- base + facet_grid(drv ~ .)
+crossed <- base + facet_grid(drv ~ cyl)
+
+across + down + crossed
 ```
 
-把水準數最多的變數放在欄，以善用寬螢幕。
+---
 
-你可以用加法在同一側放**多個**變數：`a + b ~ c + d`。同側相加的變數是**巢狀**的——只有資料中出現的組合才會顯示。分置於列與欄的變數是**交叉**的——所有組合都會顯示，可能產生空面板。
+要放哪一側，看你在意的是什麼比較。分布上下堆疊、共用 x 軸時最好比。類別的各個水準並排、共用 y 軸時最好比。
+
+還有一條實務規則。把水準數多的變數放在欄上。螢幕的寬度大於高度，橫向的網格比縱向的網格省空間。
+
+## 巢狀與交叉
+
+公式的同一側可以放不只一個變數，寫成 `a + b ~ c + d`。
+
+放在同一側的變數是**巢狀**的，只有真正出現過的組合才有面板。分在兩側的變數是**交叉**的，每一個組合都有面板，不管裡面有沒有觀測值。
+
+`facet_wrap()` 永遠是巢狀的，所以把兩者並排就能直接看出差別。
+
+---
+
+```{r}
+#| fig.height: 4.4
+#| out.width: 58%
+nested <- base + facet_wrap(~drv + class)
+crossed <- base + facet_grid(drv ~ class)
+
+nested / crossed
+```
+
+---
+
+捲繞的版本有九個面板，網格有十二個。有三種組合在這筆資料裡從未出現：沒有四輪驅動的 minivan，也沒有前輪驅動的 pickup 或 suv。
+
+空面板不是失敗。它報告了一件關於資料的事實，而捲繞的版本把這件事默默藏了起來。當「不存在」本身是故事的一部分，就用網格。當它只是雜訊，就用捲繞。
 
 # 控制尺度
 
-## 自由 vs. 固定尺度
+## 固定尺度與自由尺度
 
-預設下每個面板共用相同的位置尺度。`scales` 引數放寬此限制：
+預設之下，每個面板使用同一組位置尺度。`scales` 引數可以放寬這件事。
 
 | 值 | 效果 |
 |---|---|
-| `"fixed"` | x 與 y 在所有面板皆固定（預設） |
-| `"free_x"` | x 自由、y 固定 |
-| `"free_y"` | y 自由、x 固定 |
-| `"free"` | x 與 y 皆變動 |
+| `"fixed"` | 所有面板共用 x 與 y，預設值 |
+| `"free_x"` | x 隨面板變動，y 共用 |
+| `"free_y"` | y 隨面板變動，x 共用 |
+| `"free"` | x 與 y 都隨面板變動 |
 
-固定尺度讓*跨*面板的比較較容易；自由尺度讓面板*內*的型態較容易看見。`facet_grid()` 多了一個限制：一欄共用一個 x 尺度、一列共用一個 y 尺度。
+固定尺度讓面板*之間*的比較成為可能，自由尺度讓面板*之內*的型態看得見。兩者不可兼得，而選錯邊是分面圖誤導讀者最常見的方式。
 
 ---
 
-```{r, echo=TRUE, warning=FALSE, out.width="42%", fig.align='center'}
-library(patchwork)
-p <- ggplot(mpg2, aes(cty, hwy)) +
-  geom_abline() + geom_jitter(width = 0.1, height = 0.1)
-a <- p + facet_wrap(~cyl)
-b <- p + facet_wrap(~cyl, scales = "free")
-(a|b)
+`facet_grid()` 比 `facet_wrap()` 更嚴格。網格的一欄必須共用一個 x 尺度，一列必須共用一個 y 尺度，因為這些面板是對齊的。
+
+```{r}
+#| fig.height: 3.0
+mileage <- ggplot(mpg2, aes(cty, hwy)) +
+  geom_abline() +
+  geom_jitter(width = 0.1, height = 0.1)
+
+mileage + facet_wrap(~cyl) | mileage + facet_wrap(~cyl, scales = "free")
 ```
 
-自由尺度也適合疊放量測尺度不同的時間序列——轉成長格式後，用 `facet_wrap(~variable, scales = "free_y", ncol = 1)`。
+---
+
+左邊的四汽缸面板整團偏高偏右，八汽缸面板整團偏低偏左。這個差異就是結論。
+
+右邊每個面板都被縮放到自己的資料範圍，於是三團點看起來都差不多，結論也就消失了。自由尺度真正呈現的，是每一組內部的關係都很緊密，而且大致與對角線平行。
 
 ---
 
-### `space` 引數
+當各面板量的根本不是同一件事，自由尺度就不是選配了。`economics_long` 疊了五條美國經濟指標，單位彼此毫無關係。
 
-`facet_grid()` 還有一個 `space` 引數（取值與 `scales` 相同）。當 `space = "free"` 時，每列或每欄的尺寸與其尺度的範圍成**比例**，因此 1 公分在各處都映射到相同的資料範圍。這對水準數不同的類別尺度最有用：
+```{r}
+#| fig.height: 4.2
+#| out.width: 55%
+ggplot(economics_long, aes(date, value)) +
+  geom_line() +
+  facet_wrap(~variable, scales = "free_y", ncol = 1)
+```
 
-```{r, echo=TRUE, warning=FALSE, out.width="45%", fig.align='center'}
-mpg2$model        <- reorder(mpg2$model, mpg2$cty)
+---
+
+若 y 軸固定，`pop` 動輒數十萬，會把另外四條序列壓成圖底的直線。
+
+`ncol = 1` 跟 `scales = "free_y"` 一樣重要。單欄排列讓日期對齊，於是同一時點在三條序列上同時出現的轉折會垂直對齊，一眼就看得到。
+
+## 用 `space` 決定面板大小
+
+`facet_grid()` 還有第二個引數 `space`，取值與 `scales` 相同。預設之下，每個面板分到的空間一樣大。
+
+設成 `space = "free"` 時，每一列或每一欄的大小會與它自己尺度的範圍成比例。此時螢幕上的一公分，在任何地方都代表同樣多的資料。
+
+這主要是為類別軸準備的解法。只有一款車的製造商，不該跟有八款車的製造商分到一樣高的空間。
+
+---
+
+```{r}
+mpg2$model <- reorder(mpg2$model, mpg2$cty)
 mpg2$manufacturer <- reorder(mpg2$manufacturer, -mpg2$cty)
+```
+
+兩個變數都先依市區油耗重新排序。字母順序不帶任何資訊，而依照圖上所畫的值排好的圖，讀起來快得多。
+
+---
+
+```{r}
+#| fig.height: 4.4
+#| out.width: 52%
 ggplot(mpg2, aes(cty, model)) +
   geom_point() +
   facet_grid(manufacturer ~ ., scales = "free", space = "free") +
   theme(strip.text.y = element_text(angle = 0))
 ```
 
-# 缺失變數與分組
+---
 
-## 缺失的分面變數
+現在每一條帶狀區塊裡，有幾款車就放幾列，而且每一列等高。少了 `space = "free"`，只有一款車的製造商會被硬生生撐滿整個面板。
 
-若某圖層的資料集缺少分面變數會如何？這常見於加入應出現在每個面板的**脈絡**資訊時。ggplot2 會做合理之事：缺失的分面變數被當作擁有*所有*值，因此該圖層會被畫在**每一個**面板。
+把帶狀標籤轉成水平只是小動作，卻讓標籤變得能讀。直排文字之所以是預設，只是因為它塞得下。
 
-```{r, echo=TRUE, warning=FALSE, out.width="48%", fig.align='center'}
-df1 <- data.frame(x = 1:3, y = 1:3, gender = c("f", "f", "m"))
-df2 <- data.frame(x = 2, y = 2)
-ggplot(df1, aes(x, y)) +
-  geom_point(data = df2, colour = "red", size = 2) +
+# 缺少分面變數
+
+## 沒有分面的圖層
+
+分面的作法，是依分面變數把每個圖層的資料切開。如果某個圖層的資料裡沒有這個變數，就沒有東西可切。
+
+`ggplot2` 會把缺少的變數當成取了*所有*的值，於是該圖層完整地畫在每一個面板上。這是刻意的設計，不是意外，也是把同一份脈絡放進所有面板的標準手法。
+
+```{r}
+#| fig.height: 2.6
+#| out.width: 45%
+observations <- data.frame(x = 1:3, y = 1:3, gender = c("f", "f", "m"))
+reference <- data.frame(x = 2, y = 2)
+
+ggplot(observations, aes(x, y)) +
+  geom_point(data = reference, colour = "red", size = 3) +
   geom_point() +
   facet_wrap(~gender)
 ```
 
-來自 `df2` 的單一紅點出現在兩個面板中。
+---
 
-## 分組 vs. 分面
+`reference` 沒有 `gender` 這一欄，所以它那個點在兩個面板裡都被畫出來。來自 `observations` 的黑點則照常被切開。
 
-分面是用美學（顏色、形狀、大小）區分群組的替代方案。取捨在於*位置*：
+把這條規則記起來。這一章後面的標註技巧，全都只是刻意利用這個行為，作法就是餵給某個圖層一份拿掉分面變數的資料。
 
-- **分組**——群組彼此靠近、可能重疊；小差異容易看見。
-- **分面**——每個群組各佔一面板、無重疊；當群組重疊嚴重時很好，但小差異較難察覺。
+# 分組與分面
 
-```{r, echo=TRUE, warning=FALSE, out.width="40%", fig.align='center'}
+## 同一個變數的兩種畫法
+
+一個類別變數可以當成美學進圖，也可以當成分面進圖。差別在於位置。
+
+**分組**把所有東西留在同一個面板裡。各組彼此靠近，小差異很容易看出來。代價是重疊。一旦各組疊在一起，你就看不出底下是什麼。
+
+**分面**給每一組自己的面板。沒有重疊，每一組的形狀都很清楚。代價是距離。眼睛得移動，而人眼很不擅長把一個位置記著帶走。
+
+---
+
+```{r}
+#| fig.height: 3.0
 set.seed(1)
-df <- data.frame(x = rnorm(120, c(0, 2, 4)), y = rnorm(120, c(1, 2, 1)),
-                 z = letters[1:3])
-a <- ggplot(df, aes(x, y)) + geom_point(aes(colour = z))      # 分組
-b <- ggplot(df, aes(x, y)) + geom_point() + facet_wrap(~z)    # 分面
+clusters <- data.frame(
+  x = rnorm(120, c(0, 2, 4)), y = rnorm(120, c(1, 2, 1)), group = letters[1:3]
+)
+
+ggplot(clusters, aes(x, y)) + geom_point(aes(colour = group)) |
+  ggplot(clusters, aes(x, y)) + geom_point() + facet_wrap(~group)
 ```
 
 ---
 
-```{r, echo=TRUE, warning=FALSE, out.width="40%", fig.align='center'}
-library(patchwork)
-(a|b)
-```
+這三組只有些微重疊，所以分組獲勝。左邊三團的相對位置一望即知，右邊則得靠座標軸把它重建出來。
 
+把情況反過來，重疊嚴重或組別多達十幾個，分面就會獲勝。沒有一條規則能事先幫你決定。兩張都畫，成本不過多一行。
+
+## 為分面圖加上標註
+
+分面圖只要讓每個面板帶上一點能連回整體的東西，就會好讀很多。上一節那個規則正好派上用場。
+
+例如各組的平均。先算出來，再把分組的欄位改名，讓這個摘要圖層不再擁有分面變數。
+
+```{r}
+cluster_means <- clusters |>
+  group_by(group) |>
+  summarise(x = mean(x), y = mean(y)) |>
+  rename(centre = group)
+```
 
 ---
 
-分面比較往往受益於**標註**。一個有用的技巧是把所有資料以灰色放在每個面板的背景，使每個子集都對照整體來看：
-
-```{r, echo=TRUE, warning=FALSE, out.width="55%", fig.align='center'}
-df2 <- dplyr::select(df, -z)
-ggplot(df, aes(x, y)) +
-  geom_point(data = df2, colour = "grey70") +
-  geom_point(aes(colour = z)) +
-  facet_wrap(~z)
+```{r}
+#| fig.height: 3.0
+#| out.width: 62%
+ggplot(clusters, aes(x, y)) +
+  geom_point() +
+  geom_point(data = cluster_means, aes(colour = centre), size = 4) +
+  facet_wrap(~group)
 ```
+
+---
+
+三個平均都出現在每一個面板裡。現在每個面板都能告訴你，自己這一組相對於另外兩組站在哪裡，而這正是分面平常會丟掉的比較。
+
+要是那一欄還叫 `group`，每個面板就只會畫到一個平均，這張圖也就沒有用了。
+
+---
+
+另一個標準的標註，是在每個面板背後鋪一層灰色的完整資料。
+
+```{r}
+#| fig.height: 3.0
+#| out.width: 62%
+backdrop <- select(clusters, -group)
+
+ggplot(clusters, aes(x, y)) +
+  geom_point(data = backdrop, colour = "grey70") +
+  geom_point(aes(colour = group)) +
+  facet_wrap(~group)
+```
+
+---
+
+把 `group` 這一欄拿掉，正是襯底能出現在每個面板的原因。三個面板裡的灰點，都是同樣那 120 筆觀測。
+
+現在每個子集都是對照著整體在看。面板還是面板，但讀者不必一邊看這一格、一邊記著另外兩格。這只要一行，幾乎值得加在任何分面圖上。
 
 # 連續變數
 
-## 對連續變數分面
+## 先離散化
 
-要對連續變數分面，你必須先把它**離散化**。ggplot2 提供三個輔助函式：
+連續變數有多少筆觀測就有多少個值，所以不能直接拿來分面。你得先把它切成幾個箱。`ggplot2` 提供三個輔助函式。
 
-| 輔助函式 | 行為 |
+| 輔助函式 | 切法 |
 |---|---|
-| `cut_interval(x, n)` | `n` 個等*長*的箱 |
-| `cut_width(x, width)` | 等*寬*的箱 |
-| `cut_number(x, n)` | `n` 個等*數量*的箱 |
+| `cut_width(x, width)` | 依你指定的寬度切箱 |
+| `cut_interval(x, n)` | 切成 `n` 個等長的箱 |
+| `cut_number(x, n)` | 切成 `n` 個觀測數相同的箱 |
 
-```{r, echo=TRUE, warning=FALSE, out.width="32%", fig.align='center'}
-mpg2$disp_w <- cut_width(mpg2$displ, 1)
-mpg2$disp_i <- cut_interval(mpg2$displ, 6)
-mpg2$disp_n <- cut_number(mpg2$displ, 6)
-plot <- ggplot(mpg2, aes(cty, hwy)) + geom_point() + labs(x = NULL, y = NULL)
-a <- plot + facet_wrap(~disp_w, nrow = 1)
-b <- plot + facet_wrap(~disp_i, nrow = 1)
-c <- plot + facet_wrap(~disp_n, nrow = 1)
-```
-
-注意：分面公式可以即時計算變數，例如 `facet_wrap(~cut_width(displ, 1))`；不過先建立離散化後的變數，往往能讓標籤更整潔。
+三者回答的是不同的問題。等寬與等長的切法讓 x 軸維持誠實，每箱有多少筆就是多少筆。等數量的切法讓每個面板同樣可靠，扭曲的則是座標軸。
 
 ---
 
-```{r, echo=TRUE, warning=FALSE, out.width="32%", fig.align='center'}
-library(patchwork)
-(a|b|c)
+```{r}
+mpg2$disp_width <- cut_width(mpg2$displ, 1)
+mpg2$disp_interval <- cut_interval(mpg2$displ, 6)
+mpg2$disp_number <- cut_number(mpg2$displ, 6)
 ```
+
+先把變數建出來，是值得養成的習慣。現行版本的 `ggplot2` 也會計算寫在公式裡的呼叫，例如 `facet_wrap(~cut_width(displ, 1))`，但整串呼叫會原封不動變成面板的標籤。
+
+---
+
+```{r}
+#| fig.height: 3.2
+#| out.width: 82%
+panel <- ggplot(mpg2, aes(cty, hwy)) + geom_point() + labs(x = NULL, y = NULL)
+
+(panel + facet_wrap(~disp_width, nrow = 1)) /
+  (panel + facet_wrap(~disp_interval, nrow = 1))
+```
+
+---
+
+`cut_width(displ, 1)` 得到五個面板，每公升一個。`cut_interval(displ, 6)` 得到六個等長的面板，在這裡大約是每個 0.9 公升。
+
+兩種切法的頭尾面板都幾乎是空的，因為排氣量很小與很大的車都很少。這是對分布誠實的呈現，卻是對版面很差的利用。
+
+---
+
+```{r}
+#| fig.height: 2.4
+#| out.width: 82%
+panel + facet_wrap(~disp_number, nrow = 1)
+```
+
+等數量的切法把每個面板都填滿了。代價是座標軸不再等距，於是一個面板看起來散不散，現在取決於它那一箱剛好有多寬。
 
 ## 練習
 
-1. 顯示鑽石 `price` 在 `cut` 與 `carat` 條件下的分布。試試以 `cut` 分面、以 `carat` 分組，再反過來。你偏好哪個？為什麼？
+1.  用 `diamonds` 畫 `depth` 對 `table`，依 `cut` 分面，一次用預設尺度，一次加上 `scales = "free"`。哪一個版本能說服讀者「有一種切工的行為和其他不同」？另一個版本又藏起了什麼？
 
-2. 比較各鑽石 `color` 的 `price` 與 `carat` 關係。是什麼讓群組難以比較？在此分組好還是分面好？
+2.  取 `diamonds` 的一個樣本，用 `facet_grid()` 依 `cut` 與 `color` 分面。有沒有哪些面板是空的或幾乎是空的？請說明這裡的空面板是關於鑽石的事實，還是你抽樣造成的意外。
 
-3. 為什麼 `facet_wrap()` 通常比 `facet_grid()` 更有用？
+3.  把 `mpg2` 的 `drv` 放在列、`cyl` 放在欄，再把兩側對調。哪一個版本在寬螢幕上比較好讀？各自讓哪一種比較變得容易？
 
 ---
 
-4. 重現一張依 `class` 分面 `mpg2`、同時疊上一條對*整個*資料集配適的單一平滑曲線的圖。（提示：給平滑圖層一個不含分面變數的資料集。）
+4.  分別用 `cut_number(displ, 4)` 與 `cut_width(displ, 1.5)` 切 `displ`，再依各自的結果為 `cty` 對 `hwy` 的散佈圖分面。數一數兩個版本中最空的那個面板各有幾輛車。若要跨面板比較斜率，你會選哪一種切法？為什麼？
 
-5. 用 `facet_grid()` 搭配 `space = "free"`，繪製 `cty` 對重排後的 `model`、依 `manufacturer` 分組。為什麼比例式間距在此有幫助？
+5.  把 `mpg2` 依 `class` 分面，並在每個面板上加一條以*整筆*資料配適的 `geom_smooth()`。（給平滑圖層一份拿掉 `class` 的資料副本。）指出至少一個偏離整體趨勢的車型，並說明偏離的方向。
 
-6. 用 `cut_width()`、`cut_interval()`、`cut_number()` 三種方式離散化 `displ`，再依各方式分面。面板內容有何不同？
+6.  把 `economics_long` 那張圖改成 `scales = "fixed"` 重畫。描述發生了什麼事，再說出在什麼條件下，自由尺度就不只是方便、而是必要。
 
-7. 在分面圖上示範「所有資料以灰色作背景」的標註技巧。為什麼它有助於跨面板比較？
+7.  在依 `class` 分面的 `mpg2` 圖上加入灰色襯底的技巧。用一句話說明襯底讓你看到了什麼，是單純的分面圖看不到的。
+
+## 重點回顧
+
+-   分面買到的是空間，付出的是距離。這一章其餘的內容，都是在處理這筆交易。
+
+-   `facet_wrap()` 捲一個變數，只畫出現過的組合。`facet_grid()` 交叉兩個變數，把所有組合都畫出來，包括空的面板。
+
+-   固定尺度讓你比較面板，自由尺度讓你讀懂一個面板。要刻意去選，因為採用預設也是一種選擇。
+
+-   `space = "free"` 依各列各欄自己的範圍決定大小，這正是水準數不均的類別軸所需要的。
+
+-   某個圖層的資料若缺少分面變數，它就會被畫在每一個面板上。各組平均與灰色襯底，都是刻意運用這條規則的結果。
+
+-   連續變數要先切箱才能分面。等寬、等長與等數量三種切法，各自扭曲了不同的東西。
 
 ## 版權聲明
 
--   **版權聲明。** 本教材改編自 [**ggplot2: Elegant Graphics for Data Analysis (3e)**](https://ggplot2-book.org/facet.html)。所有權利均由原作者與出版者保留。
+-   **來源。** 這份投影片依循 [**ggplot2: Elegant Graphics for Data Analysis (3e)**](https://ggplot2-book.org/facet.html)（Hadley Wickham、Danielle Navarro、Thomas Lin Pedersen 著）的架構與教學順序。其中的說明、範例與練習題皆為本課程重新撰寫，若有錯誤是我的責任，與原書無關。
 
--   **僅供非商業用途。** 本教材嚴格限定用於教育目的，不得用於商業獲利。
+-   **著作權。** 原書的一切權利由原作者與出版者保留。鼓勵同學直接閱讀原書，該書在網路上免費公開。
 
--   **適當標註出處。** 任何對本教材的重製、散布或使用，都必須適當標註原始出處。
+-   **僅限非商業用途。** 本教材僅供教學使用，不得用於營利。
 
+-   **出處標示。** 任何重製或散布，都必須同時標明原書與本課程。

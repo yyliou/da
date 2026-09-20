@@ -36,71 +36,92 @@ include-after-body:
     </script>
 ---
 
-```{r setup, include=FALSE}
+```{r}
+#| label: setup
+#| include: false
 library(ggplot2)
+library(patchwork)
+library(tidygraph)
+library(ggraph)
+library(dplyr)
 library(showtext)
 
-# 載入中文字型，讓圖內中文正常顯示
 font_add_google("Noto Sans TC", "noto")
 showtext_auto()
-theme_update(text = element_text(family = "noto"))
+theme_set(theme_grey(base_family = "noto"))
 
-knitr::opts_chunk$set(fig.align = "center")
+options(tibble.print_min = 4, tibble.print_max = 4)
+
+knitr::opts_chunk$set(
+  echo = TRUE,
+  message = FALSE,
+  warning = FALSE,
+  fig.align = "center",
+  fig.width = 9,
+  fig.height = 3.6,
+  out.width = "72%"
+)
 ```
 
 # 網路
 
-## 網路
+## 網路在課程中的位置
 
-和地圖一樣，網路資料也占據了資料視覺化版圖中一個專門的角落。空間資料主要需要處理地圖投影，而網路資料則引入一種全然不同的資料結構*以及*一整套全然不同的視覺慣用語。
+網路資料是本課程第二個專門的角落。第六章的地圖只多出一個觀念，也就是投影。網路要多
+出兩個：一種不是表格的資料結構，以及一整套其他章節都用不到的圖形。
 
-ggplot2 並未原生支援網路視覺化。本章示範如何使用 **ggraph** 套件（<https://ggraph.data-imaginist.com>）——目前最完整、且與 ggplot2 相容的解決方案。提供相關功能的其他套件包括：
-
-- `geomnet`、`ggnetwork` 與 `GGally`——用於一般的網路圖。
-- `ggtree` 與 `ggdendro`——專門用於樹與樹狀圖的視覺化。
+`ggplot2` 本身畫不出網路。補上這一塊的套件是 `ggraph`
+（<https://ggraph.data-imaginist.com>），本章從頭到尾都用它。
 
 ---
 
-**本章路線圖**
+還有其他套件處理類似的工作。
 
-- **§7.1**——網路資料的結構與 `tidygraph` 操作 API。
-- **§7.2**——用 `ggraph` 視覺化網路：布局、節點 geoms、邊 geoms 與分面。
-- **§7.3**——進一步資源的指引。
+-   `geomnet`、`ggnetwork` 與 `GGally` 畫一般的網路圖。
+
+-   `ggtree` 與 `ggdendro` 專攻樹與樹狀圖。
+
+**第七章要談的內容**
+
+-   網路資料是什麼，以及 `tidygraph` 怎麼存放與操作它。
+
+-   `ggraph` 怎麼把它畫出來：布局、節點 geom、邊 geom、分面。
+
+-   後續可以往哪裡讀下去。
+
+以下的範例假設 `tidygraph`、`ggraph` 與 `dplyr` 都已安裝並載入。
 
 # 什麼是網路資料？
 
-## 什麼是網路資料？
+## 節點與邊
 
-以數學術語而言，**圖（graph）**（或**網路，network**）是一種由兩個元素組成的資料結構：
+網路，也叫做圖，裡面只有兩種東西。
 
-- **節點（nodes）**（也稱為*頂點，vertices*）——被建模的實體（人、基因、網頁……）。
-- **邊（edges）**（也稱為*連結，links*）——連接節點對的關係（友誼、共同表現、超連結……）。
+-   **節點**（node，又稱 vertex）是被描述的個體。人、基因、網頁、顏色。
 
-節點與邊都可能帶有額外的屬性。邊還可額外分類為：
+-   **邊**（edge，又稱 link）是節點兩兩之間的關係。
 
-- **有向（directed）**——關係有明確的來源與目標（例如「為……之子」並不對稱）。
-- **無向（undirected）**——關係是對稱的（例如互相的友誼）。
+兩者都可以帶自己的資料。節點可以有年齡與職稱，邊可以有權重與日期。
 
----
-
-**為何網路資料對 ggplot2 是個挑戰**
-
-網路資料無法自然地被表示為單一個矩形資料框，而那正是 ggplot2 背後的基本假設。它至少需要*兩*個彼此相關的表——一個給節點、一個給邊。`tidygraph` 套件透過提供一個雙表結構以及一個與 dplyr 相容的 API 來解決這點。`ggraph` 建立在 `tidygraph` 之上，為網路提供一套完整的圖形文法。
-
-## 整潔的網路操作 API
-
-`tidygraph` 最好被理解為一個**用於網路資料的 dplyr 介面**。它公開了分析者已經熟悉的相同動詞（`mutate()`、`filter()`、`arrange()` 等），但把它們套用到一個圖的節點表或邊表上。
-
-下面的例子用 Erdős–Rényi 抽樣模型（`play_gnp()`）建構一個隨機有向圖，為每個節點指派一個隨機的類別標籤，並依各邊來源節點的標籤把邊排序：
+邊分成有向與無向。友誼通常被當成對稱的，所以它的邊是無向的。「是某人的小孩」並不對
+稱，所以它的邊要從一個節點指向另一個節點。
 
 ---
 
-```{r,echo=T,warning=FALSE,message=FALSE,out.width="80%",fig.align='center'}
-library(tidygraph)
-library(ggraph)
-library(ggplot2)
-library(dplyr)
+**為什麼一個資料框不夠用**
 
+`ggplot2` 假設資料是單一個矩形的表。網路塞不進去。節點與邊的列數不同、屬性也不同，
+而且邊的表要靠指向節點表的某幾列才有意義。
+
+所以你需要兩個互相知道對方存在的表。`tidygraph` 提供的正是這個，而 `ggraph` 就蓋在
+它上面。
+
+## 圖的 dplyr 介面
+
+`tidygraph` 把兩個表放在同一個物件裡，讓你用已經熟悉的 dplyr 動詞去操作其中任一
+個。`activate()` 決定接下來的動詞作用在哪一個表上。同一時間只有一個表是作用中的。
+
+```{r}
 set.seed(42)
 graph <- play_gnp(n = 10, p = 0.2) |>
   activate(nodes) |>
@@ -111,85 +132,93 @@ graph <- play_gnp(n = 10, p = 0.2) |>
 
 ---
 
-```{r,echo=T,warning=FALSE,message=FALSE,out.width="80%",fig.align='center'}
+`play_gnp()` 依 Erdős–Rényi 模型抽一個隨機圖：十個節點，每一條可能的有向邊都以 0.2
+的機率出現。舊的教材把同一個函式叫做 `play_erdos_renyi()`，它還能用，但從
+`tidygraph` 1.3.0 起已經被標為棄用。
+
+```{r}
 graph
 ```
 
 ---
 
-**所介紹的關鍵函式**
+**跨表取值**
 
-- `activate(nodes)` / `activate(edges)`——切換「作用中」的脈絡，使後續的 dplyr 動詞分別作用於節點表或邊表。一次只能有一個表是作用中的。
+上面的 `arrange()` 是依「邊的起點節點」的屬性把邊排序。它辦得到，靠的是 `.N()`。
 
-- `.N()`——在邊脈絡的 `mutate()` 或 `filter()` 內，`.N()` 提供對當前圖之*節點*資料框的讀取存取。這讓邊屬性能參照節點屬性（例如依各邊來源節點的某個性質把邊排序）。
+-   `.N()` 回傳節點表。在邊是作用中的時候用它。
 
-- `.E()`——在節點脈絡中工作時，提供對*邊*資料框的讀取存取。
+-   `.E()` 回傳邊表。在節點是作用中的時候用它。
 
-- `.G()`——提供對整個圖物件的存取。
+-   `.G()` 回傳整個圖。
+
+`from` 與 `to` 存的是兩個端點在節點表裡的列號，所以 `.N()$class[from]` 就是每條邊起
+點節點的 `class`。
 
 ## 轉換
 
-網路資料以許多格式出現。`tidygraph` 提供 `as_tbl_graph()`，把最常見的 R 網路物件轉換成統一的 `tbl_graph` 格式。
+網路資料會用產生它的那個套件偏好的格式出現。`as_tbl_graph()` 能把其中大部分轉成
+`tbl_graph`。
 
-**轉換一個邊清單資料框：**
+最常見的起點是邊清單。`ggraph` 內附的 `highschool` 記錄了某高中男生在 1957 年與 1958
+年分別提名了哪些人當朋友。
 
-來自 `ggraph` 的 `highschool` 資料集記錄了某高中男孩在兩個學年（1957 與 1958）間的友誼提名，儲存為一個三欄的邊清單：
-
-```{r,echo=T,warning=FALSE,message=FALSE}
+```{r}
 data(highschool, package = "ggraph")
 head(highschool)
 ```
 
 ---
 
-```{r,echo=T,warning=FALSE,message=FALSE}
+```{r}
 hs_graph <- as_tbl_graph(highschool, directed = FALSE)
-```
-
----
-
-```{r,echo=T,warning=FALSE,message=FALSE}
 hs_graph
 ```
 
 ---
 
-**轉換一個階層式分群的結果：**
+第三欄在轉換中保留下來了。`year` 描述的是「這次提名」而不是任何一個男生，所以
+`tidygraph` 把它掛在邊表上。輸入裡多出來的欄位都是這樣處理的。
 
-`as_tbl_graph()` 也處理 `hclust()` 的輸出，自動擷取節點層級的屬性，例如 `label`、`leaf`（葉節點）狀態與連結 `height`（高度）：
-
-```{r,echo=T,warning=FALSE,message=FALSE}
-luv_clust <- hclust(dist(luv_colours[, 1:3]))
-luv_graph <- as_tbl_graph(luv_clust)
-```
+描述那幾行也要讀。70 個節點上有 506 條邊，而且這個物件是多重圖，因為同一對男生可能
+被連起來兩次，一年一次。
 
 ---
 
-```{r,echo=T,warning=FALSE,message=FALSE}
+**分群結果也是一個圖**
+
+`hclust()` 回傳一棵樹，而樹就是圖。`as_tbl_graph()` 知道怎麼讀它。
+
+```{r}
+luv_clust <- hclust(dist(luv_colours[, 1:3]))
+luv_graph <- as_tbl_graph(luv_clust)
 luv_graph
 ```
 
 ---
 
-在轉換時，`tidygraph` 會保留輸入資料中所有額外的欄位（例如 `highschool` 的 `year` 欄，以及分群結果的 `label` 與 `leaf` 欄），並自動把它們附加為節點或邊的屬性。
+節點表多出了四個欄，而它們從來不在距離矩陣裡。`height` 是合併的高度，`leaf` 標出原始
+的觀測值，`label` 帶著它們的名稱，`members` 數的是每個節點底下有幾片葉子。
+
+沒有人要求這些欄位。是轉換過程自己從 `hclust` 物件裡把它們拆出來的，這也是結果可以
+馬上拿去畫的原因。
 
 ## 演算法
 
-`tidygraph` 最強大的特色之一，是它整合的**圖演算法**函式庫。這些包括：
+`tidygraph` 附帶一整套圖演算法，依它們回答的問題分成幾類。
 
-- **中心性（centrality）**——節點重要性的量度（例如度數、中介、PageRank、特徵向量）。
-- **排序（ranking）**——把連結良好的節點安排在彼此鄰近的順序。
-- **分組／社群偵測**——依邊的密度把節點劃分成群集。
+-   **中心性**問的是哪些節點重要。度數、中介、PageRank、特徵向量。
 
-所有演算法函式都被設計成在 **`mutate()` 內部**呼叫。它們回傳一個長度與順序都和作用中節點表或邊表相符的向量，並隱含地推斷圖的脈絡——不需要把圖或節點索引當作引數傳入。
+-   **排序**把節點排成一個順序，讓連結緊密的節點彼此靠近。
+
+-   **分組**用邊的密度把節點切成幾個社群。
+
+它們都被設計成在 `mutate()` 裡面呼叫。它們不收圖當引數，自己判斷脈絡，回傳的向量長度
+剛好等於作用中那個表的列數。
 
 ---
 
-**範例：PageRank 中心性**
-
-下面的程式碼為 `graph` 的節點表加上一個用 PageRank 演算法計算的 `centrality` 欄，並依中心性遞減把節點排序：
-
-```{r,echo=T,warning=FALSE,message=FALSE}
+```{r}
 graph |>
   activate(nodes) |>
   mutate(centrality = centrality_pagerank()) |>
@@ -198,66 +227,114 @@ graph |>
 
 ---
 
-由於演算法在 `mutate()` 內部以惰性方式求值，它們也可直接在 `ggraph` 的 `aes()` 呼叫內被調用——讓繪圖時能即時計算，而不必修改底層的圖物件。
+演算法只有在外層的動詞執行時才會跑。這就是為什麼同樣的呼叫也能寫在 `aes()` 裡面。你
+可以直接用中介中心性替節點上色，而不必先加一個中介中心性的欄位，下一節就會這樣做。
+
+本章只用到這個套件的一小部分。完整的函式與演算法清單在
+<https://tidygraph.data-imaginist.com>。
+
+## 練習
+
+1.  先設一個 seed，用 `play_gnp(n = 40, p = 0.08)` 建一個圖。把
+    `centrality_degree()` 與 `centrality_betweenness()` 都加進節點表。兩種量度下排第
+    一的是同一個節點嗎？用一句話說明各自獎勵的是什麼。
+
+2.  把 `hs_graph` 的邊設為作用中，數一數每個 `year` 各有多少次提名。接著只留下 1958
+    年的邊，回報有幾個男生最後一條邊都沒有。
+
+3.  在 `graph` 的邊是作用中的情況下，加一個邏輯欄 `same_class`，當兩個端點的 `class`
+    相同時為 `TRUE`。你會用到 `.N()` 兩次。有多少比例的邊落在同一類內？這和隨機圖該有
+    的結果一致嗎？
 
 ---
 
-**`tidygraph` 的進一步資源**
+4.  數一數 `luv_graph` 的葉節點與內部節點各有幾個。用「$k$ 片葉子的二元合併樹有
+    $k - 1$ 個內部節點」這條規則檢查你的答案。
 
-本節僅對 `tidygraph` 提供簡短的入門。所有可用函式與演算法的完整概覽可見於 <https://tidygraph.data-imaginist.com>。
+5.  把 `highschool` 改用 `directed = TRUE` 再轉換一次，並把印出來的描述和 `hs_graph`
+    的比較。哪一行變了？這個變化說明了一對男生的兩次提名被怎麼處理？
+
+6.  對 `hs_graph` 跑 `group_louvain()` 與 `group_infomap()`，再用 `table()` 把兩種劃分
+    交叉列表。它們一致嗎？用一句話說明兩個社群偵測演算法不一致代表什麼。
 
 # 視覺化網路
 
-## 視覺化網路
+## 位置本身沒有意義
 
-`ggraph` 坐落在 `tidygraph` 與 `ggplot2` 兩者之上，把圖形文法擴展到網路資料。雖然它的 API 刻意地令人熟悉，但在一個重要面向上，它與標準的 ggplot2 用法不同：大多數網路視覺化**不**把變數直接映射到 `x` 與 `y` 美學。
+`ggraph` 蓋在 `tidygraph` 與 `ggplot2` 之上，把完整的圖形文法帶給網路資料。開始之前，
+有一個習慣得先放掉。
 
-取而代之的是，節點的位置由一個**布局演算法（layout algorithm）**決定，該演算法利用圖的拓樸來指派（往往在數學上是任意的）`x` 與 `y` 座標。這些位置傳達的是結構關係——連通性、階層、群集——而非任何被量測變數的值。
+在散佈圖裡，`x` 與 `y` 是你挑的變數。在網路圖裡，它們幾乎從來不是變數。**布局**
+（layout）演算法讀的是圖的拓樸結構，然後替每個節點傳回一組座標。
 
-## 設定視覺化
+所以位置承載的是結構，不是量測值。兩個節點被畫得靠近，代表它們在網路裡靠近。問 x 軸
+是什麼意思，是問錯了問題。
 
-ggraph 圖以 `ggraph()` 而非 `ggplot()` 初始化。其函式簽章為：
+## 開始一張圖
 
-```{r,echo=T,eval=FALSE}
-ggraph(graph, layout = "...", ...)
+網路圖的起手式是 `ggraph()`，不是 `ggplot()`。
+
+```{r}
+#| eval: false
+ggraph(graph, layout = "stress", ...)
 ```
 
-- **`graph`**——一個 `tbl_graph`，或任何 `as_tbl_graph()` 能轉換的物件。
-- **`layout`**——一個命名內建布局的字串，或一個接受 `tbl_graph`、並回傳至少含 `x` 與 `y` 欄（每節點一列）之資料框的自訂函式。
-- **`...`**——轉送給布局函式的額外引數。
+-   第一個引數是圖，或任何 `as_tbl_graph()` 轉得動的物件。
 
-若省略 `layout`，`ggraph` 會根據圖的類型選擇一個合理的預設。
+-   `layout` 是某個內建布局的名稱，或是一個接受 `tbl_graph`、回傳含 `x`、`y` 且列數
+    等於節點數之資料框的函式。
+
+-   其餘的引數都會轉給布局函式。它們在圖的脈絡中求值，所以可以直接寫欄位名稱。
+
+不寫 `layout`，`ggraph` 會替你挑一個。把那個結果當起點看待。
 
 ---
 
-**指定一個布局**
+**預設布局**
 
-下面三個例子分別示範：(1) 使用預設布局，(2) 明確指定一個命名的布局，以及 (3) 把邊的權重當作布局引數傳入：
-
-```{r,echo=T,warning=FALSE,message=FALSE,out.width="70%",fig.align='center'}
-# 預設布局（stress）
+```{r}
+#| fig-width: 5
+#| out-width: "45%"
 ggraph(hs_graph) +
   geom_edge_link() +
   geom_node_point()
 ```
 
+`geom_edge_link()` 把每條邊畫成直線，`geom_node_point()` 把每個節點畫成點。兩者後面
+都會詳談。
+
 ---
 
-```{r,echo=T,warning=FALSE,message=FALSE,out.width="70%",fig.align='center'}
-# 明確的布局：DrL 力導向
+**指定布局的名稱**
+
+```{r}
+#| fig-width: 5
+#| out-width: "45%"
 ggraph(hs_graph, layout = "drl") +
   geom_edge_link() +
   geom_node_point()
 ```
 
+DrL 是為大型圖設計的力導向布局。同一份資料，不同的圖。
+
 ---
 
-```{r,echo=T,warning=FALSE,message=FALSE,out.width="70%",fig.align='center'}
-# 帶邊權重的布局；邊的 alpha 編碼權重
+**傳引數給布局**
+
+多出來的引數會送進布局函式。`stress` 布局接受邊的權重，而權重大的邊會把兩端的節點拉
+得更近。
+
+```{r}
 hs_graph <- hs_graph |>
   activate(edges) |>
   mutate(edge_weights = runif(n()))
+```
 
+---
+
+```{r}
+#| fig-width: 5
+#| out-width: "45%"
 ggraph(hs_graph, layout = "stress", weights = edge_weights) +
   geom_edge_link(aes(alpha = edge_weights)) +
   geom_node_point() +
@@ -266,50 +343,54 @@ ggraph(hs_graph, layout = "stress", weights = edge_weights) +
 
 ---
 
-**關於布局選擇的告誡**
+**布局會騙人**
 
-網路布局以其製造出結構視覺印象——群集、階層或密集樞紐——的能力而著稱，而那些印象可能並不反映資料中的真實型態。相同的圖在不同布局下可能看起來截然不同。在為出版定下一個布局之前，務必探索多個布局，並對只在單一布局中出現的表面型態抱持懷疑。
+布局是把座標「造」出來的。不同演算法造出不同的座標，同一個網路在某個布局下看起來群集
+分明，在另一個布局下卻均勻散開。
+
+只在一個布局裡出現的結構，是演算法的性質，不是資料的性質。相信一張圖之前，先多跑幾個
+布局。這是網路圖誤導讀者最常見的方式，而且很容易在無意間犯下。
+
+## 環狀布局
+
+有幾個布局有環狀的版本。要打開它，是在布局裡寫 `circular = TRUE`，而不是用
+`coord_polar()`。
+
+差別很重要。`circular = TRUE` 只把節點移到圓環上，邊不動。`coord_polar()` 會連邊一起
+彎掉，而那幾乎不會是你要的。
 
 ---
 
-**環狀化**
-
-某些布局支援 `circular = TRUE` 引數，把節點安排成環狀而非平坦的平面。在 ggraph 中達成這點的正確方式是透過布局參數，**而非**透過 `coord_polar()`。使用 `coord_polar()` 會在重新定位節點之餘，也把*邊*彎曲，而這幾乎從不是我們想要的：
-
----
-
-```{r,echo=T,warning=FALSE,message=FALSE,out.width="65%",fig.align='center'}
-library(patchwork)
-
-p1 <- ggraph(luv_graph, layout = "dendrogram", circular = TRUE) +
+```{r}
+#| fig-height: 4.5
+#| out-width: "62%"
+ring <- ggraph(luv_graph, layout = "dendrogram", circular = TRUE) +
   geom_edge_link() +
-  coord_fixed() +
-  ggtitle("circular = TRUE（正確）")
-
-p2 <- ggraph(luv_graph, layout = "dendrogram") +
+  coord_fixed()
+bent <- ggraph(luv_graph, layout = "dendrogram") +
   geom_edge_link() +
   coord_polar() +
-  scale_y_reverse() +
-  ggtitle("coord_polar()（邊被彎曲——應避免）")
+  scale_y_reverse()
 
-p1 | p2
+ring + bent
 ```
 
-## 繪製節點
+## 畫節點
 
-ggraph 中所有繪製節點的 geoms 都共用 `geom_node_` 前綴。主力是 `geom_node_point()`，它把每個節點呈現為一個點——概念上類似 `geom_point()`，但有三個所有節點與邊 geoms 都共有的重要差異：
+畫節點的 geom 都以 `geom_node_` 開頭，其中用得最多的是 `geom_node_point()`。它表面上
+很像 `geom_point()`，但有三個不同，而這三個不同對所有節點與邊的 geom 都成立。
 
-1. **`x` 與 `y` 是隱含的**——節點位置由布局設定，不需要在 `aes()` 中指定。
-2. **`filter` 美學**——一個邏輯美學，當設為 `FALSE` 時會抑制特定節點的繪製，而不把它們從邊所使用的圖結構中移除。
-3. **在 `aes()` 內呼叫演算法**——任何 `tidygraph` 演算法都可直接在 `aes()` 內呼叫，並會在被視覺化的圖上求值。這使得快速迭代成為可能，而不必修改底層資料。
+1.  `x` 與 `y` 來自布局。你不需要、也不應該去映射它們。
+
+2.  `filter` 美學可以把個別節點關掉。它們仍然留在圖裡，所以邊不受影響。
+
+3.  任何 `tidygraph` 演算法都能寫在 `aes()` 裡面，並在正在被畫的那個圖上求值。
 
 ---
 
-**範例：依中心性篩選並為節點上色**
-
-下面的圖呈現 `hs_graph`，只顯示連結多於 2 個的節點（用 `centrality_degree()` 篩選），並依可見節點的權力中心性為它們上色：
-
-```{r,echo=T,warning=FALSE,message=FALSE,out.width="70%",fig.align='center'}
+```{r}
+#| fig-width: 5
+#| out-width: "45%"
 ggraph(hs_graph, layout = "stress") +
   geom_edge_link() +
   geom_node_point(
@@ -321,49 +402,62 @@ ggraph(hs_graph, layout = "stress") +
 
 ---
 
-**專門的節點 geoms**
+被提名兩次以下的男生藏了起來，其餘的依權力中心性上色。這兩個量在 `hs_graph` 裡都不
+存在，都是在畫圖的當下才算出來的。
 
-除了 `geom_node_point()`，ggraph 還提供布局專屬的節點 geoms。例如，當所選布局是 `"treemap"` 時使用 `geom_node_tile()`——在此脈絡下，每個節點被呈現為一個矩形方塊，其面積與它在階層中的權重成正比：
+這也是為什麼在這裡反覆嘗試很便宜。換一個中心性量度只要改一個字，圖物件本身完全不用
+動。
 
-```{r,echo=T,warning=FALSE,message=FALSE,out.width="70%",fig.align='center'}
+---
+
+**綁定特定布局的節點 geom**
+
+有些節點 geom 只有配上特定布局才有意義。樹狀圖（treemap）是由一層層的矩形組成的，所以
+它需要 `geom_node_tile()`。
+
+```{r}
+#| fig-width: 5
+#| out-width: "45%"
 ggraph(luv_graph, layout = "treemap") +
   geom_node_tile(aes(fill = depth))
 ```
 
-## 繪製邊
+## 畫邊
 
-邊 geoms 共用 `geom_edge_` 前綴，並提供比節點 geoms 多得多的變化，反映了把兩個實體之間的連結加以呈現的眾多方式。
+邊的 geom 以 `geom_edge_` 開頭，數量遠比節點的 geom 多。要把兩個點連起來，方法實在太
+多了。
 
----
+每一種邊的 geom 都有三個版本。
 
-**每個邊 geom 的三種變體**
-
-ggraph 中每一種邊 geom 類型都存在三種變體，以一個數字後綴區分：
-
-| 變體   | 後綴   | 行為 |
-|--------|--------|------|
-| 標準   | （無） | 把每條邊分割成子段；支援沿邊的漸層 |
-| 簡單   | `0`    | 把邊畫成單一個基本元素；較快但不支援漸層 |
-| 內插   | `2`    | 在兩端點的值之間內插；以 `node.` 前綴存取端點節點屬性 |
+| 版本   | 例子                | 作用 |
+|--------|---------------------|-----------------------------------------------|
+| 標準   | `geom_edge_link()`  | 把每條邊切成許多小段，所以美學可以沿著邊變化 |
+| 簡單   | `geom_edge_link0()` | 一條邊只畫一個基本圖元。比較快，但不能有漸層 |
+| 內插   | `geom_edge_link2()` | 讓美學在兩端的值之間內插 |
 
 ---
 
-**`geom_edge_link()`——直線邊**
+**沿著邊的漸層**
 
-`geom_edge_link()` 是最常用的邊 geom。在其標準形式中，邊被內部細分，使其能沿長度有漸層。把 `after_stat(index)` 映射到 `alpha`，會產生從來源（透明）到目標（不透明）的方向性淡出：
+`after_stat(index)` 從起點的 0 走到終點的 1。把它映射到 `alpha`，不用箭頭也能看出方
+向。
 
-```{r,echo=T,warning=FALSE,message=FALSE,out.width="70%",fig.align='center'}
+```{r}
+#| fig-width: 5
+#| out-width: "45%"
 ggraph(graph, layout = "stress") +
   geom_edge_link(aes(alpha = after_stat(index)))
 ```
 
 ---
 
-**`geom_edge_link2()`——內插節點屬性**
+**在兩端之間內插**
 
-`2` 變體讓邊的顏色（或其他美學）能在兩端節點上某個屬性的值之間內插。節點屬性在 `aes()` 內以 `node.` 前綴存取：
+`2` 版本用 `node.` 前綴取得兩個端點節點的欄位，並在它們的值之間內插。
 
-```{r,echo=T,warning=FALSE,message=FALSE,out.width="70%",fig.align='center'}
+```{r}
+#| fig-width: 5
+#| out-width: "45%"
 ggraph(graph, layout = "stress") +
   geom_edge_link2(
     aes(colour = node.class),
@@ -372,53 +466,62 @@ ggraph(graph, layout = "stress") +
   )
 ```
 
-`node1.` 與 `node2.` 前綴（在標準與 `0` 變體中可用）分別提供對來源與目標節點屬性的存取，而 `node.`（用於 `2` 變體）則泛指當前正被內插的端點。
+---
+
+這幾個前綴值得記起來。
+
+-   在標準版與 `0` 版裡，`node1.` 與 `node2.` 分別給你起點與終點。
+
+-   在 `2` 版裡，`node.` 指的是當下正在內插的那一端。
+
+這套規則對每一種邊的 geom 都適用，不只 `geom_edge_link()`。
 
 ---
 
-**處理平行邊**
+**平行邊**
 
-當多條邊連接相同的節點對時（一個*多重圖，multigraph*），把它們畫成直線會使它們彼此堆疊、隱藏了重數。兩個 geoms 解決這點：
+`hs_graph` 在 70 個節點上有 506 條邊，因為同一對男生可能被連兩次。畫成直線時，一條邊
+會剛好蓋在另一條上面，重數就從圖裡消失了。
 
-- `geom_edge_fan()`——把平行邊展開成在兩節點間扇形散開的弧。
-- `geom_edge_parallel()`——把平行邊偏移成平行的直線。
+-   `geom_edge_fan()` 把平行的邊彎開成扇形。
+
+-   `geom_edge_parallel()` 把它們平移成幾條平行的直線。
 
 ---
 
-```{r,echo=T,warning=FALSE,message=FALSE,out.width="70%",fig.align='center'}
-p1 <- ggraph(hs_graph, layout = "stress") +
-  geom_edge_fan() + ggtitle("geom_edge_fan()")
+```{r}
+#| fig-height: 4.2
+#| out-width: "70%"
+fanned <- ggraph(hs_graph, layout = "stress") + geom_edge_fan()
+offset <- ggraph(hs_graph, layout = "stress") + geom_edge_parallel()
 
-p2 <- ggraph(hs_graph, layout = "stress") +
-  geom_edge_parallel() + ggtitle("geom_edge_parallel()")
-
-p1 | p2
+fanned + offset
 ```
 
-兩個 geoms 都會增加視覺雜亂，最好保留給相對小型的圖。
+兩者都會增加雜訊，所以留給小一點的圖用。
 
 ---
 
-**樹與樹狀圖的邊**
+**樹**
 
-對於像樹狀圖這樣的階層式布局，傳統的視覺風格使用直角連接器，而非直的對角線。`geom_edge_elbow()` 提供這點：
+依慣例，樹狀圖用直角的接頭而不是斜線。`geom_edge_elbow()` 做的就是這件事。
 
-```{r,echo=T,warning=FALSE,message=FALSE,out.width="70%",fig.align='center'}
+```{r}
+#| fig-height: 3.0
+#| out-width: "70%"
 ggraph(luv_graph, layout = "dendrogram", height = height) +
   geom_edge_elbow()
 ```
 
-產生曲線連接器的較平滑替代是 `geom_edge_bend()` 與 `geom_edge_diagonal()`。
+`geom_edge_bend()` 與 `geom_edge_diagonal()` 是圓滑版本。
 
----
+## 在節點周圍裁掉邊
 
-**在節點周圍裁剪邊**
+箭頭用來表示方向，但邊是一路畫到節點中心的，所以箭頭會被壓在點底下。
 
-當為邊加上方向性箭頭時，一個常見的問題出現了：箭頭被藏在節點點之下，因為邊一直被畫到節點的幾何中心。`start_cap` 與 `end_cap` 美學藉由在每個端點節點周圍定義一個**裁剪區域**來解決這點——邊在進入裁剪區之前就被終止。
-
-*沒有裁剪（箭頭被遮蔽）：*
-
-```{r,echo=T,warning=FALSE,message=FALSE,out.width="65%",fig.align='center'}
+```{r}
+#| fig-width: 5
+#| out-width: "42%"
 ggraph(graph, layout = "stress") +
   geom_edge_link(arrow = arrow()) +
   geom_node_point(aes(colour = class), size = 8)
@@ -426,92 +529,171 @@ ggraph(graph, layout = "stress") +
 
 ---
 
-*有裁剪（箭頭可見）：*
+`start_cap` 與 `end_cap` 在每個端點周圍設一塊裁切區。邊畫到邊界就停，箭頭因此落在空白
+處。
 
-```{r,echo=T,warning=FALSE,message=FALSE,out.width="65%",fig.align='center'}
+```{r}
+#| fig-width: 5
+#| out-width: "42%"
 ggraph(graph, layout = "stress") +
   geom_edge_link(
-    arrow     = arrow(),
+    arrow = arrow(),
     start_cap = circle(5, "mm"),
-    end_cap   = circle(5, "mm")
+    end_cap = circle(5, "mm")
   ) +
   geom_node_point(aes(colour = class), size = 8)
 ```
 
-`circle(5, "mm")` 定義一個以每個端點節點為中心、半徑 5 公釐的圓形裁剪區域。`circle()` 輔助函式由 ggraph 提供；其他幾何輔助函式（例如 `square()`、`ellipsis()`）也可用。
-
 ---
 
-**邊作為非線物件**
+`circle(5, "mm")` 是一塊實體尺寸固定的區域，所以圖被放大縮小時裁切範圍不會跟著變。半徑
+要自己配合節點的大小調。
 
-邊不一定要被呈現為線。在一張**矩陣圖**（也稱為鄰接矩陣圖）中，節點被隱含地沿兩軸放置，而邊則在其列–欄交點處顯示為方塊或點。`geom_edge_point()` 為矩陣布局實作這點：
+節點不是圓形時，還有 `square()`、`rectangle()` 與 `ellipsis()` 可用。
 
-```{r,echo=T,warning=FALSE,message=FALSE,out.width="70%",fig.align='center'}
+## 邊不一定是線
+
+用點與線來表示，只是一種慣例，不是網路圖的定義。在矩陣圖裡，節點沿著兩個軸排開，每條邊
+變成兩個端點交會處的一個記號。
+
+```{r}
+#| fig-width: 5
+#| out-width: "42%"
 ggraph(hs_graph, layout = "matrix", sort.by = node_rank_traveller()) +
   geom_edge_point()
 ```
 
-矩陣圖能擴展到比節點–連結圖大得多的圖，並且在揭示有序鄰接矩陣中的塊對角結構時特別有效。
+---
+
+列與欄的順序才是這張圖的重點。`node_rank_traveller()` 把相似的節點排在一起，密集的群
+因此被推成對角線上的方塊。
+
+而且在節點連線圖早已糾成一團毛球的規模下，矩陣圖還讀得下去。
 
 ## 分面
 
-分面對網路的價值，在概念上和對表格資料一樣高——而且理由大致相同：它讓我們能跨子集對相同結構做直接的視覺比較。然而，標準的 `facet_wrap()` 與 `facet_grid()` 不能直接用於 ggraph，因為它們不理解節點表與邊表之間的相依關係。
+把圖切成小面板，對網路和對表格資料一樣有用。但是一般的 `facet_wrap()` 做不到。它會把
+節點分到各個面板，並且把邊一起拖過去，即使分面用的變數根本不在邊表裡。
 
-ggraph 提供三個專門的分面函式：
+`ggraph` 提供三個替代品。
 
-- `facet_edges(~ var)`——依邊表中的某個變數把邊切分成面板；**節點在所有面板中重複出現**。
-- `facet_nodes(~ var)`——依節點表中的某個變數把節點切分成面板；**端點位於不同面板的邊會被捨棄**。
-- `facet_graph(row_var ~ col_var, rows = "edges"/"nodes", cols = "edges"/"nodes")`——`facet_grid()` 的二維對應，允許獨立指定哪個表驅動列、哪個表驅動欄。
+-   `facet_edges()` 切的是邊表。每個面板裡都會重複畫出全部的節點。
+
+-   `facet_nodes()` 切的是節點表。兩端落在不同面板的邊會被丟掉。
+
+-   `facet_graph()` 是二維的版本。`row_type` 與 `col_type` 指定哪個表負責列、哪個負責
+    欄。
 
 ---
 
-**`facet_edges()` 範例：友誼隨時間的演變**
+**切開邊**
 
-`highschool` 資料記錄了兩個不同年份的友誼。用 `facet_edges(~year)` 把邊表依年份切分，同時在每個面板中重複全部 70 個節點，使結構上的演變得以直接比較：
-
-```{r,echo=T,warning=FALSE,message=FALSE,out.width="75%",fig.align='center'}
+```{r}
+#| fig-height: 4.0
+#| out-width: "68%"
 ggraph(hs_graph, layout = "stress") +
   geom_edge_link() +
   geom_node_point() +
   facet_edges(~year)
 ```
 
-分面後的視圖讓人立即看出，這個網路從 1957 年兩個近乎完全不相連的群組，過渡到 1958 年更為整合的單一連通結構。
+---
+
+兩個面板裡節點的位置完全相同，所以這個比較是公平的。1957 年男生分成兩群，彼此幾乎不
+提名對方。一年之後，兩群併成了一群。
+
+這是關於資料的結論，不是關於畫法的結論，因為面板之間唯一的差別只有保留了哪些邊。
 
 ---
 
-**`facet_nodes()` 範例：社群偵測**
+**切開節點**
 
-由於分面直接接受 `tidygraph` 的演算法呼叫，因此要把社群偵測演算法的結果視覺化十分直接，而不必預先計算並儲存劃分結果：
+分面的式子也接受演算法，所以社群偵測的結果可以直接拿來檢查，不必先存在任何地方。
 
-```{r,echo=T,warning=FALSE,message=FALSE,out.width="75%",fig.align='center'}
+```{r}
+#| fig-height: 3.6
+#| out-width: "62%"
 ggraph(hs_graph, layout = "stress") +
   geom_edge_link() +
   geom_node_point() +
   facet_nodes(~ group_spinglass())
 ```
 
-`group_spinglass()` 用自旋玻璃社群偵測演算法把節點劃分。每個面板顯示由一個偵測到的社群所誘導的子圖；社群之間的邊被捨棄。其結果讓我們能立即評估偵測到的社群是否真的良好分離。
+---
 
-# 想要更多？
+每個面板裝著一個偵測到的社群，以及只留在它內部的邊。跨社群的邊不見了，而這個「不見」
+正是檢驗。
 
-## 想要更多？
+值得報告的劃分，不會漏掉太多邊。如果面板看起來很稀疏，那就是演算法從某個真實結構的中
+間切了下去。
 
-本章提供以 `ggraph` 與 `tidygraph` 進行網路視覺化的實用入門。許多額外的能力——包括更多布局演算法、進一步的邊與節點 geom 類型、邊的圖例處理，以及自訂尺度函式——都記錄在各自的套件網站中：
+## 練習
 
-- **tidygraph** 文件與 vignettes：<https://tidygraph.data-imaginist.com>
-- **ggraph** 文件與入門指南：
-  - 布局：<https://ggraph.data-imaginist.com/articles/Layouts.html>
-  - 節點：<https://ggraph.data-imaginist.com/articles/Nodes.html>
-  - 邊：<https://ggraph.data-imaginist.com/articles/Edges.html>
+1.  用 `"kk"`、`"fr"` 與 `"circle"` 三種布局各畫一次 `hs_graph`。哪些特徵三張都在？
+    再指出一個只出現在其中一張的特徵，並說明為什麼不該相信它。
 
-深入理解 `tidygraph`——尤其是 `activate()` 模型與演算法 API——是精進對 `ggraph` 掌握度最有效的單一途徑，因為每一個視覺化決策最終都取決於底層圖資料如何被結構化與查詢。
+2.  把篩選節點的那張圖改成用 `centrality_betweenness()` 上色、用
+    `centrality_degree() > 5` 篩選。看得見的男生換了哪些？這對這個網路說明了什麼？
+
+3.  把 `hs_graph` 的邊篩成只剩 1958 年，再用 `geom_edge_fan()` 畫一次，並和整張圖的同
+    一種畫法比較。扇形跑到哪裡去了？這告訴你重數是從哪裡來的？
+
+---
+
+4.  把箭頭那個例子改成 `circle(2, "mm")`，再改成 `circle(10, "mm")`。當裁切區比兩個節
+    點之間的距離還寬時，會發生什麼事？
+
+5.  把 `luv_graph` 畫成樹狀圖兩次，一次寫 `height = height`，一次不寫。兩張圖的 y 軸
+    各是什麼？你會拿哪一張給讀者看？
+
+6.  用 `facet_graph(group_louvain() ~ year, row_type = "node", col_type = "edge")` 對
+    `hs_graph` 分面。用兩句話說明單一個面板裝著什麼，以及空的面板代表什麼。
+
+7.  `luv_graph` 的節點帶有 `label` 欄，`hs_graph` 的節點則什麼都沒有。在 `luv_graph`
+    的樹狀圖上加 `geom_node_text(aes(label = label))`，然後說明為什麼同樣這一行在現在
+    的 `hs_graph` 上跑不起來。
+
+# 想知道更多？
+
+## 接下來可以讀什麼
+
+本章只涵蓋一個夠用的子集。`ggraph` 還有更多布局、更多節點與邊的 geom、專為邊設計的尺度
+與圖例，以及一整族這裡完全沒提到的 connection geom。
+
+-   `tidygraph`：<https://tidygraph.data-imaginist.com>
+
+-   布局：<https://ggraph.data-imaginist.com/articles/Layouts.html>
+
+-   節點：<https://ggraph.data-imaginist.com/articles/Nodes.html>
+
+-   邊：<https://ggraph.data-imaginist.com/articles/Edges.html>
+
+兩個套件要一起讀。`ggraph` 裡每一個繪圖決定，最後都回到圖在 `tidygraph` 裡是怎麼被儲存
+與查詢的。
+
+## 重點回顧
+
+-   網路資料需要兩個表。`tidygraph` 把它們收在同一個物件裡，`activate()` 決定 dplyr
+    動詞正在對哪一個表說話。
+
+-   `.N()`、`.E()` 與 `.G()` 讓一個表讀到另一個表。邊就是這樣取得兩端節點的屬性。
+
+-   圖演算法寫在 `mutate()` 裡，也寫在 `aes()` 裡。什麼都不必事先算好。
+
+-   網路圖裡的位置來自布局，不是來自資料。相信任何看見的結構之前，先多試幾種布局。
+
+-   節點的 geom 以 `geom_node_` 開頭，邊的 geom 以 `geom_edge_` 開頭，而每種邊的 geom
+    都有原版、`0` 版與 `2` 版。
+
+-   分面要用 `facet_nodes()`、`facet_edges()` 或 `facet_graph()`。一般的 `facet_wrap()`
+    不知道那兩個表是一體的。
 
 ## 版權聲明
 
--   **版權聲明。** 本教材改編自 [**ggplot2: Elegant Graphics for Data Analysis (3e)**](https://ggplot2-book.org/networks.html)。所有權利均由原作者與出版者保留。
+-   **來源。** 這份投影片依循 [**ggplot2: Elegant Graphics for Data Analysis (3e)**](https://ggplot2-book.org/networks.html)（Hadley Wickham、Danielle Navarro、Thomas Lin Pedersen 著）的架構與教學順序。其中的說明、範例與練習題皆為本課程重新撰寫，若有錯誤是我的責任，與原書無關。
 
--   **僅供非商業用途。** 本教材嚴格限定用於教育目的，不得用於商業獲利。
+-   **著作權。** 原書的一切權利由原作者與出版者保留。鼓勵同學直接閱讀原書，該書在網路上免費公開。
 
--   **適當標註出處。** 任何對本教材的重製、散布或使用，都必須適當標註原始出處。
+-   **僅限非商業用途。** 本教材僅供教學使用，不得用於營利。
 
+-   **出處標示。** 任何重製或散布，都必須同時標明原書與本課程。

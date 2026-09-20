@@ -6,11 +6,11 @@
 <script src="ch5-zh_files/libs/quarto-html/tippy.umd.min.js"></script>
 <link href="ch5-zh_files/libs/quarto-html/tippy.css" rel="stylesheet">
 <link href="ch5-zh_files/libs/quarto-html/light-border.css" rel="stylesheet">
-<link href="ch5-zh_files/libs/quarto-html/quarto-syntax-highlighting-15634bcf2e68342d4ad2dfa704d543f6.css" rel="stylesheet" id="quarto-text-highlighting-styles"><meta charset="utf-8">
-  <meta name="generator" content="quarto-1.9.38">
+<link href="ch5-zh_files/libs/quarto-html/quarto-syntax-highlighting-37eea08aefeeee20ff55810ff984fec1.css" rel="stylesheet" id="quarto-text-highlighting-styles"><meta charset="utf-8">
+  <meta name="generator" content="quarto-1.7.32">
 
   <meta name="author" content="劉昱佑">
-  <meta name="dcterms.date" content="2026-08-03">
+  <meta name="dcterms.date" content="2026-09-20">
   <title>資料分析</title>
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -18,9 +18,6 @@
   <link rel="stylesheet" href="ch5-zh_files/libs/revealjs/dist/reset.css">
   <link rel="stylesheet" href="ch5-zh_files/libs/revealjs/dist/reveal.css">
   <style>
-    /* Default styles provided by pandoc.
-    ** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
-    */
     code{white-space: pre-wrap;}
     span.smallcaps{font-variant: small-caps;}
     div.columns{display: flex; gap: min(4vw, 1.5em);}
@@ -99,7 +96,7 @@
     code span.vs { color: #20794d; } /* VerbatimString */
     code span.wa { color: #5e5e5e; font-style: italic; } /* Warning */
   </style>
-  <link rel="stylesheet" href="ch5-zh_files/libs/revealjs/dist/theme/quarto-2abc1c5b7b5c7eecd6137558e106e4c3.css">
+  <link rel="stylesheet" href="ch5-zh_files/libs/revealjs/dist/theme/quarto-816793a8a4a837d14f6ea458e2f1c5cb.css">
   <link href="ch5-zh_files/libs/revealjs/plugin/quarto-line-highlight/line-highlight.css" rel="stylesheet">
   <link href="ch5-zh_files/libs/revealjs/plugin/reveal-menu/menu.css" rel="stylesheet">
   <link href="ch5-zh_files/libs/revealjs/plugin/reveal-menu/quarto-menu.css" rel="stylesheet">
@@ -211,577 +208,691 @@
     </div>
 </div>
 
-  <p class="date">2026-08-03</p>
+  <p class="date">2026-09-20</p>
 </section>
 <section>
-<section id="揭示不確定性" class="title-slide slide level1 center">
-<h1>揭示不確定性</h1>
+<section id="簡介" class="title-slide slide level1 center">
+<h1>簡介</h1>
 
 </section>
-<section id="揭示不確定性-1" class="slide level2">
-<h2>揭示不確定性</h2>
-<p>當資料帶有關於不確定性的資訊時——無論它源自統計模型、重抽樣程序，或分布假設——強烈建議把這份不確定性與中心估計值一起視覺化。</p>
-<p>ggplot2 為此提供四類 geoms。適當的選擇取決於兩個準則：(1) x 軸是<strong>離散</strong>還是<strong>連續</strong>，以及 (2) 你想只顯示區間的<strong>範圍</strong>，還是同時顯示區間的<strong>範圍與中心</strong>。</p>
+<section id="這一章要做什麼" class="slide level2">
+<h2>這一章要做什麼</h2>
+<p>到目前為止，幾乎每一張圖都是一列資料畫一個圖形。這一章處理的是另一種情況：圖必須先把資料摘要過，才畫得出來。</p>
+<p>貫穿這一章的有三個問題。估計值帶有不確定性，要怎麼畫出來。每一列代表很多人的資料，要怎麼畫。以及資料量大到看不見單一個點時，該怎麼辦。</p>
+<p>解法多半只是在你已經會的東西上加一點東西。一個加了 <code>weight</code> 的直方圖、一張變成格子計數的散佈圖、一張高度是平均值而不是次數的長條圖。</p>
 </section>
 <section class="slide level2">
 
+<p>讀完這一章，你應該能夠：</p>
+<ul>
+<li><p>在估計值周圍畫出區間，並依照 x 軸的型態挑選合適的 geom；</p></li>
+<li><p>用人口或面積替圖加權，並說清楚加權之後問的問題變成什麼；</p></li>
+<li><p>用直方圖、密度圖、盒鬚圖與小提琴圖同時比較多個分布；</p></li>
+<li><p>認出過度繪製，並用透明度、分箱或摘要來處理；</p></li>
+<li><p>用 <code>stat_summary_bin()</code> 把次數換成任何你想要的摘要函數；</p></li>
+<li><p>用等高線、色塊或泡泡把一個曲面畫出來。</p></li>
+</ul>
+</section></section>
+<section>
+<section id="呈現不確定性" class="title-slide slide level1 center">
+<h1>呈現不確定性</h1>
+
+</section>
+<section id="不要只給一個數字" class="slide level2">
+<h2>不要只給一個數字</h2>
+<p>一個沒有區間的估計值，等於是在邀請讀者完全相信它。只要你手上有不確定性的資訊，就該放進圖裡。</p>
+<p><code>ggplot2</code> 不會替你算這個區間。標準誤取決於模型與你願意接受的假設，所以要先自己算好，再把已經含有上下界的資料框交給它。</p>
+<p>這一節的每一個 geom 都讀同樣兩個 aesthetic：<code>ymin</code> 與 <code>ymax</code>。它們描述的是每一個 <code>x</code> 上 <code>y</code> 的範圍。若你要的是水平方向的區間，把座標翻轉即可（第 15 章）。</p>
+</section>
+<section class="slide level2">
+
+<p>要用哪一個 geom，取決於兩個問題。</p>
 <table class="caption-top">
+<colgroup>
+<col style="width: 18%">
+<col style="width: 26%">
+<col style="width: 55%">
+</colgroup>
 <thead>
 <tr class="header">
-<th>x 類型</th>
-<th>顯示內容</th>
+<th>x 軸</th>
+<th>要呈現什麼</th>
 <th>Geoms</th>
 </tr>
 </thead>
 <tbody>
 <tr class="odd">
 <td>離散</td>
-<td>僅範圍</td>
+<td>只有範圍</td>
 <td><code>geom_errorbar()</code>、<code>geom_linerange()</code></td>
 </tr>
 <tr class="even">
 <td>離散</td>
-<td>範圍 + 中心</td>
+<td>範圍與中心</td>
 <td><code>geom_crossbar()</code>、<code>geom_pointrange()</code></td>
 </tr>
 <tr class="odd">
 <td>連續</td>
-<td>僅範圍</td>
+<td>只有範圍</td>
 <td><code>geom_ribbon()</code></td>
 </tr>
 <tr class="even">
 <td>連續</td>
-<td>範圍 + 中心</td>
+<td>範圍與中心</td>
 <td><code>geom_smooth(stat = "identity")</code></td>
 </tr>
 </tbody>
 </table>
-<p>這些 geoms 全都假設的是 <strong>y 在給定 x 之下的條件分布</strong>，並使用 <code>ymin</code> 與 <code>ymax</code> 美學來定義區間的範圍。若想改為沿 x 軸顯示區間，請套用座標翻轉（見第 15 章）。</p>
+<p>這個區分是有意義的。在三個互不相關的類別上拉一條帶狀區域，等於暗示了並不存在的連續性；而在時間軸上超過十幾條誤差線之後，圖就讀不動了。</p>
 </section>
-<section class="slide level2">
-
-<p><strong>設定範例資料</strong></p>
+<section id="一個實例" class="slide level2">
+<h2>一個實例</h2>
+<p>三個組別，各有一個估計值與一個標準誤：</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb1-1"><a href=""></a><span class="fu">library</span>(ggplot2)</span>
-<span id="cb1-2"><a href=""></a><span class="fu">library</span>(patchwork)</span>
-<span id="cb1-3"><a href=""></a></span>
-<span id="cb1-4"><a href=""></a>y  <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="dv">18</span>, <span class="dv">11</span>, <span class="dv">16</span>)</span>
-<span id="cb1-5"><a href=""></a>df <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(<span class="at">x =</span> <span class="dv">1</span><span class="sc">:</span><span class="dv">3</span>, <span class="at">y =</span> y, <span class="at">se =</span> <span class="fu">c</span>(<span class="fl">1.2</span>, <span class="fl">0.5</span>, <span class="fl">1.0</span>))</span>
+<div class="sourceCode cell-code" id="cb1"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb1-1"><a href=""></a>estimates <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(</span>
+<span id="cb1-2"><a href=""></a>  <span class="at">group =</span> <span class="dv">1</span><span class="sc">:</span><span class="dv">3</span>,</span>
+<span id="cb1-3"><a href=""></a>  <span class="at">estimate =</span> <span class="fu">c</span>(<span class="dv">18</span>, <span class="dv">11</span>, <span class="dv">16</span>),</span>
+<span id="cb1-4"><a href=""></a>  <span class="at">se =</span> <span class="fu">c</span>(<span class="fl">1.2</span>, <span class="fl">0.5</span>, <span class="fl">1.0</span>)</span>
+<span id="cb1-5"><a href=""></a>)</span>
 <span id="cb1-6"><a href=""></a></span>
-<span id="cb1-7"><a href=""></a>base <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(df, <span class="fu">aes</span>(x, y, <span class="at">ymin =</span> y <span class="sc">-</span> se, <span class="at">ymax =</span> y <span class="sc">+</span> se))</span></code></pre></div><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb1-7"><a href=""></a>interval <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(estimates, <span class="fu">aes</span>(group, estimate,</span>
+<span id="cb1-8"><a href=""></a>                                  <span class="at">ymin =</span> estimate <span class="sc">-</span> se, <span class="at">ymax =</span> estimate <span class="sc">+</span> se))</span></code><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></pre></div>
 </div>
-<p><code>ymin</code> 與 <code>ymax</code> 美學定義每個區間的下界與上界。這裡它們是用點估計 <code>y</code> 減去與加上標準誤 <code>se</code> 所構成。</p>
+<p>這裡還沒有畫出任何東西。<code>interval</code> 只存了資料與映射，下面每一個 geom 負責把它畫出來。</p>
 </section>
 <section class="slide level2">
 
-<p><strong>範圍與中心的 geoms（離散 x）</strong></p>
+<p><strong>範圍與中心</strong></p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb2"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb2-1"><a href=""></a>p1 <span class="ot">&lt;-</span> base <span class="sc">+</span> <span class="fu">geom_crossbar</span>()</span>
-<span id="cb2-2"><a href=""></a>p2 <span class="ot">&lt;-</span> base <span class="sc">+</span> <span class="fu">geom_pointrange</span>()</span>
-<span id="cb2-3"><a href=""></a>p3 <span class="ot">&lt;-</span> base <span class="sc">+</span> <span class="fu">geom_smooth</span>(<span class="at">stat =</span> <span class="st">"identity"</span>)</span>
-<span id="cb2-4"><a href=""></a>p1 <span class="sc">|</span> p2 <span class="sc">|</span> p3</span></code></pre></div><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="sourceCode cell-code" id="cb2"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb2-1"><a href=""></a>crossbar <span class="ot">&lt;-</span> interval <span class="sc">+</span> <span class="fu">geom_crossbar</span>()</span>
+<span id="cb2-2"><a href=""></a>pointrange <span class="ot">&lt;-</span> interval <span class="sc">+</span> <span class="fu">geom_pointrange</span>()</span>
+<span id="cb2-3"><a href=""></a>band <span class="ot">&lt;-</span> interval <span class="sc">+</span> <span class="fu">geom_smooth</span>(<span class="at">stat =</span> <span class="st">"identity"</span>)</span>
+<span id="cb2-4"><a href=""></a></span>
+<span id="cb2-5"><a href=""></a>crossbar <span class="sc">|</span> pointrange <span class="sc">|</span> band</span></code><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch5-zh_files/figure-revealjs/unnamed-chunk-2-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:80.0%"><ul>
-<li><code>geom_crossbar()</code> 畫出一個盒子，其中間線標示中心估計值。</li>
-<li><code>geom_pointrange()</code> 結合一個中心點與一條橫跨區間的垂直線。</li>
-<li><code>geom_smooth(stat = "identity")</code> 呈現一條陰影帶加上一條線，直接採用所提供的 <code>ymin</code>／<code>ymax</code> 值，不做任何統計轉換。</li>
-</ul>
+<img data-src="ch5-zh_files/figure-revealjs/interval-centre-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:92.0%"></section>
+<section class="slide level2">
+
+<p><code>geom_crossbar()</code> 畫一個方盒，中間一條線落在估計值上。<code>geom_pointrange()</code> 畫一個點，再穿一條線過去。<code>geom_smooth(stat = "identity")</code> 畫一條線加一條陰影帶，而 <code>stat = "identity"</code> 的作用就是告訴它直接用你的數字，不要再去配適任何東西。</p>
+<p>第三個是這一家人裡比較特別的。它跟 <code>geom_smooth()</code> 畫配適曲線時用的是同一個 geom，所以模型的配適值與你自己手算的區間，畫出來會長得一樣。</p>
 </section>
 <section class="slide level2">
 
-<p><strong>僅範圍的 geoms</strong></p>
+<p><strong>只有範圍</strong></p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb3"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb3-1"><a href=""></a>p4 <span class="ot">&lt;-</span> base <span class="sc">+</span> <span class="fu">geom_errorbar</span>()</span>
-<span id="cb3-2"><a href=""></a>p5 <span class="ot">&lt;-</span> base <span class="sc">+</span> <span class="fu">geom_linerange</span>()</span>
-<span id="cb3-3"><a href=""></a>p6 <span class="ot">&lt;-</span> base <span class="sc">+</span> <span class="fu">geom_ribbon</span>()</span>
-<span id="cb3-4"><a href=""></a>p4 <span class="sc">|</span> p5 <span class="sc">|</span> p6</span></code></pre></div><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="sourceCode cell-code" id="cb3"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb3-1"><a href=""></a>errorbar <span class="ot">&lt;-</span> interval <span class="sc">+</span> <span class="fu">geom_errorbar</span>()</span>
+<span id="cb3-2"><a href=""></a>linerange <span class="ot">&lt;-</span> interval <span class="sc">+</span> <span class="fu">geom_linerange</span>()</span>
+<span id="cb3-3"><a href=""></a>ribbon <span class="ot">&lt;-</span> interval <span class="sc">+</span> <span class="fu">geom_ribbon</span>()</span>
+<span id="cb3-4"><a href=""></a></span>
+<span id="cb3-5"><a href=""></a>errorbar <span class="sc">|</span> linerange <span class="sc">|</span> ribbon</span></code><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch5-zh_files/figure-revealjs/unnamed-chunk-3-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:80.0%"><ul>
-<li><code>geom_errorbar()</code> 呈現經典的 T 形誤差棒，在 <code>ymin</code> 與 <code>ymax</code> 處有橫帽。</li>
-<li><code>geom_linerange()</code> 畫出沒有橫帽的單純垂直線。</li>
-<li><code>geom_ribbon()</code> 填滿 <code>ymin</code> 與 <code>ymax</code> 之間的區域，因此很適合連續的 x 軸。</li>
-</ul>
-</section>
+<img data-src="ch5-zh_files/figure-revealjs/interval-range-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:92.0%"></section>
 <section class="slide level2">
 
-<p><strong>關於計算的提醒</strong></p>
-<p>ggplot2 不會自動計算標準誤。由於標準誤的公式會依統計模型或假設而異，這項計算必須由分析者在把資料傳給 ggplot2 之前完成。關於計算與運用以模型為基礎的不確定性，請參考 <em>R for Data Science</em>（<a href="https://r4ds.hadley.nz" class="uri">https://r4ds.hadley.nz</a>）。</p>
+<p>這三個把中心拿掉了。<code>geom_errorbar()</code> 加上常見的端帽，<code>geom_linerange()</code> 不加，<code>geom_ribbon()</code> 則把上下界之間的區域填滿。</p>
+<p>誤差線的端帽其實不帶任何資訊。它是裝飾，而且它的寬度又是一個你得決定的東西。圖一旦擁擠，<code>geom_linerange()</code> 用更少的墨水說同一件事。</p>
+<p>只有範圍的 geom 單獨使用通常不夠。讀者若同時需要看到估計值，再疊一層 <code>geom_point()</code> 上去。</p>
 </section></section>
 <section>
 <section id="加權資料" class="title-slide slide level1 center">
 <h1>加權資料</h1>
 
 </section>
-<section id="加權資料-1" class="slide level2">
-<h2>加權資料</h2>
-<p>當輸入資料是由彙總後的摘要所組成時——其中每一列代表多筆底層觀測值——把每一列重要性不相等這件事納入考量就很重要。本節用內建的 <code>midwest</code> 資料集說明這個概念，它包含取自 2000 年美國人口普查、中西部各州郡層級的統計。</p>
-<p>這份資料集主要由百分比（例如白人百分比、低於貧窮線百分比、擁有大學學位百分比）以及描述性資訊（例如總面積與總人口）所組成。</p>
+<section id="當一列不等於一筆觀測" class="slide level2">
+<h2>當一列不等於一筆觀測</h2>
+<p>聚合過的資料是一組一列，而各組的大小並不相同。一個八千人的郡，不該和一個五百萬人的郡算成一樣重。</p>
+<p><code>ggplot2</code> 內建的 <code>midwest</code> 把這個問題呈現得很清楚。它記錄美國中西部五州的郡級資料，來自 2000 年人口普查，一郡一列。欄位大多是百分比，另外還有總人口與土地面積。</p>
 </section>
 <section class="slide level2">
 
-<p><strong>該以什麼加權？</strong></p>
-<p>存在三個自然的選擇：</p>
+<p><strong>要用什麼加權？</strong></p>
 <ul>
-<li><strong>不加權</strong>——每個郡都被視為同等重要；圖顯示的是郡的分布。</li>
-<li><strong>總人口</strong>——每個郡依其所包含的人數加權；圖反映的是個人的分布。</li>
-<li><strong>面積</strong>——每個郡依其地理大小加權；當空間覆蓋比人口更重要時很有用。</li>
+<li><p><strong>不加權。</strong> 每個郡都算一次。圖描述的是郡。</p></li>
+<li><p><strong>人口。</strong> 郡的份量依人口多寡而定。圖描述的是人。</p></li>
+<li><p><strong>面積。</strong> 郡的份量依土地大小而定。圖描述的是土地。</p></li>
 </ul>
-<p>加權變數的選擇改變了所提問的問題，並可能大幅改變從視覺化中得出的結論。</p>
+<p>這是三個不同的問題，不是同一個問題的三種畫法。先決定自己在問哪一個，再決定怎麼畫，因為這三個答案真的會互相矛盾。</p>
 </section>
-<section class="slide level2">
-
-<p><strong>用 <code>size</code> 美學加權</strong></p>
-<p>對於點與線這類簡單的 geoms，<code>size</code> 美學提供了加權變數的直接視覺編碼：</p>
+<section id="看得見的權重" class="slide level2">
+<h2>看得見的權重</h2>
+<p>對點和線這類簡單的 geom，把加權變數映射到 <code>size</code>。讀者就看得出哪幾列背後的資料最多。</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb4"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb4-1"><a href=""></a>p1 <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(midwest, <span class="fu">aes</span>(percwhite, percbelowpoverty)) <span class="sc">+</span></span>
-<span id="cb4-2"><a href=""></a>  <span class="fu">geom_point</span>()</span>
-<span id="cb4-3"><a href=""></a></span>
-<span id="cb4-4"><a href=""></a>p2 <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(midwest, <span class="fu">aes</span>(percwhite, percbelowpoverty)) <span class="sc">+</span></span>
-<span id="cb4-5"><a href=""></a>  <span class="fu">geom_point</span>(<span class="fu">aes</span>(<span class="at">size =</span> poptotal <span class="sc">/</span> <span class="fl">1e6</span>)) <span class="sc">+</span></span>
-<span id="cb4-6"><a href=""></a>  <span class="fu">scale_size_area</span>(<span class="st">"人口</span><span class="sc">\n</span><span class="st">（百萬）"</span>, <span class="at">breaks =</span> <span class="fu">c</span>(<span class="fl">0.5</span>, <span class="dv">1</span>, <span class="dv">2</span>, <span class="dv">4</span>))</span>
-<span id="cb4-7"><a href=""></a></span>
-<span id="cb4-8"><a href=""></a>p1 <span class="sc">|</span> p2</span></code></pre></div><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="sourceCode cell-code" id="cb4"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb4-1"><a href=""></a>poverty <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(midwest, <span class="fu">aes</span>(percwhite, percbelowpoverty))</span>
+<span id="cb4-2"><a href=""></a></span>
+<span id="cb4-3"><a href=""></a>plain <span class="ot">&lt;-</span> poverty <span class="sc">+</span> <span class="fu">geom_point</span>()</span>
+<span id="cb4-4"><a href=""></a>sized <span class="ot">&lt;-</span> poverty <span class="sc">+</span> <span class="fu">geom_point</span>(<span class="fu">aes</span>(<span class="at">size =</span> poptotal <span class="sc">/</span> <span class="fl">1e6</span>)) <span class="sc">+</span></span>
+<span id="cb4-5"><a href=""></a>  <span class="fu">scale_size_area</span>(<span class="st">"人口</span><span class="sc">\n</span><span class="st">（百萬）"</span>, <span class="at">breaks =</span> <span class="fu">c</span>(<span class="fl">0.5</span>, <span class="dv">1</span>, <span class="dv">2</span>, <span class="dv">4</span>))</span>
+<span id="cb4-6"><a href=""></a></span>
+<span id="cb4-7"><a href=""></a>plain <span class="sc">|</span> sized</span></code><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch5-zh_files/figure-revealjs/unnamed-chunk-4-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:70.0%"><p>右圖揭示，人口眾多的郡傾向聚集在圖中與人口稀少的郡不同的區域——這個型態在未加權的版本中是看不見的。</p>
-</section>
+<img data-src="ch5-zh_files/figure-revealjs/weight-size-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
 <section class="slide level2">
 
-<p><strong>為統計轉換加權</strong></p>
-<p>對於牽涉內部統計計算的 geoms（平滑曲線、直方圖、密度圖、盒鬚圖、分位數迴歸），權重透過 <code>weight</code> 美學提供。這個美學不會被視覺化呈現、也不產生圖例，但它會修改底層的計算。</p>
-<p>下面的例子顯示，把線性平滑曲線依人口加權，如何改變白人百分比與低於貧窮線百分比之間的估計關係：</p>
+<p>左圖讓這堆散點看起來人人平等。右圖則顯示大郡集中在一條窄帶上，而 <code>percwhite</code> 偏低那一側的離散，大多來自人口極少的地方。</p>
+<p>這裡用 <code>scale_size_area()</code> 是對的。它讓圓的<em>面積</em>正比於數值，並且把零釘在一個大小為零的點上。預設的大小尺度對應的是半徑，會把大的值誇大掉。</p>
 </section>
-<section class="slide level2">
-
+<section id="統計量用到的權重" class="slide level2">
+<h2>統計量用到的權重</h2>
+<p>只要 geom 內部有計算，權重就必須進到計算裡，而不是留在表面上。那就是 <code>weight</code> 這個 aesthetic。它不畫任何東西，也不產生圖例，但平滑器、直方圖、密度估計、盒鬚圖與分位數迴歸都會遵守它。</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb5"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb5-1"><a href=""></a>p1 <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(midwest, <span class="fu">aes</span>(percwhite, percbelowpoverty)) <span class="sc">+</span></span>
-<span id="cb5-2"><a href=""></a>  <span class="fu">geom_point</span>() <span class="sc">+</span></span>
-<span id="cb5-3"><a href=""></a>  <span class="fu">geom_smooth</span>(<span class="at">method =</span> lm, <span class="at">linewidth =</span> <span class="dv">1</span>)</span>
-<span id="cb5-4"><a href=""></a></span>
-<span id="cb5-5"><a href=""></a>p2 <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(midwest, <span class="fu">aes</span>(percwhite, percbelowpoverty)) <span class="sc">+</span></span>
-<span id="cb5-6"><a href=""></a>  <span class="fu">geom_point</span>(<span class="fu">aes</span>(<span class="at">size =</span> poptotal <span class="sc">/</span> <span class="fl">1e6</span>)) <span class="sc">+</span></span>
-<span id="cb5-7"><a href=""></a>  <span class="fu">geom_smooth</span>(<span class="fu">aes</span>(<span class="at">weight =</span> poptotal), <span class="at">method =</span> lm, <span class="at">linewidth =</span> <span class="dv">1</span>) <span class="sc">+</span></span>
-<span id="cb5-8"><a href=""></a>  <span class="fu">scale_size_area</span>(<span class="at">guide =</span> <span class="st">"none"</span>)</span>
-<span id="cb5-9"><a href=""></a></span>
-<span id="cb5-10"><a href=""></a>p1 <span class="sc">|</span> p2</span></code></pre></div><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="sourceCode cell-code" id="cb5"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb5-1"><a href=""></a>unweighted <span class="ot">&lt;-</span> poverty <span class="sc">+</span> <span class="fu">geom_point</span>() <span class="sc">+</span> <span class="fu">geom_smooth</span>(<span class="at">method =</span> lm)</span>
+<span id="cb5-2"><a href=""></a>weighted <span class="ot">&lt;-</span> poverty <span class="sc">+</span> <span class="fu">geom_point</span>(<span class="fu">aes</span>(<span class="at">size =</span> poptotal <span class="sc">/</span> <span class="fl">1e6</span>)) <span class="sc">+</span></span>
+<span id="cb5-3"><a href=""></a>  <span class="fu">geom_smooth</span>(<span class="fu">aes</span>(<span class="at">weight =</span> poptotal), <span class="at">method =</span> lm) <span class="sc">+</span></span>
+<span id="cb5-4"><a href=""></a>  <span class="fu">scale_size_area</span>(<span class="at">guide =</span> <span class="st">"none"</span>)</span>
+<span id="cb5-5"><a href=""></a></span>
+<span id="cb5-6"><a href=""></a>unweighted <span class="sc">+</span> weighted</span></code><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch5-zh_files/figure-revealjs/unnamed-chunk-5-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:70.0%"></section>
+<img data-src="ch5-zh_files/figure-revealjs/weight-smooth-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
 <section class="slide level2">
 
-<p><strong>為直方圖加權</strong></p>
-<p>把 <code>weight</code> 美學套用到 <code>geom_histogram()</code>，會把它的詮釋從<em>郡的數目</em>轉變為<em>人的數目</em>。分布的形狀——以及據此得出的結論——可能大幅改變：</p>
+<p>這兩條線回答的問題不一樣。左邊是跨郡的平均關係。右邊是跨人的平均關係，而且明顯平緩得多，因為人口多的郡並不照著郡層級的趨勢走。</p>
+<p>兩者都沒有錯。但一份報告若要說「白人比例越高、貧窮率越低」，就得交代清楚它描述的是誰的處境。</p>
+</section>
+<section id="加權直方圖" class="slide level2">
+<h2>加權直方圖</h2>
+<p>同一個開關也會改變直方圖在數什麼。</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb6"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb6-1"><a href=""></a>p1 <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(midwest, <span class="fu">aes</span>(percbelowpoverty)) <span class="sc">+</span></span>
-<span id="cb6-2"><a href=""></a>  <span class="fu">geom_histogram</span>(<span class="at">binwidth =</span> <span class="dv">1</span>) <span class="sc">+</span></span>
-<span id="cb6-3"><a href=""></a>  <span class="fu">ylab</span>(<span class="st">"郡數"</span>)</span>
-<span id="cb6-4"><a href=""></a></span>
-<span id="cb6-5"><a href=""></a>p2 <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(midwest, <span class="fu">aes</span>(percbelowpoverty)) <span class="sc">+</span></span>
-<span id="cb6-6"><a href=""></a>  <span class="fu">geom_histogram</span>(<span class="fu">aes</span>(<span class="at">weight =</span> poptotal), <span class="at">binwidth =</span> <span class="dv">1</span>) <span class="sc">+</span></span>
-<span id="cb6-7"><a href=""></a>  <span class="fu">ylab</span>(<span class="st">"人口"</span>)</span>
-<span id="cb6-8"><a href=""></a></span>
-<span id="cb6-9"><a href=""></a>p1 <span class="sc">|</span> p2</span></code></pre></div><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="sourceCode cell-code" id="cb6"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb6-1"><a href=""></a>counties <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(midwest, <span class="fu">aes</span>(percbelowpoverty)) <span class="sc">+</span></span>
+<span id="cb6-2"><a href=""></a>  <span class="fu">geom_histogram</span>(<span class="at">binwidth =</span> <span class="dv">1</span>) <span class="sc">+</span> <span class="fu">ylab</span>(<span class="st">"郡數"</span>)</span>
+<span id="cb6-3"><a href=""></a>people <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(midwest, <span class="fu">aes</span>(percbelowpoverty)) <span class="sc">+</span></span>
+<span id="cb6-4"><a href=""></a>  <span class="fu">geom_histogram</span>(<span class="fu">aes</span>(<span class="at">weight =</span> poptotal), <span class="at">binwidth =</span> <span class="dv">1</span>) <span class="sc">+</span> <span class="fu">ylab</span>(<span class="st">"人數"</span>)</span>
+<span id="cb6-5"><a href=""></a></span>
+<span id="cb6-6"><a href=""></a>counties <span class="sc">+</span> people</span></code><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch5-zh_files/figure-revealjs/unnamed-chunk-6-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:70.0%"></section>
+<img data-src="ch5-zh_files/figure-revealjs/weight-hist-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
 <section class="slide level2">
 
-<p>左邊的直方圖顯示，大多數<em>郡</em>的貧窮率都很低。右邊的直方圖揭示，大多數<em>人</em>也都住在這類郡，但當人口規模被納入考量時，分布的形狀明顯改變。</p>
+<p>左邊每一根柱子數的是郡，右邊數的是居民，而且分布明顯往低貧窮率那一側收緊。</p>
+<p>這個差別就是這一節的重點。不加權的直方圖回答的是「典型的郡長什麼樣」，加權的回答的是「典型的人住在什麼樣的郡」，兩個形狀並不相同。</p>
 </section></section>
 <section>
 <section id="鑽石資料" class="title-slide slide level1 center">
 <h1>鑽石資料</h1>
 
 </section>
-<section id="鑽石資料-1" class="slide level2">
-<h2>鑽石資料</h2>
-<p>本章其餘各節都取材自 <code>diamonds</code> 資料集，它與 ggplot2 一起附帶。它包含約 54,000 顆鑽石的價格與品質資訊，是練習適用於大型資料集之技巧的有用試驗場。</p>
+<section id="diamonds-資料" class="slide level2">
+<h2><code>diamonds</code> 資料</h2>
+<p>這一章接下來需要一筆大到足以把散佈圖弄壞的資料。<code>ggplot2</code> 內建的 <code>diamonds</code> 有大約五萬四千顆石頭。</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb7"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb7-1"><a href=""></a><span class="fu">head</span>(diamonds)</span></code></pre></div><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="sourceCode cell-code" id="cb7"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb7-1"><a href=""></a>diamonds</span></code><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></pre></div>
 <div class="cell-output cell-output-stdout">
-<pre><code># A tibble: 6 × 10
-  carat cut       color clarity depth table price     x     y     z
-  &lt;dbl&gt; &lt;ord&gt;     &lt;ord&gt; &lt;ord&gt;   &lt;dbl&gt; &lt;dbl&gt; &lt;int&gt; &lt;dbl&gt; &lt;dbl&gt; &lt;dbl&gt;
-1  0.23 Ideal     E     SI2      61.5    55   326  3.95  3.98  2.43
-2  0.21 Premium   E     SI1      59.8    61   326  3.89  3.84  2.31
-3  0.23 Good      E     VS1      56.9    65   327  4.05  4.07  2.31
-4  0.29 Premium   I     VS2      62.4    58   334  4.2   4.23  2.63
-5  0.31 Good      J     SI2      63.3    58   335  4.34  4.35  2.75
-6  0.24 Very Good J     VVS2     62.8    57   336  3.94  3.96  2.48</code></pre>
+<pre><code># A tibble: 53,940 × 10
+   carat cut       color clarity depth table price     x     y     z
+   &lt;dbl&gt; &lt;ord&gt;     &lt;ord&gt; &lt;ord&gt;   &lt;dbl&gt; &lt;dbl&gt; &lt;int&gt; &lt;dbl&gt; &lt;dbl&gt; &lt;dbl&gt;
+ 1  0.23 Ideal     E     SI2      61.5    55   326  3.95  3.98  2.43
+ 2  0.21 Premium   E     SI1      59.8    61   326  3.89  3.84  2.31
+ 3  0.23 Good      E     VS1      56.9    65   327  4.05  4.07  2.31
+ 4  0.29 Premium   I     VS2      62.4    58   334  4.2   4.23  2.63
+ 5  0.31 Good      J     SI2      63.3    58   335  4.34  4.35  2.75
+ 6  0.24 Very Good J     VVS2     62.8    57   336  3.94  3.96  2.48
+ 7  0.24 Very Good I     VVS1     62.3    57   336  3.95  3.98  2.47
+ 8  0.26 Very Good H     SI1      61.9    55   337  4.07  4.11  2.53
+ 9  0.22 Fair      E     VS2      65.1    61   337  3.87  3.78  2.49
+10  0.23 Very Good H     VS1      59.4    61   338  4     4.05  2.39
+# ℹ 53,930 more rows</code></pre>
 </div>
 </div>
 </section>
 <section class="slide level2">
 
-<p><strong>資料集中的變數</strong></p>
-<p>這份資料集記錄了鑽石品質的<strong>四 C</strong>：</p>
-<ul>
-<li><code>carat</code>——鑽石的重量</li>
-<li><code>cut</code>——切工品質（Fair、Good、Very Good、Premium、Ideal）</li>
-<li><code>color</code>——鑽石顏色，從 D（最佳）到 J（最差）</li>
-<li><code>clarity</code>——內部內含物的量度（I1 到 IF）</li>
-</ul>
-<p>也包含五項<strong>物理量測</strong>：</p>
-<ul>
-<li><code>x</code>、<code>y</code>、<code>z</code>——長、寬、深，單位為毫米</li>
-<li><code>depth</code>——總深度百分比：<code>z / mean(x, y) × 100</code></li>
-<li><code>table</code>——頂面相對於最寬處的寬度</li>
-</ul>
-<p>這份資料集尚未經過嚴謹清理，因此提供了同時觀察真實型態與資料品質瑕疵的機會。</p>
+<p><strong>變數說明</strong></p>
+<table class="caption-top">
+<colgroup>
+<col style="width: 23%">
+<col style="width: 76%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>變數</th>
+<th>意義</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>carat</code></td>
+<td>重量（克拉）</td>
+</tr>
+<tr class="even">
+<td><code>cut</code></td>
+<td>切工等級：Fair、Good、Very Good、Premium、Ideal</td>
+</tr>
+<tr class="odd">
+<td><code>color</code></td>
+<td>顏色等級，D（最好）到 J（最差）</td>
+</tr>
+<tr class="even">
+<td><code>clarity</code></td>
+<td>淨度，I1（最差）到 IF（最好）</td>
+</tr>
+<tr class="odd">
+<td><code>price</code></td>
+<td>價格（美元）</td>
+</tr>
+<tr class="even">
+<td><code>x</code>、<code>y</code>、<code>z</code></td>
+<td>長、寬、深，單位公釐</td>
+</tr>
+<tr class="odd">
+<td><code>depth</code></td>
+<td>深度佔寬度的百分比：<code>z / mean(x, y) * 100</code></td>
+</tr>
+<tr class="even">
+<td><code>table</code></td>
+<td>頂面寬度相對於最寬處的比例</td>
+</tr>
+</tbody>
+</table>
+<p>前四個就是業界說的「四個 C」。這筆資料沒有清理過，而這一點在這裡反而好用。後面幾節看到的樣態有好幾個是紀錄上的瑕疵，不是鑽石的性質，把兩者分開正是練習的一部分。</p>
 </section></section>
 <section>
-<section id="顯示分布" class="title-slide slide level1 center">
-<h1>顯示分布</h1>
+<section id="呈現分布" class="title-slide slide level1 center">
+<h1>呈現分布</h1>
 
 </section>
-<section id="顯示分布-1" class="slide level2">
-<h2>顯示分布</h2>
-<p>把分布視覺化的適當 geom，取決於數個因素：分布的<strong>維度</strong>、變數是<strong>連續或離散</strong>，以及興趣在於<strong>條件</strong>分布還是<strong>邊際</strong>分布。</p>
-</section>
-<section class="slide level2">
-
-<p><strong>直方圖：<code>geom_histogram()</code></strong></p>
-<p>對於單一連續變數，直方圖是最基本的呈現方式。關鍵的調校參數是 <code>binwidth</code>：</p>
+<section id="選擇呈現方式" class="slide level2">
+<h2>選擇呈現方式</h2>
+<p>有三個問題決定你要用哪一個 geom。分布是一維還是二維。變數是連續還是離散。以及你要的是分布本身，還是以另一個變數為條件的分布。</p>
+<p>單一連續變數的起點是直方圖，而真正重要的參數只有 <code>binwidth</code>。</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb9"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb9-1"><a href=""></a>p1 <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(diamonds, <span class="fu">aes</span>(depth)) <span class="sc">+</span></span>
-<span id="cb9-2"><a href=""></a>  <span class="fu">geom_histogram</span>()</span>
-<span id="cb9-3"><a href=""></a></span>
-<span id="cb9-4"><a href=""></a>p2 <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(diamonds, <span class="fu">aes</span>(depth)) <span class="sc">+</span></span>
-<span id="cb9-5"><a href=""></a>  <span class="fu">geom_histogram</span>(<span class="at">binwidth =</span> <span class="fl">0.1</span>) <span class="sc">+</span></span>
-<span id="cb9-6"><a href=""></a>  <span class="fu">xlim</span>(<span class="dv">55</span>, <span class="dv">70</span>)</span>
-<span id="cb9-7"><a href=""></a></span>
-<span id="cb9-8"><a href=""></a>p1 <span class="sc">|</span> p2</span></code></pre></div><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="sourceCode cell-code" id="cb9"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb9-1"><a href=""></a>depth_hist <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(diamonds, <span class="fu">aes</span>(depth))</span>
+<span id="cb9-2"><a href=""></a></span>
+<span id="cb9-3"><a href=""></a>default_bins <span class="ot">&lt;-</span> depth_hist <span class="sc">+</span> <span class="fu">geom_histogram</span>()</span>
+<span id="cb9-4"><a href=""></a>narrow_bins <span class="ot">&lt;-</span> depth_hist <span class="sc">+</span> <span class="fu">geom_histogram</span>(<span class="at">binwidth =</span> <span class="fl">0.1</span>) <span class="sc">+</span> <span class="fu">xlim</span>(<span class="dv">55</span>, <span class="dv">70</span>)</span>
+<span id="cb9-5"><a href=""></a></span>
+<span id="cb9-6"><a href=""></a>default_bins <span class="sc">+</span> narrow_bins</span></code><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch5-zh_files/figure-revealjs/unnamed-chunk-8-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:70.0%"></section>
+<img data-src="ch5-zh_files/figure-revealjs/depth-hist-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
 <section class="slide level2">
 
-<p>選擇能提供資訊的 <code>binwidth</code> 至關重要——預設的 30 組很少能揭示最有趣的結構。用 <code>xlim()</code> 加寬 x 軸範圍、並縮小 <code>binwidth</code>，能揭露出原本會被遮蔽的細緻特徵。</p>
-<p><strong>出版時，務必在圖說中註明所選的 <code>binwidth</code>。</strong></p>
+<p>預設是 30 個分箱，而 <code>ggplot2</code> 會提醒你這件事，因為 30 只是佔位用的數字，不是建議值。在那個寬度下，<code>depth</code> 只是一團。</p>
+<p>把組距縮到 0.1，再把座標軸切到資料真正落在的範圍，就會看到一個在 61 稍上方、幾乎對稱的尖峰。每次都多試幾個寬度。你要找的是能看出結構、又不會把雜訊也畫出來的那一個，而這個寬度不會自己送上門。</p>
+<p>發表直方圖的時候，一定要交代組距是多少。沒有它，讀者對眼前的圖什麼都判斷不了。</p>
 </section>
-<section class="slide level2">
-
-<p><strong>跨群組比較分布</strong></p>
-<p>當跨某個類別變數比較分布時，有三種策略可用：</p>
-<ol type="1">
-<li><strong>小倍數圖</strong>——<code>facet_wrap(~ var)</code>——為每一組顯示一張完整的直方圖，讓形狀容易比較。</li>
-<li><strong>次數多邊形</strong>——<code>geom_freqpoly()</code>——在單一面板上，為每一組疊加以計數為基礎的曲線。</li>
-<li><strong>條件密度</strong>——<code>geom_histogram(position = "fill")</code>——把分組堆疊，並把每個 x 位置縮放到共同高度，顯示每一點上的相對組成。</li>
-</ol>
-</section>
-<section class="slide level2">
-
+<section id="比較不同組別" class="slide level2">
+<h2>比較不同組別</h2>
+<p>把類別變數放進分布圖裡，有三種做法。</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb10"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb10-1"><a href=""></a>p1 <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(diamonds, <span class="fu">aes</span>(depth)) <span class="sc">+</span></span>
-<span id="cb10-2"><a href=""></a>  <span class="fu">geom_freqpoly</span>(<span class="fu">aes</span>(<span class="at">colour =</span> cut), <span class="at">binwidth =</span> <span class="fl">0.1</span>, <span class="at">na.rm =</span> <span class="cn">TRUE</span>) <span class="sc">+</span></span>
-<span id="cb10-3"><a href=""></a>  <span class="fu">xlim</span>(<span class="dv">58</span>, <span class="dv">68</span>) <span class="sc">+</span></span>
-<span id="cb10-4"><a href=""></a>  <span class="fu">theme</span>(<span class="at">legend.position =</span> <span class="st">"none"</span>)</span>
-<span id="cb10-5"><a href=""></a></span>
-<span id="cb10-6"><a href=""></a>p2 <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(diamonds, <span class="fu">aes</span>(depth)) <span class="sc">+</span></span>
-<span id="cb10-7"><a href=""></a>  <span class="fu">geom_histogram</span>(<span class="fu">aes</span>(<span class="at">fill =</span> cut), <span class="at">binwidth =</span> <span class="fl">0.1</span>, <span class="at">position =</span> <span class="st">"fill"</span>,</span>
-<span id="cb10-8"><a href=""></a>                 <span class="at">na.rm =</span> <span class="cn">TRUE</span>) <span class="sc">+</span></span>
-<span id="cb10-9"><a href=""></a>  <span class="fu">xlim</span>(<span class="dv">58</span>, <span class="dv">68</span>) <span class="sc">+</span></span>
-<span id="cb10-10"><a href=""></a>  <span class="fu">theme</span>(<span class="at">legend.position =</span> <span class="st">"none"</span>)</span>
-<span id="cb10-11"><a href=""></a></span>
-<span id="cb10-12"><a href=""></a>p1 <span class="sc">|</span> p2</span></code></pre></div><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="sourceCode cell-code" id="cb10"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb10-1"><a href=""></a>overlaid <span class="ot">&lt;-</span> depth_hist <span class="sc">+</span></span>
+<span id="cb10-2"><a href=""></a>  <span class="fu">geom_freqpoly</span>(<span class="fu">aes</span>(<span class="at">colour =</span> cut), <span class="at">binwidth =</span> <span class="fl">0.1</span>) <span class="sc">+</span> <span class="fu">xlim</span>(<span class="dv">58</span>, <span class="dv">68</span>)</span>
+<span id="cb10-3"><a href=""></a>filled <span class="ot">&lt;-</span> depth_hist <span class="sc">+</span></span>
+<span id="cb10-4"><a href=""></a>  <span class="fu">geom_histogram</span>(<span class="fu">aes</span>(<span class="at">fill =</span> cut), <span class="at">binwidth =</span> <span class="fl">0.1</span>, <span class="at">position =</span> <span class="st">"fill"</span>) <span class="sc">+</span></span>
+<span id="cb10-5"><a href=""></a>  <span class="fu">xlim</span>(<span class="dv">58</span>, <span class="dv">68</span>)</span>
+<span id="cb10-6"><a href=""></a></span>
+<span id="cb10-7"><a href=""></a>overlaid <span class="sc">+</span> filled <span class="sc">+</span> <span class="fu">plot_layout</span>(<span class="at">guides =</span> <span class="st">"collect"</span>)</span></code><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch5-zh_files/figure-revealjs/unnamed-chunk-9-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:70.0%"></section>
+<img data-src="ch5-zh_files/figure-revealjs/depth-groups-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
 <section class="slide level2">
 
-<p><strong>底層的統計量：<code>stat = "bin"</code></strong></p>
-<p><code>geom_histogram()</code> 與 <code>geom_freqpoly()</code> 都使用相同的底層統計轉換 <code>stat_bin()</code>。這個 stat 計算兩個輸出變數：</p>
-<ul>
-<li><code>count</code>——每一組中的觀測值數目（預設映射到 y，因為它最能直接被詮釋）。</li>
-<li><code>density</code>——計數除以總計數，再除以組距。把 density 映射到 y，會使每根長條下的面積加總為一，這有助於跨不同大小的群組比較形狀。</li>
-</ul>
+<p>第三種是分面，第 2 章已經用過。它最好讀，但也最難跨組比較。</p>
+<p>左邊的次數多邊形保留了次數，所以數量少的那一組看起來就是小。右邊填滿的直方圖把次數丟掉，改成呈現組成：在每一個 depth 上，各種切工各佔多少比例。可以看到 Fair 幾乎只出現在 depth 分布的兩端。</p>
 </section>
 <section class="slide level2">
 
-<p><strong>核密度估計：<code>geom_density()</code></strong></p>
-<p>以分組為基礎之呈現方式的替代選擇是<strong>核密度估計（kernel density estimate, KDE）</strong>。<code>geom_density()</code> 在每個資料點放置一個高斯核，並把所得曲線加總成底層分布的平滑估計。</p>
-<p>當真實分布已知或被假設為平滑、連續且無界時，KDE 最為適當。<code>adjust</code> 引數縮放預設的頻寬（值 &gt; 1 產生較平滑的估計；值 &lt; 1 產生較粗糙的估計）：</p>
-</section>
-<section class="slide level2">
-
+<p><strong>計數還是密度？</strong></p>
+<p><code>geom_histogram()</code> 與 <code>geom_freqpoly()</code> 共用同一個統計量 <code>stat_bin()</code>。它會算出每箱的 <code>count</code>，也會算出 <code>density</code>，也就是次數除以總數再除以組距。組別大小差很多時，就該改用 <code>density</code>。</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb11"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb11-1"><a href=""></a>p1 <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(diamonds, <span class="fu">aes</span>(depth)) <span class="sc">+</span></span>
-<span id="cb11-2"><a href=""></a>  <span class="fu">geom_density</span>(<span class="at">na.rm =</span> <span class="cn">TRUE</span>) <span class="sc">+</span></span>
-<span id="cb11-3"><a href=""></a>  <span class="fu">xlim</span>(<span class="dv">58</span>, <span class="dv">68</span>)</span>
-<span id="cb11-4"><a href=""></a></span>
-<span id="cb11-5"><a href=""></a>p2 <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(diamonds, <span class="fu">aes</span>(depth, <span class="at">fill =</span> cut, <span class="at">colour =</span> cut)) <span class="sc">+</span></span>
-<span id="cb11-6"><a href=""></a>  <span class="fu">geom_density</span>(<span class="at">alpha =</span> <span class="fl">0.2</span>, <span class="at">na.rm =</span> <span class="cn">TRUE</span>) <span class="sc">+</span></span>
-<span id="cb11-7"><a href=""></a>  <span class="fu">xlim</span>(<span class="dv">58</span>, <span class="dv">68</span>) <span class="sc">+</span></span>
-<span id="cb11-8"><a href=""></a>  <span class="fu">theme</span>(<span class="at">legend.position =</span> <span class="st">"none"</span>)</span>
-<span id="cb11-9"><a href=""></a></span>
-<span id="cb11-10"><a href=""></a>p1 <span class="sc">|</span> p2</span></code></pre></div><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="sourceCode cell-code" id="cb11"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb11-1"><a href=""></a>counts <span class="ot">&lt;-</span> depth_hist <span class="sc">+</span></span>
+<span id="cb11-2"><a href=""></a>  <span class="fu">geom_freqpoly</span>(<span class="fu">aes</span>(<span class="at">colour =</span> cut), <span class="at">binwidth =</span> <span class="fl">0.1</span>) <span class="sc">+</span> <span class="fu">xlim</span>(<span class="dv">58</span>, <span class="dv">68</span>)</span>
+<span id="cb11-3"><a href=""></a>shares <span class="ot">&lt;-</span> depth_hist <span class="sc">+</span></span>
+<span id="cb11-4"><a href=""></a>  <span class="fu">geom_freqpoly</span>(<span class="fu">aes</span>(<span class="at">colour =</span> cut, <span class="at">y =</span> <span class="fu">after_stat</span>(density)), <span class="at">binwidth =</span> <span class="fl">0.1</span>) <span class="sc">+</span></span>
+<span id="cb11-5"><a href=""></a>  <span class="fu">xlim</span>(<span class="dv">58</span>, <span class="dv">68</span>)</span>
+<span id="cb11-6"><a href=""></a></span>
+<span id="cb11-7"><a href=""></a>counts <span class="sc">+</span> shares <span class="sc">+</span> <span class="fu">plot_layout</span>(<span class="at">guides =</span> <span class="st">"collect"</span>)</span></code><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch5-zh_files/figure-revealjs/unnamed-chunk-10-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:70.0%"><p>請注意，每個 KDE 都經過標準化，使其總面積等於一。其後果是，關於各群組<em>相對大小</em>的資訊會喪失。</p>
+<img data-src="ch5-zh_files/figure-revealjs/depth-density-stat-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
+<section class="slide level2">
+
+<p><code>after_stat()</code> 的意思是「用統計量算出來的變數，不是資料裡原有的變數」。<code>density</code> 在 <code>diamonds</code> 裡並不存在，它要等分箱做完之後才出現。</p>
+<p>左圖說的是 Ideal 最多。右圖說的是，把各組數量的差異扣掉之後，五種切工的 depth 分布除了 Fair 以外幾乎一樣。兩句話都是真的，只是回答的問題不同。</p>
+</section>
+<section id="核密度估計" class="slide level2">
+<h2>核密度估計</h2>
+<p><code>geom_density()</code> 走的是另一條路。它在每一筆觀測上放一個小的常態曲線再加總起來，得到一個完全不用分箱的平滑估計。</p>
+<div class="cell" data-layout-align="center">
+<div class="sourceCode cell-code" id="cb12"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb12-1"><a href=""></a>one_group <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(diamonds, <span class="fu">aes</span>(depth)) <span class="sc">+</span> <span class="fu">geom_density</span>() <span class="sc">+</span> <span class="fu">xlim</span>(<span class="dv">58</span>, <span class="dv">68</span>)</span>
+<span id="cb12-2"><a href=""></a>by_cut <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(diamonds, <span class="fu">aes</span>(depth, <span class="at">colour =</span> cut, <span class="at">fill =</span> cut)) <span class="sc">+</span></span>
+<span id="cb12-3"><a href=""></a>  <span class="fu">geom_density</span>(<span class="at">alpha =</span> <span class="fl">0.2</span>) <span class="sc">+</span> <span class="fu">xlim</span>(<span class="dv">58</span>, <span class="dv">68</span>)</span>
+<span id="cb12-4"><a href=""></a></span>
+<span id="cb12-5"><a href=""></a>one_group <span class="sc">+</span> by_cut</span></code><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></pre></div>
+
+</div>
+<img data-src="ch5-zh_files/figure-revealjs/depth-density-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
+<section class="slide level2">
+
+<p>平滑程度是你選的，透過 <code>adjust</code> 控制。大於 1 更平滑，小於 1 更粗糙，而背後的頻寬法則假設變數是連續、無界、而且不會太崎嶇。</p>
+<p>有兩件事要小心。密度曲線會很樂意把機率放在不可能有觀測值的地方，對於下界為零的變數尤其麻煩。另外，每一條曲線都被標準化成面積為一，所以右圖已經把各組各有多少顆鑽石這件事完全丟掉了。</p>
+</section>
+<section id="一次比較很多組" class="slide level2">
+<h2>一次比較很多組</h2>
+<p>當你要比的分布多到疊不下時，就得用細節換空間。<code>geom_boxplot()</code> 把每一組化約成中位數、涵蓋中間一半資料的方盒、延伸到盒寬 1.5 倍的鬚，以及超出去的那些點。</p>
+<div class="cell" data-layout-align="center">
+<div class="sourceCode cell-code" id="cb13"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb13-1"><a href=""></a>by_clarity <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(diamonds, <span class="fu">aes</span>(clarity, depth)) <span class="sc">+</span> <span class="fu">geom_boxplot</span>()</span>
+<span id="cb13-2"><a href=""></a>by_carat <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(diamonds, <span class="fu">aes</span>(carat, depth)) <span class="sc">+</span></span>
+<span id="cb13-3"><a href=""></a>  <span class="fu">geom_boxplot</span>(<span class="fu">aes</span>(<span class="at">group =</span> <span class="fu">cut_width</span>(carat, <span class="fl">0.1</span>))) <span class="sc">+</span> <span class="fu">xlim</span>(<span class="cn">NA</span>, <span class="fl">2.05</span>)</span>
+<span id="cb13-4"><a href=""></a></span>
+<span id="cb13-5"><a href=""></a>by_clarity <span class="sc">+</span> by_carat</span></code><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></pre></div>
+
+</div>
+<img data-src="ch5-zh_files/figure-revealjs/depth-boxplot-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
+<section class="slide level2">
+
+<p>左圖是一般情況，類別變數的每一個水準一個盒。</p>
+<p>右圖才是真正好用的技巧。<code>carat</code> 是連續的，本來沒有組可以分。<code>cut_width()</code> 把 x 軸切成寬度 0.1 的區間，人工造出組別，再把結果映射到 <code>group</code>，一個區間就有一個盒。這樣你就得到一個以連續變數為條件的分布，而平滑器只會把它壓成一條線。</p>
 </section>
 <section class="slide level2">
 
-<p><strong>精簡的多群組摘要</strong></p>
-<p>當目標是同時比較許多分布時，必須以細節換取精簡。有三個 geoms 特別有用：</p>
-<p><strong><code>geom_boxplot()</code></strong>——盒鬚圖以盒子顯示中位數、Q1 與 Q3，鬚則延伸至盒外 1.5×IQR 範圍內最極端的觀測值，超出者標記為可能的離群值。它占用極少空間，且能良好地擴展到許多群組。</p>
-<p>對於連續的 x 變數，把 <code>group</code> 美學與 <code>cut_width()</code> 結合，可把資料劃分成組：</p>
-</section>
-<section class="slide level2">
-
+<p><strong>小提琴圖</strong></p>
+<p>小提琴圖是一個左右鏡射的密度估計，畫在盒鬚圖原本佔的空間裡。它保留了分布的形狀，而那正是盒鬚圖丟掉的東西。</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb12"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb12-1"><a href=""></a>p1 <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(diamonds, <span class="fu">aes</span>(clarity, depth)) <span class="sc">+</span></span>
-<span id="cb12-2"><a href=""></a>  <span class="fu">geom_boxplot</span>()</span>
-<span id="cb12-3"><a href=""></a></span>
-<span id="cb12-4"><a href=""></a>p2 <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(diamonds, <span class="fu">aes</span>(carat, depth)) <span class="sc">+</span></span>
-<span id="cb12-5"><a href=""></a>  <span class="fu">geom_boxplot</span>(<span class="fu">aes</span>(<span class="at">group =</span> <span class="fu">cut_width</span>(carat, <span class="fl">0.1</span>))) <span class="sc">+</span></span>
-<span id="cb12-6"><a href=""></a>  <span class="fu">xlim</span>(<span class="cn">NA</span>, <span class="fl">2.05</span>)</span>
-<span id="cb12-7"><a href=""></a></span>
-<span id="cb12-8"><a href=""></a>p1 <span class="sc">|</span> p2</span></code></pre></div><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="sourceCode cell-code" id="cb14"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb14-1"><a href=""></a>clarity_violin <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(diamonds, <span class="fu">aes</span>(clarity, depth)) <span class="sc">+</span> <span class="fu">geom_violin</span>()</span>
+<span id="cb14-2"><a href=""></a>carat_violin <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(diamonds, <span class="fu">aes</span>(carat, depth)) <span class="sc">+</span></span>
+<span id="cb14-3"><a href=""></a>  <span class="fu">geom_violin</span>(<span class="fu">aes</span>(<span class="at">group =</span> <span class="fu">cut_width</span>(carat, <span class="fl">0.1</span>))) <span class="sc">+</span> <span class="fu">xlim</span>(<span class="cn">NA</span>, <span class="fl">2.05</span>)</span>
+<span id="cb14-4"><a href=""></a></span>
+<span id="cb14-5"><a href=""></a>clarity_violin <span class="sc">+</span> carat_violin</span></code><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch5-zh_files/figure-revealjs/unnamed-chunk-11-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:70.0%"></section>
+<img data-src="ch5-zh_files/figure-revealjs/depth-violin-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
 <section class="slide level2">
 
-<p><strong><code>geom_violin()</code></strong>——小提琴圖是一個鏡像、平滑的密度估計，呈現在與盒鬚圖相同的空間範圍內。它比盒鬚圖保留更多的分布資訊，同時仍維持精簡：</p>
-<div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb13"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb13-1"><a href=""></a>p1 <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(diamonds, <span class="fu">aes</span>(clarity, depth)) <span class="sc">+</span></span>
-<span id="cb13-2"><a href=""></a>  <span class="fu">geom_violin</span>()</span>
-<span id="cb13-3"><a href=""></a></span>
-<span id="cb13-4"><a href=""></a>p2 <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(diamonds, <span class="fu">aes</span>(carat, depth)) <span class="sc">+</span></span>
-<span id="cb13-5"><a href=""></a>  <span class="fu">geom_violin</span>(<span class="fu">aes</span>(<span class="at">group =</span> <span class="fu">cut_width</span>(carat, <span class="fl">0.1</span>))) <span class="sc">+</span></span>
-<span id="cb13-6"><a href=""></a>  <span class="fu">xlim</span>(<span class="cn">NA</span>, <span class="fl">2.05</span>)</span>
-<span id="cb13-7"><a href=""></a></span>
-<span id="cb13-8"><a href=""></a>p1 <span class="sc">|</span> p2</span></code></pre></div><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></div>
-
-</div>
-<img data-src="ch5-zh_files/figure-revealjs/unnamed-chunk-12-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:70.0%"></section>
-<section class="slide level2">
-
-<p><strong><code>geom_dotplot()</code></strong>——為每一筆個別觀測值放置一個點，並把它們堆疊起來以避免重疊。它同時保留原始資料並揭示分布形狀。它最適合用於重疊繪製不成問題的較小資料集。</p>
+<p>要選哪一個，其實是在選你能接受哪一種失敗。盒鬚圖會替一個雙峰分布報出漂亮的五數摘要，而且完全不提第二個峰。小提琴圖看得到第二個峰，代價是它的平滑程度是你選的，不是量出來的。</p>
+<p>樣本小的時候還有第三個選擇，<code>geom_dotplot()</code>，一筆觀測疊一個點。它什麼都沒藏，而且大概到幾百個點就會失效。</p>
 </section>
 <section id="練習" class="slide level2">
 <h2>練習</h2>
 <ol type="1">
-<li><p>哪個 <code>binwidth</code> 能揭示 <code>carat</code> 分布中最有趣的結構？</p></li>
-<li><p>畫出 <code>price</code> 的直方圖。你觀察到哪些不尋常或醒目的型態？</p></li>
-<li><p><code>price</code> 的分布如何隨 <code>clarity</code> 的各個水準而變化？</p></li>
-<li><p>在單一張圖中，為 <code>depth</code> 疊加一個次數多邊形與一個密度估計。你必須把哪個計算出的變數映射到 <code>y</code>，才能讓這兩種呈現共用相同的尺度？（你可以修改 <code>geom_freqpoly()</code> 或 <code>geom_density()</code>。）</p></li>
+<li><p>用 0.5、0.1 與 0.01 三種組距畫 <code>carat</code> 的分布。在最窄的組距下，資料會在某些數值上出現尖刺。是哪些數值？這件事告訴你鑽石是怎麼被切割與販售的？</p></li>
+<li><p>以組距 100 畫 <code>price</code> 的直方圖，並把 x 軸限制在 <span class="math inline">\(5{,}000\)</span> 以下。描述你看到的那個缺口，並提出一個解釋。</p></li>
+<li><p>用盒鬚圖比較各個 <code>color</code> 等級的 <code>price</code>，再用小提琴圖畫一次。這個關係的方向和等級的高低相反。先用一句話說出這個樣態，再去看 <code>carat</code> 與 <code>color</code> 的關係，然後解釋為什麼。</p></li>
+</ol>
+</section>
+<section class="slide level2">
+
+<ol start="4" type="1">
+<li><p>用 <code>cut_width()</code> 以 0.25 為寬度，畫 <code>price</code> 對 <code>carat</code> 的盒鬚圖。石頭越重，離散程度怎麼變？為什麼這件事讓一條直線的摘要變得有誤導性？</p></li>
+<li><p>把 <code>adjust</code> 分別設成 0.2、1 與 5，畫 <code>table</code> 的 <code>geom_density()</code>。哪些特徵在三種設定下都還在？那些才值得寫進報告。</p></li>
+<li><p>在同一個面板上疊一條 <code>carat</code> 的次數多邊形與一條密度曲線。其中一個必須先換算過，兩者才共用得了同一個座標軸。說明是哪一個、怎麼做，並解釋你的答案裡 <code>after_stat()</code> 在做什麼。</p></li>
 </ol>
 </section></section>
 <section>
-<section id="處理重疊繪製" class="title-slide slide level1 center">
-<h1>處理重疊繪製</h1>
+<section id="處理過度繪製" class="title-slide slide level1 center">
+<h1>處理過度繪製</h1>
 
 </section>
-<section id="處理重疊繪製-1" class="slide level2">
-<h2>處理重疊繪製</h2>
-<p>散佈圖是探討兩個連續變數之間關係最有效的工具之一。然而，對於大型資料集，許多點會被呈現在相同或近乎相同的位置，這個問題稱為<strong>重疊繪製（overplotting）</strong>。在嚴重的情況下，只看得到資料雲的邊界，任何對內部的詮釋都不可靠。</p>
-<p>緩解重疊繪製有數種策略。最適當的方法取決於資料集的大小與重疊的程度。</p>
+<section id="當點看不見的時候" class="slide level2">
+<h2>當點看不見的時候</h2>
+<p>散佈圖之所以有用，是因為你看得見一個一個的點。資料一多就看不見了。點疊在點上面，雲的內部整片飽和，你能讀到的只剩下它的輪廓。</p>
+<p>這叫過度繪製。它值得有個名字，因為這種圖看起來並不像壞掉。它看起來就是一團實心的黑，而一團實心的黑完全有能力在裡面藏著第二個群聚。</p>
+<p>解法分成三類。換一種畫點的方式。不畫點、改成數點。或是在上面疊一層摘要。</p>
 </section>
-<section class="slide level2">
-
-<p><strong>策略 1：修改點的外觀</strong></p>
-<p>對於中度的重疊繪製，調整點的視覺屬性就可能足夠。下面的程式碼在取自二元常態分布的 2,000 個點樣本上，比較三種選項：</p>
+<section id="換一種點的畫法" class="slide level2">
+<h2>換一種點的畫法</h2>
+<p>兩千個標準二維常態的點就足以呈現這個問題。</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb14"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb14-1"><a href=""></a><span class="fu">set.seed</span>(<span class="dv">42</span>)</span>
-<span id="cb14-2"><a href=""></a>df <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(<span class="at">x =</span> <span class="fu">rnorm</span>(<span class="dv">2000</span>), <span class="at">y =</span> <span class="fu">rnorm</span>(<span class="dv">2000</span>))</span>
-<span id="cb14-3"><a href=""></a>norm <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(df, <span class="fu">aes</span>(x, y)) <span class="sc">+</span> <span class="fu">xlab</span>(<span class="cn">NULL</span>) <span class="sc">+</span> <span class="fu">ylab</span>(<span class="cn">NULL</span>)</span>
-<span id="cb14-4"><a href=""></a></span>
-<span id="cb14-5"><a href=""></a>p1 <span class="ot">&lt;-</span> norm <span class="sc">+</span> <span class="fu">geom_point</span>()</span>
-<span id="cb14-6"><a href=""></a>p2 <span class="ot">&lt;-</span> norm <span class="sc">+</span> <span class="fu">geom_point</span>(<span class="at">shape =</span> <span class="dv">1</span>)    <span class="co"># 空心圓</span></span>
-<span id="cb14-7"><a href=""></a>p3 <span class="ot">&lt;-</span> norm <span class="sc">+</span> <span class="fu">geom_point</span>(<span class="at">shape =</span> <span class="st">"."</span>)  <span class="co"># 像素大小的點</span></span>
-<span id="cb14-8"><a href=""></a>p1 <span class="sc">|</span> p2 <span class="sc">|</span> p3</span></code></pre></div><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="sourceCode cell-code" id="cb15"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb15-1"><a href=""></a><span class="fu">set.seed</span>(<span class="dv">42</span>)</span>
+<span id="cb15-2"><a href=""></a>noise <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(<span class="at">x =</span> <span class="fu">rnorm</span>(<span class="dv">2000</span>), <span class="at">y =</span> <span class="fu">rnorm</span>(<span class="dv">2000</span>))</span>
+<span id="cb15-3"><a href=""></a>norm <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(noise, <span class="fu">aes</span>(x, y)) <span class="sc">+</span> <span class="fu">xlab</span>(<span class="cn">NULL</span>) <span class="sc">+</span> <span class="fu">ylab</span>(<span class="cn">NULL</span>)</span>
+<span id="cb15-4"><a href=""></a></span>
+<span id="cb15-5"><a href=""></a>solid <span class="ot">&lt;-</span> norm <span class="sc">+</span> <span class="fu">geom_point</span>()</span>
+<span id="cb15-6"><a href=""></a>hollow <span class="ot">&lt;-</span> norm <span class="sc">+</span> <span class="fu">geom_point</span>(<span class="at">shape =</span> <span class="dv">1</span>)</span>
+<span id="cb15-7"><a href=""></a>pixels <span class="ot">&lt;-</span> norm <span class="sc">+</span> <span class="fu">geom_point</span>(<span class="at">shape =</span> <span class="st">"."</span>)</span>
+<span id="cb15-8"><a href=""></a></span>
+<span id="cb15-9"><a href=""></a>solid <span class="sc">|</span> hollow <span class="sc">|</span> pixels</span></code><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch5-zh_files/figure-revealjs/unnamed-chunk-13-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:75.0%"><p>空心字符（<code>shape = 1</code>）與像素大小的點（<code>shape = "."</code>）讓視覺能在某種程度上穿透實心填色圓會遮蔽的密集區域。</p>
-</section>
+<img data-src="ch5-zh_files/figure-revealjs/overplot-shape-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:92.0%"></section>
 <section class="slide level2">
 
-<p><strong>策略 2：Alpha 混合（透明度）</strong></p>
-<p><code>alpha</code> 設定每個點的透明度。當指定為分數 <code>1/n</code> 時，只有當 <code>n</code> 個點彼此堆疊時，表面才會達到完全不透明：</p>
+<p>實心圓會把底下的東西整個蓋掉。空心圓（<code>shape = 1</code>）中間看得穿。像素點（<code>shape = "."</code>）幾乎不佔空間。</p>
+<p>這兩招大概只能多撐幾倍。它們是幾千個點時的正確答案，到了十萬個點就沒有用了。</p>
+</section>
+<section id="透明度混合" class="slide level2">
+<h2>透明度混合</h2>
+<p><code>alpha</code> 讓每個點半透明，於是疊在一起的點會比落單的點深。把它寫成分數是個好習慣：<code>alpha = 1/n</code> 表示要有 <code>n</code> 個點重疊，顏色才會到滿。</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb15"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb15-1"><a href=""></a>p1 <span class="ot">&lt;-</span> norm <span class="sc">+</span> <span class="fu">geom_point</span>(<span class="at">alpha =</span> <span class="dv">1</span> <span class="sc">/</span> <span class="dv">3</span>)</span>
-<span id="cb15-2"><a href=""></a>p2 <span class="ot">&lt;-</span> norm <span class="sc">+</span> <span class="fu">geom_point</span>(<span class="at">alpha =</span> <span class="dv">1</span> <span class="sc">/</span> <span class="dv">5</span>)</span>
-<span id="cb15-3"><a href=""></a>p3 <span class="ot">&lt;-</span> norm <span class="sc">+</span> <span class="fu">geom_point</span>(<span class="at">alpha =</span> <span class="dv">1</span> <span class="sc">/</span> <span class="dv">10</span>)</span>
-<span id="cb15-4"><a href=""></a>p1 <span class="sc">|</span> p2 <span class="sc">|</span> p3</span></code></pre></div><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="sourceCode cell-code" id="cb16"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb16-1"><a href=""></a>light <span class="ot">&lt;-</span> norm <span class="sc">+</span> <span class="fu">geom_point</span>(<span class="at">alpha =</span> <span class="dv">1</span> <span class="sc">/</span> <span class="dv">3</span>)</span>
+<span id="cb16-2"><a href=""></a>lighter <span class="ot">&lt;-</span> norm <span class="sc">+</span> <span class="fu">geom_point</span>(<span class="at">alpha =</span> <span class="dv">1</span> <span class="sc">/</span> <span class="dv">5</span>)</span>
+<span id="cb16-3"><a href=""></a>lightest <span class="ot">&lt;-</span> norm <span class="sc">+</span> <span class="fu">geom_point</span>(<span class="at">alpha =</span> <span class="dv">1</span> <span class="sc">/</span> <span class="dv">10</span>)</span>
+<span id="cb16-4"><a href=""></a></span>
+<span id="cb16-5"><a href=""></a>light <span class="sc">|</span> lighter <span class="sc">|</span> lightest</span></code><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch5-zh_files/figure-revealjs/unnamed-chunk-14-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:75.0%"><p>小於約 1/500 的 <code>alpha</code> 值會被向下取整為零，產生完全透明（不可見）的點。Alpha 混合與空心字符結合時最為有效。</p>
+<img data-src="ch5-zh_files/figure-revealjs/overplot-alpha-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:92.0%"></section>
+<section class="slide level2">
+
+<p>所以 <code>alpha</code> 把圖變成一個用深淺來讀的粗略密度估計。分母要照你預期的擁擠程度去挑。</p>
+<p>它有個下限。大約低於 <code>1/500</code> 之後，數值會被捨成零，點就整個消失了。<code>alpha</code> 也和空心點配合得最好，因為兩個透明的輪廓重疊到的面積，還是比兩個透明的實心圓少。</p>
 </section>
 <section class="slide level2">
 
-<p><strong>策略 3：抖動</strong></p>
-<p>當資料帶有某種程度的離散性時，<code>geom_jitter()</code> 為每個點的位置加上一個小的隨機偏移，減少完全的重疊。預設的抖動量為資料解析度的 40%；這可以用 <code>width</code> 與 <code>height</code> 引數調整。</p>
-<p>抖動在底層數值確實相異、但被四捨五入到共同數值時最有意義。它不應套用於位置精確度重要的真正連續資料。</p>
+<p><strong>加抖動</strong></p>
+<p>有時候重疊是完全重合，而不是密集，因為資料在你拿到之前就被四捨五入過。<code>geom_jitter()</code> 會給每個點加一點隨機位移，讓重合的點分開。</p>
+<p>預設的位移是資料解析度的 40%，可以用 <code>width</code> 與 <code>height</code> 調整。當記錄下來的數值比它所測量的量還粗時就該用它。位置本來就精確的時候不要用，因為那等於是為了讓圖好看而發明資料。</p>
 </section>
-<section class="slide level2">
-
-<p><strong>策略 4：二維分箱</strong></p>
-<p>重疊繪製可以被重新框定為一個二維密度估計問題。與其繪製個別的點，不如把繪圖區域劃分成箱，並顯示每個箱內的計數。</p>
-<p><strong>方形箱——<code>geom_bin2d()</code>：</strong></p>
+<section id="用計數取代畫點" class="slide level2">
+<h2>用計數取代畫點</h2>
+<p>面對大資料，誠實的做法是不要再畫點。把平面切成格子，數每一格裡有幾筆，再把次數映射到填色。這就是一張二維直方圖。</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb16"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb16-1"><a href=""></a>p1 <span class="ot">&lt;-</span> norm <span class="sc">+</span> <span class="fu">geom_bin2d</span>()</span>
-<span id="cb16-2"><a href=""></a>p2 <span class="ot">&lt;-</span> norm <span class="sc">+</span> <span class="fu">geom_bin2d</span>(<span class="at">bins =</span> <span class="dv">10</span>)</span>
-<span id="cb16-3"><a href=""></a>p1 <span class="sc">|</span> p2</span></code></pre></div><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="sourceCode cell-code" id="cb17"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb17-1"><a href=""></a>default_grid <span class="ot">&lt;-</span> norm <span class="sc">+</span> <span class="fu">geom_bin2d</span>()</span>
+<span id="cb17-2"><a href=""></a>coarse_grid <span class="ot">&lt;-</span> norm <span class="sc">+</span> <span class="fu">geom_bin2d</span>(<span class="at">bins =</span> <span class="dv">10</span>)</span>
+<span id="cb17-3"><a href=""></a></span>
+<span id="cb17-4"><a href=""></a>default_grid <span class="sc">+</span> coarse_grid</span></code><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch5-zh_files/figure-revealjs/unnamed-chunk-15-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:65.0%"></section>
+<img data-src="ch5-zh_files/figure-revealjs/overplot-bin2d-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
 <section class="slide level2">
 
-<p><strong>六邊形箱——<code>geom_hex()</code>：</strong></p>
-<p>Carr 等人（1987）的研究顯示，相較於方形箱，六邊形箱能減少視覺瑕疵，因為六邊形鑲嵌更為各向同性。<code>geom_hex()</code> 需要 <code>hexbin</code> 套件：</p>
-<div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb17"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb17-1"><a href=""></a>p1 <span class="ot">&lt;-</span> norm <span class="sc">+</span> <span class="fu">geom_hex</span>()</span>
-<span id="cb17-2"><a href=""></a>p2 <span class="ot">&lt;-</span> norm <span class="sc">+</span> <span class="fu">geom_hex</span>(<span class="at">bins =</span> <span class="dv">10</span>)</span>
-<span id="cb17-3"><a href=""></a>p1 <span class="sc">|</span> p2</span></code></pre></div><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></div>
-
-</div>
-<img data-src="ch5-zh_files/figure-revealjs/unnamed-chunk-16-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:65.0%"><p><code>geom_bin2d()</code> 與 <code>geom_hex()</code> 都接受 <code>bins</code>（每軸的箱數）與 <code>binwidth</code>（每個箱的實際寬度）引數來控制粒度。</p>
+<p><code>bins</code> 設定每個軸上要幾個分箱，<code>binwidth</code> 設定它們在資料單位下的大小。和直方圖一樣的取捨，只是現在一次要做兩個軸。</p>
+<p>現在沒有東西被藏起來了。色階精確地報出每一格裡有多少筆觀測，而且不管資料是兩千列還是兩百萬列，這個數字都讀得出來。</p>
 </section>
 <section class="slide level2">
 
-<p><strong>策略 5：二維密度估計</strong></p>
-<p><code>stat_density2d()</code> 估計二元密度，並可與任何能顯示第三維的 geom 結合（見 §5.7）。這個方法產生平滑的等高線，但比分箱涉及更多的計算開銷。</p>
-<p><strong>策略 6：加上摘要圖層</strong></p>
-<p>在散佈圖上方加上 <code>geom_smooth()</code>，會畫出一條平滑的條件平均，引導視線朝向底層的趨勢，而不移除原始資料。其他摘要 geoms（見 §5.6）也能扮演類似的角色。</p>
+<p><strong>六角形</strong></p>
+<p>方形分箱有個毛病。正方形的角比它的邊離中心更遠，所以一個點落在哪一箱不只取決於距離，也取決於方向，而眼睛會看出淡淡的水平與垂直條紋。六角形比較接近圓形，就不會這樣。</p>
+<div class="cell" data-layout-align="center">
+<div class="sourceCode cell-code" id="cb18"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb18-1"><a href=""></a>fine_hex <span class="ot">&lt;-</span> norm <span class="sc">+</span> <span class="fu">geom_hex</span>()</span>
+<span id="cb18-2"><a href=""></a>coarse_hex <span class="ot">&lt;-</span> norm <span class="sc">+</span> <span class="fu">geom_hex</span>(<span class="at">bins =</span> <span class="dv">10</span>)</span>
+<span id="cb18-3"><a href=""></a></span>
+<span id="cb18-4"><a href=""></a>fine_hex <span class="sc">+</span> coarse_hex</span></code><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></pre></div>
+
+</div>
+<img data-src="ch5-zh_files/figure-revealjs/overplot-hex-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"><p><code>geom_hex()</code> 需要安裝 <code>hexbin</code> 套件。它接受和方形分箱一樣的 <code>bins</code> 與 <code>binwidth</code>。</p>
+</section>
+<section id="平滑與摘要" class="slide level2">
+<h2>平滑與摘要</h2>
+<p>分箱是估計二維密度的一種方式，平滑是另一種。<code>geom_density_2d()</code> 配適一個平滑的曲面，再畫出它的等高線。它比較花計算資源，但在底層密度真的平滑時，畫出來乾淨得多。</p>
+<div class="cell" data-layout-align="center">
+<div class="sourceCode cell-code" id="cb19"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb19-1"><a href=""></a>norm <span class="sc">+</span> <span class="fu">geom_point</span>(<span class="at">alpha =</span> <span class="dv">1</span> <span class="sc">/</span> <span class="dv">10</span>) <span class="sc">+</span> <span class="fu">geom_density_2d</span>()</span></code><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></pre></div>
+
+</div>
+<img data-src="ch5-zh_files/figure-revealjs/overplot-contour-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
+<section class="slide level2">
+
+<p>最後一種策略，是放棄把每一個點都畫出來，直接把結論畫出來。在一張已經飽和的散佈圖上加一層 <code>geom_smooth()</code>，就是在告訴讀者這團雲的中心在哪裡，而那通常正是他們想看的東西。下一節的摘要 geom 做的是同一件事，只是你能控制得更多。</p>
 </section></section>
 <section>
 <section id="統計摘要" class="title-slide slide level1 center">
 <h1>統計摘要</h1>
 
 </section>
-<section id="統計摘要-1" class="slide level2">
-<h2>統計摘要</h2>
-<p><code>geom_histogram()</code> 與 <code>geom_bin2d()</code> 是熟悉的 geom（<code>geom_bar()</code>／<code>geom_raster()</code>）與統計轉換（<code>stat_bin()</code>／<code>stat_bin2d()</code>）的特化組合。這些 stats 把觀測值彙總到箱中，並回傳每個箱的<em>計數</em>。如果想要的不是計數、而是其他摘要，該怎麼辦？</p>
-<p><code>stat_summary_bin()</code> 與 <code>stat_summary_2d()</code> 把這個概念擴展到任意的摘要函式，讓我們能在每個箱內顯示平均、中位數，或任何使用者自訂的統計量。</p>
+<section id="不只是計數" class="slide level2">
+<h2>不只是計數</h2>
+<p><code>geom_histogram()</code> 就是 <code>geom_bar()</code> 加上 <code>stat_bin()</code>。<code>geom_bin2d()</code> 就是 <code>geom_raster()</code> 加上 <code>stat_bin2d()</code>。兩個情況下，統計量都是把資料分箱，然後回傳次數。</p>
+<p>但值得分箱之後拿來看的，不是只有次數。<code>stat_summary_bin()</code> 與 <code>stat_summary_2d()</code> 做同樣的分箱，接著套用你指定的任何摘要函數。</p>
+<div class="cell" data-layout-align="center">
+<div class="sourceCode cell-code" id="cb20"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb20-1"><a href=""></a>counted <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(diamonds, <span class="fu">aes</span>(color)) <span class="sc">+</span> <span class="fu">geom_bar</span>()</span>
+<span id="cb20-2"><a href=""></a>averaged <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(diamonds, <span class="fu">aes</span>(color, price)) <span class="sc">+</span></span>
+<span id="cb20-3"><a href=""></a>  <span class="fu">geom_bar</span>(<span class="at">stat =</span> <span class="st">"summary_bin"</span>, <span class="at">fun =</span> mean)</span>
+<span id="cb20-4"><a href=""></a></span>
+<span id="cb20-5"><a href=""></a>counted <span class="sc">+</span> averaged</span></code><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></pre></div>
+
+</div>
+<img data-src="ch5-zh_files/figure-revealjs/summary-bin-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
+<section class="slide level2">
+
+<p>現在長條的高度是平均價格，不是石頭的顆數。<code>fun</code> 接受任何能把一個向量變成一個數字的函數，所以 <code>median</code>、<code>sd</code> 或你自己寫的函數都可以。</p>
+<p>這個結果值得再看一眼。D 是最好的顏色等級，J 是最差的，可是平均價格卻從 D 一路漲到 J。這幾組之間會變的不只有等級，練習題會請你去找出還有什麼在變。</p>
 </section>
 <section class="slide level2">
 
-<p><strong>用 <code>stat_summary_bin</code> 做一維摘要</strong></p>
-<p>下面的第一張圖依顏色類別計數鑽石（等同於預設的 <code>geom_bar()</code> 行為）。第二張圖把計數替換成每個顏色組的平均價格，示範 <code>stat = "summary_bin"</code> 與 <code>fun = mean</code> 如何協同運作：</p>
+<p><strong>加上離散程度</strong></p>
+<p><code>stat_summary_bin()</code> 除了 <code>y</code> 之外也能回傳 <code>ymin</code> 與 <code>ymax</code>，這就把這一節接回了第一節。給它一個會回報區間的函數，再給一個畫得出區間的 geom。</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb18"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb18-1"><a href=""></a>p1 <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(diamonds, <span class="fu">aes</span>(color)) <span class="sc">+</span></span>
-<span id="cb18-2"><a href=""></a>  <span class="fu">geom_bar</span>()</span>
-<span id="cb18-3"><a href=""></a></span>
-<span id="cb18-4"><a href=""></a>p2 <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(diamonds, <span class="fu">aes</span>(color, price)) <span class="sc">+</span></span>
-<span id="cb18-5"><a href=""></a>  <span class="fu">geom_bar</span>(<span class="at">stat =</span> <span class="st">"summary_bin"</span>, <span class="at">fun =</span> mean)</span>
-<span id="cb18-6"><a href=""></a></span>
-<span id="cb18-7"><a href=""></a>p1 <span class="sc">|</span> p2</span></code></pre></div><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="sourceCode cell-code" id="cb21"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb21-1"><a href=""></a><span class="fu">ggplot</span>(diamonds, <span class="fu">aes</span>(color, price)) <span class="sc">+</span></span>
+<span id="cb21-2"><a href=""></a>  <span class="fu">stat_summary_bin</span>(<span class="at">fun.data =</span> mean_se, <span class="at">geom =</span> <span class="st">"pointrange"</span>)</span></code><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch5-zh_files/figure-revealjs/unnamed-chunk-17-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:70.0%"></section>
-<section class="slide level2">
-
-<p><strong>用 <code>stat_summary_2d</code> 做二維摘要</strong></p>
-<p>類比的工具也存在於二維分箱。下面的左圖計數落在每個 (table, depth) 箱內的觀測值。右圖以平均價格填滿每個箱，揭露鑽石價值如何與這兩個物理維度聯合相關：</p>
+<img data-src="ch5-zh_files/figure-revealjs/summary-spread-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"><p><code>mean_se()</code> 回傳平均值與上下各一個標準誤。在五萬四千顆鑽石之下，這些區間小得幾乎看不見，而這本身就是資訊：顏色等級之間的差異是真的，但它仍然不構成關於等級的證據。</p>
+</section>
+<section id="二維摘要" class="slide level2">
+<h2>二維摘要</h2>
+<p>同樣的想法往上一個維度。在兩個軸上分箱，再在每一格裡摘要第三個變數。</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb19"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb19-1"><a href=""></a>p1 <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(diamonds, <span class="fu">aes</span>(table, depth)) <span class="sc">+</span></span>
-<span id="cb19-2"><a href=""></a>  <span class="fu">geom_bin2d</span>(<span class="at">binwidth =</span> <span class="dv">1</span>, <span class="at">na.rm =</span> <span class="cn">TRUE</span>) <span class="sc">+</span></span>
-<span id="cb19-3"><a href=""></a>  <span class="fu">xlim</span>(<span class="dv">50</span>, <span class="dv">70</span>) <span class="sc">+</span> <span class="fu">ylim</span>(<span class="dv">50</span>, <span class="dv">70</span>)</span>
-<span id="cb19-4"><a href=""></a></span>
-<span id="cb19-5"><a href=""></a>p2 <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(diamonds, <span class="fu">aes</span>(table, depth, <span class="at">z =</span> price)) <span class="sc">+</span></span>
-<span id="cb19-6"><a href=""></a>  <span class="fu">geom_raster</span>(<span class="at">binwidth =</span> <span class="dv">1</span>, <span class="at">stat =</span> <span class="st">"summary_2d"</span>, <span class="at">fun =</span> mean,</span>
-<span id="cb19-7"><a href=""></a>              <span class="at">na.rm =</span> <span class="cn">TRUE</span>) <span class="sc">+</span></span>
-<span id="cb19-8"><a href=""></a>  <span class="fu">xlim</span>(<span class="dv">50</span>, <span class="dv">70</span>) <span class="sc">+</span> <span class="fu">ylim</span>(<span class="dv">50</span>, <span class="dv">70</span>)</span>
-<span id="cb19-9"><a href=""></a></span>
-<span id="cb19-10"><a href=""></a>p1 <span class="sc">|</span> p2</span></code></pre></div><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="sourceCode cell-code" id="cb22"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb22-1"><a href=""></a>cells <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(diamonds, <span class="fu">aes</span>(table, depth)) <span class="sc">+</span></span>
+<span id="cb22-2"><a href=""></a>  <span class="fu">geom_bin2d</span>(<span class="at">binwidth =</span> <span class="dv">1</span>) <span class="sc">+</span> <span class="fu">xlim</span>(<span class="dv">50</span>, <span class="dv">70</span>) <span class="sc">+</span> <span class="fu">ylim</span>(<span class="dv">50</span>, <span class="dv">70</span>)</span>
+<span id="cb22-3"><a href=""></a>mean_price <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(diamonds, <span class="fu">aes</span>(table, depth, <span class="at">z =</span> price)) <span class="sc">+</span></span>
+<span id="cb22-4"><a href=""></a>  <span class="fu">geom_raster</span>(<span class="at">binwidth =</span> <span class="dv">1</span>, <span class="at">stat =</span> <span class="st">"summary_2d"</span>, <span class="at">fun =</span> mean) <span class="sc">+</span></span>
+<span id="cb22-5"><a href=""></a>  <span class="fu">xlim</span>(<span class="dv">50</span>, <span class="dv">70</span>) <span class="sc">+</span> <span class="fu">ylim</span>(<span class="dv">50</span>, <span class="dv">70</span>)</span>
+<span id="cb22-6"><a href=""></a></span>
+<span id="cb22-7"><a href=""></a>cells <span class="sc">+</span> mean_price</span></code><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch5-zh_files/figure-revealjs/unnamed-chunk-18-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:70.0%"></section>
+<img data-src="ch5-zh_files/figure-revealjs/summary-2d-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
 <section class="slide level2">
 
-<p><strong>關鍵引數</strong></p>
-<ul>
-<li><code>fun</code>——要在每個箱內套用的摘要函式（例如 <code>mean</code>、<code>median</code>、<code>sd</code>，或任何自訂函式）。</li>
-<li><code>stat_summary_bin()</code> 也能產生 <code>ymin</code> 與 <code>ymax</code> 美學，使其適合在中心估計值旁顯示離散程度的量度。</li>
-<li>箱的大小用 <code>bins</code> 或 <code>binwidth</code> 控制，與標準直方圖相同。</li>
-</ul>
-<p>完整文件請參閱 <code>?stat_summary_bin</code> 與 <code>?stat_summary_2d</code>。對於更複雜的建模工作流程，在資料整理步驟中預先計算摘要（見 <em>R for Data Science</em>）能提供更大的彈性。</p>
+<p>左圖顯示鑽石分布在哪裡。右圖顯示它們值多少錢，而兩者幾乎沒有關係：貴的格子都落在雲的邊緣，那裡根本沒幾顆石頭。</p>
+<p>這是摘要圖的標準陷阱。只有三顆鑽石的格子，顏色畫得和有三千顆的格子一樣濃。永遠把次數版本擺在摘要版本旁邊，否則讀者會把雜訊讀成訊號。</p>
+</section>
+<section class="slide level2">
+
+<p><strong>這套工具的極限</strong></p>
+<p><code>bins</code> 與 <code>binwidth</code> 控制格子的大小，和直方圖完全一樣。</p>
+<p>這兩個統計量是刻意做得有限的。它們只在繪圖用到的變數上分箱，只套用一個函數。再複雜一點的需求，例如依照不在座標軸上的變數做摘要，或是分組配適模型，都比較適合在畫圖之前就做完。先算出摘要表，再用 <code>geom_col()</code> 或 <code>geom_point()</code> 把它畫出來。</p>
 </section></section>
 <section>
 <section id="曲面" class="title-slide slide level1 center">
 <h1>曲面</h1>
 
 </section>
-<section id="曲面-1" class="slide level2">
-<h2>曲面</h2>
-<p>前面各節涵蓋了一對一的 geoms（每列一個幾何物件）與統計 geoms（對各列做彙總）。第三種情境出現在目標是表示一個<strong>三維曲面</strong>時——一個定義在 <code>(x, y)</code> 座標格網上的值 <code>z</code>。</p>
-<p>ggplot2 不會產生真正的 3D 圖，但提供曲面的數種 2D 表示。這些 geoms 主要差別在於第三維 <code>z</code> 如何被編碼：</p>
+<section id="在平面上畫三維" class="slide level2">
+<h2>在平面上畫三維</h2>
+<p>曲面是一個定義在 <code>x</code>、<code>y</code> 格點上的值 <code>z</code>。<code>ggplot2</code> 不畫真正的三維圖，所以 <code>z</code> 必須換成別的東西：線的顏色、色塊的填色，或是點的大小。</p>
+<p><code>ggplot2</code> 內建的 <code>faithfuld</code> 就是一個現成的曲面。它是老忠實間歇泉資料的二維密度估計，放在噴發時間與等待時間構成的規則格點上。</p>
 </section>
-<section class="slide level2">
-
-<p><strong>等高線圖——<code>geom_contour()</code></strong></p>
-<p><code>geom_contour()</code> 畫出連接相等 <code>z</code> 值之點的等值線。<code>faithfuld</code> 資料集（內建於 ggplot2）包含老忠實間歇泉資料的二元密度估計：</p>
+<section id="等高線" class="slide level2">
+<h2>等高線</h2>
+<p><code>geom_contour()</code> 把 <code>z</code> 相等的點連起來，就像地形圖畫高度那樣。</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb20"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb20-1"><a href=""></a><span class="fu">ggplot</span>(faithfuld, <span class="fu">aes</span>(eruptions, waiting)) <span class="sc">+</span></span>
-<span id="cb20-2"><a href=""></a>  <span class="fu">geom_contour</span>(<span class="fu">aes</span>(<span class="at">z =</span> density, <span class="at">colour =</span> <span class="fu">after_stat</span>(level)))</span></code></pre></div><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="sourceCode cell-code" id="cb23"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb23-1"><a href=""></a><span class="fu">ggplot</span>(faithfuld, <span class="fu">aes</span>(eruptions, waiting)) <span class="sc">+</span></span>
+<span id="cb23-2"><a href=""></a>  <span class="fu">geom_contour</span>(<span class="fu">aes</span>(<span class="at">z =</span> density, <span class="at">colour =</span> <span class="fu">after_stat</span>(level)))</span></code><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch5-zh_files/figure-revealjs/unnamed-chunk-19-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:70.0%"><p><code>after_stat(level)</code> 變數指的是由 stat 內部計算出的等高線水準——它不存在於原始的 <code>faithfuld</code> 資料中。這是已被棄用的 <code>..level..</code> 表示法的現代替代。把它映射到 <code>colour</code>，能讓等高線本身傳達密度的大小。</p>
-</section>
+<img data-src="ch5-zh_files/figure-revealjs/surface-contour-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
 <section class="slide level2">
 
-<p><strong>熱圖——<code>geom_raster()</code></strong></p>
-<p>當一個以格網為基礎的曲面要以顏色編碼的方塊地圖呈現時，<code>geom_raster()</code> 提供有效率的呈現。它針對所有方塊共用相同尺寸的均勻格網做了最佳化：</p>
+<p><code>level</code> 是統計量算出來的，所以要用 <code>after_stat()</code>。把它映射到顏色，線本身就帶著大小的資訊，讀者不必一圈一圈去數才知道哪一個峰比較高。</p>
+<p>等高線擅長呈現梯度，也方便你沿著某一個特定數值追蹤。它不擅長傳達絕對高度。</p>
+</section>
+<section id="色塊" class="slide level2">
+<h2>色塊</h2>
+<p><code>geom_raster()</code> 在每個格點上畫一個矩形並填色。它是這幾個 geom 裡最快的，前提是格點規則、每一格一樣大。</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb21"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb21-1"><a href=""></a><span class="fu">ggplot</span>(faithfuld, <span class="fu">aes</span>(eruptions, waiting)) <span class="sc">+</span></span>
-<span id="cb21-2"><a href=""></a>  <span class="fu">geom_raster</span>(<span class="fu">aes</span>(<span class="at">fill =</span> density))</span></code></pre></div><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="sourceCode cell-code" id="cb24"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb24-1"><a href=""></a><span class="fu">ggplot</span>(faithfuld, <span class="fu">aes</span>(eruptions, waiting)) <span class="sc">+</span></span>
+<span id="cb24-2"><a href=""></a>  <span class="fu">geom_raster</span>(<span class="fu">aes</span>(<span class="at">fill =</span> density))</span></code><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch5-zh_files/figure-revealjs/unnamed-chunk-20-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:70.0%"><p>顏色編碼每個格網點的密度值，給出曲面的熱圖視圖。請使用循序或發散的顏色尺度，使大小的排序在知覺上易於辨認。</p>
+<img data-src="ch5-zh_files/figure-revealjs/surface-raster-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"><p>要用有順序的色階，連續型或發散型都可以。彩虹色盤會把順序破壞掉，讀者每看一格就得回去對圖例一次。</p>
 </section>
-<section class="slide level2">
-
-<p><strong>泡泡圖——搭配 <code>size</code> 的 <code>geom_point()</code></strong></p>
-<p>對於較稀疏的格網，把曲面值編碼為點的大小，能保留位置布局，同時避免完整光柵圖的視覺雜亂。請注意，當觀測密度高時泡泡圖會變得難以判讀：</p>
+<section id="泡泡圖" class="slide level2">
+<h2>泡泡圖</h2>
+<p>格點稀疏的時候，保留點，讓它的面積承載 <code>z</code>。這裡只取 <code>faithfuld</code> 的每第十列。</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb22"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb22-1"><a href=""></a>small <span class="ot">&lt;-</span> faithfuld[<span class="fu">seq</span>(<span class="dv">1</span>, <span class="fu">nrow</span>(faithfuld), <span class="at">by =</span> <span class="dv">10</span>), ]</span>
-<span id="cb22-2"><a href=""></a><span class="fu">ggplot</span>(small, <span class="fu">aes</span>(eruptions, waiting)) <span class="sc">+</span></span>
-<span id="cb22-3"><a href=""></a>  <span class="fu">geom_point</span>(<span class="fu">aes</span>(<span class="at">size =</span> density), <span class="at">alpha =</span> <span class="dv">1</span><span class="sc">/</span><span class="dv">3</span>) <span class="sc">+</span></span>
-<span id="cb22-4"><a href=""></a>  <span class="fu">scale_size_area</span>()</span></code></pre></div><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="sourceCode cell-code" id="cb25"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb25-1"><a href=""></a>sparse <span class="ot">&lt;-</span> faithfuld[<span class="fu">seq</span>(<span class="dv">1</span>, <span class="fu">nrow</span>(faithfuld), <span class="at">by =</span> <span class="dv">10</span>), ]</span>
+<span id="cb25-2"><a href=""></a></span>
+<span id="cb25-3"><a href=""></a><span class="fu">ggplot</span>(sparse, <span class="fu">aes</span>(eruptions, waiting)) <span class="sc">+</span></span>
+<span id="cb25-4"><a href=""></a>  <span class="fu">geom_point</span>(<span class="fu">aes</span>(<span class="at">size =</span> density), <span class="at">alpha =</span> <span class="dv">1</span> <span class="sc">/</span> <span class="dv">3</span>) <span class="sc">+</span></span>
+<span id="cb25-5"><a href=""></a>  <span class="fu">scale_size_area</span>()</span></code><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch5-zh_files/figure-revealjs/unnamed-chunk-21-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:65.0%"><p><code>scale_size_area()</code> 確保每個泡泡的面積與底層的值成正比，這在知覺上比讓半徑成正比更為準確。</p>
-</section>
+<img data-src="ch5-zh_files/figure-revealjs/surface-bubble-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
 <section class="slide level2">
 
-<p><strong>在曲面 geoms 之間做選擇</strong></p>
+<p><strong>怎麼選</strong></p>
 <table class="caption-top">
+<colgroup>
+<col style="width: 25%">
+<col style="width: 21%">
+<col style="width: 52%">
+</colgroup>
 <thead>
 <tr class="header">
 <th>Geom</th>
-<th>透過什麼編碼 z</th>
-<th>最適合的情況</th>
+<th><code>z</code> 變成</th>
+<th>適用時機</th>
 </tr>
 </thead>
 <tbody>
 <tr class="odd">
 <td><code>geom_contour()</code></td>
 <td>線的顏色</td>
-<td>等值線與方向性梯度</td>
+<td>你在意梯度與特定水準</td>
 </tr>
 <tr class="even">
 <td><code>geom_raster()</code></td>
 <td>填色</td>
-<td>密集、均勻的格網</td>
+<td>格點密集而且規則</td>
 </tr>
 <tr class="odd">
 <td><code>geom_point()</code></td>
-<td>點的大小</td>
-<td>稀疏格網；少於約 200 個點</td>
+<td>點的面積</td>
+<td>格點稀疏，大約幾百格以內</td>
 </tr>
 </tbody>
 </table>
-<p>至於<strong>互動式 3D 曲面</strong>（真正的透視視圖、可旋轉的圖），<code>rgl</code> 套件（<a href="https://dmurdoch.github.io/rgl/" class="uri">https://dmurdoch.github.io/rgl/</a>）提供了超出 ggplot2 範疇的必要工具。</p>
+<p>這裡又用了 <code>scale_size_area()</code>，理由和加權那一節一樣。眼睛讀的是面積，而零應該看起來什麼都沒有。</p>
+<p>要能旋轉的三維曲面就得換工具。<code>rgl</code> 套件（<a href="https://dmurdoch.github.io/rgl/" class="uri">https://dmurdoch.github.io/rgl/</a>）做的是這件事。</p>
+</section>
+<section id="練習-1" class="slide level2">
+<h2>練習</h2>
+<ol type="1">
+<li><p>拿 <code>diamonds</code> 的 <code>carat</code> 對 <code>price</code> 散佈圖，用三種方式處理它的過度繪製：<code>alpha</code>、<code>geom_hex()</code> 與 <code>geom_bin2d()</code>。哪一個你會放進報告？它顯示了原始散佈圖沒顯示的什麼？</p></li>
+<li><p>只留 2.5 克拉以下的石頭，重畫 <code>carat</code> 對 <code>price</code> 的六角分箱圖。某些重量上會出現垂直的條紋。解釋它們，並說明那是關於鑽石的事實，還是關於這筆資料的事實。</p></li>
+<li><p>用 <code>stat_summary_bin()</code> 以 0.1 為組距畫 <code>carat</code> 對平均 <code>price</code>，設定 <code>fun.data = mean_se</code> 與 <code>geom = "pointrange"</code>。區間在哪裡變寬？為什麼？</p></li>
+</ol>
+</section>
+<section class="slide level2">
+
+<ol start="4" type="1">
+<li><p>用 <code>x</code> 與 <code>y</code> 兩個尺寸做二維摘要，畫出平均 <code>carat</code>，再在旁邊畫出對應的次數圖。指出一格你不會相信的資料，並說明次數圖是怎麼告訴你的。</p></li>
+<li><p>把第 3 題做成加權版本：計算每一箱的平均價格時，用 <code>carat</code> 替每顆鑽石加權。曲線有變嗎？加權之後這張圖回答的是什麼問題？</p></li>
+<li><p>用 <code>patchwork</code> 把 <code>faithfuld</code> 的等高線圖與色塊圖放在同一張圖裡。各舉一個問題，說明哪一個版本回答得比較好。</p></li>
+</ol>
+</section>
+<section id="重點回顧" class="slide level2">
+<h2>重點回顧</h2>
+<ul>
+<li><p>知道不確定性有多大，就把它畫出來。所有區間類的 geom 都吃 <code>ymin</code> 與 <code>ymax</code>，而上下界是你自己算的。</p></li>
+<li><p>離散的 x 用誤差線、線段、方盒或點加線段。連續的 x 用帶狀區域或 <code>geom_smooth(stat = "identity")</code>。</p></li>
+<li><p><code>size</code> 把權重畫出來，<code>weight</code> 把權重送進統計量。加權會把一張關於郡的圖變成一張關於人的圖。</p></li>
+<li><p>組距、頻寬與平滑幅度都是你的決定，而每一個都可能造出不存在的樣態。換幾個設定，只留下都還在的東西。</p></li>
+<li><p>過度繪製可以用透明度、方形或六角形分箱，或是摘要來處理。依資料量大小來選。</p></li>
+<li><p><code>stat_summary_bin()</code> 與 <code>stat_summary_2d()</code> 把次數換成任何摘要。永遠把次數圖擺在摘要圖旁邊。</p></li>
+</ul>
 </section>
 <section id="版權聲明" class="slide level2">
 <h2>版權聲明</h2>
 <ul>
-<li><p><strong>版權聲明。</strong> 本教材改編自 <a href="https://ggplot2-book.org/statistical-summaries.html"><strong>ggplot2: Elegant Graphics for Data Analysis (3e)</strong></a>。所有權利均由原作者與出版者保留。</p></li>
-<li><p><strong>僅供非商業用途。</strong> 本教材嚴格限定用於教育目的，不得用於商業獲利。</p></li>
-<li><p><strong>適當標註出處。</strong> 任何對本教材的重製、散布或使用，都必須適當標註原始出處。</p></li>
+<li><p><strong>來源。</strong> 這份投影片依循 <a href="https://ggplot2-book.org/statistical-summaries.html"><strong>ggplot2: Elegant Graphics for Data Analysis (3e)</strong></a>（Hadley Wickham、Danielle Navarro、Thomas Lin Pedersen 著）的架構與教學順序。其中的說明、範例與練習題皆為本課程重新撰寫，若有錯誤是我的責任，與原書無關。</p></li>
+<li><p><strong>著作權。</strong> 原書的一切權利由原作者與出版者保留。鼓勵同學直接閱讀原書，該書在網路上免費公開。</p></li>
+<li><p><strong>僅限非商業用途。</strong> 本教材僅供教學使用，不得用於營利。</p></li>
+<li><p><strong>出處標示。</strong> 任何重製或散布，都必須同時標明原書與本課程。</p></li>
 </ul>
 
 </section></section>
@@ -975,7 +1086,7 @@
         margin: 0.1,
 
         math: {
-          mathjax: 'https://cdn.jsdelivr.net/npm/mathjax@2.7.9/MathJax.js',
+          mathjax: 'https://cdnjs.cloudflare.com/ajax/libs/mathjax/2.7.9/MathJax.js',
           config: 'TeX-AMS_HTML-full',
           tex2jax: {
             inlineMath: [['\\(','\\)']],
@@ -1087,14 +1198,13 @@
           e.clearSelection();
         }
         const getTextToCopy = function(trigger) {
-          const outerScaffold = trigger.parentElement.cloneNode(true);
-          const codeEl = outerScaffold.querySelector('code');
-          for (const childEl of codeEl.children) {
-            if (isCodeAnnotation(childEl)) {
-              childEl.remove();
+            const codeEl = trigger.previousElementSibling.cloneNode(true);
+            for (const childEl of codeEl.children) {
+              if (isCodeAnnotation(childEl)) {
+                childEl.remove();
+              }
             }
-          }
-          return codeEl.innerText;
+            return codeEl.innerText;
         }
         const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
           text: getTextToCopy

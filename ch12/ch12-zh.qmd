@@ -36,439 +36,642 @@ include-after-body:
     </script>
 ---
 
-```{r setup, include=FALSE}
+```{r}
+#| label: setup
+#| include: false
 library(ggplot2)
+library(patchwork)
 library(showtext)
 
-# 載入中文字型，讓圖內中文正常顯示
 font_add_google("Noto Sans TC", "noto")
 showtext_auto()
-theme_update(text = element_text(family = "noto"))
+theme_set(theme_grey(base_family = "noto"))
 
-knitr::opts_chunk$set(fig.align = "center")
+knitr::opts_chunk$set(
+  echo = TRUE,
+  message = FALSE,
+  warning = FALSE,
+  fig.align = "center",
+  fig.width = 9,
+  fig.height = 3.6,
+  out.width = "72%"
+)
 ```
 
 # 其他美學
 
-## 概覽
+## 這一章要做什麼
 
-位置與顏色是 `ggplot2` 中最顯著的兩個美學，但還有一組豐富的額外美學可用來編碼資料——尤其當必須同時表示多個變數，或當僅靠顏色的做法不足時。
+第十章與第十一章花了很多篇幅在位置與顏色上。這是應該的，因為大部分的圖都把資訊量集中在這兩個美學上。
 
-本章涵蓋：
+但可用的美學不只這兩個。大小、形狀、線寬與線型同樣是美學，各自有對應的尺度，運作方式也一樣。當你有第三、第四個變數要放，或是顏色已經被別的變數佔走、甚至根本不能依賴顏色時，這些美學就派得上用場。
 
-- **大小（Size）**——把連續值映射到點標記的面積或半徑
-- **形狀（Shape）**——把離散值映射到點標記的形狀
-- **線寬（Line width）**——獨立於大小之外控制線的寬度
-- **線型（Line type）**——把離散值映射到實線、虛線、點線或自訂的破折號型態
-- **手動尺度**——以明確的、手工製作的查找表把值指派給美學
-- **恆等尺度**——把預先縮放好的資料值直接傳遞給美學，不做轉換
+---
+
+這一章會把剩下的幾個美學走一遍，並介紹兩類可以套用在所有美學上的尺度。
+
+-   **大小（size）**：把連續變數對應到標記的大小。
+
+-   **形狀（shape）**：把少數幾個類別對應到不同的點符號。
+
+-   **線寬（linewidth）**：控制線條粗細，與點的大小分開。
+
+-   **線型（linetype）**：把類別對應到虛線樣式。
+
+-   **手動尺度（manual scales）**：對照表由你自己寫。
+
+-   **恆等尺度（identity scales）**：資料原封不動交給繪圖端，中間不做任何轉換。
+
+## 開始之前的一個提醒
+
+這些美學比位置和顏色弱得多，而且很快就會用完。
+
+六種形狀已經是讀者記憶力的極限。同一張圖上放五種虛線樣式，通常多了四種。大小只能讀成「比較大」或「比較小」，沒辦法還原成一個數字。
+
+所以請把後面這些美學當成放「次要變數」的地方，讀者是瞄一眼，而不是拿去量。真正要讓讀者讀出數值的變數，應該放在座標軸上。
 
 # 大小
 
-## 大小
+## `scale_size()` 做的事
 
-`size` 美學最常用來縮放點標記與文字標籤。預設的尺度 `scale_size()`，把資料變數的線性增加映射到 geom **面積**的線性增加——而非其半徑。面積縮放是有知覺正當性的預設，因為人對相對大小的判斷，對面積的校準比對線性尺寸的校準更好。
+`size` 決定點或文字被畫得多大。預設的連續尺度是 `scale_size()`。
 
-預設情況下，資料中最小的值以大小 1 呈現，最大的以大小 6 呈現。`range` 引數可覆寫這點：
+關鍵在於它讓什麼成正比。`scale_size()` 是把資料值線性對應到標記的**面積**，而不是半徑。這是刻意的設計。人判斷相對面積的能力遠比判斷相對直徑好，所以用面積縮放，才能讓「看起來大一倍」真的代表「數值大一倍」。
+
+預設最小的觀測畫成大小 1，最大的畫成大小 6。`range` 參數可以換掉這兩個數字。
 
 ---
 
-```{r, echo=TRUE, warning=FALSE, message=FALSE, out.width="60%", fig.align='center'}
-library(ggplot2)
-library(patchwork)
+```{r}
+#| label: size-range
+wide <- ggplot(mpg, aes(displ, hwy, size = cyl)) + geom_point()
+narrow <- wide + scale_size(range = c(1, 2))
 
-base <- ggplot(mpg, aes(displ, hwy, size = cyl)) +
-  geom_point()
-
-p_def   <- base
-p_small <- base + scale_size(range = c(1, 2))
-p_def | p_small
+wide | narrow
 ```
 
 ---
 
-一族相關的大小尺度涵蓋了特殊情況：
+左圖裡四缸車明顯是小點，八缸車明顯是大點。右圖把範圍壓到 `c(1, 2)`，這個變數幾乎就讀不出來了。
 
-| 尺度 | 說明 |
+這就是 `range` 在權衡的東西。範圍拉大，變數看得清楚，但圖會亂，因為大標記會蓋住鄰居。範圍縮小，散佈圖乾淨了，第三個變數也等於丟掉了。沒有一個預設值能適用於所有資料，這正是這個參數存在的理由。
+
+## 大小尺度家族的其他成員
+
+| 尺度 | 用途 |
 |---|---|
-| `scale_size_area()` | 面積縮放，資料值 0 映射到面積 0 |
-| `scale_size_binned_area()` | `scale_size_area()` 的分箱版本 |
-| `scale_radius()` | 把資料值映射到點的**半徑**而非面積 |
-| `scale_size_binned()` | 把連續變數映射到離散的大小階梯 |
-| `scale_size_date()` / `scale_size_datetime()` | 日期／日期時間變數的大小尺度 |
+| `scale_size_area()` | 強制資料值 0 對應到面積 0 |
+| `scale_size_binned_area()` | 同樣的保證，但分成離散等級 |
+| `scale_radius()` | 改成讓**半徑**成正比，而不是面積 |
+| `scale_size_binned()` | 把連續變數切成幾個大小等級 |
+| `scale_size_date()`、`scale_size_datetime()` | 由日期或日期時間欄位決定大小 |
+
+`scale_size_area()` 值得記住。預設尺度只保證最小值拿到最小的標記，所以面積為零的點可以代表任何數字。如果你的變數是次數，零就應該看起來什麼都沒有，而 `scale_size_area()` 就是宣告這件事的方式。
+
+## 半徑尺度
+
+面積是合理的預設值，但不是永遠都對。
+
+有時候欄位裡的那個數字**本身就是半徑**。這時候誠實的畫法，是讓畫出來的半徑正比於記錄下來的半徑，用面積縮放反而會低估每一組差距。`scale_radius()` 就是為這種情況準備的。
+
+下面用一張行星半徑的小表來試。
 
 ---
 
-### 半徑大小尺度
-
-面積縮放並非總是適當。當資料變數本身就是一個物理半徑或直徑時，應改用半徑縮放，透過 `scale_radius()`。
-
-考慮這個行星半徑的資料集：
-
----
-
-```{r, echo=TRUE, warning=FALSE, out.width="65%", fig.align='center'}
+```{r}
+#| label: planets-data
 planets <- data.frame(
-  name     = c("Mercury","Venus","Earth","Mars",
-               "Jupiter","Saturn","Uranus","Neptune"),
-  type     = c(rep("Inner", 4), rep("Outer", 4)),
+  name = c("Mercury", "Venus", "Earth", "Mars",
+           "Jupiter", "Saturn", "Uranus", "Neptune"),
+  type = c(rep("Inner", 4), rep("Outer", 4)),
   position = 1:8,
-  radius   = c(2440, 6052, 6378, 3390, 71400, 60330, 25559, 24764),
-  orbit    = c(5.79e7, 1.08e8, 1.50e8, 2.28e8,
-               7.78e8, 1.43e9, 2.87e9, 4.50e9)
+  radius = c(2440, 6052, 6378, 3390, 71400, 60330, 25559, 24764),
+  orbit = c(5.79e7, 1.08e8, 1.50e8, 2.28e8,
+            7.78e8, 1.43e9, 2.87e9, 4.50e9)
 )
+```
 
-base_pl <- ggplot(planets, aes(1, name, size = radius)) +
+`radius` 的單位是公里，`orbit` 是與太陽的平均距離，單位同樣是公里。
+
+---
+
+```{r}
+#| label: planets-scales
+#| fig-height: 3.4
+by_area <- ggplot(planets, aes(1, reorder(name, -position), size = radius)) +
   geom_point() +
   scale_x_continuous(breaks = NULL) +
   labs(x = NULL, y = NULL, size = NULL)
+by_radius <- by_area + scale_radius(limits = c(0, NA), range = c(0, 10))
 
-base_pl + ggtitle("預設的 scale_size()——比例不正確")
+by_area + ggtitle("scale_size()") | by_radius + ggtitle("scale_radius()")
 ```
 
 ---
 
-使用預設的 `scale_size()`，與所對映的值（行星半徑）成比例的是每個點的**面積**，因此大行星與小行星之間的差異在視覺上被低估了。改用 `scale_radius()` 搭配 `limits = c(0, NA)`，把點的**半徑**線性對映到行星的半徑，使圓盤與行星在幾何上相似：
+左圖對太陽系來說是假的。木星和土星看起來差不多大，水星看起來像是小一號的地球，而不是只有地球的三分之一。
 
-```{r, echo=TRUE, warning=FALSE, out.width="65%", fig.align='center'}
-base_pl +
-  scale_radius(limits = c(0, NA), range = c(0, 10)) +
-  ggtitle("scale_radius()——比例正確")
-```
+右圖才是按比例畫的。兩個參數在做事。`limits = c(0, NA)` 把尺度的下端固定在半徑 0，而不是固定在最小的行星；`range = c(0, 10)` 則說明資料上的 0 在畫面上也是 0。少了任何一個，圓盤之間就只會差一個固定的偏移量，不會真正成比例。
 
-對比立即可見：木星的圓盤如今明顯比土星大得多，正確地反映出兩者的差異超過了地球的半徑。
+現在木星與土星的差距明顯大於整個地球，而這正是這張圖要呈現的事實。
+
+## 分組的大小尺度
+
+`scale_size_binned()` 對 size 做的事，就像第十一章的 `scale_fill_binned()` 對顏色做的事。連續變數被切成幾個等級，每個等級拿到一種標記大小。
+
+當你希望讀者把觀測值分組，而不是一個一個比較時，分組是好主意。它也會讓圖例變乾淨，因為分組後的尺度只有固定的少數幾個鍵。
 
 ---
 
-### 分箱大小尺度
-
-`scale_size_binned()` 把連續的大小變數離散成固定數目的大小階梯，類似於 §11.4 所見的分箱顏色尺度。分箱大小尺度的圖例由 `guide_bins()` 而非 `guide_legend()` 支配。
-
-```{r, echo=TRUE, warning=FALSE, out.width="65%", fig.align='center'}
-base_bin <- ggplot(mpg, aes(displ, manufacturer, size = hwy)) +
+```{r}
+#| label: size-binned
+#| fig-height: 4.2
+#| out-width: "62%"
+binned <- ggplot(mpg, aes(displ, manufacturer, size = hwy)) +
   geom_point(alpha = .2) +
   scale_size_binned()
 
-base_bin
+binned
 ```
 
-與把鍵排成表格的 `guide_legend()` 不同，`guide_bins()` 把它們沿單一軸排列，並附上選用的軸線。
-
 ---
 
-`guide_bins()` 的關鍵引數：
+注意這個圖例。它不是平常那種一格一格的鍵。分組尺度是由 `guide_bins()` 畫的，它把鍵沿著一條軸排好，讓你可以把圖例當成尺規讀，而不是當成清單讀。
 
-| 引數 | 效果 |
+那條軸就是重點。它告訴讀者這些等級是有順序而且彼此相鄰的，這件事分格的圖例說不出來。
+
+## 控制 `guide_bins()`
+
+| 參數 | 效果 |
 |---|---|
-| `axis` | 顯示／隱藏鍵旁的軸線（預設 `TRUE`） |
-| `direction` | `"vertical"`（預設）或 `"horizontal"` 版面 |
-| `show.limits` | 是否在尺度端點顯示刻度標記（預設 `FALSE`） |
-| `axis.colour` | 指引軸線的顏色 |
-
----
-
-| 引數 | 效果 |
-|---|---|
-| `axis.linewidth` | 指引軸線的寬度 |
+| `axis` | 在鍵旁邊畫出軸線，預設為 `TRUE` |
+| `direction` | `"vertical"`（預設）或 `"horizontal"` |
+| `show.limits` | 標出尺度的兩端，預設為 `FALSE` |
+| `axis.colour` | 軸線的顏色 |
+| `axis.linewidth` | 軸線的粗細 |
 | `axis.arrow` | 用 `arrow()` 為軸線加上箭頭 |
-| `keywidth` / `keyheight` | 鍵的維度（grid 單位） |
-| `reverse` | 反轉鍵的順序 |
-| `override.aes` | 覆寫圖例鍵中的 geom 美學 |
+
+`keywidth`、`keyheight`、`reverse` 與 `override.aes` 的行為和 `guide_legend()` 完全一樣，不需要另外學。
 
 ---
 
-```{r, echo=TRUE, warning=FALSE, out.width="55%", fig.align='center'}
-p_horiz <- base_bin +
-  guides(size = guide_bins(direction = "horizontal"))
+```{r}
+#| label: guide-bins-variants
+#| fig-height: 4.2
+#| out-width: "62%"
+plain <- binned + guides(size = guide_bins(axis = FALSE))
+ends <- binned + guides(size = guide_bins(show.limits = TRUE))
 
-p_lim <- base_bin +
-  guides(size = guide_bins(show.limits = TRUE))
-
-p_horiz | p_lim
+plain | ends
 ```
 
 ---
 
-```{r, echo=TRUE, warning=FALSE, out.width="55%", fig.align='center'}
-base_bin +
-  guides(
-    size = guide_bins(
-      axis.arrow = arrow(
-        length = unit(.1, "inches"),
-        ends = "first",
-        type = "closed"
-      )
-    )
-  )
+`axis = FALSE` 會換回一般的鍵堆疊。當這個圖例旁邊已經有一條色帶時，多出來的軸線只是雜訊，這時就可以關掉。
+
+`show.limits = TRUE` 會印出第一個與最後一個斷點。只要讀者有可能誤以為尺度從零開始，就值得打開它。
+
+---
+
+```{r}
+#| label: guide-bins-arrow
+#| fig-height: 4.2
+#| out-width: "62%"
+binned +
+  guides(size = guide_bins(
+    axis.colour = "red",
+    axis.arrow = arrow(length = unit(.1, "inches"), ends = "first",
+                       type = "closed")
+  ))
 ```
+
+## 練習
+
+1.  用 `mpg` 畫 `cty` 對 `displ`，並把 `size` 對應到 `cyl`，分別套用 `scale_size()` 與
+    `scale_size_area()`。讀一讀兩個圖例。四缸車在兩個尺度下各拿到多大的標記，為什麼會不一樣？
+
+2.  把同一張圖改成 `range = c(0.5, 12)`。數一數你還能分辨出幾個點，並用一句話說明你換到了什麼、又失去了什麼。
+
+3.  用 `planets` 資料，把 `orbit` 放在 x 軸並取對數尺度，`radius` 對應到 size。說出一件這張圖看得到、
+    但前面那張單欄圖看不到的、關於內行星的事。
+
+---
+
+4.  對 `mpg` 那張圖套用 `scale_size_binned(n.breaks = 3)`，再換成 `n.breaks = 8`。哪一個版本會交給只有
+    三十秒的人，哪一個會交給要寫報告的人？
+
+5.  把分組後的圖加上 `guide_bins(direction = "horizontal")`，再用
+    `theme(legend.position = "bottom")` 把圖例移到下方。說明什麼情況下這種排法比預設好。
+
+6.  如果把 `scale_size()` 對應到一個因子，`ggplot2` 會發出警告。試一次，讀懂訊息，然後用自己的話說明這個尺度在反對什麼。
 
 # 形狀
 
-## 形狀
+## 把類別對應到符號
 
-`shape` 美學把一個離散變數映射到每個點所用的標記符號。它適合至多六個相異類別的變數；超過這個數目，可靠地區分形狀就變得困難，`ggplot2` 會發出警告。
+`shape` 把離散變數換成一組點符號。對於類別數很少的變數，它是不得已時才用的美學，而它在兩種情況下值得用。
+一是顏色已經被別的變數佔走。二是這張圖必須印成黑白還能看。
 
-預設的 `scale_shape()` 在 `solid = TRUE`（預設）時提供三個實心與三個空心形狀的混合調色盤，或在 `solid = FALSE` 時提供六個空心形狀：
+預設的尺度是 `scale_shape()`。當 `solid = TRUE` 時，它給三個實心符號與三個空心符號；當 `solid = FALSE`
+時，六個都是空心的。
+
+六個是硬上限。要第七個類別時，`ggplot2` 會警告，並且不畫那些點，因為它已經沒有它信得過讀者能分辨的符號了。
 
 ---
 
-```{r, echo=TRUE, warning=FALSE, out.width="60%", fig.align='center'}
-base_shp <- ggplot(mpg, aes(displ, hwy, shape = factor(cyl))) +
-  geom_point()
+```{r}
+#| label: shape-solid
+filled <- ggplot(mpg, aes(displ, hwy, shape = factor(cyl))) + geom_point()
+outlined <- filled + scale_shape(solid = FALSE)
 
-p_solid  <- base_shp
-p_hollow <- base_shp + scale_shape(solid = FALSE)
-p_solid | p_hollow
+filled | outlined
 ```
 
 ---
 
-`ggplot2` 支援 26 個相異的形狀，各以 0 到 25 的整數識別：
+對於擁擠的散佈圖，空心版本通常比較好。空心符號可以看穿重疊處，兩個疊在一起的點還是讀得出是兩個點。
 
-- 形狀 **0–14** 是空心的（只有邊框，無填色）。
-- 形狀 **15–20** 是實心的（以 `colour` 美學填色）。
-- 形狀 **21–25** 是填色形狀，會獨立地回應 `colour`（邊框）與 `fill` 兩個美學。
+當標記很小、或整張圖會被縮小時，實心版本比較好，因為外框線細到一定程度就會消失，實心的色塊則不會。
 
-要手動指派形狀，用 `scale_shape_manual()` 搭配一個具名的整數向量：
+## 完整的符號表
+
+一共有 26 個符號，編號 0 到 25。它們分成三段，行為各不相同。
+
+```{r}
+#| label: shape-codes
+#| fig-height: 1.9
+#| out-width: "88%"
+symbols <- data.frame(code = 0:25, x = 0:25 %% 13, y = -(0:25 %/% 13))
+
+ggplot(symbols, aes(x, y, shape = code)) +
+  geom_point(size = 5, colour = "black", fill = "orange") +
+  geom_text(aes(label = code), nudge_y = 0.35, size = 3) +
+  scale_shape_identity() +
+  theme_void()
+```
 
 ---
 
-```{r, echo=TRUE, warning=FALSE, out.width="60%", fig.align='center'}
-base_shp +
-  scale_shape_manual(
-    values = c("4" = 16, "5" = 17, "6" = 1, "8" = 2)
-  )
+-   **0 到 14** 只畫外框。`colour` 控制外框，`fill` 會被忽略。
+
+-   **15 到 20** 是實心的。`colour` 把它填滿，`fill` 一樣被忽略。
+
+-   **21 到 25** 的外框與內部分開控制，分別由 `colour` 與 `fill` 決定。
+
+最後這一段最好用。它讓你可以把一個變數對應到邊框、另一個變數對應到同一個點的內部，這也是為什麼上圖中的橘色只出現在最後五個符號上。
+
+---
+
+要自己挑符號，就給 `scale_shape_manual()` 一個具名的編號向量。名稱是變數的水準，值則是上面那些編號。
+
+```{r}
+#| label: shape-manual
+ggplot(mpg, aes(displ, hwy, shape = factor(cyl))) +
+  geom_point() +
+  scale_shape_manual(values = c("4" = 16, "5" = 17, "6" = 1, "8" = 2))
 ```
 
-`values` 向量的名稱對應到離散變數的水準；整數值對應到想要的形狀代碼。
+---
+
+自己挑不只是裝飾。預設調色盤給你的是任意六個，而只要類別本身有順序或有自然的配對關係，任意六個就是壞主意。
+
+上面那張圖裡，實心圓與實心三角給了四缸和五缸，空心的對應版本給了六缸和八缸。讀者還沒看圖例，就先看得出符號分成兩個家族。
 
 # 線寬
 
-## 線寬
+## `linewidth` 不是 `size`
 
-`linewidth` 美學於 `ggplot2` 3.4.0 引入，控制所呈現之線的寬度。在此版本之前，`size` 對點大小與線寬身兼二職，這對諸如 `geom_pointrange()` 這類同時結合兩種元素的複合 geom 造成了模糊。
+在 3.4.0 版之前，`size` 這個美學身兼兩個無關的工作。它決定點畫得多大，也決定線畫得多粗。對只畫其中一種的
+geom 來說沒問題，對兩種都畫的 geom 來說就是一團亂。
 
-下面三張圖說明了這個分離：左邊兩個美學都用預設值，中間只增加 `size`（放大點端點），右邊只增加 `linewidth`（加粗連接線）：
+`linewidth` 解決了這件事。現在線由 `linewidth` 控制，點由 `size` 控制，兩者可以在同一層獨立設定。在我們用的這個版本裡，
+把 `size` 傳給線類 geom 仍然有作用，但它已經被標記為棄用並且會發出警告，所以新寫的程式碼請用 `linewidth`。
+
+`geom_pointrange()` 是最清楚的例子，因為單一一層裡同時畫了一個點和一條貫穿它的線段。
 
 ---
 
-```{r, echo=TRUE, warning=FALSE, out.width="55%", fig.align='center'}
-base_air <- ggplot(airquality, aes(x = factor(Month), y = Temp))
-
-p_def <- base_air +
+```{r}
+#| label: linewidth-pointrange
+#| fig-height: 2.8
+#| out-width: "92%"
+monthly <- ggplot(airquality, aes(factor(Month), Temp)) +
   geom_pointrange(stat = "summary", fun.data = "median_hilow")
-p_sz  <- base_air +
-  geom_pointrange(stat = "summary", fun.data = "median_hilow", size = 2)
-p_lw  <- base_air +
-  geom_pointrange(stat = "summary", fun.data = "median_hilow", linewidth = 2)
 
-p_def | p_sz | p_lw
+monthly |
+  monthly + geom_pointrange(stat = "summary", fun.data = "median_hilow", size = 2) |
+  monthly + geom_pointrange(stat = "summary", fun.data = "median_hilow", linewidth = 2)
 ```
 
 ---
 
-雖然 `linewidth` 最常被設為固定常數，但它是一個真正的美學，可被映射到資料變數。與面積隨資料值成比例增加的 `scale_size()` 不同，`scale_linewidth()` 把資料值映射到線寬的**線性增加**：
+中間那張改的是 `size`，只有點變大。右邊那張改的是 `linewidth`，只有線段變粗。
 
-```{r, echo=TRUE, warning=FALSE, out.width="65%", fig.align='center'}
+在 3.4.0 之前，這兩句話都沒辦法單獨說出口。這就是把美學拆開的全部理由。如果你以後讀到舊程式碼，看不懂為什麼一個
+`size` 參數會把圖弄壞，記得這件事。
+
+---
+
+`linewidth` 是真正的美學，所以它可以被對應，而不只是被設定。`scale_linewidth()` 是它的連續尺度。
+
+有一個和 `scale_size()` 的差別值得記住。size 對面積是線性的，因為人是那樣讀色塊的。線寬則對寬度是線性的，因為人是那樣讀線的。
+
+```{r}
+#| label: linewidth-mapped
 ggplot(airquality, aes(Day, Temp, group = Month)) +
   geom_line(aes(linewidth = Month)) +
   scale_linewidth(range = c(0.5, 3))
 ```
 
-分箱的線寬尺度也可透過 `scale_linewidth_binned()` 使用，遵循與其他分箱尺度相同的 API。
+---
+
+這張圖要用懷疑的眼光讀。粗細本來就不是編碼變數的好方法，而這裡編碼的是月份，它其實是類別而不是數值。
+
+圖確實有看到東西。比較晚的月份位置比較高，線也比較粗，所以夏天逐漸變熱是看得出來的。但用顏色或分面會呈現得更好，
+而 `scale_linewidth()` 誠實的用法，通常是把某一條序列從一堆背景線中凸顯出來，而不是拿來編碼變數。
+
+`scale_linewidth_binned()` 也存在，參數與其他分組尺度相同。
 
 # 線型
 
-## 線型
+## 把虛線樣式當成變數
 
-`linetype` 美學把一個離散變數映射到所呈現之線的破折號型態。`scale_linetype()` 是 `scale_linetype_discrete()` 的別名。連續變數需要 `scale_linetype_binned()`；`scale_linetype_continuous()` 函式存在，但依設計會產生錯誤，因為連續的線型漸層沒有知覺基礎。
+`linetype` 把離散變數對應到虛線樣式。`scale_linetype()` 是 `scale_linetype_discrete()` 的簡稱。
 
-線型最好保留給類別數目少的變數。即使只有五個類別，圖也可能難以解讀：
+它沒有連續版本。`scale_linetype_continuous()` 這個函式確實存在，但它唯一會做的事就是丟出錯誤，因為虛線樣式的「漸層」讀不出任何意義。
+如果變數是連續的，你必須先用 `scale_linetype_binned()` 把它分組。
+
+和形狀一樣，線型很快就會用完。
 
 ---
 
-```{r, echo=TRUE, warning=FALSE, out.width="65%", fig.align='center'}
+```{r}
+#| label: linetype-default
 ggplot(economics_long, aes(date, value01, linetype = variable)) +
   geom_line()
 ```
 
 ---
 
-預設的調色盤是 `scales::linetype_pal()`，它提供 13 種相異的線型態。要查看所有可用的型態：
+五條序列已經太多了。點線與點劃線在交會處很難分開，而任何用長虛線畫的序列，只要線一陡就會消失，
+因為陡的線在同樣的螢幕長度裡虛線段數比較少。
 
-```{r, echo=TRUE, warning=FALSE, out.width="60%", fig.align='center'}
-df_lt <- data.frame(value = letters[1:13])
-ggplot(df_lt, aes(linetype = value)) +
-  geom_segment(
-    mapping = aes(x = 0, xend = 1, y = value, yend = value),
-    show.legend = FALSE
-  ) +
-  theme(panel.grid = element_blank()) +
-  scale_x_continuous(NULL, NULL)
+兩到三個類別才是舒服的上限。超過之後，能用顏色就用顏色，不能用顏色就用分面。
+
+---
+
+預設調色盤來自 `scales::linetype_pal()`，裡面有 13 種樣式。它們長這樣。
+
+```{r}
+#| label: linetype-palette
+#| fig-height: 3.2
+dashes <- data.frame(value = letters[1:13])
+
+ggplot(dashes, aes(linetype = value)) +
+  geom_segment(aes(x = 0, xend = 1, y = value, yend = value),
+               show.legend = FALSE) +
+  scale_x_continuous(NULL, NULL) +
+  theme(panel.grid = element_blank())
 ```
 
+## 自己寫樣式
+
+線型可以寫成最多八個十六進位數字的字串。這些數字從左邊開始兩個兩個讀。第一個是畫出來的線段長度，第二個是後面那段空白的長度，
+第三個又是下一段線段，以此類推。
+
+所以 `"55"` 是畫 5、空 5，也就是普通的虛線。`"1115"` 是短線、短空、短線，然後一段長空。數字從 1 到 F，
+所以同一個樣式裡可以混合很短和很長的片段。
+
+你已經熟悉的那些名稱，其實就是這些字串的縮寫。`"blank"`、`"solid"`、`"dashed"`、`"dotted"`、`"dotdash"`、
+`"longdash"` 與 `"twodash"` 在任何可以放十六進位字串的地方都能用。
+
 ---
 
-### 自訂線型
+要使用自己的樣式，就寫一個調色盤函式，再把它交給 `discrete_scale()`。
 
-線型態也可指定為至多 **8 個十六進位字元**（0–F）的字串。每個字元編碼交替的繪製線段與間隙區間的長度。例如，`"55"` 意指：繪製 5 個單位、間隙 5 個單位（一條規則的虛線）。
-
-自訂線型可用兩種方式套用：
-
-1. 用 `scale_linetype_manual()` 搭配一個由十六進位字串組成的具名字元向量。
-2. 把一個自訂的調色盤函式傳給 `discrete_scale()` 的 `palette` 引數。
-
----
-
-```{r, echo=TRUE, warning=FALSE, out.width="55%", fig.align='center'}
-linetypes <- function(n) {
-  types <- c("55", "75", "95", "1115", "111115",
-             "11111115", "5158", "9198", "c1c8")
-  types[seq_len(n)]
+```{r}
+#| label: linetype-custom
+#| fig-height: 3.2
+hex_dashes <- function(n) {
+  c("55", "75", "95", "1115", "111115", "11111115", "5158", "9198",
+    "c1c8")[seq_len(n)]
 }
 
-df_lt2 <- data.frame(value = letters[1:9])
-ggplot(df_lt2, aes(linetype = value)) +
-  geom_segment(
-    mapping = aes(x = 0, xend = 1, y = value, yend = value),
-    show.legend = FALSE
-  ) +
-  theme(panel.grid = element_blank()) +
+ggplot(dashes, aes(linetype = value)) +
+  geom_segment(aes(x = 0, xend = 1, y = value, yend = value),
+               show.legend = FALSE) +
   scale_x_continuous(NULL, NULL) +
-  discrete_scale("linetype", palette = linetypes)
+  discrete_scale("linetype", "hex_dashes", palette = hex_dashes)
 ```
 
 ---
 
-當類別的數目超過調色盤所定義的型態數目時，多出的水準會得到 `NA`，預設會呈現為空白（不可見）的線。用 `na.value` 引數覆寫這點：
+資料有 13 個水準，調色盤只提供 9 個，所以最後四條線不見了。調色盤用完時會回傳 `NA`，而 `NA` 線型的預設畫法就是什麼都不畫。
 
-```{r, echo=TRUE, eval=FALSE}
-discrete_scale("linetype", palette = linetypes, na.value = "dotted")
+這種沉默很危險。讀者沒辦法分辨「被畫成隱形的類別」和「根本沒有資料的類別」。請設定 `na.value`，讓失敗看得見。
+
+```{r}
+#| label: linetype-navalue
+#| fig-height: 3.2
+ggplot(dashes, aes(linetype = value)) +
+  geom_segment(aes(x = 0, xend = 1, y = value, yend = value),
+               show.legend = FALSE) +
+  scale_x_continuous(NULL, NULL) +
+  discrete_scale("linetype", "hex_dashes", palette = hex_dashes,
+                 na.value = "dotted")
 ```
 
-人類可讀的字串別名也是有效的線型規格：`"blank"`、`"solid"`、`"dashed"`、`"dotted"`、`"dotdash"`、`"longdash"` 與 `"twodash"`。
+## 練習
+
+1.  用 `mpg` 畫 `displ` 對 `hwy` 並把 `shape` 對應到 `drv`，接著再加上 `colour = drv`。兩張都印出來。
+    這種重複編碼有幫助嗎？如果讀者是色盲，你會把它留在圖裡嗎？
+
+2.  在同一張圖裡把 `class` 對應到 `shape`。讀懂那個警告，然後用 `scale_shape_manual()` 給全部七個類別各一個符號。
+    說明 `ggplot2` 為什麼不肯自動幫你做這件事。
+
+3.  用形狀 21 畫一張 `mpg` 的散佈圖，`fill` 對應到 `factor(cyl)`，並把 `colour` 設為 `"grey20"`。
+    說明這兩個美學各自在畫哪個部位。
+
+---
+
+4.  用 `airquality` 做一張 `Ozone` 依月份的 `geom_pointrange()` 摘要圖。試三組不同的 `size` 與 `linewidth` 組合，
+    說出哪一組投影出來最好讀。
+
+5.  用 `subset()` 從 `economics_long` 只留下 `psavert` 與 `uempmed`。先用 `linetype` 畫，再用 `colour` 畫。
+    哪一個版本能撐過黑白影印，哪一個在螢幕上比較好讀？
+
+6.  自己發明三種十六進位虛線樣式，用 `scale_linetype_manual()` 套到上一題那張兩條序列的圖上。
+    回報你的樣式裡，哪一種在線最陡的地方仍然看得清楚。
 
 # 手動尺度
 
-## 手動尺度
+## 對照表自己寫
 
-手動尺度提供一個明確的查找表，把每個離散資料值映射到一個特定的美學值。`ggplot2` 中每個美學都有對應的手動尺度：`scale_colour_manual()`、`scale_fill_manual()`、`scale_shape_manual()`、`scale_linetype_manual()`、`scale_size_manual()` 等等。
+手動尺度就是調色盤由你自己提供的尺度。每一個離散美學都有一個。`scale_colour_manual()`、`scale_fill_manual()`、
+`scale_shape_manual()`、`scale_linetype_manual()` 與 `scale_size_manual()` 的用法都一樣。
 
-核心的引數是 `values`：一個（可選擇具名的）美學值向量。具名時，ggplot2 依名稱比對；不具名時，它依因子水準的順序比對。
+唯一重要的參數是 `values`。給它一個具名向量，名稱就會拿去和變數的值比對。給它一個沒有名稱的向量，項目就依照因子水準的順序分配下去。
 
-每種美學類型的有效美學值記錄在 `vignette("ggplot2-specs")`。
+請優先用具名的寫法。只要有人重排因子或刪掉一個水準，沒有名稱的向量就會在無聲無息中改變意義。
+
+各個美學的合法值可以在 `vignette("ggplot2-specs")` 裡查到。
+
+## 生出一個圖例
+
+手動顏色尺度還有第二種用途，而且和挑顏色無關。它是你替「不是資料欄位的東西」生出圖例的方法。
+
+只要兩層從同一份未整理的資料框畫出兩種不同的東西，這個情況就會出現。下面是休倫湖的水位，分別往上和往下平移五英尺。
 
 ---
 
-### 用手動顏色尺度建構圖例
-
-`scale_colour_manual()` 一個特別強大的應用，是在同一張圖上顯示多個變數時建立一個有資訊的圖例。考慮這一對自 `LakeHuron` 水位偏移 ±5 個單位的時間序列：
-
----
-
-```{r, echo=TRUE, warning=FALSE, out.width="60%", fig.align='center'}
+```{r}
+#| label: huron-fixed
 huron <- data.frame(year = 1875:1972, level = as.numeric(LakeHuron))
 
-# 天真的做法：顏色設為固定參數——無法產生圖例
 ggplot(huron, aes(year)) +
   geom_line(aes(y = level + 5), colour = "red") +
   geom_line(aes(y = level - 5), colour = "blue")
 ```
 
-當顏色在 `aes()` 之外被設為固定常數時，`ggplot2` 無法為它產生圖例。
+---
+
+圖是對的，但圖例不見了。
+
+這不是 bug。`colour = "red"` 寫在 `aes()` 外面，所以它是給繪圖端的指令，不是一個對應。`ggplot2` 是從尺度生出圖例的，
+尺度又來自對應，而這裡根本沒有對應可以生。
+
+解法是把指令變回對應。
 
 ---
 
-解法是在 `aes()` 內**把一個標籤字串映射到顏色美學**，然後指示手動尺度如何把那些標籤轉譯成實際的顏色：
+把 `colour` 搬進 `aes()` 裡面，並給它一個字串。`ggplot2` 會把那個字串當成一個只有單一水準的變數，替它建立一個離散顏色尺度，圖例就出現了。
 
-```{r, echo=TRUE, warning=FALSE, out.width="60%", fig.align='center'}
-# 步驟 1：在 aes() 內把一個描述性標籤映射到顏色
+```{r}
+#| label: huron-mapped
 ggplot(huron, aes(year)) +
   geom_line(aes(y = level + 5, colour = "above")) +
   geom_line(aes(y = level - 5, colour = "below"))
 ```
 
-ggplot2 如今認得 `colour` 是一個美學映射，並自動產生一個圖例——儘管預設的顏色還沒有意義。
-
 ---
 
-```{r, echo=TRUE, warning=FALSE, out.width="65%", fig.align='center'}
-# 步驟 2：透過 scale_colour_manual() 把標籤名稱映射到想要的顏色
+現在有圖例了，顏色卻不對。尺度挑了預設的離散調色盤，因為沒有人告訴它 `"above"` 和 `"below"` 該長什麼樣子。
+
+`scale_colour_manual()` 就是你說這件事的地方。
+
+```{r}
+#| label: huron-manual
 ggplot(huron, aes(year)) +
   geom_line(aes(y = level + 5, colour = "above")) +
   geom_line(aes(y = level - 5, colour = "below")) +
-  scale_colour_manual(
-    name   = "方向",
-    values = c("above" = "red", "below" = "blue")
-  )
+  scale_colour_manual("Direction", values = c("above" = "red", "below" = "blue"))
 ```
 
-其結果是一個功能完整的圖例，而不需要重塑成「整潔長格式」的資料集。這個模式是通用的：每當你需要為原本會是固定美學的東西產生圖例時，就在 `aes()` 內把一個字元標籤映射到該美學，並透過對應的手動尺度把它解碼。
+---
+
+這個做法可以推廣。在 `aes()` 裡把一個標籤對應到某個美學，再用對應的手動尺度把標籤解碼回去。`linetype` 和 `shape`
+也完全照這個模式運作。
+
+有兩點要注意。標籤是你自己發明的字串，所以打錯字不會報錯，只會安靜地多出一個圖例項目。另外，
+當兩層畫的真的是同一種東西時，把資料整理成長格式、直接對應真正的欄位仍然是更好的答案。
+這個技巧適合用在兩層本質不同的時候，例如把配適曲線疊在原始觀測上。
 
 # 恆等尺度
 
-## 恆等尺度
+## 不需要翻譯的時候
 
-恆等尺度把資料值**不經任何轉換**地直接傳遞給美學。當資料欄位已經包含有效的美學值時——例如一欄諸如 `"red"` 的顏色名稱或諸如 `"#FF0000"` 的十六進位碼，或一欄整數形狀代碼——它們便很適用。
+到目前為止每個尺度都是翻譯機。資料值進去，美學值出來，圖例則負責記錄這本字典。
 
-可用的恆等尺度包括 `scale_colour_identity()`、`scale_fill_identity()`、`scale_shape_identity()`、`scale_linetype_identity()` 與 `scale_size_identity()`。
+恆等尺度是字典為空的情況，因為資料本來就已經在講目標語言了。如果某一欄裡面就是 `"red"` 和 `"#1B9E77"`，
+或者就是已經可以當形狀編號用的整數，那正確的做法就是原封不動傳過去。
+
+`scale_colour_identity()`、`scale_fill_identity()`、`scale_shape_identity()`、`scale_linetype_identity()`
+與 `scale_size_identity()` 做的都是這件事。前面畫那張 26 個符號的表時，我們就用過 `scale_shape_identity()`。
 
 ---
 
-一個引人入勝的例子是 `luv_colours` 資料集，它記錄了所有 R 內建顏色名稱在 LUV 知覺顏色空間（HCL 所依據的空間）中的位置：
+`luv_colours` 隨 `ggplot2` 一起附上。它記錄每一個 R 具名顏色在 Luv 感知色彩空間中的位置，這個空間正是第十一章 HCL 調色盤的基礎。
 
-```{r, echo=TRUE, warning=FALSE, out.width="65%", fig.align='center'}
+```{r}
+#| label: luv-head
 head(luv_colours)
 ```
 
-每一列包含一個 `col` 欄，持有該點的實際 R 顏色名稱。把 `col` 映射到 `colour` 美學並套用 `scale_color_identity()`，會把每個點以它自己的顏色呈現——資料空間與美學空間相同，因此不需要、也沒有意義有圖例：
+`col` 欄位放的就是顏色名稱本身，這正是恆等尺度要用的那種欄位。
 
 ---
 
-```{r, echo=TRUE, warning=FALSE, out.width="65%", fig.align='center'}
+```{r}
+#| label: luv-plot
+#| fig-height: 4.2
+#| out-width: "56%"
 ggplot(luv_colours, aes(u, v)) +
   geom_point(aes(colour = col), size = 3) +
-  scale_color_identity() +
+  scale_colour_identity() +
   coord_equal()
 ```
 
-這張圖本身就是圖例：每個點的顏色就是它所代表的顏色。不需要額外的鍵。
-
 ---
 
-**何時使用恆等尺度**
+沒有圖例出現，也不需要。每個點都用它所代表的顏色畫出來，所以這張圖本身就是圖例。
 
-恆等尺度在兩種情況下適用：
+`coord_equal()` 在這裡默默做了重要的事。`u` 和 `v` 是同一個感知空間裡的兩個方向，只有當一單位的 `u`
+和一單位的 `v` 佔掉一樣多的畫面時，空間中的距離才具有可比性。
 
-1. **預先縮放的資料**：資料集在建構時就已嵌入了顏色名稱、形狀代碼或其他美學值——在結合統計模型或外部工具的輸出時很常見。
+## 什麼時候該用
 
-2. **以程式化方式指派顏色**：當顏色選擇是以演算法計算的（例如由一個自訂的分群函式），而你希望 `ggplot2` 原封不動地尊重它們、而非套用它自己的映射時。
+有兩種情況適合用恆等尺度。
 
-在所有其他情況下，較佳的做法是搭配適當尺度的、正確指定的美學映射，因為它能讓圖例產生，並確保可重現、有原則的顏色選擇。
+第一種是資料本來就已經縮放好了。來自其他工具的輸出，或是別處已經談定的調色盤，可能自己就帶著一欄顏色。重新對應等於把那些工作丟掉。
+
+第二種是顏色由你自己算出來，來自某個分群結果或某條 `ggplot2` 無法表達的規則。恆等尺度就是你叫它不要多事的方式。
+
+除了這兩種情況之外，請好好地對應變數。真正的對應會給你圖例、給你有紀錄可循的調色盤，也讓這張圖在底層資料換掉之後仍然說得通。
 
 ## 練習
 
-1. 用 `mpg` 資料集，建立一張 `displ` vs `hwy`、`size = cyl` 的散佈圖。比較預設的 `scale_size()` 與 `scale_size_area()`。你在什麼時候會偏好後者？
+1.  把休倫湖那張圖改成用 `linetype` 對應 `"above"` 與 `"below"`，再用 `scale_linetype_manual()` 解碼。
+    兩個版本裡，哪一個比較容易判斷兩條序列之間的差距，為什麼？
 
-2. 用 `planets` 資料建立一張泡泡圖，在 x 軸顯示每個行星的軌道距離、y 軸顯示其名稱，泡泡大小與行星半徑成正比。說明為什麼 `scale_radius(limits = c(0, NA))` 對誠實的視覺比較是必要的。
+2.  在手動顏色尺度裡加上 `labels = c("above" = "five feet up", "below" = "five feet down")`。
+    這張圖得到了什麼？如果你還想把兩個鍵的順序對調，會用哪一個參數？
 
-3. 用 `mpg` 建立一張 `shape = class` 的散佈圖。為什麼當 `class` 有超過 6 個水準時 ggplot2 會發出警告？`scale_shape_manual()` 如何讓你繞過這點？
+3.  給 `scale_colour_manual()` 一個只含 `"above"` 的 `values` 向量。讀懂錯誤訊息，說明具名向量替你擋掉了什麼。
 
 ---
 
-4. 用 `airquality` 建立一張 `geom_pointrange()` 的每月溫度摘要圖。示範增加 `size` 與增加 `linewidth` 對 geom 外觀的獨立效果。
+4.  在 `mpg` 上做一欄，四驅車放 `"firebrick"`，其餘放 `"grey60"`，然後用 `scale_colour_identity()`
+    畫 `displ` 對 `hwy`。和把 `drv` 對應到顏色相比，你放棄了什麼？
 
-5. 以 `linetype = variable` 繪製 `economics_long`。套用 `scale_linetype_manual()` 為每個變數指派自訂的十六進位型態線型。線型美學的可讀性極限是什麼？
+5.  重做上一題，但在恆等尺度裡加上 `guide = "legend"`。描述這個圖例現在說了什麼，並解釋它為什麼還需要 `labels` 才有用。
 
-6. 用 `scale_linetype_manual()` 而非顏色來區分兩條序列，重現 §12.5 的 `LakeHuron` 範例。哪個做法（顏色或線型）更清楚地傳達了分組？為什麼？
+6.  用 `grepl()` 從 `luv_colours` 取出 `col` 含有 `"blue"` 的列，把它們用形狀 21 疊在完整的圖上面，
+    `fill` 對應 `col`，邊框畫成黑色。你需要哪一個恆等尺度？邊框那個顏色為什麼必須用設定而不是對應？
 
-7. 用 `luv_colours` 重現恆等尺度的散佈圖。然後加上第二個圖層，只用名稱含 `"blue"` 的顏色子集，畫成帶黑色邊框（`shape = 21`）的較大點。在這個脈絡下 `scale_fill_identity()` 有什麼作用？
+## 重點回顧
 
-## 版權聲明
+-   大小、形狀、線寬與線型都是次要美學。讀者真的要量的那個變數，請放到座標軸上。
 
--   **版權聲明。** 本教材改編自 [**ggplot2: Elegant Graphics for Data Analysis (3e)**](https://ggplot2-book.org/scales-other.html)。所有權利均由原作者與出版者保留。
+-   `scale_size()` 對面積線性，`scale_radius()` 對半徑線性，`scale_linewidth()` 對寬度線性。
+    挑一個符合那個數字真正意義的。
 
--   **僅供非商業用途。** 本教材嚴格限定用於教育目的，不得用於商業獲利。
+-   形狀大約撐得住六個類別，線型大約三個。再多，`ggplot2` 不是警告你，就是畫出沒人讀得懂的東西。
 
--   **適當標註出處。** 任何對本教材的重製、散布或使用，都必須適當標註原始出處。
+-   從 3.4.0 版開始，線的粗細由 `linewidth` 接手 `size`。新寫的程式碼請用 `linewidth`。
 
+-   手動尺度吃的是具名的 `values` 向量。在 `aes()` 裡對應一個標籤字串、再用手動尺度解碼，
+    是替固定美學生出圖例的標準做法。
+
+-   恆等尺度把值原封不動傳過去。當欄位本身就是合法的美學值時它是對的，而只要圖例會有幫助，它就是錯的。
+
+## 致謝
+
+-   **出處。** 這份投影片依循 [**ggplot2: Elegant Graphics for Data Analysis (3e)**](https://ggplot2-book.org/scales-other.html)
+    的架構與教學順序，作者為 Hadley Wickham、Danielle Navarro 與 Thomas Lin Pedersen。
+    其中的說明、範例與練習均為本課程重新撰寫，若有錯誤，責任在我而不在原書。
+
+-   **版權。** 原著之一切權利由其作者與出版者保留。也鼓勵同學直接閱讀原書，該書於網路上免費公開。
+
+-   **僅限非商業使用。** 這些教材僅供教學之用，不得用於商業獲利。
+
+-   **姓名標示。** 任何重製或散布都必須同時標明原書與本課程。

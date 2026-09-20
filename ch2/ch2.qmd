@@ -36,138 +36,239 @@ include-after-body:
     </script>
 ---
 
+```{r}
+#| label: setup
+#| include: false
+library(ggplot2)
+library(patchwork)
+
+knitr::opts_chunk$set(
+  echo = TRUE,
+  message = FALSE,
+  warning = FALSE,
+  fig.align = "center",
+  fig.width = 9,
+  fig.height = 3.6,
+  out.width = "72%"
+)
+```
+
 # Introduction
 
-## Introduction
+## What this chapter is for
 
-The goal of this chapter is to teach you how to produce useful graphics with `ggplot2` as quickly as possible. You’ll learn the basics of `ggplot()` along with some useful “recipes” to make the most important plots. `ggplot()` allows you to make complex plots with just a few lines of code because it’s based on a rich underlying theory, the grammar of graphics. Here we’ll skip the theory and focus on the practice, and in later chapters you’ll learn how to use the full expressive power of the grammar.
+This chapter gets you drawing useful graphics as fast as possible.
+
+`ggplot2` is built on the grammar of graphics, a theory that describes a plot as a
+combination of a few independent parts. The payoff of that theory is that a handful
+of rules generate a very large number of plots. The cost is that the rules take a
+while to absorb.
+
+So we postpone the theory. Here you learn the working parts of `ggplot()` and a small
+set of recipes that cover most of what you will actually draw. Later chapters go back
+and explain why the recipes work.
 
 ---
 
-In this chapter you’ll learn:
+By the end of the chapter you should be able to:
 
--   About the `mpg` dataset included with `ggplot2`, §2.2.
+-   describe the `mpg` data set and inspect a data set you have never seen before;
 
--   The three key components of every plot: data, aesthetics and geoms, §2.3.
+-   name the three parts every plot needs, and write them as a `ggplot()` call;
 
--   How to add additional variables to a plot with aesthetics, §2.4.
+-   add a third or fourth variable with colour, shape or size;
 
--   How to display additional categorical variables in a plot using small multiples created by faceting, §2.5.
+-   split a plot into small multiples with `facet_wrap()`;
 
--   A variety of different geoms that you can use to create different types of plots, §2.6.
+-   choose among the common geoms for scatterplots, distributions, categories and time;
 
--   How to modify the axes, §2.7.
+-   relabel and restrict the axes;
 
--   Things you can do with a plot object other than display it, like save it to disk, §2.8.
+-   store a plot in an object, print it, describe it and save it to a file.
+
+## How to work through the slides
+
+The code on these slides is meant to be run, not read.
+
+Keep an R session open beside them. Type each example yourself, then change one
+argument and look at what moves. Most of what you need to learn here is which knob
+controls which part of the picture, and that is faster to discover than to memorise.
+
+Every section ends with exercises. They are the point of the chapter; the slides are
+only the setup.
 
 # Fuel economy data
 
-## Fuel economy data
+## The `mpg` data set
 
-In this chapter, we’ll mostly use one data set that’s bundled with `ggplot2`: `mpg`. It includes information about the fuel economy of popular car models in 1999 and 2008, collected by the US Environmental Protection Agency, http://fueleconomy.gov. You can access the data by loading `ggplot2`:
+Nearly every example in this chapter uses `mpg`, a data set that ships with `ggplot2`.
+It records fuel economy for popular car models sold in the United States in 1999 and
+2008, as measured by the US Environmental Protection Agency (<https://fueleconomy.gov>).
 
-```{r,echo=TRUE}
+Loading the package makes the data available:
+
+```{r}
 library(ggplot2)
 mpg
 ```
 
+## The variables
+
+| Variable | Meaning |
+|-----------------|-------------------------------------------------------|
+| `manufacturer`, `model` | Maker and model name; 38 models, each sold in both 1999 and 2008 |
+| `displ` | Engine displacement, in litres |
+| `year` | 1999 or 2008 |
+| `cyl` | Number of cylinders |
+| `trans`, `drv` | Transmission; drivetrain: front (`f`), rear (`r`), four wheel (`4`) |
+| `cty`, `hwy` | Miles per gallon in city and highway driving |
+| `fl`, `class` | Fuel type; type of car (compact, SUV, and so on) |
+
+Two conventions are worth noting. Fuel economy is reported as distance per unit of
+fuel, so **bigger is better**. And the 38 models were chosen precisely because they
+survived the full decade, which is a selected sample rather than a random one.
+
 ---
 
-**Variables in `mpg`**
+**Questions the data can answer**
 
-The variables are mostly self-explanatory:
+A data set is only interesting if it settles an argument. `mpg` can speak to several:
 
--   `cty` and `hwy` record miles per gallon (mpg) for city and highway driving.
+-   Does a larger engine always cost you fuel economy?
 
--   `displ` is the engine displacement in litres.
+-   Are some manufacturers systematically more efficient than the rest?
 
--   `drv` is the drivetrain: front wheel (f), rear wheel (r) or four wheel (4).
+-   Did anything improve between 1999 and 2008?
 
--   `model` is the model of car. There are 38 models, selected because they had a new edition every year between 1999 and 2008.
+-   Does the drivetrain matter once you account for engine size?
 
--   `class` is a categorical variable describing the “type” of car: two seater, SUV, compact, etc.
-
-This dataset suggests many interesting questions. How are engine size and fuel economy related? Do certain manufacturers care more about fuel economy than others? Has fuel economy improved in the last ten years? We will try to answer some of these questions, and in the process learn how to create some basic plots with ggplot2.
+We will not answer all of them. We will, however, draw the plots you would need in
+order to start.
 
 ## Exercises
 
-1.  List five functions that you could use to get more information about the mpg dataset.
+1.  Report the number of rows and columns in `mpg` in one line of code, and the type
+    of every column in another. Name three more functions that tell you something
+    about a data set you have just been handed.
 
-2.  How can you find out what other datasets are included with `ggplot2`?
+2.  `class` and `drv` are both categorical. Cross-tabulate them with `table()`. Which
+    combinations never occur, and does that surprise you?
 
-3.  Apart from the US, most countries use fuel consumption (fuel consumed over fixed distance) rather than fuel economy (distance travelled with fixed amount of fuel). How could you convert cty and hwy into the European standard of l/100km?
+3.  One US gallon is 3.785 litres and one mile is 1.609 kilometres. Add a column
+    `hwy_l100km` holding highway fuel consumption in litres per 100 km. Is the car
+    with the largest `hwy` also the car with the smallest `hwy_l100km`? Explain why
+    that has to be so.
 
-4.  Which manufacturer has the most models in this dataset? Which model has the most variations? Does your answer change if you remove the redundant specification of drive train (e.g. “pathfinder 4wd”, “a4 quattro”) from the model name?
+4.  How many distinct values does `trans` take? Collapse it into just `"auto"` and
+    `"manual"` and count how many cars fall into each. (`substr()` or `grepl()` will
+    do the job.)
+
+5.  Find out which other data sets `ggplot2` ships with, and pick one you might use
+    later in the course.
 
 # Key components
 
-## Key components
+## Three parts, one plot
 
-Every `ggplot2` plot has three key components:
+Every `ggplot2` plot is assembled from three things:
 
-1.  **data**,
+1.  **Data** — a data frame.
 
-2.  A set of **aesthetic mappings** between variables in the data and visual properties, and
+2.  **Aesthetic mappings** — which variable is shown by which visual property
+    (position, colour, size, shape).
 
-3.  At least one layer which describes how to render each observation. Layers are usually created with a **geom** function.
+3.  **At least one layer** — how each observation is drawn. Layers come from `geom_`
+    functions.
+
+Miss any one of them and you do not have a plot. Supply all three and you do, no
+matter how unusual the combination.
 
 ---
 
-Here’s a simple example:
+Here is the smallest useful example:
 
-```{r,echo=T,message=FALSE,warning=FALSE,out.width = "80%",fig.align='center'}
-ggplot(mpg, aes(x = displ, y = hwy)) + 
+```{r}
+ggplot(mpg, aes(x = displ, y = hwy)) +
   geom_point()
 ```
 
 ---
 
-This produces a scatterplot defined by:
+Read the call back against the three parts:
 
-1.  Data: mpg.
+1.  Data: `mpg`.
 
-2.  Aesthetic mapping: engine size mapped to x position, fuel economy to y position.
+2.  Mapping: engine size to horizontal position, highway economy to vertical position.
 
-3.  Layer: points.
+3.  Layer: one point per car.
 
-Pay attention to the structure of this function call: data and aesthetic mappings are supplied in `ggplot()`, then layers are added on with `+`. This is an important pattern, and as you learn more about `ggplot2` you’ll construct increasingly sophisticated plots by adding on more types of components.
+The shape of the call matters as much as its content. Data and mappings go inside
+`ggplot()`, layers are attached afterwards with `+`. Every plot in the rest of the
+course is that same skeleton with more pieces bolted on.
 
 ---
 
-Almost every plot maps a variable to `x` and `y`, so naming these aesthetics is tedious, so the first two unnamed arguments to `aes()` will be mapped to `x` and `y`. This means that the following code is identical to the example above:
+The first two unnamed arguments of `aes()` are `x` and `y`, so the names can be
+dropped:
 
-```{r,echo=T,message=FALSE,warning=FALSE,out.width = "80%",fig.align='center'}
-ggplot(mpg, aes(displ, hwy)) + 
+```{r}
+ggplot(mpg, aes(displ, hwy)) +
   geom_point()
 ```
 
+We use the short form from here on. Note also that each command sits on its own line.
+Write your own code that way: a plot specification is much easier to scan when the
+layers are stacked vertically.
+
 ---
 
-We’ll stick to that style throughout the book, so don’t forget that the first two arguments to `aes()` are `x` and `y`. Note that we’ve put each command on a new line. We recommend doing this in your own code, so it’s easy to scan a plot specification and see exactly what’s there. In this chapter, we’ll sometimes use just one line per plot, because it makes it easier to see the differences between plot variations.
+**What the plot says**
 
-The plot shows a strong correlation: as the engine size gets bigger, the fuel economy gets worse. There are also some interesting outliers: some cars with large engines get higher fuel economy than average. What sort of cars do you think they are?
+The relationship is strong and negative. Bigger engines burn more fuel, and a two
+litre difference in displacement costs roughly ten miles per gallon.
+
+The interesting part is the disagreement. A handful of cars sit well above the cloud
+at four litres and beyond, managing highway figures that their engine size does not
+predict. Hold that observation; the next section identifies them.
 
 ## Exercises
 
-1.  How would you describe the relationship between cty and hwy? Do you have any concerns about drawing conclusions from that plot?
+1.  Draw `cty` against `cyl`. Why is this plot harder to read than `cty` against
+    `displ`, even though the two predictors measure much the same thing?
 
-2.  What does `ggplot(mpg, aes(model, manufacturer)) + geom_point()` show? Is it useful? How could you modify the data to make it more informative?
+2.  Two of the following three calls draw the same plot and one fails. Predict which
+    before running them, then explain the failure.
 
-3.  Describe the data, aesthetic mappings and layers used for each of the following plots. You’ll need to guess a little because you haven’t seen all the datasets and functions yet, but use your common sense! See if you can predict what the plot will look like before running the code.
+    -   `ggplot(mpg, aes(displ, hwy)) + geom_point()`
 
--   `ggplot(mpg, aes(cty, hwy)) + geom_point()`
+    -   `ggplot(mpg) + aes(displ, hwy) + geom_point()`
 
--   `ggplot(diamonds, aes(carat, price)) + geom_point()`
+    -   `ggplot(mpg, aes(displ, hwy)) + geom_point`
 
--   `ggplot(economics, aes(date, unemploy)) + geom_line()`
+---
 
--   `ggplot(mpg, aes(cty)) + geom_histogram()`
+3.  For each call below, name the data, the mapping and the layer, and sketch the
+    result on paper before you run it.
 
-# Colour, size, shape and other aesthetic attributes
+    -   `ggplot(mpg, aes(cty, displ)) + geom_point()`
 
-## Colour, size, shape and other aesthetic attributes
+    -   `ggplot(diamonds, aes(carat, depth)) + geom_point()`
 
-To add additional variables to a plot, we can use other aesthetics like colour, shape, and size (NB: while we use British spelling throughout this book, `ggplot2` also accepts American spellings). These work in the same way as the `x` and `y` aesthetics, and are added into the call to `aes()`:
+    -   `ggplot(economics, aes(date, psavert)) + geom_line()`
+
+    -   `ggplot(mpg, aes(class)) + geom_bar()`
+
+4.  `ggplot(mpg, aes(model, manufacturer)) + geom_point()` technically works. Why is
+    it useless, and what would you have to change about the data to make a plot of
+    those two variables informative?
+
+# Colour, size, shape and other aesthetics
+
+## Beyond x and y
+
+Position is only the most obvious aesthetic. Colour, shape, size, transparency and
+fill work exactly the same way: name a variable inside `aes()` and `ggplot2` finds a
+visual value for every observation.
 
 -   `aes(displ, hwy, colour = class)`
 
@@ -175,154 +276,219 @@ To add additional variables to a plot, we can use other aesthetics like colour, 
 
 -   `aes(displ, hwy, size = cyl)`
 
+The translation from data values to visual values is done by a **scale**, one per
+aesthetic. The scale also produces the **guide** — the axis or the legend — that lets
+a reader run the translation backwards. Defaults are fine for now; Chapter 11 shows
+how to take them over.
+
 ---
 
-`ggplot2` takes care of the details of converting data (e.g., ‘f’, ‘r’, ‘4’) into aesthetics (e.g., ‘red’, ‘yellow’, ‘green’) with a scale. There is one scale for each aesthetic mapping in a plot. The scale is also responsible for creating a guide, an axis or legend, that allows you to read the plot, converting aesthetic values back into data values. For now, we’ll stick with the default scales provided by `ggplot2`. You’ll learn how to override them in Chapter 11.
+**Identifying the outliers**
 
----
+The cars that beat the trend at large engine sizes are worth a colour:
 
-**Map the class variable to colour**
-
-To learn more about those outlying variables in the previous scatterplot, we could map the class variable to colour:
-
-```{r,echo=T,message=FALSE,warning=FALSE,out.width = "80%",fig.align='center'}
-ggplot(mpg, aes(displ, hwy, colour = class)) + 
+```{r}
+ggplot(mpg, aes(displ, hwy, colour = class)) +
   geom_point()
 ```
 
-This gives each point a unique colour corresponding to its class. The legend allows us to read data values from the colour, showing us that the group of cars with unusually high fuel economy for their engine size are two seaters: cars with big engines, but lightweight bodies.
+---
+
+The legend answers the question. They are two seaters: sports cars carrying a large
+engine in a very light body. The efficiency they gain is a weight effect, not an
+engine effect, which is exactly the kind of confounding that a single scatterplot
+hides and a colour reveals.
+
+Notice how little work that took. One argument turned a two variable plot into a three
+variable plot, and the legend appeared without being asked for.
 
 ---
 
-If you want to set an aesthetic to a fixed value, without scaling it, do so in the individual layer outside of `aes()`. Compare the following two plots:
+**Mapping versus setting**
 
-```{r,echo=T,eval=FALSE}
-ggplot(mpg, aes(displ, hwy)) + geom_point(aes(colour = "blue"))
-ggplot(mpg, aes(displ, hwy)) + geom_point(colour = "blue")
+There are two ways to give points a colour, and they do different things. Inside
+`aes()` you *map* a variable; outside it, in the layer, you *set* a constant.
+
+```{r}
+mapped <- ggplot(mpg, aes(displ, hwy)) + geom_point(aes(colour = "blue"))
+set_directly <- ggplot(mpg, aes(displ, hwy)) + geom_point(colour = "blue")
+
+mapped + set_directly
 ```
-
-```{r,echo=F,message=FALSE,warning=FALSE,out.width = "80%",fig.align='center'}
-library(gridExtra)
-p1 <- ggplot(mpg, aes(displ, hwy)) + geom_point(aes(colour = "blue"))
-p2 <- ggplot(mpg, aes(displ, hwy)) + geom_point(colour = "blue")
-grid.arrange(p1, p2, ncol = 2) 
-```
-
-In the first plot, the value “blue” is scaled to a pinkish colour, and a legend is added. In the second plot, the points are given the R colour blue. This is an important technique and you’ll learn more about it in §13.4.2. See `vignette("ggplot2-specs")` for the values needed for colour and other aesthetics.
 
 ---
 
-Different types of aesthetic attributes work better with different types of variables. For example, colour and shape work well with categorical variables, while size works well for continuous variables. The amount of data also makes a difference: if there is a lot of data it can be hard to distinguish different groups. An alternative solution is to use faceting, as described next.
+On the left, `"blue"` is treated as data: a variable with one value, which the scale
+maps to the first colour in the palette, along with a legend nobody wanted. On the
+right, `"blue"` is treated as an instruction, and the points come out blue.
 
-When using aesthetics in a plot, less is usually more. It’s difficult to see the simultaneous relationships among colour and shape and size, so exercise restraint when using aesthetics. Instead of trying to make one very complex plot that shows everything at once, see if you can create a series of simple plots that tell a story, leading the reader from ignorance to knowledge.
+The rule is short. **Inside `aes()` goes a variable name. Outside `aes()` goes a
+value.** Chapter 13 returns to this, and `vignette("ggplot2-specs")` lists the legal
+values for colours, shapes and line types.
+
+---
+
+**Choosing an aesthetic**
+
+Different aesthetics suit different variables:
+
+-   **Colour and shape** handle categorical variables, and only a few categories at a
+    time. Past about seven colours a reader stops matching them to the legend.
+
+-   **Size** handles continuous variables, but area is judged poorly, so read it as
+    "roughly bigger" rather than "twice as much".
+
+-   **Transparency** (`alpha`) handles crowding rather than a variable.
+
+Restraint pays. Colour, shape and size all at once produces a plot that is impressive
+and unreadable. A sequence of simple plots that each make one point will teach your
+reader more than one exhaustive plot that makes none.
 
 ## Exercises
 
-1.  Experiment with the colour, shape and size aesthetics. What happens when you map them to continuous values? What about categorical values? What happens when you use more than one aesthetic in a plot?
+1.  Map `cyl` to colour, then map `factor(cyl)` to colour. Describe how the legend and
+    the palette change, and say which version you would put in a report.
 
-2.  What happens if you map a continuous variable to shape? Why? What happens if you map trans to shape? Why?
+2.  Compare `aes(displ, hwy, size = cty)` with `geom_point(size = 3)`. Both change the
+    size of the points. Why does only one of them produce a legend?
 
-3.  How is drive train related to fuel economy? How is drive train related to engine size and class?
+3.  Map `drv` to shape and `year` to colour in the same plot. Is the result readable?
+    If you had to drop one of the two, which would you keep, and what does that cost?
+
+4.  What happens if you map `cty` — a continuous variable — to `shape`? Read the error
+    message and say, in your own words, what it is objecting to.
+
+5.  Use colour and `alpha` together to show how drivetrain relates to engine size and
+    fuel economy. Write one sentence stating what the plot shows about four wheel
+    drive cars.
 
 # Faceting
 
-## Faceting
+## Small multiples
 
-Another technique for displaying additional categorical variables on a plot is faceting. Faceting creates tables of graphics by splitting the data into subsets and displaying the same graph for each subset. You’ll learn more about faceting in Chapter 16, but it’s such a useful technique that you need to know it right away.
+Faceting is the other way to add a categorical variable. Instead of crowding every
+group into one panel, it splits the data into subsets and draws the same plot for each
+of them, on shared axes.
 
-There are two types of faceting: grid and wrapped. Wrapped is the most useful, so we’ll discuss it here, and you can learn about grid faceting later. To facet a plot you simply add a faceting specification with `facet_wrap()`, which takes the name of a variable preceded by `~`.
+`facet_wrap()` takes a variable preceded by `~` and lays the panels out in a strip
+that wraps onto the next row when it runs out of width. There is also `facet_grid()`
+for crossing two variables, which Chapter 16 covers.
 
 ---
 
-```{r,echo=T,message=FALSE,warning=FALSE,out.width = "80%",fig.align='center'}
-ggplot(mpg, aes(displ, hwy)) + 
-  geom_point() + 
+```{r}
+ggplot(mpg, aes(displ, hwy)) +
+  geom_point() +
   facet_wrap(~class)
 ```
 
-You might wonder when to use faceting and when to use aesthetics. You’ll learn more about the relative advantages and disadvantages of each in §16.5.
+---
+
+**Faceting or colour?**
+
+Both display a categorical variable, and the choice is about the comparison you want
+to make easy.
+
+-   **Colour** keeps everything in one panel, so overlapping groups can be compared
+    point by point. It fails when there are many groups or heavy overplotting.
+
+-   **Faceting** gives each group room, so the shape within a group is clear. It costs
+    you the direct comparison, because the eye has to travel between panels.
+
+A useful default: colour when you are comparing groups, facets when you are describing
+them.
 
 ## Exercises
 
-1.  What happens if you try to facet by a continuous variable like `hwy`? What about `cyl`? What’s the key difference?
+1.  Facet the `displ`–`hwy` scatterplot by `drv`, then by `cyl`, then by `cty`. What
+    does `facet_wrap()` do with a variable that takes many distinct numeric values,
+    and why is that rarely what you want?
 
-2.  Use faceting to explore the 3-way relationship between fuel economy, engine size, and number of cylinders. How does faceting by number of cylinders change your assessement of the relationship between engine size and fuel economy?
+2.  Facet by `class` with `nrow = 2` and then with `ncol = 2`. Which layout reads
+    better for seven categories? State the rule you used to decide.
 
-3.  Read the documentation for `facet_wrap()`. What arguments can you use to control how many rows and columns appear in the output?
+3.  Add `scales = "free_y"` to a plot faceted by `drv`. What becomes easier to see,
+    and what comparison have you just given up?
 
-4.  What does the scales argument to `facet_wrap()` do? When might you use it?
+4.  Draw the same three way relationship twice: once with `cyl` as colour, once with
+    `cyl` as a facet. Which version would you use to argue that engine size matters
+    *within* a cylinder count?
+
+5.  Read `?facet_wrap` and find the argument that controls whether the panel labels
+    appear at the top or on the right.
 
 # Plot geoms
 
-## Plot geoms
+## Swapping the layer
 
-You might guess that by substituting `geom_point()` for a different geom function, you’d get a different type of plot. That’s a great guess! In the following sections, you’ll learn about some of the other important geoms provided in `ggplot2`. This isn’t an exhaustive list, but should cover the most commonly used plot types. You’ll learn more in Chapter 3 and Chapter 4.
+The three part skeleton stays fixed; changing the geom changes the plot. These are the
+ones worth knowing now:
 
--   `geom_smooth()` fits a smoother to the data and displays the smooth and its standard error.
+-   `geom_smooth()` adds a fitted curve with a confidence band.
 
--   `geom_boxplot()` produces a box-and-whisker plot to summarise the distribution of a set of points.
+-   `geom_jitter()`, `geom_boxplot()`, `geom_violin()` show a continuous variable
+    across the levels of a categorical one.
 
--   `geom_histogram()` and `geom_freqpoly()` show the distribution of continuous variables.
+-   `geom_histogram()`, `geom_freqpoly()`, `geom_density()` show the distribution of a
+    continuous variable.
 
--   `geom_bar()` shows the distribution of categorical variables.
+-   `geom_bar()` and `geom_col()` show counts and summaries across categories.
 
--   `geom_path()` and `geom_line()` draw lines between the data points. A line plot is constrained to produce lines that travel from left to right, while paths can go in any direction. Lines are typically used to explore how things change over time.
+-   `geom_line()` and `geom_path()` connect observations; lines run left to right,
+    paths follow the order of the rows.
 
-## Adding a smoother to a plot
+Chapters 3 and 4 work through the full catalogue.
 
-If you have a scatterplot with a lot of noise, it can be hard to see the dominant pattern. In this case it’s useful to add a smoothed line to the plot with `geom_smooth()`:
+## Adding a smoother
 
-```{r,echo=T,warning=FALSE,out.width = "80%",fig.align='center'}
-ggplot(mpg, aes(displ, hwy)) + 
-  geom_point() + 
+A scatterplot with a lot of scatter hides its own trend. `geom_smooth()` draws the
+trend and an assessment of how well it is pinned down:
+
+```{r}
+ggplot(mpg, aes(displ, hwy)) +
+  geom_point() +
   geom_smooth()
 ```
 
-This overlays the scatterplot with a smooth curve, including an assessment of uncertainty in the form of point-wise confidence intervals shown in grey. If you’re not interested in the confidence interval, turn it off with `geom_smooth(se = FALSE)`.
+The grey band is a pointwise confidence interval. Turn it off with
+`geom_smooth(se = FALSE)` when it distracts more than it informs.
 
 ---
 
-An important argument to `geom_smooth()` is the method, which allows you to choose which type of model is used to fit the smooth curve:
+**Local regression (`loess`)**
 
-**Locally estimated scatterplot smoothing (`loess`)**
+The default for small samples. It fits many tiny regressions in overlapping windows,
+and `span` sets how wide each window is: near 0 the curve chases every point, near 1
+it is almost a straight line.
 
--   `method = "loess"`, the default for small n, uses a smooth local regression (as described in `?loess`). The wiggliness of the line is controlled by the `span` parameter, which ranges from 0 (exceedingly wiggly) to 1 (not so wiggly).
+```{r}
+wiggly <- ggplot(mpg, aes(displ, hwy)) + geom_point() + geom_smooth(span = 0.2)
+smooth <- ggplot(mpg, aes(displ, hwy)) + geom_point() + geom_smooth(span = 1)
 
----
-
-```{r,echo=T,eval=FALSE}
-ggplot(mpg, aes(displ, hwy)) + 
-  geom_point() + 
-  geom_smooth(span = 0.2)
-
-ggplot(mpg, aes(displ, hwy)) + 
-  geom_point() + 
-  geom_smooth(span = 1)
+wiggly + smooth
 ```
 
-```{r,echo=F,message=FALSE,warning=FALSE,out.width = "80%",fig.align='center'}
-library(gridExtra)
-p1 <- ggplot(mpg, aes(displ, hwy)) + 
-  geom_point() + 
-  geom_smooth(span = 0.2)
-p2 <- ggplot(mpg, aes(displ, hwy)) + 
-  geom_point() + 
-  geom_smooth(span = 1)
-grid.arrange(p1, p2, ncol = 2) 
-```
+---
 
-Loess does not work well for large datasets (it’s $O(n^2)$ in memory), so an alternative smoothing algorithm is used when $n$ is greater than $1,000$.
+Neither extreme is honest. A span of 0.2 turns sampling noise into features; a span of
+1 flattens the genuine curvature at small engine sizes. Try several before you believe
+any of them.
+
+`loess` is $O(n^2)$ in memory, so `geom_smooth()` switches method automatically once
+$n$ exceeds $1{,}000$.
 
 ---
 
-**Generalized additive model (`gam`)**
+**Generalised additive model (`gam`)**
 
--   `method = "gam"` fits a generalised additive model provided by the `mgcv` package. You need to first load `mgcv`, then use a formula like formula = `y ~ s(x)` or `y ~ s(x, bs = "cs")` (for large data). This is what `ggplot2` uses when there are more than 1,000 points.
+The automatic replacement for large samples, supplied by the `mgcv` package. The
+formula `y ~ s(x)` asks for a smooth term in `x`; use `y ~ s(x, bs = "cs")` when the
+data are large.
 
-```{r,echo=T,message=FALSE,warning=FALSE,out.width = "80%",fig.align='center'}
+```{r}
 library(mgcv)
-ggplot(mpg, aes(displ, hwy)) + 
-  geom_point() + 
+ggplot(mpg, aes(displ, hwy)) +
+  geom_point() +
   geom_smooth(method = "gam", formula = y ~ s(x))
 ```
 
@@ -330,365 +496,422 @@ ggplot(mpg, aes(displ, hwy)) +
 
 **Linear model (`lm`)**
 
--   `method = "lm"` fits a linear model, giving the line of best fit.
+A straight line, fitted by least squares. Use it when you want to report a slope, and
+look at the scatterplot first to check that a slope is a fair summary.
 
-```{r,echo=T,warning=FALSE,out.width = "80%",fig.align='center'}
-ggplot(mpg, aes(displ, hwy)) + 
-  geom_point() + 
+```{r}
+ggplot(mpg, aes(displ, hwy)) +
+  geom_point() +
   geom_smooth(method = "lm")
 ```
 
+Compare it against the loess curve above. The line understates fuel economy at both
+ends of the range, which is a hint that displacement enters non-linearly.
+
 ## Boxplots and jittered points
 
-When a set of data includes a categorical variable and one or more continuous variables, you will probably be interested to know how the values of the continuous variables vary with the levels of the categorical variable. Say we’re interested in seeing how fuel economy varies within cars that have the same kind of drivetrain. We might start with a scatterplot like this:
+Suppose we want fuel economy broken down by drivetrain. The obvious plot disappoints:
 
-```{r,echo=T,warning=FALSE,out.width = "80%",fig.align='center'}
-ggplot(mpg, aes(drv, hwy)) + 
+```{r}
+ggplot(mpg, aes(drv, hwy)) +
   geom_point()
 ```
 
 ---
 
-Because there are few unique values of both `drv` and `hwy`, there is a lot of overplotting. Many points are plotted in the same location, and it’s difficult to see the distribution. There are three useful techniques that help alleviate the problem:
+Both variables take few distinct values, so the 234 cars land on a few dozen positions
+and everything else is hidden underneath. Three geoms deal with this in different ways:
 
--   Jittering, `geom_jitter()`, adds a little random noise to the data which can help avoid overplotting.
+-   `geom_jitter()` nudges each point by a small random amount, so that overlapping
+    observations become visible. Every observation is still drawn.
 
--   Boxplots, `geom_boxplot()`, summarise the shape of the distribution with a handful of summary statistics.
+-   `geom_boxplot()` replaces the points with five summary numbers and the outliers.
 
--   Violin plots, `geom_violin()`, show a compact representation of the “density” of the distribution, highlighting the areas where more points are found.
+-   `geom_violin()` draws a density estimate, mirrored, so the width of the shape
+    tracks how many observations sit at that value.
 
 ---
 
-These are illustrated below:
+```{r}
+by_drv <- ggplot(mpg, aes(drv, hwy))
 
-```{r,echo=T,eval=FALSE}
-ggplot(mpg, aes(drv, hwy)) + geom_jitter()
-ggplot(mpg, aes(drv, hwy)) + geom_boxplot()
-ggplot(mpg, aes(drv, hwy)) + geom_violin()
-```
-
-```{r,echo=F,warning=FALSE,out.width = "80%",fig.align='center'}
-library(gridExtra)
-p1 <- ggplot(mpg, aes(drv, hwy)) + geom_jitter()
-p2 <- ggplot(mpg, aes(drv, hwy)) + geom_boxplot()
-p3 <- ggplot(mpg, aes(drv, hwy)) + geom_violin()
-grid.arrange(p1, p2, p3, ncol = 3) 
+by_drv + geom_jitter(width = 0.2) |
+  by_drv + geom_boxplot() |
+  by_drv + geom_violin()
 ```
 
 ---
 
-Each method has its strengths and weaknesses. Boxplots summarise the bulk of the distribution with only five numbers, while jittered plots show every point but only work with relatively small datasets. Violin plots give the richest display, but rely on the calculation of a density estimate, which can be hard to interpret.
+Each has a failure mode. Jittering is honest but collapses once the sample is large.
+Boxplots are compact but will happily report a tidy five number summary for a
+bimodal distribution. Violins show the most, at the cost of a density estimate whose
+smoothness you chose rather than measured.
 
-For jittered points, `geom_jitter()` offers the same control over aesthetics as `geom_point()`: size, colour, and shape. For `geom_boxplot()` and `geom_violin()`, you can control the outline colour or the internal fill colour.
+Here all three agree on the headline: front wheel drive cars are clearly the most
+economical, and four wheel drive the least.
+
+`geom_jitter()` takes the same aesthetics as `geom_point()`. For boxplots and violins,
+`colour` controls the outline and `fill` the interior.
 
 ## Histograms and frequency polygons
 
-Both histograms and frequency polygons work in the same way: they bin the data, then count the number of observations in each bin. The only difference is the display: histograms use bars and frequency polygons use lines.
+Both bin a continuous variable and count the observations per bin. The only difference
+is the drawing: bars for the histogram, a connected line for the frequency polygon.
 
-You can control the width of the bins with the `binwidth` argument (if you don’t want evenly spaced bins you can use the `breaks` argument). It is **very important** to experiment with the bin width. The default just splits your data into 30 bins, which is unlikely to be the best choice. You should always try many bin widths, and you may find you need multiple bin widths to tell the full story of your data.
+`ggplot2` picks 30 bins when you do not say otherwise, and warns you about it, because
+30 is a placeholder and not a recommendation.
 
----
+```{r}
+default_hist <- ggplot(mpg, aes(hwy)) + geom_histogram()
+default_poly <- ggplot(mpg, aes(hwy)) + geom_freqpoly()
 
-```{r,echo=T,eval=FALSE}
-ggplot(mpg, aes(hwy)) + 
-  geom_freqpoly(binwidth = 2.5)
-ggplot(mpg, aes(hwy)) + 
-  geom_freqpoly(binwidth = 1)
-```
-
-```{r,echo=F,warning=FALSE,out.width = "80%",fig.align='center'}
-library(gridExtra)
-p1 <- ggplot(mpg, aes(hwy)) + 
-  geom_freqpoly(binwidth = 2.5)
-p2 <- ggplot(mpg, aes(hwy)) + 
-  geom_freqpoly(binwidth = 1)
-grid.arrange(p1, p2, ncol = 2) 
+default_hist + default_poly
 ```
 
 ---
 
-**Density plot**
+**Bin width is a choice, not a detail**
 
-An alternative to the frequency polygon is the density plot, `geom_density()`. A little care is required if you’re using density plots: compared to frequency polygons they are harder to interpret since the underlying computations are more complex. They also make assumptions that are not true for all data, namely that the underlying distribution is continuous, unbounded, and smooth.
+Set it with `binwidth` (or give explicit `breaks`). Different widths tell different
+stories, and it is worth looking at several before deciding which one is the story.
+
+```{r}
+fine <- ggplot(mpg, aes(hwy)) + geom_freqpoly(binwidth = 1)
+coarse <- ggplot(mpg, aes(hwy)) + geom_freqpoly(binwidth = 5)
+
+fine + coarse
+```
 
 ---
 
-**Distributions of different subgroups**
+At a width of 1 the data look spiky, because highway figures are recorded as whole
+numbers and some values are simply more common. At a width of 5 the second mode around
+40 mpg has been absorbed into its neighbour. The truth is somewhere in between, and you
+only find it by trying.
 
-To compare the distributions of different subgroups, you can map a categorical variable to either fill (for `geom_histogram()`) or colour (for `geom_freqpoly()`). It’s easier to compare distributions using the frequency polygon because the underlying perceptual task is easier. You can also use faceting: this makes comparisons a little harder, but it’s easier to see the distribution of each group.
+`geom_density()` offers a smooth alternative, but it assumes the underlying variable is
+continuous, unbounded and smooth. Fuel economy is bounded below by zero, so a density
+plot will put mass where no car can exist.
 
-```{r,echo=T,eval=FALSE}
-ggplot(mpg, aes(displ, colour = drv)) + 
+---
+
+**Comparing subgroups**
+
+Map the grouping variable to `colour` for a frequency polygon, or to `fill` plus a
+facet for a histogram.
+
+```{r}
+overlaid <- ggplot(mpg, aes(displ, colour = drv)) +
   geom_freqpoly(binwidth = 0.5)
-ggplot(mpg, aes(displ, fill = drv)) + 
-  geom_histogram(binwidth = 0.5) + 
+stacked <- ggplot(mpg, aes(displ, fill = drv)) +
+  geom_histogram(binwidth = 0.5) +
   facet_wrap(~drv, ncol = 1)
+
+overlaid + stacked
 ```
 
-```{r,echo=F,warning=FALSE,out.width = "80%",fig.align='center'}
-library(gridExtra)
-p1 <- ggplot(mpg, aes(displ, colour = drv)) + 
-  geom_freqpoly(binwidth = 0.5)
-p2 <- ggplot(mpg, aes(displ, fill = drv)) + 
-  geom_histogram(binwidth = 0.5) + 
-  facet_wrap(~drv, ncol = 1)
-grid.arrange(p1, p2, ncol = 2) 
-```
+Overlaid lines make the groups easy to compare and hard to read individually; the
+facets do the opposite.
 
 ## Bar charts
 
-The discrete analogue of the histogram is the bar chart, `geom_bar()`. It’s easy to use:
+`geom_bar()` is the categorical counterpart of the histogram: it counts rows.
 
-```{r,echo=T,warning=FALSE,out.width = "80%",fig.align='center'}
-ggplot(mpg, aes(manufacturer)) + 
+```{r}
+ggplot(mpg, aes(manufacturer)) +
   geom_bar()
 ```
 
-(You’ll learn how to fix the labels in §17.4.2).
+---
+
+The labels collide. The quickest fix is to put the categorical variable on the `y`
+axis, which also frees up room for long names:
+
+```{r}
+ggplot(mpg, aes(y = manufacturer)) +
+  geom_bar()
+```
+
+Chapter 17 covers the other route, rotating the text through the theme.
 
 ---
 
-Bar charts can be confusing because there are two rather different plots that are both commonly called bar charts. The above form expects you to have unsummarised data, and each observation contributes one unit to the height of each bar. The other form of bar chart is used for presummarised data. For example, you might have three drugs with their average effect:
+**Counting versus plotting a number you already have**
 
-```{r,echo=T}
-drugs <- data.frame(
-  drug = c("a", "b", "c"),
-  effect = c(4.2, 9.7, 6.1)
-)
+Two different plots share the name "bar chart". The one above counts raw observations.
+The other draws a value that has already been computed:
+
+```{r}
+hwy_by_class <- aggregate(hwy ~ class, data = mpg, FUN = mean)
+hwy_by_class
 ```
 
 ---
 
-To display this sort of data, you need to tell `geom_bar()` to not run the default stat which bins and counts the data. However, we think it’s even better to use `geom_point()` because points take up less space than bars, and don’t require that the y axis includes 0.
+For pre-summarised data use `geom_col()`, which draws the value as it stands.
+`geom_bar(stat = "identity")` does the same thing and is what you will see in older
+code.
 
-```{r,echo=T,eval=FALSE}
-ggplot(drugs, aes(drug, effect)) + geom_bar(stat = "identity")
-ggplot(drugs, aes(drug, effect)) + geom_point()
+Often `geom_point()` is the better choice: a point needs less ink than a bar, and it
+does not oblige you to start the axis at zero.
+
+```{r}
+bars <- ggplot(hwy_by_class, aes(hwy, class)) + geom_col()
+dots <- ggplot(hwy_by_class, aes(hwy, class)) + geom_point()
+
+bars + dots
 ```
 
-```{r,echo=F,warning=FALSE,out.width = "80%",fig.align='center'}
-library(gridExtra)
-p1 <- ggplot(drugs, aes(drug, effect)) + geom_bar(stat = "identity")
-p2 <- ggplot(drugs, aes(drug, effect)) + geom_point()
-grid.arrange(p1, p2, ncol = 2) 
-```
+## Time series: lines and paths
 
-## Time series with line and path plots
+`geom_line()` joins observations from left to right. `geom_path()` joins them in the
+order they appear in the data. A line plot is therefore a path plot of data sorted by
+`x`.
 
-Line and path plots are typically used for time series data. Line plots join the points from left to right, while path plots join them in the order that they appear in the dataset (in other words, a line plot is a path plot of the data sorted by x value). Line plots usually have time on the x-axis, showing how a single variable has changed over time. Path plots show how two variables have simultaneously changed over time, with time encoded in the way that observations are connected.
+Use a line to follow one variable through time. Use a path to follow two variables at
+once, with time encoded in the route rather than in an axis.
+
+`mpg` has only two years, so these examples switch to `economics`, a monthly record of
+the US economy.
 
 ---
 
-**Time series**
+```{r}
+rate <- ggplot(economics, aes(date, unemploy / pop)) + geom_line()
+duration <- ggplot(economics, aes(date, uempmed)) + geom_line()
 
-Because the year variable in the `mpg` dataset only has two values, we’ll show some time series plots using the `economics` dataset, which contains economic data on the US measured over the last 40 years. The figure below shows two plots of unemployment over time, both produced using `geom_line()`. The first shows the unemployment rate while the second shows the median number of weeks unemployed. We can already see some differences in these two variables, particularly in the last peak, where the unemployment percentage is lower than it was in the preceding peaks, but the length of unemployment is high.
-
----
-
-```{r,echo=T,eval=FALSE}
-ggplot(economics, aes(date, unemploy / pop)) +
-  geom_line()
-ggplot(economics, aes(date, uempmed)) +
-  geom_line()
+rate + duration
 ```
 
-```{r,echo=F,warning=FALSE,out.width = "80%",fig.align='center'}
-library(gridExtra)
-p1 <- ggplot(economics, aes(date, unemploy / pop)) +
-  geom_line()
-p2 <- ggplot(economics, aes(date, uempmed)) +
-  geom_line()
-grid.arrange(p1, p2, ncol = 2) 
-```
+The two series move together for most of the record and then part company at the last
+peak: a smaller share of the population is unemployed than in earlier recessions, but
+those who are stay unemployed for much longer.
 
 ---
 
-**Path plots**
+**Putting both on one plot**
 
-To examine this relationship in greater detail, we would like to draw both time series on the same plot. We could draw a scatterplot of unemployment rate vs. length of unemployment, but then we could no longer see the evolution over time. The solution is to join points adjacent in time with line segments, forming a *path* plot.
+A scatterplot of the two would show the relationship and lose the chronology. Joining
+consecutive months with a path keeps both.
 
-Below we plot unemployment rate vs. length of unemployment and join the individual observations with a path. Because of the many line crossings, the direction in which time flows isn’t easy to see in the first plot. In the second plot, we colour the points to make it easier to see the direction of time.
-
----
-
-```{r,echo=T,eval=FALSE}
-ggplot(economics, aes(unemploy / pop, uempmed)) + 
+```{r}
+plain <- ggplot(economics, aes(unemploy / pop, uempmed)) +
   geom_path() +
   geom_point()
-
-year <- function(x) as.POSIXlt(x)$year + 1900
-ggplot(economics, aes(unemploy / pop, uempmed)) + 
+timed <- ggplot(economics, aes(unemploy / pop, uempmed)) +
   geom_path(colour = "grey50") +
-  geom_point(aes(colour = year(date)))
-```
+  geom_point(aes(colour = date))
 
-```{r,echo=F,warning=FALSE,out.width = "80%",fig.align='center'}
-library(gridExtra)
-p1 <- ggplot(economics, aes(unemploy / pop, uempmed)) + 
-  geom_path() +
-  geom_point()
-year <- function(x) as.POSIXlt(x)$year + 1900
-p2 <- ggplot(economics, aes(unemploy / pop, uempmed)) + 
-  geom_path(colour = "grey50") +
-  geom_point(aes(colour = year(date)))
-grid.arrange(p1, p2, ncol = 2) 
+plain + timed
 ```
 
 ---
 
-We can see that unemployment rate and length of unemployment are highly correlated, but in recent years the length of unemployment has been increasing relative to the unemployment rate.
+The first plot is a tangle: the path crosses itself often enough that you cannot tell
+which way time runs. Colouring the points by `date` fixes that at no cost, and the
+colour bar doubles as a key.
 
-With longitudinal data, you often want to display multiple time series on each plot, each series representing one individual. To do this you need to map the group aesthetic to a variable encoding the group membership of each observation. This is explained in more depth in Chapter 4.
+Read the second plot from dark to light. The loops are business cycles, and they have
+been drifting upwards: the same unemployment rate now comes with longer spells out of
+work than it did in the 1970s.
+
+When each row belongs to one of several units followed over time, map the `group`
+aesthetic to the unit identifier so that the lines do not run into each other.
+Chapter 4 covers grouped data properly.
 
 ## Exercises
 
-1.  What’s the problem with the plot created by `ggplot(mpg, aes(cty, hwy)) + geom_point()`? Which of the geoms described above is most effective at remedying the problem?
+1.  `ggplot(mpg, aes(cty, hwy)) + geom_point()` hides how many cars sit at each pair
+    of values. Fix it twice, once with `alpha` and once with `geom_jitter()`. Which
+    fix would you use for these data, and why?
 
-2.  One challenge with `ggplot(mpg, aes(class, hwy)) + geom_boxplot()` is that the ordering of `class` is alphabetical, which is not terribly useful. How could you change the factor levels to be more informative?
+2.  Boxplots of `hwy` by `class` come out in alphabetical order, which carries no
+    information. Redraw them with `reorder(class, hwy)` and explain what `reorder()`
+    returns.
 
--   Rather than reordering the factor by hand, you can do it automatically based on the data: `ggplot(mpg, aes(reorder(class, hwy), hwy)) + geom_boxplot()`. What does `reorder()` do? Read the documentation.
+3.  Draw `hwy` as a histogram with binwidths of 1, 2 and 5. Which one would you put on
+    a slide? Name one feature the narrowest shows that the widest hides.
 
-3.  Explore the distribution of the carat variable in the `diamonds` dataset. What binwidth reveals the most interesting patterns?
+4.  Compare the `hwy` distribution of four wheel drive cars against the other two
+    drivetrains, first with `geom_freqpoly()` and colour, then with `geom_histogram()`
+    and facets. State one thing each version makes easier.
 
 ---
 
-4.  Explore the distribution of the price variable in the `diamonds` data. How does the distribution vary by cut?
+5.  Read `?geom_bar` and find the `weight` aesthetic. Use it to draw bars whose height
+    is total `cty` per `class` rather than a count. What question does the weighted
+    chart answer that the count chart does not?
 
-5.  You now know (at least) three ways to compare the distributions of subgroups: `geom_violin()`, `geom_freqpoly()` and the colour aesthetic, or `geom_histogram()` and faceting. What are the strengths and weaknesses of each approach? What other approaches could you try?
+6.  Using `economics`, plot `psavert` against `date` with `geom_line()`, then
+    `psavert` against `uempmed` with `geom_path()`. What does the path show that the
+    two separate series do not?
 
-6.  Read the documentation for `geom_bar()`. What does the `weight` aesthetic do?
-
-7.  Using the techniques already discussed in this chapter, come up with three ways to visualise a 2d categorical distribution. Try them out by visualising the distribution of `model` and `manufacturer`, `trans` and `class`, and `cyl` and `trans`.
+7.  `drv` and `class` are both categorical. Produce three different plots of their
+    joint distribution using only geoms from this chapter, and say which one you would
+    show first.
 
 # Modifying the axes
 
-## Modifying the axes
+## Labels
 
-You’ll learn the full range of options available in later chapters, but two families of useful helpers let you make the most common modifications. `xlab()` and `ylab()` modify the x- and y-axis labels:
+Later chapters cover scales in full. Two families of helpers handle the common cases.
 
----
+`xlab()` and `ylab()` replace the axis labels, and `NULL` removes them. Variable names
+are rarely what a reader needs to see.
 
-```{r,echo=T,eval=FALSE}
-ggplot(mpg, aes(cty, hwy)) +
+```{r}
+raw <- ggplot(mpg, aes(cty, hwy)) +
   geom_point(alpha = 1 / 3)
-
-ggplot(mpg, aes(cty, hwy)) +
-  geom_point(alpha = 1 / 3) + 
-  xlab("city driving (mpg)") + 
-  ylab("highway driving (mpg)")
-
-# Remove the axis labels with NULL
-ggplot(mpg, aes(cty, hwy)) +
-  geom_point(alpha = 1 / 3) + 
-  xlab(NULL) + 
+labelled <- raw +
+  xlab("City driving (mpg)") +
+  ylab("Highway driving (mpg)")
+bare <- raw +
+  xlab(NULL) +
   ylab(NULL)
-```
 
-```{r,echo=F,warning=FALSE,out.width = "80%",fig.align='center'}
-library(gridExtra)
-p1 <- ggplot(mpg, aes(cty, hwy)) +
-  geom_point(alpha = 1 / 3)
-p2 <- ggplot(mpg, aes(cty, hwy)) +
-  geom_point(alpha = 1 / 3) + 
-  xlab("city driving (mpg)") + 
-  ylab("highway driving (mpg)")
-p3 <- ggplot(mpg, aes(cty, hwy)) +
-  geom_point(alpha = 1 / 3) + 
-  xlab(NULL) + 
-  ylab(NULL)
-grid.arrange(p1, p2, p3, ncol = 3) 
+raw + labelled + bare
 ```
 
 ---
 
-`xlim()` and `ylim()` modify the limits of axes:
+Two things to notice in that code. `alpha = 1 / 3` makes each point one third opaque,
+so that repeated observations show up as darker spots — the fix for the overplotting
+this pair of variables suffers from.
 
-```{r,echo=T,eval=FALSE}
-ggplot(mpg, aes(drv, hwy)) +
+And the plot object `raw` was reused three times instead of being retyped. A `ggplot`
+object is an ordinary R value: build it once, then add to it.
+
+## Limits
+
+`xlim()` and `ylim()` restrict the range. For a discrete axis, list the levels to
+keep; for a continuous one, give two numbers, using `NA` where you want the default.
+
+```{r}
+full <- ggplot(mpg, aes(drv, hwy)) +
   geom_jitter(width = 0.25)
-
-ggplot(mpg, aes(drv, hwy)) +
-  geom_jitter(width = 0.25) + 
-  xlim("f", "r") + 
+both_limits <- ggplot(mpg, aes(drv, hwy)) +
+  geom_jitter(width = 0.25, na.rm = TRUE) +
+  xlim("f", "r") +
   ylim(20, 30)
-#> Warning: Removed 138 rows containing missing values or values outside the scale range
-#> (`geom_point()`).
-  
-# For continuous scales, use NA to set only one limit
-ggplot(mpg, aes(drv, hwy)) +
-  geom_jitter(width = 0.25, na.rm = TRUE) + 
+upper_only <- ggplot(mpg, aes(drv, hwy)) +
+  geom_jitter(width = 0.25, na.rm = TRUE) +
   ylim(NA, 30)
-```
 
-```{r,echo=F,warning=FALSE,out.width = "80%",fig.align='center'}
-library(gridExtra)
-p1 <- ggplot(mpg, aes(drv, hwy)) +
-  geom_jitter(width = 0.25)
-p2 <- ggplot(mpg, aes(drv, hwy)) +
-  geom_jitter(width = 0.25) + 
-  xlim("f", "r") + 
-  ylim(20, 30)
-p3 <- ggplot(mpg, aes(drv, hwy)) +
-  geom_jitter(width = 0.25, na.rm = TRUE) + 
-  ylim(NA, 30)
-grid.arrange(p1, p2, p3, ncol = 3) 
+full + both_limits + upper_only
 ```
 
 ---
 
-Changing the axes limits sets values outside the range to `NA`. You can suppress the associated warning with `na.rm = TRUE`, but be careful. If your plot calculates summary statistics (e.g., sample mean), this conversion to `NA` occurs before the summary statistics are computed, and may lead to undesirable results in some situations.
+**A warning worth reading**
+
+Setting limits does not zoom. It converts every observation outside the range to `NA`
+and then drops it, which is why `ggplot2` prints a message telling you how many rows
+went missing. `na.rm = TRUE` silences the message; it does not keep the data.
+
+That distinction matters as soon as a layer computes something. A boxplot or a
+smoother fitted after `ylim()` is fitted to the surviving subset, so the median you
+read off is the median of the cars that happened to fall inside the window. When you
+want to zoom without discarding data, use `coord_cartesian()` instead — Chapter 15
+explains why it behaves differently.
+
+## Exercises
+
+1.  Draw `cty` against `hwy` with `ylim(20, 40)` and again with
+    `coord_cartesian(ylim = c(20, 40))`. Add `geom_smooth()` to both. Where do the two
+    fitted curves disagree, and why?
+
+2.  Rewrite one of the plots in this section using `labs()` instead of `xlab()` and
+    `ylab()`. What else can `labs()` set that the older helpers cannot?
+
+3.  Build a base plot and store it, then produce three variants from it by adding
+    different layers. Confirm that the stored object is unchanged afterwards.
 
 # Output
 
-## Output
+## A plot is an object
 
-Most of the time you create a plot object and immediately plot it, but you can also save a plot to a variable and manipulate it:
+Usually you type a plot and look at it. But `ggplot()` returns a value like any other
+function, and you can keep it:
 
-```{r,echo=TRUE}
+```{r}
 p <- ggplot(mpg, aes(displ, hwy, colour = factor(cyl))) +
   geom_point()
 ```
 
+Nothing is drawn. The object holds the recipe; drawing happens when it is printed.
+
 ---
 
-Once you have a plot object, there are a few things you can do with it:
+**Print it**
 
-**Render on screen**
+At the console, printing is automatic. Inside a loop, a function or an `if` block it
+is not, which is the usual explanation for a script that produces no plots.
 
--   Render it on screen with `print()`. This happens automatically when running interactively, but inside a loop or function, you’ll need to `print()` it yourself.
-
-```{r,echo=T,warning=FALSE,out.width = "80%",fig.align='center'}
+```{r}
 print(p)
 ```
 
 ---
 
-**Save to disk**
+**Save it**
 
--   Save it to disk with `ggsave()`, described in §17.5.
+`ggsave()` writes the last plot, or a named one, to a file. It picks the format from
+the extension and the resolution from the size you ask for.
 
-```{r,eval=FALSE,echo=TRUE}
-# Save png to disk
-ggsave("plot.png", p, width = 5, height = 5)
+```{r}
+#| eval: false
+ggsave("fuel-economy.png", p, width = 5, height = 5)
 ```
+
+Set `width` and `height` in inches rather than resizing afterwards: scaling an image
+after the fact shrinks the text along with the plot, which is how figures end up with
+unreadable axis labels. Chapter 17 covers this in more detail.
 
 ---
 
-**Briefly describe**
+**Inspect it**
 
--   Briefly describe its structure with `summary()`.
+`summary()` reports the data, the mappings and the layers, which is a quick way to
+check what a plot you inherited actually does.
 
-```{r,echo=TRUE}
+```{r}
 summary(p)
 ```
 
-You’ll learn more about how to manipulate these objects in Chapter 18.
+Chapter 18 goes further, treating plot objects as things a programme can build and
+modify.
+
+## Recap
+
+-   Data, mappings and at least one layer. Every plot, every time.
+
+-   Inside `aes()` you name a variable; outside it you give a value.
+
+-   Extra categorical variables go in as colour, shape or a facet. Colour to compare
+    groups, facets to describe them.
+
+-   The geom is the only thing that changes between a scatterplot, a boxplot and a
+    histogram. Learn the skeleton once and the rest is vocabulary.
+
+-   Bin widths, smoother spans and axis limits are choices you make, and each of them
+    can manufacture a pattern that is not in the data.
+
+-   A plot is an R object. Build it once, reuse it, and save it with `ggsave()`.
 
 ## Acknowledgement
 
--   **Copyright notice.** These teaching materials have been adapted from [**ggplot2: Elegant Graphics for Data Analysis (3e)**](https://ggplot2-book.org/getting-started.html). All rights are reserved by the original authors and publishers.
+-   **Source.** These slides follow the structure and the teaching sequence of
+    [**ggplot2: Elegant Graphics for Data Analysis (3e)**](https://ggplot2-book.org/getting-started.html)
+    by Hadley Wickham, Danielle Navarro and Thomas Lin Pedersen. The explanations,
+    examples and exercises here have been rewritten for this course; any errors in
+    them are mine and not the book's.
 
--   **Non-commercial use only.** These materials are strictly intended for educational purposes and must not be used for commercial gain or profit.
+-   **Copyright.** All rights in the original work are reserved by its authors and
+    publishers. Students are encouraged to read the book itself, which is freely
+    available online.
 
--   **Proper attribution.** Any reproduction, distribution, or use of these materials must provide proper attribution to the original source.
+-   **Non-commercial use only.** These materials are for teaching and must not be used
+    for commercial gain.
 
+-   **Attribution.** Any reuse or redistribution must credit both the original book and
+    this course.

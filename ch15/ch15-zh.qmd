@@ -36,209 +36,400 @@ include-after-body:
     </script>
 ---
 
-```{r setup, include=FALSE}
+```{r}
+#| label: setup
+#| include: false
 library(ggplot2)
+library(patchwork)
+library(maps)
+library(mapproj)
+library(sf)
 library(showtext)
 
-# 載入中文字型，讓圖內中文正常顯示
 font_add_google("Noto Sans TC", "noto")
 showtext_auto()
-theme_update(text = element_text(family = "noto"))
+theme_set(theme_grey(base_family = "noto"))
 
-knitr::opts_chunk$set(fig.align = "center")
+knitr::opts_chunk$set(
+  echo = TRUE,
+  message = FALSE,
+  warning = FALSE,
+  fig.align = "center",
+  fig.width = 9,
+  fig.height = 3.6,
+  out.width = "72%"
+)
 ```
 
 # 座標系統
 
-## 概覽
+## 座標系統在做什麼
 
-座標系統有兩項主要工作。其一，把兩個位置美學**結合**成圖上的 2D 位置——`x` 與 `y` 或許更該叫「位置 1」與「位置 2」，因為它們的意義取決於座標系統（極座標中是角度與半徑、地圖中是經度與緯度）。其二，與分面器協作，**繪製軸與面板背景**。
+到目前為止，`x` 與 `y` 一直是「水平」與「垂直」。那只是慣例，不是定律。決定這兩個位置美學真正代表什麼的，是座標系統這個元件。
 
-座標系統有兩大類：
+它有兩項工作。
 
-- **線性**系統保留 geom 的形狀：`coord_cartesian()`、`coord_flip()`、`coord_fixed()`
-- **非線性**系統可改變形狀——直線未必保持筆直：`coord_polar()`、`coord_trans()`、`coord_map()` / `coord_quickmap()` / `coord_sf()`
+1.  把兩個位置美學**結合**成頁面上的一個位置。在極座標裡，其中一個變成角度，另一個變成半徑。在地圖上，它們變成經度與緯度。
+
+2.  **繪製座標軸與面板背景**，並與分面器協作。因為只有座標系統知道，在它造出來的空間裡，一條格線該長什麼樣子。
+
+比較公道的叫法，其實是「位置 1」與「位置 2」。
+
+---
+
+**兩大類**
+
+真正要緊的分界，是這個系統會不會改變形狀。
+
+-   **線性**系統只會拉伸與交換。直線還是直線，矩形還是矩形。`coord_cartesian()`、`coord_flip()` 與 `coord_fixed()` 屬於這一類。
+
+-   **非線性**系統則可能把任何東西掰彎。矩形可以變成圓的一塊楔形，兩點之間最短的路徑也未必是直線。`coord_trans()`、`coord_polar()` 與地圖座標屬於這一類。
+
+線性系統便宜又安全。非線性系統是這一章有趣的那一半，也是你可能在毫無自覺的情況下誤導讀者的那一半。
 
 # 線性座標系統
 
-## 以 `coord_cartesian()` 縮放
+## 用 `coord_cartesian()` 縮放
 
-`coord_cartesian()` 接受 `xlim` 與 `ylim`。既然尺度已有 `limits` 引數，為何還需要它們？差別很根本：
+`coord_cartesian()` 就是預設的座標系統。只有在你想改點什麼的時候才會寫出它，而最常見的理由，是它的 `xlim` 與 `ylim` 引數。
 
-- **尺度界限**在計算統計量*之前*就*丟棄*範圍外的資料。
-- **座標界限**保留所有資料，只*顯示較小的區域*——像放大鏡。
+尺度本來就有 `limits` 引數，為什麼還要第二套設定範圍的方法？因為這兩者做的事真的不一樣，而這個差別會決定你算出來的數字對不對。
 
-每當涉及 stat（如平滑器）時這就很重要：縮放保留配適，而裁切尺度則對倖存的資料重新配適。
+-   **尺度界限**是一道篩子。範圍外的資料會先被轉成 `NA` 再丟掉，這件事發生在**任何**統計量計算**之前**。
+
+-   **座標界限**是一扇窗。每一列資料都還在、也都有被用到。圖只是讓你看到面板比較小的一塊。
+
+## 為什麼這個區別重要
+
+第 2 章介紹 `xlim()` 與 `ylim()` 時提醒過它們會丟資料，第 10 章談尺度界限時也講了同一件事。這張投影片就是當時那兩個提醒指向的地方。
+
+如果你的圖裡沒有 stat，兩種做法結果一致，這個爭論純屬學術。但只要有圖層要從資料算東西，兩者就分道揚鑣。平滑線、盒鬚圖、密度、分箱次數與堆疊長條，算的全都是「在尺度篩選後倖存下來」的那些列。
+
+裁切尺度，你就是在倖存者身上重新配適。設定座標界限，配適還是原來那個，只是湊近看。
 
 ---
 
-```{r, echo=TRUE, warning=FALSE, message=FALSE, out.width="32%", fig.align='center'}
+```{r}
+#| label: zoom
 base <- ggplot(mpg, aes(displ, hwy)) + geom_point() + geom_smooth()
 
-a <- base                                        # 全部資料
-b <- base + scale_x_continuous(limits = c(4, 6)) # 丟棄資料、重新配適平滑線
-c <- base + coord_cartesian(xlim = c(4, 6))      # 保留資料、放大
+everything <- base
+clipped <- base + scale_x_continuous(limits = c(4, 6))
+zoomed <- base + coord_cartesian(xlim = c(4, 6))
+
+everything | clipped | zoomed
 ```
 
 ---
 
-```{r, echo=TRUE, warning=FALSE, message=FALSE, out.width="32%", fig.align='center'}
-library(patchwork)
-(a|b|c)
-```
+把中間與右邊兩張放在一起看。它們涵蓋的引擎排氣量範圍相同，對趨勢的說法卻不一樣。
 
-中間面板會警告有列被移除、且平滑線在一小片資料上重新配適；右面板保留原始配適、僅放大。
+中間那張把四公升以下與六公升以上的車全部丟掉，再對剩下的六十幾輛配適 loess 曲線。兩端沒有資料可以把曲線拉住，於是曲線在兩頭甩動，信賴帶也整個張開。
 
-## 以 `coord_flip()` 翻轉
+右邊那張是對全部 234 輛車配適平滑線，再把視野裁小。它的曲線是完整配適的一個切片，而這幾乎永遠才是你想要的。
 
-多數 stat 假設你想要 `y` 對 `x` 的條件關係。要交換兩者的角色——或只是旋轉 90°——用 `coord_flip()`。這與單純交換變數不同，因為 stat 是對**原始**資料配適，再把*輸出*旋轉：
+規則很短。**要改變「被分析的東西」，就設尺度。要改變「被看到的東西」，就設座標。**
 
-```{r, echo=TRUE, warning=FALSE, message=FALSE, out.width="32%", fig.align='center'}
-a <- ggplot(mpg, aes(displ, cty)) + geom_point() + geom_smooth()
-b <- ggplot(mpg, aes(cty, displ)) + geom_point() + geom_smooth()
-# 平滑線配適於旋轉後的資料
-c <- ggplot(mpg, aes(displ, cty)) + geom_point() + geom_smooth() + coord_flip()
+## 用 `coord_flip()` 翻轉座標軸
+
+`ggplot2` 的 stat 並不對稱。大多數 stat 是在給定 `x` 的條件下摘要 `y`，所以 `geom_smooth()` 是穿過「每個水平位置上的垂直分布」畫出曲線。
+
+這表示「把圖橫過來」其實有兩種意思。你可以交換變數，那會改變被建模的東西。你也可以讓模型維持不動，只把畫好的圖轉個方向，而後者才是 `coord_flip()` 做的事。
+
+---
+
+```{r}
+#| label: flip
+fit_on_y <- ggplot(mpg, aes(displ, cty)) + geom_point() + geom_smooth()
+fit_on_x <- ggplot(mpg, aes(cty, displ)) + geom_point() + geom_smooth()
+rotated <- fit_on_y + coord_flip()
+
+fit_on_y | fit_on_x | rotated
 ```
 
 ---
 
-```{r, echo=TRUE, warning=FALSE, message=FALSE, out.width="32%", fig.align='center'}
-library(patchwork)
-(a|b|c)
+第一張與第三張是同一個配適，只是互相轉了九十度。第二張是另一個配適，因為交換映射等於在問平滑線一個不同的問題。它現在是用油耗去預測引擎排氣量。
+
+兩個問題都不算錯。它們只是不同的問題，而圖看起來卻像可以互換。
+
+當旋轉純粹是外觀考量時才用 `coord_flip()`，通常是為了讓冗長的類別標籤有水平的空間。較新版本的 `ggplot2` 多半可以直接把類別變數映射到 `y`，那樣更清楚。
+
+## 用 `coord_fixed()` 等比例
+
+`coord_fixed()` 把兩軸上「實體長度」之間的比例鎖住。在預設的 `ratio = 1` 之下，x 軸上一公分所涵蓋的資料單位，恰好等於 y 軸上一公分所涵蓋的量，而且不管輸出裝置是什麼形狀都成立。
+
+只要兩軸單位相同、而且讀者會用眼睛比較距離，你就需要它。市區與高速公路油耗都是每加侖英里數，固定比例後就能從對角線讀出兩者的差距。
+
+---
+
+```{r}
+#| label: fixed
+free <- ggplot(mpg, aes(cty, hwy)) +
+  geom_point() +
+  geom_abline(colour = "red")
+equal <- free + coord_fixed()
+
+free | equal
 ```
 
-## 以 `coord_fixed()` 等比例
+---
 
-`coord_fixed()` 固定 x 與 y 軸上實體長度之間的比例。預設的 `ratio = 1` 保證 x 軸上 1 公分所跨的資料範圍，等於 y 軸上 1 公分所跨的範圍，且無論輸出裝置形狀如何都維持此映射。
+左邊的長寬比是面板碰巧長成的樣子，所以參考線不在四十五度，離線的距離也讀不出意義。右邊那條線是真正的對角線，垂直方向的落差就等於它看起來的意思。
+
+代價是浪費空間。固定的座標系統沒辦法填滿形狀不對的面板，於是你會拿到白邊。當距離本身帶有意義時就接受它，不然就別用 `coord_fixed()`。
+
+## 練習
+
+1.  畫 `hwy` 對 `displ` 並加上 `geom_smooth()`，一次用 `ylim(20, 40)`，一次用 `coord_cartesian(ylim = c(20, 40))`。回報第一種做法移除了幾列，並用一句話描述兩條曲線在哪裡開始不一致。
+
+2.  畫 `cty` 依 `class` 的盒鬚圖。先加 `scale_y_continuous(limits = c(15, 25))`，再換成 `coord_cartesian(ylim = c(15, 25))`。從兩張圖分別讀出 `suv` 這組的中位數。哪一個才是全部 SUV 的中位數？
+
+---
+
+3.  `ggplot(mpg, aes(class)) + geom_bar()` 的標籤會互相重疊。分別用 `coord_flip()` 與把 `class` 放到 `y` 來修好它。你比較願意把哪一段程式交給別人？為什麼？
+
+4.  把 `class` 映射到 `x`、`hwy` 映射到 `y` 並用 `geom_violin()`，再加上 `coord_flip()`。小提琴是在旋轉前還是旋轉後算出來的？說明你從圖上的哪裡看出來。
+
+5.  畫 `cty` 對 `hwy`，有加與沒加 `coord_fixed()` 各一張。再試 `coord_fixed(ratio = 3)`。說明比例 3 對讀者做了什麼承諾，並在 `mpg` 裡找出一組固定比例毫無意義的變數。
 
 # 非線性座標系統
 
-## 改變形狀
+## 形狀不再安全
 
-與線性座標不同，非線性座標可改變 geom 的**形狀**——矩形變成弧、兩點間最短路徑未必是直線：
+線性系統只是把 geom 搬來搬去。非線性系統可以改變它們是什麼。
 
-```{r, echo=TRUE, warning=FALSE, out.width="32%", fig.align='center'}
+拿來測試的是一個方塊加一條直線。在笛卡兒座標下，方塊是方的、線是直的。把同樣兩個圖層送進極座標，這兩件事都不成立。
+
+---
+
+```{r}
+#| label: shapes
 rect <- data.frame(x = 50, y = 50)
 line <- data.frame(x = c(1, 200), y = c(100, 1))
 base <- ggplot(mapping = aes(x, y)) +
   geom_tile(data = rect, aes(width = 50, height = 50)) +
   geom_line(data = line) + xlab(NULL) + ylab(NULL)
-a <- base
-b <- base + coord_polar("x")
-c <- base + coord_polar("y")
+
+base | base + coord_polar("x") | base + coord_polar("y")
 ```
 
 ---
 
-```{r, echo=TRUE, warning=FALSE, message=FALSE, out.width="32%", fig.align='center'}
-library(patchwork)
-(a|b|c)
+方塊變成了楔形，直線變成了螺線。你把兩個位置美學中的哪一個送去當角度，決定了彎曲的方向。
+
+在伸手拿極座標之前，這件事值得認真看待。讀者現在要比較的，是兩個不同半徑上、形狀也不同的區域面積，而眼睛對這件事很不在行。圖沒有說謊，但它把一個容易的比較變成了困難的比較。
+
+## 切細（munching）
+
+`ggplot2` 是怎麼把形狀掰彎的？分兩步。
+
+第一步，把每個 geom 重新參數化成純粹的位置。長條不再是「高度加寬度」，而是四個角。緞帶變成多邊形。這一步做完之後，圖裡除了點什麼都不是。
+
+第二步，把每個位置轉換到新的系統。
+
+點完全不受影響。點在任何座標系統裡都還是點。線與多邊形才是問題，因為「兩個轉換後端點之間的直線」，並不等於「原本那條直線轉換後的樣子」。
+
+---
+
+解法建立在「轉換是平滑的」這個假設上。在夠短的距離內，任何平滑的轉換都接近線性，所以非常短的直線轉換後仍然幾乎是直的。
+
+於是 `ggplot2` 把長線剁成很多小段，每一段分開轉換。這就是**切細（munching）**。你可以手動做一次，親眼看看效果。
+
+```{r}
+#| label: munch-fun
+spiral <- function(n) {
+  r <- seq(0, 1, length.out = n)
+  theta <- seq(0, 3 / 2 * pi, length.out = n)
+  data.frame(x = r * sin(theta), y = r * cos(theta))
+}
 ```
 
 ---
 
-### 切細（Munching）
+```{r}
+#| label: munch
+#| fig.width: 7
+#| out.width: "58%"
+coarse <- ggplot(spiral(2), aes(x, y)) +
+  geom_path() + geom_point(size = 2, colour = "red") +
+  lims(x = c(-1, 1), y = c(-1, 1)) + coord_fixed()
+fine <- coarse %+% spiral(15)
 
-ggplot2 如何轉換形狀？分兩步。首先它把每個 geom 重新參數化為純**位置式**的形式（長條的高與寬變成四角多邊形）。其次它把每個位置轉換到新系統。
-
-點很容易——點在哪裡都還是點。線與多邊形很難，因為直線可能彎曲。假設轉換是平滑的，ggplot2 把長線打散成許多短段、逐段轉換。這稱為**切細（munching）**：
-
-```{r, echo=TRUE, warning=FALSE, out.width="40%", fig.align='center'}
-df <- data.frame(r = c(0, 1), theta = c(0, 3 / 2 * pi))
-interp <- function(rng, n) seq(rng[1], rng[2], length = n)
-munched <- data.frame(r = interp(df$r, 15), theta = interp(df$theta, 15))
-transformed <- transform(munched, x = r * sin(theta), y = r * cos(theta))
-ggplot(transformed, aes(x, y)) +
-  geom_path() + geom_point(size = 2, colour = "red") + coord_fixed()
+coarse | fine
 ```
 
 ---
 
-### `coord_trans()`
+兩張圖在極座標的語言裡畫的是同一條曲線。它從原點往外走到半徑 1，同時角度掃過四分之三圈。
 
-如同界限，轉換可在**兩處**作用。在**尺度**層級，它發生在 stat *之前*、不改變 geom 形狀；在**座標**層級，它發生在 stat *之後*、*會*改變形狀。兩者並用，可讓你在轉換後的尺度上建模、再反轉換以利詮釋：
+只有兩個點時沒有東西可以內插，路徑就是兩端之間的弦，螺線整個不見了。十五個點時，每一段都短到讓形狀顯現出來。點再多會更平滑，代價是繪圖時間。
 
-```{r, echo=TRUE, warning=FALSE, message=FALSE, out.width="32%", fig.align='center'}
+你不會自己呼叫這套機制。它解釋的是：為什麼非線性座標在大資料集上很慢，以及為什麼粗糙的多邊形投影之後看起來會有稜有角。
+
+## 用 `coord_trans()` 做轉換
+
+第 10 章轉換的是尺度，這一章轉換的是座標系統。兩者的函數長得很像，作用的位置卻在流程的兩端。
+
+-   **尺度轉換**發生在 stat **之前**。圖層看到的是取過對數的值，配適也是對它們做的。geom 的形狀不受影響，因為對 geom 來說資料本來就長那樣。
+
+-   **座標轉換**發生在 stat **之後**。配適早就算完了，轉換只是把畫面搬動。形狀會變。
+
+把兩者合用才是那個有用的把戲。在模型成立的尺度上建模，再用讀者看得懂的尺度呈現。
+
+---
+
+```{r}
+#| label: trans
 base <- ggplot(diamonds, aes(carat, price)) +
   stat_bin2d() + geom_smooth(method = "lm") +
   xlab(NULL) + ylab(NULL) + theme(legend.position = "none")
-a <- base                                        # 線性配適不佳
-b <- base + scale_x_log10() + scale_y_log10()    # 配適佳、但難讀
-pow10 <- scales::exp_trans(10)
-c <- base + scale_x_log10() + scale_y_log10() + coord_trans(x = pow10, y = pow10)
+logged <- base + scale_x_log10() + scale_y_log10(breaks = c(1000, 5000, 20000))
+back <- logged + coord_trans(x = scales::exp_trans(10), y = scales::exp_trans(10))
+
+base | logged | back
 ```
 
 ---
 
-```{r, echo=TRUE, warning=FALSE, message=FALSE, out.width="32%", fig.align='center'}
-library(patchwork)
-(a|b|c)
-```
+左邊那張是對原始克拉數與價格配適一條直線。兩者的關係是彎的，所以這條線在中段跑到資料上方、在兩端又跑到下方。
+
+中間那張先把兩軸都取對數。現在關係真的是一條直線、配適也誠實，但座標軸變成十的次方，多數讀者沒辦法從上面讀出一顆鑽石值多少錢。
+
+右邊那張保留同一個配適，只在畫到頁面的路上把對數還原。`scales::exp_trans(10)` 是 `log10` 的反函數，所以軸標籤又變回克拉與美元。線之所以是彎的，是因為對數尺度上的直線，在原始尺度上是一條冪次曲線。
 
 ---
 
-### `coord_polar()`
+兩點實務上的提醒。
 
-極座標把長條 geom 變成**圓餅圖**與**靶心圖**，把線 geom 變成雷達圖。`theta` 引數選擇哪個位置映射到角度。要小心：角度比長度更難知覺，尤其在小半徑處。
+`coord_trans()` 可以接受轉換物件（如上），也可以接受轉換的名稱字串，所以 `coord_trans(y = "log10")` 同樣可行。
 
-```{r, echo=TRUE, warning=FALSE, out.width="32%", fig.align='center'}
+在 `ggplot2` 4.0.0 中，這個函數更名為 `coord_transform()`。`coord_trans()` 仍然可以執行，但會發出警告。新寫的程式請用新名字，同時也要預期在更早以前的程式碼裡遇到舊的那個。
+
+## 用 `coord_polar()` 做極座標
+
+`coord_polar()` 把一個位置美學映射到角度、另一個映射到半徑。`theta` 引數決定是哪一個。單單這個選擇，就能把一張堆疊長條圖變成兩種相當不同的圖。
+
+```{r}
+#| label: polar
 base <- ggplot(mtcars, aes(factor(1), fill = factor(cyl))) +
   geom_bar(width = 1) + theme(legend.position = "none") +
   scale_x_discrete(NULL, expand = c(0, 0)) +
   scale_y_continuous(NULL, expand = c(0, 0))
-a <- base                            # 堆疊長條
-b <- base + coord_polar(theta = "y") # 圓餅圖
-c <- base + coord_polar()            # 靶心圖
+
+base | base + coord_polar(theta = "y") | base + coord_polar()
 ```
 
 ---
 
-```{r, echo=TRUE, warning=FALSE, message=FALSE, out.width="32%", fig.align='center'}
-library(patchwork)
-(a|b|c)
-```
+把次數送去當角度，得到圓餅圖。把類別送去當角度，得到靶心圖。三張圖底下是同一張長條圖。
+
+圓餅圖就是一根被掰成圓形的堆疊長條，而那正是它全部的問題。讀者現在得判斷角度而不是長度，而人判斷角度比較差。靠近圓心的部分最糟，因為很大的角度差，換算成畫出來的面積卻只差一點點。
+
+當變數本身就是循環的，極座標才真正划算，例如風向、一天中的時刻或一年中的月份。那種場合就放心用。至於「佔總數的幾成」，左邊那張堆疊長條本來就比較好。
+
+## 地圖投影
+
+地圖呈現的是球面上的資料。把原始的經緯度直接畫在平面板上，等於假設一度經度是固定的距離，而事實並非如此。一度經度在赤道約 111 公里，到了近極地幾乎等於零，所以未投影的地圖會把高緯度橫向拉開。
+
+對於存成 `long` 與 `lat` 兩欄的一般資料框，`ggplot2` 提供兩種解法。
+
+-   `coord_quickmap()` 是便宜的那個。它調整長寬比，使圖的中心處南北方向一公尺與東西方向一公尺佔掉一樣的版面。這是近似，而且在「小到這項修正幾乎不隨位置改變」的區域上是個好近似。
+
+-   `coord_map()` 是玩真的。它透過 `mapproj` 套件投影每一個點，引數與 `mapproj::mapproject()` 相同。
 
 ---
 
-### 地圖投影
-
-地圖顯示的是球面資料，因此直接畫原始經緯度會誤導——你必須**投影**。ggplot2 提供兩種做法：
-
-- `coord_quickmap()`——正式投影的廉價近似：設定長寬比，使圖中央處南北方向 1 公尺與東西方向 1 公尺佔據相同的繪圖距離。適合小區域。
-- `coord_map()`——透過 **mapproj** 套件做正式投影，引數與 `mapproj::mapproject()` 相同。較慢，因為它必須切細並轉換每一片。
-
----
-
-```{r, echo=TRUE, warning=FALSE, eval=FALSE}
+```{r}
+#| label: quickmap
 nzmap <- ggplot(map_data("nz"), aes(long, lat, group = group)) +
   geom_polygon(fill = "white", colour = "black") + xlab(NULL) + ylab(NULL)
-nzmap                     # 笛卡兒座標——變形
-nzmap + coord_quickmap()  # 校正長寬比
+
+nzmap | nzmap + coord_quickmap()
+```
+
+---
+
+紐西蘭位於南緯四十一度左右，那裡一度經度大約只有一度緯度的四分之三。左邊那張忽略了這件事，畫出來明顯太寬。右邊那張修正了長寬比，國土的形狀就回來了。
+
+對一個國家大小的區域，這樣就夠了，而且不花什麼成本。範圍再大一些，「只在中心修正一次」到了邊緣就不再正確，你需要的是一個會隨位置變化的投影。
+
+---
+
+```{r}
+#| label: worldmap
+#| fig.height: 3.2
+world <- map_data("world")
+worldmap <- ggplot(world, aes(long, lat, group = group)) +
+  geom_path() +
+  scale_y_continuous(NULL, breaks = (-2:3) * 30, labels = NULL) +
+  scale_x_continuous(NULL, breaks = (-4:4) * 45, labels = NULL)
+
+worldmap + coord_map("ortho")
+```
+
+---
+
+`coord_map()` 必須把資料裡每一個多邊形切細再轉換，所以在細緻的地圖上很慢。上面這張世界輪廓大約有十萬列，慢到你感覺得出來。
+
+每一種投影都是拿一種準確度換另一種。沒有任何平面地圖能同時保住面積、角度與距離。Mercator 保角，代價是把兩極吹得很大；`"ortho"` 畫的是從太空看地球，代價是藏起一半；等積投影保住面積，代價是形狀。依你的地圖要拿來做什麼來選。
+
+---
+
+**空間資料與 `coord_sf()`**
+
+現在的空間工作不會把地圖存成 `long` 與 `lat` 兩欄，而是用 `sf` 套件。那裡每一列自己帶著幾何，物件也記得自己的座標參考系統。
+
+這類物件對應的座標系統是 `coord_sf()`，而 `geom_sf()` 會替你加上它。它會從資料讀出參考系統，所以你不用開口，投影就是對的。第 6 章會好好談地圖。
+
+```{r}
+#| label: sf
+#| fig.height: 2.8
+nc <- st_read(system.file("shape/nc.shp", package = "sf"), quiet = TRUE)
+
+ggplot(nc) + geom_sf(aes(fill = BIR74)) + coord_sf(crs = 3347)
 ```
 
 ## 練習
 
-1. 在含 `geom_smooth()` 的 `mpg` 散佈圖上，對比 `scale_x_continuous(limits = c(4, 6))` 與 `coord_cartesian(xlim = c(4, 6))`。為什麼兩條平滑線不同？
+1.  把方塊與直線那個例子分別送進 `coord_polar("x")` 與 `coord_polar("y")`。再把直線改成從 `(1, 1)` 走到 `(200, 200)`。描述這條線在兩種設定下各自變成什麼，並解釋原因。
 
-2. 建立一張 `displ` vs `cty` 帶平滑線的圖，再用 `coord_flip()` 旋轉它。這與交換 `x`、`y` 映射有何不同？
-
-3. 在散佈圖上用 `coord_fixed()`。預設的 `ratio = 1` 提供什麼保證？
-
-4. 用 `coord_polar()` 把 `mtcars` 的 `cyl` 堆疊長條變成圓餅圖與靶心圖。為什麼圓餅圖在知覺上較弱？
+2.  改寫 `spiral()`，讓它除了 `n` 之外也接受圈數。畫出三圈、分別用 5、20 與 200 個點。到哪個程度之後，加點就不再改變你看到的東西？這對「`ggplot2` 自己怎麼決定切細的細緻度」說明了什麼？
 
 ---
 
-5. 重現 `diamonds` 的反轉換範例：在對數尺度上配適線性模型，再用 `coord_trans()` 搭配 `scales::exp_trans(10)` 回到原始軸。這對大克拉鑽石揭示了什麼？
+3.  在 `sqrt` 尺度上對 `diamonds` 的 `depth` 與 `carat` 配適 `geom_smooth(method = "lm")`，再用 `coord_trans()` 把座標軸換回來。這條反轉換後的配適，比原始座標上的直線描述得更好還是更差？說明你怎麼判斷。
 
-6. 用你自己的話解釋「切細（munching）」。為什麼點容易轉換，而線與多邊形困難？
+4.  畫 `mpg$class` 的長條圖並加上 `coord_polar(theta = "x")`，再做一次 `theta = "y"`。要回答「哪一類最常見」你會用哪一張？要回答「SUV 佔了幾成」又會用哪一張？
 
-7. 分別在笛卡兒座標與 `coord_quickmap()` 下繪製紐西蘭地圖。何時你會寧願付出代價使用 `coord_map()`？
+---
+
+5.  `economics` 以月為單位記錄美國經濟。用 `format(date, "%m")` 取出月份，把每個月的 `psavert` 平均值畫成長條圖，再用 `coord_polar()` 把它掰成圓形。替這裡該不該用圓形寫一段論證。
+
+6.  分別用笛卡兒座標、`coord_quickmap()` 與 `coord_map("mercator")` 畫 `map_data("italy")`。用 `system.time()` 量三者的時間。回報時間，並說明你會把哪一版拿去發表。
+
+7.  讀 `?mapproj::mapproject`，挑一個投影片沒用過的投影。把它套到世界地圖上，並用一句話說明它保住了什麼、犧牲了什麼。
+
+## 重點回顧
+
+-   座標系統決定兩個位置美學代表什麼，也負責畫出讓讀者反推回去的座標軸與格線。
+
+-   尺度界限在 stat 執行前就篩掉資料，座標界限只改變視野。要縮放用 `coord_cartesian()`，要取子集用 `xlim()` 與 `ylim()`。
+
+-   `coord_flip()` 旋轉的是畫好的圖，交換映射則是配適另一個模型。`coord_fixed()` 讓兩軸上的距離可以互相比較。
+
+-   非線性系統會改變 geom 的形狀。`ggplot2` 的做法是把長線切細成短線，這也是這類座標在大資料上很慢的原因。
+
+-   尺度轉換作用在 stat 之前，座標轉換作用在 stat 之後。兩者合用，就能在一個尺度上建模、在另一個尺度上呈現。
+
+-   極座標適合循環的變數。地圖需要投影，而每一種投影都放棄了某些東西。
 
 ## 版權聲明
 
--   **版權聲明。** 本教材改編自 [**ggplot2: Elegant Graphics for Data Analysis (3e)**](https://ggplot2-book.org/coord.html)。所有權利均由原作者與出版者保留。
+-   **來源。** 這份投影片依循 [**ggplot2: Elegant Graphics for Data Analysis (3e)**](https://ggplot2-book.org/coord.html)（Hadley Wickham、Danielle Navarro、Thomas Lin Pedersen 著）的架構與教學順序。其中的說明、範例與練習題皆為本課程重新撰寫，若有錯誤是我的責任，與原書無關。
 
--   **僅供非商業用途。** 本教材嚴格限定用於教育目的，不得用於商業獲利。
+-   **著作權。** 原書的一切權利由原作者與出版者保留。鼓勵同學直接閱讀原書，該書在網路上免費公開。
 
--   **適當標註出處。** 任何對本教材的重製、散布或使用，都必須適當標註原始出處。
+-   **僅限非商業用途。** 本教材僅供教學使用，不得用於營利。
 
+-   **出處標示。** 任何重製或散布，都必須同時標明原書與本課程。

@@ -6,11 +6,11 @@
 <script src="ch16-zh_files/libs/quarto-html/tippy.umd.min.js"></script>
 <link href="ch16-zh_files/libs/quarto-html/tippy.css" rel="stylesheet">
 <link href="ch16-zh_files/libs/quarto-html/light-border.css" rel="stylesheet">
-<link href="ch16-zh_files/libs/quarto-html/quarto-syntax-highlighting-15634bcf2e68342d4ad2dfa704d543f6.css" rel="stylesheet" id="quarto-text-highlighting-styles"><meta charset="utf-8">
-  <meta name="generator" content="quarto-1.9.38">
+<link href="ch16-zh_files/libs/quarto-html/quarto-syntax-highlighting-37eea08aefeeee20ff55810ff984fec1.css" rel="stylesheet" id="quarto-text-highlighting-styles"><meta charset="utf-8">
+  <meta name="generator" content="quarto-1.7.32">
 
   <meta name="author" content="劉昱佑">
-  <meta name="dcterms.date" content="2026-08-03">
+  <meta name="dcterms.date" content="2026-09-20">
   <title>資料分析</title>
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -18,9 +18,6 @@
   <link rel="stylesheet" href="ch16-zh_files/libs/revealjs/dist/reset.css">
   <link rel="stylesheet" href="ch16-zh_files/libs/revealjs/dist/reveal.css">
   <style>
-    /* Default styles provided by pandoc.
-    ** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
-    */
     code{white-space: pre-wrap;}
     span.smallcaps{font-variant: small-caps;}
     div.columns{display: flex; gap: min(4vw, 1.5em);}
@@ -99,7 +96,7 @@
     code span.vs { color: #20794d; } /* VerbatimString */
     code span.wa { color: #5e5e5e; font-style: italic; } /* Warning */
   </style>
-  <link rel="stylesheet" href="ch16-zh_files/libs/revealjs/dist/theme/quarto-2abc1c5b7b5c7eecd6137558e106e4c3.css">
+  <link rel="stylesheet" href="ch16-zh_files/libs/revealjs/dist/theme/quarto-816793a8a4a837d14f6ea458e2f1c5cb.css">
   <link href="ch16-zh_files/libs/revealjs/plugin/quarto-line-highlight/line-highlight.css" rel="stylesheet">
   <link href="ch16-zh_files/libs/revealjs/plugin/reveal-menu/menu.css" rel="stylesheet">
   <link href="ch16-zh_files/libs/revealjs/plugin/reveal-menu/quarto-menu.css" rel="stylesheet">
@@ -211,100 +208,149 @@
     </div>
 </div>
 
-  <p class="date">2026-08-03</p>
+  <p class="date">2026-09-20</p>
 </section>
 <section>
 <section id="分面" class="title-slide slide level1 center">
 <h1>分面</h1>
 
 </section>
-<section id="概覽" class="slide level2">
-<h2>概覽</h2>
-<p><strong>分面（faceting）</strong>會產生<em>小型多重圖（small multiples）</em>：一個面板網格，每個面板顯示資料的不同子集。小型多重圖是探索性分析的強大工具——你能迅速比較各子集的型態，判斷它們是否相同。</p>
-<p>分面有三種類型：</p>
+<section id="小型多重圖" class="slide level2">
+<h2>小型多重圖</h2>
+<p>分面會把資料切成幾個子集，再對每個子集各畫一次同樣的圖。每個面板都建立在同一組座標軸上，所以畫面上的位置差異，就是資料上的差異。</p>
+<p>這正是分面在探索性分析裡好用的原因。一眼掃過十幾個面板，你就能判斷這些組別的行為是不是一樣。</p>
+<p>分面函式有三個。</p>
 <ul>
-<li><code>facet_null()</code>——單一圖（預設）</li>
-<li><code>facet_wrap()</code>——把 1D 面板帶狀條捲繞成 2D</li>
-<li><code>facet_grid()</code>——由列與欄變數定義的 2D 面板網格</li>
+<li><p><code>facet_null()</code> 只畫一個面板。沒有特別指定時，每張圖用的都是它。</p></li>
+<li><p><code>facet_wrap()</code> 吃一個變數，把面板排成一長條，再把長條捲成一個矩形。</p></li>
+<li><p><code>facet_grid()</code> 吃兩個變數，交叉成一張面板的表格。</p></li>
 </ul>
-<p>全章我們使用一個水準數可控的 <code>mpg</code> 子集：</p>
+</section>
+<section class="slide level2">
+
+<p>第二章用過一次 <code>facet_wrap()</code>，目的只是讓你知道有這個東西。這一章要談的，是那一行呼叫背後藏起來的決定。</p>
+<p>面板要排成幾列。面板要不要共用座標軸。如果某個圖層的資料裡根本沒有分面變數會怎樣。什麼時候分面是錯的答案、而顏色才是對的。</p>
+<p>分面還有一個值得先知道的限制。人眼擅長比較靠在一起的東西，而面板永遠不會靠在一起。這一章接下來的內容，都是在想辦法支付或迴避這個代價。</p>
+</section>
+<section id="這份投影片用的資料" class="slide level2">
+<h2>這份投影片用的資料</h2>
+<p><code>mpg</code> 裡有幾個類別稀少到不值得給它一個面板。先修一次，後面每個例子都會好讀很多。</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb1-1"><a href=""></a>mpg2 <span class="ot">&lt;-</span> <span class="fu">subset</span>(mpg, cyl <span class="sc">!=</span> <span class="dv">5</span> <span class="sc">&amp;</span> drv <span class="sc">%in%</span> <span class="fu">c</span>(<span class="st">"4"</span>, <span class="st">"f"</span>) <span class="sc">&amp;</span> class <span class="sc">!=</span> <span class="st">"2seater"</span>)</span></code></pre></div><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="sourceCode cell-code" id="cb1"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb1-1"><a href=""></a>mpg2 <span class="ot">&lt;-</span> <span class="fu">subset</span>(mpg, cyl <span class="sc">!=</span> <span class="dv">5</span> <span class="sc">&amp;</span> drv <span class="sc">%in%</span> <span class="fu">c</span>(<span class="st">"4"</span>, <span class="st">"f"</span>) <span class="sc">&amp;</span> class <span class="sc">!=</span> <span class="st">"2seater"</span>)</span></code><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></pre></div>
 </div>
+<p>五汽缸引擎、後輪驅動與雙人座，各自都只有寥寥幾輛車。用四筆觀測畫出來的面板幾乎說不了什麼，但它佔掉的版面跟用四十筆畫出來的一模一樣。</p>
 </section></section>
 <section>
 <section id="facet-wrap" class="title-slide slide level1 center">
-<h1>Facet Wrap</h1>
+<h1>Facet wrap</h1>
 
 </section>
-<section id="facet-wrap-1" class="slide level2">
-<h2>Facet Wrap</h2>
-<p><code>facet_wrap()</code> 把一長條面板帶捲繞成 2D——對單一變數有許多水準時最理想。你以下列方式控制版面：</p>
+<section id="把一長條面板捲起來" class="slide level2">
+<h2>把一長條面板捲起來</h2>
+<p><code>facet_wrap()</code> 依閱讀順序填入面板，寬度用完就換下一列。版面的形狀由三個引數決定。</p>
 <ul>
-<li><code>ncol</code> / <code>nrow</code>——欄數或列數（只需設一個）</li>
-<li><code>as.table</code>——<code>TRUE</code> 像表格排列（最大值在右下）；<code>FALSE</code> 像圖排列（最大值在右上）</li>
-<li><code>dir</code>——捲繞方向：<strong>h</strong>orizontal（水平）或 <strong>v</strong>ertical（垂直）</li>
+<li><p><code>nrow</code> 與 <code>ncol</code> 固定其中一個維度。設一個就好，另一個讓 <code>ggplot2</code> 自己算。兩個都設，通常代表你把水準數算錯了。</p></li>
+<li><p><code>as.table</code> 決定最後一個水準落在哪裡。<code>TRUE</code> 放在右下角，像讀一張表。<code>FALSE</code> 放在右上角，像座標軸往上長。</p></li>
+<li><p><code>dir</code> 決定填入順序。<code>"h"</code> 一列一列填，<code>"v"</code> 一欄一欄填。</p></li>
 </ul>
+</section>
+<section class="slide level2">
+
+<p>下面的例子在面板裡什麼都不畫。用 <code>geom_blank()</code> 之後，唯一剩下可看的就是版面本身。</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb2"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb2-1"><a href=""></a>base <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(mpg2, <span class="fu">aes</span>(displ, hwy)) <span class="sc">+</span> <span class="fu">geom_blank</span>() <span class="sc">+</span> <span class="fu">xlab</span>(<span class="cn">NULL</span>) <span class="sc">+</span> <span class="fu">ylab</span>(<span class="cn">NULL</span>)</span>
-<span id="cb2-2"><a href=""></a>a <span class="ot">&lt;-</span> base <span class="sc">+</span> <span class="fu">facet_wrap</span>(<span class="sc">~</span>class, <span class="at">ncol =</span> <span class="dv">3</span>)</span>
-<span id="cb2-3"><a href=""></a>b <span class="ot">&lt;-</span> base <span class="sc">+</span> <span class="fu">facet_wrap</span>(<span class="sc">~</span>class, <span class="at">ncol =</span> <span class="dv">3</span>, <span class="at">as.table =</span> <span class="cn">FALSE</span>)</span></code></pre></div><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="sourceCode cell-code" id="cb2"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb2-1"><a href=""></a>base <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(mpg2, <span class="fu">aes</span>(displ, hwy)) <span class="sc">+</span> <span class="fu">geom_blank</span>() <span class="sc">+</span> <span class="fu">labs</span>(<span class="at">x =</span> <span class="cn">NULL</span>, <span class="at">y =</span> <span class="cn">NULL</span>)</span></code><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></pre></div>
 </div>
+<p>把兩張圖共用的部分存成物件再往上加，在實際工作裡也值得這樣做。它讓兩張圖的差別直接顯示在程式碼上。</p>
 </section>
 <section class="slide level2">
 
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb3"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb3-1"><a href=""></a><span class="fu">library</span>(patchwork)</span>
-<span id="cb3-2"><a href=""></a>(a<span class="sc">|</span>b)</span></code></pre></div><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="sourceCode cell-code" id="cb3"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb3-1"><a href=""></a>table_order <span class="ot">&lt;-</span> base <span class="sc">+</span> <span class="fu">facet_wrap</span>(<span class="sc">~</span>class, <span class="at">ncol =</span> <span class="dv">3</span>)</span>
+<span id="cb3-2"><a href=""></a>plot_order <span class="ot">&lt;-</span> base <span class="sc">+</span> <span class="fu">facet_wrap</span>(<span class="sc">~</span>class, <span class="at">ncol =</span> <span class="dv">3</span>, <span class="at">as.table =</span> <span class="cn">FALSE</span>)</span>
+<span id="cb3-3"><a href=""></a></span>
+<span id="cb3-4"><a href=""></a>table_order <span class="sc">+</span> plot_order</span></code><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch16-zh_files/figure-revealjs/unnamed-chunk-3-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:42.0%"></section>
+<img data-src="ch16-zh_files/figure-revealjs/unnamed-chunk-4-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
 <section class="slide level2">
 
-<p>同樣的分面，改以列捲繞、並採垂直方向：</p>
+<p>兩個版本裝的是同樣六個車型，順序也同樣是字母序。移動的只有起點那一角。</p>
+<p><code>as.table = TRUE</code> 是預設，也幾乎總是對的選擇。讀者從左上角開始看，並期待序列在右下角結束，而這正是一張表的行為。</p>
+</section>
+<section class="slide level2">
+
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb4"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb4-1"><a href=""></a><span class="fu">library</span>(patchwork)</span>
-<span id="cb4-2"><a href=""></a>a <span class="ot">&lt;-</span> base <span class="sc">+</span> <span class="fu">facet_wrap</span>(<span class="sc">~</span>class, <span class="at">nrow =</span> <span class="dv">3</span>)</span>
-<span id="cb4-3"><a href=""></a>b <span class="ot">&lt;-</span> base <span class="sc">+</span> <span class="fu">facet_wrap</span>(<span class="sc">~</span>class, <span class="at">nrow =</span> <span class="dv">3</span>, <span class="at">dir =</span> <span class="st">"v"</span>)</span>
-<span id="cb4-4"><a href=""></a>(a<span class="sc">|</span>b)</span></code></pre></div><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="sourceCode cell-code" id="cb4"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb4-1"><a href=""></a>horizontal <span class="ot">&lt;-</span> base <span class="sc">+</span> <span class="fu">facet_wrap</span>(<span class="sc">~</span>class, <span class="at">nrow =</span> <span class="dv">3</span>)</span>
+<span id="cb4-2"><a href=""></a>vertical <span class="ot">&lt;-</span> base <span class="sc">+</span> <span class="fu">facet_wrap</span>(<span class="sc">~</span>class, <span class="at">nrow =</span> <span class="dv">3</span>, <span class="at">dir =</span> <span class="st">"v"</span>)</span>
+<span id="cb4-3"><a href=""></a></span>
+<span id="cb4-4"><a href=""></a>horizontal <span class="sc">+</span> vertical</span></code><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch16-zh_files/figure-revealjs/unnamed-chunk-4-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:42.0%"></section></section>
+<img data-src="ch16-zh_files/figure-revealjs/unnamed-chunk-5-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
+<section class="slide level2">
+
+<p>當分面變數本身有順序時，<code>dir</code> 才真正派上用場。一欄一欄填，會讓相鄰的水準上下相疊，讀者就沿著欄往下比，而不必跳到下一列的開頭。</p>
+<p>選哪個方向，取決於你希望哪一種比較變得容易。</p>
+</section></section>
 <section>
 <section id="facet-grid" class="title-slide slide level1 center">
-<h1>Facet Grid</h1>
+<h1>Facet grid</h1>
 
 </section>
-<section id="facet-grid-1" class="slide level2">
-<h2>Facet Grid</h2>
-<p><code>facet_grid()</code> 以<strong>公式</strong>定義的 2D 網格排列面板：</p>
+<section id="把兩個變數交叉" class="slide level2">
+<h2>把兩個變數交叉</h2>
+<p><code>facet_grid()</code> 讀的是 <code>rows ~ cols</code> 形式的公式。點號代表「這一側什麼都不放」。</p>
 <ul>
-<li><code>. ~ a</code>——把 <code>a</code> 攤在<strong>欄</strong>（對齊垂直尺度 → 比較 y 位置）</li>
-<li><code>b ~ .</code>——把 <code>b</code> 攤在<strong>列</strong>（對齊水平尺度 → 比較 x 位置／分布）</li>
-<li><code>b ~ a</code>——<code>a</code> 在欄、<code>b</code> 在列</li>
+<li><p><code>. ~ a</code> 把 <code>a</code> 攤在欄上。並排的面板共用 y 軸，因此垂直位置可以互相比較。</p></li>
+<li><p><code>b ~ .</code> 把 <code>b</code> 攤在列上。上下堆疊的面板共用 x 軸，因此水平位置與分布的形狀可以互相比較。</p></li>
+<li><p><code>b ~ a</code> 兩件事一起做。</p></li>
 </ul>
 </section>
 <section class="slide level2">
 
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb5"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb5-1"><a href=""></a><span class="fu">library</span>(patchwork)</span>
-<span id="cb5-2"><a href=""></a>a <span class="ot">&lt;-</span> base <span class="sc">+</span> <span class="fu">facet_grid</span>(. <span class="sc">~</span> cyl)</span>
-<span id="cb5-3"><a href=""></a>b <span class="ot">&lt;-</span> base <span class="sc">+</span> <span class="fu">facet_grid</span>(drv <span class="sc">~</span> .)</span>
-<span id="cb5-4"><a href=""></a>c <span class="ot">&lt;-</span> base <span class="sc">+</span> <span class="fu">facet_grid</span>(drv <span class="sc">~</span> cyl)</span>
-<span id="cb5-5"><a href=""></a>(a<span class="sc">|</span>b<span class="sc">|</span>c)</span></code></pre></div><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="sourceCode cell-code" id="cb5"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb5-1"><a href=""></a>across <span class="ot">&lt;-</span> base <span class="sc">+</span> <span class="fu">facet_grid</span>(. <span class="sc">~</span> cyl)</span>
+<span id="cb5-2"><a href=""></a>down <span class="ot">&lt;-</span> base <span class="sc">+</span> <span class="fu">facet_grid</span>(drv <span class="sc">~</span> .)</span>
+<span id="cb5-3"><a href=""></a>crossed <span class="ot">&lt;-</span> base <span class="sc">+</span> <span class="fu">facet_grid</span>(drv <span class="sc">~</span> cyl)</span>
+<span id="cb5-4"><a href=""></a></span>
+<span id="cb5-5"><a href=""></a>across <span class="sc">+</span> down <span class="sc">+</span> crossed</span></code><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch16-zh_files/figure-revealjs/unnamed-chunk-5-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:32.0%"><p>把水準數最多的變數放在欄，以善用寬螢幕。</p>
-<p>你可以用加法在同一側放<strong>多個</strong>變數：<code>a + b ~ c + d</code>。同側相加的變數是<strong>巢狀</strong>的——只有資料中出現的組合才會顯示。分置於列與欄的變數是<strong>交叉</strong>的——所有組合都會顯示，可能產生空面板。</p>
+<img data-src="ch16-zh_files/figure-revealjs/unnamed-chunk-6-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
+<section class="slide level2">
+
+<p>要放哪一側，看你在意的是什麼比較。分布上下堆疊、共用 x 軸時最好比。類別的各個水準並排、共用 y 軸時最好比。</p>
+<p>還有一條實務規則。把水準數多的變數放在欄上。螢幕的寬度大於高度，橫向的網格比縱向的網格省空間。</p>
+</section>
+<section id="巢狀與交叉" class="slide level2">
+<h2>巢狀與交叉</h2>
+<p>公式的同一側可以放不只一個變數，寫成 <code>a + b ~ c + d</code>。</p>
+<p>放在同一側的變數是<strong>巢狀</strong>的，只有真正出現過的組合才有面板。分在兩側的變數是<strong>交叉</strong>的，每一個組合都有面板，不管裡面有沒有觀測值。</p>
+<p><code>facet_wrap()</code> 永遠是巢狀的，所以把兩者並排就能直接看出差別。</p>
+</section>
+<section class="slide level2">
+
+<div class="cell" data-layout-align="center">
+<div class="sourceCode cell-code" id="cb6"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb6-1"><a href=""></a>nested <span class="ot">&lt;-</span> base <span class="sc">+</span> <span class="fu">facet_wrap</span>(<span class="sc">~</span>drv <span class="sc">+</span> class)</span>
+<span id="cb6-2"><a href=""></a>crossed <span class="ot">&lt;-</span> base <span class="sc">+</span> <span class="fu">facet_grid</span>(drv <span class="sc">~</span> class)</span>
+<span id="cb6-3"><a href=""></a></span>
+<span id="cb6-4"><a href=""></a>nested <span class="sc">/</span> crossed</span></code><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></pre></div>
+
+</div>
+<img data-src="ch16-zh_files/figure-revealjs/unnamed-chunk-7-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:58.0%"></section>
+<section class="slide level2">
+
+<p>捲繞的版本有九個面板，網格有十二個。有三種組合在這筆資料裡從未出現：沒有四輪驅動的 minivan，也沒有前輪驅動的 pickup 或 suv。</p>
+<p>空面板不是失敗。它報告了一件關於資料的事實，而捲繞的版本把這件事默默藏了起來。當「不存在」本身是故事的一部分，就用網格。當它只是雜訊，就用捲繞。</p>
 </section></section>
 <section>
 <section id="控制尺度" class="title-slide slide level1 center">
 <h1>控制尺度</h1>
 
 </section>
-<section id="自由-vs.-固定尺度" class="slide level2">
-<h2>自由 vs.&nbsp;固定尺度</h2>
-<p>預設下每個面板共用相同的位置尺度。<code>scales</code> 引數放寬此限制：</p>
+<section id="固定尺度與自由尺度" class="slide level2">
+<h2>固定尺度與自由尺度</h2>
+<p>預設之下，每個面板使用同一組位置尺度。<code>scales</code> 引數可以放寬這件事。</p>
 <table class="caption-top">
 <thead>
 <tr class="header">
@@ -315,177 +361,282 @@
 <tbody>
 <tr class="odd">
 <td><code>"fixed"</code></td>
-<td>x 與 y 在所有面板皆固定（預設）</td>
+<td>所有面板共用 x 與 y，預設值</td>
 </tr>
 <tr class="even">
 <td><code>"free_x"</code></td>
-<td>x 自由、y 固定</td>
+<td>x 隨面板變動，y 共用</td>
 </tr>
 <tr class="odd">
 <td><code>"free_y"</code></td>
-<td>y 自由、x 固定</td>
+<td>y 隨面板變動，x 共用</td>
 </tr>
 <tr class="even">
 <td><code>"free"</code></td>
-<td>x 與 y 皆變動</td>
+<td>x 與 y 都隨面板變動</td>
 </tr>
 </tbody>
 </table>
-<p>固定尺度讓<em>跨</em>面板的比較較容易；自由尺度讓面板<em>內</em>的型態較容易看見。<code>facet_grid()</code> 多了一個限制：一欄共用一個 x 尺度、一列共用一個 y 尺度。</p>
+<p>固定尺度讓面板<em>之間</em>的比較成為可能，自由尺度讓面板<em>之內</em>的型態看得見。兩者不可兼得，而選錯邊是分面圖誤導讀者最常見的方式。</p>
+</section>
+<section class="slide level2">
+
+<p><code>facet_grid()</code> 比 <code>facet_wrap()</code> 更嚴格。網格的一欄必須共用一個 x 尺度，一列必須共用一個 y 尺度，因為這些面板是對齊的。</p>
+<div class="cell" data-layout-align="center">
+<div class="sourceCode cell-code" id="cb7"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb7-1"><a href=""></a>mileage <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(mpg2, <span class="fu">aes</span>(cty, hwy)) <span class="sc">+</span></span>
+<span id="cb7-2"><a href=""></a>  <span class="fu">geom_abline</span>() <span class="sc">+</span></span>
+<span id="cb7-3"><a href=""></a>  <span class="fu">geom_jitter</span>(<span class="at">width =</span> <span class="fl">0.1</span>, <span class="at">height =</span> <span class="fl">0.1</span>)</span>
+<span id="cb7-4"><a href=""></a></span>
+<span id="cb7-5"><a href=""></a>mileage <span class="sc">+</span> <span class="fu">facet_wrap</span>(<span class="sc">~</span>cyl) <span class="sc">|</span> mileage <span class="sc">+</span> <span class="fu">facet_wrap</span>(<span class="sc">~</span>cyl, <span class="at">scales =</span> <span class="st">"free"</span>)</span></code><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></pre></div>
+
+</div>
+<img data-src="ch16-zh_files/figure-revealjs/unnamed-chunk-8-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
+<section class="slide level2">
+
+<p>左邊的四汽缸面板整團偏高偏右，八汽缸面板整團偏低偏左。這個差異就是結論。</p>
+<p>右邊每個面板都被縮放到自己的資料範圍，於是三團點看起來都差不多，結論也就消失了。自由尺度真正呈現的，是每一組內部的關係都很緊密，而且大致與對角線平行。</p>
+</section>
+<section class="slide level2">
+
+<p>當各面板量的根本不是同一件事，自由尺度就不是選配了。<code>economics_long</code> 疊了五條美國經濟指標，單位彼此毫無關係。</p>
+<div class="cell" data-layout-align="center">
+<div class="sourceCode cell-code" id="cb8"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb8-1"><a href=""></a><span class="fu">ggplot</span>(economics_long, <span class="fu">aes</span>(date, value)) <span class="sc">+</span></span>
+<span id="cb8-2"><a href=""></a>  <span class="fu">geom_line</span>() <span class="sc">+</span></span>
+<span id="cb8-3"><a href=""></a>  <span class="fu">facet_wrap</span>(<span class="sc">~</span>variable, <span class="at">scales =</span> <span class="st">"free_y"</span>, <span class="at">ncol =</span> <span class="dv">1</span>)</span></code><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></pre></div>
+
+</div>
+<img data-src="ch16-zh_files/figure-revealjs/unnamed-chunk-9-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:55.0%"></section>
+<section class="slide level2">
+
+<p>若 y 軸固定，<code>pop</code> 動輒數十萬，會把另外四條序列壓成圖底的直線。</p>
+<p><code>ncol = 1</code> 跟 <code>scales = "free_y"</code> 一樣重要。單欄排列讓日期對齊，於是同一時點在三條序列上同時出現的轉折會垂直對齊，一眼就看得到。</p>
+</section>
+<section id="用-space-決定面板大小" class="slide level2">
+<h2>用 <code>space</code> 決定面板大小</h2>
+<p><code>facet_grid()</code> 還有第二個引數 <code>space</code>，取值與 <code>scales</code> 相同。預設之下，每個面板分到的空間一樣大。</p>
+<p>設成 <code>space = "free"</code> 時，每一列或每一欄的大小會與它自己尺度的範圍成比例。此時螢幕上的一公分，在任何地方都代表同樣多的資料。</p>
+<p>這主要是為類別軸準備的解法。只有一款車的製造商，不該跟有八款車的製造商分到一樣高的空間。</p>
 </section>
 <section class="slide level2">
 
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb6"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb6-1"><a href=""></a><span class="fu">library</span>(patchwork)</span>
-<span id="cb6-2"><a href=""></a>p <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(mpg2, <span class="fu">aes</span>(cty, hwy)) <span class="sc">+</span></span>
-<span id="cb6-3"><a href=""></a>  <span class="fu">geom_abline</span>() <span class="sc">+</span> <span class="fu">geom_jitter</span>(<span class="at">width =</span> <span class="fl">0.1</span>, <span class="at">height =</span> <span class="fl">0.1</span>)</span>
-<span id="cb6-4"><a href=""></a>a <span class="ot">&lt;-</span> p <span class="sc">+</span> <span class="fu">facet_wrap</span>(<span class="sc">~</span>cyl)</span>
-<span id="cb6-5"><a href=""></a>b <span class="ot">&lt;-</span> p <span class="sc">+</span> <span class="fu">facet_wrap</span>(<span class="sc">~</span>cyl, <span class="at">scales =</span> <span class="st">"free"</span>)</span>
-<span id="cb6-6"><a href=""></a>(a<span class="sc">|</span>b)</span></code></pre></div><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></div>
-
+<div class="sourceCode cell-code" id="cb9"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb9-1"><a href=""></a>mpg2<span class="sc">$</span>model <span class="ot">&lt;-</span> <span class="fu">reorder</span>(mpg2<span class="sc">$</span>model, mpg2<span class="sc">$</span>cty)</span>
+<span id="cb9-2"><a href=""></a>mpg2<span class="sc">$</span>manufacturer <span class="ot">&lt;-</span> <span class="fu">reorder</span>(mpg2<span class="sc">$</span>manufacturer, <span class="sc">-</span>mpg2<span class="sc">$</span>cty)</span></code><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></pre></div>
 </div>
-<img data-src="ch16-zh_files/figure-revealjs/unnamed-chunk-6-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:42.0%"><p>自由尺度也適合疊放量測尺度不同的時間序列——轉成長格式後，用 <code>facet_wrap(~variable, scales = "free_y", ncol = 1)</code>。</p>
+<p>兩個變數都先依市區油耗重新排序。字母順序不帶任何資訊，而依照圖上所畫的值排好的圖，讀起來快得多。</p>
 </section>
 <section class="slide level2">
 
-<h3 id="space-引數"><code>space</code> 引數</h3>
-<p><code>facet_grid()</code> 還有一個 <code>space</code> 引數（取值與 <code>scales</code> 相同）。當 <code>space = "free"</code> 時，每列或每欄的尺寸與其尺度的範圍成<strong>比例</strong>，因此 1 公分在各處都映射到相同的資料範圍。這對水準數不同的類別尺度最有用：</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb7"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb7-1"><a href=""></a>mpg2<span class="sc">$</span>model        <span class="ot">&lt;-</span> <span class="fu">reorder</span>(mpg2<span class="sc">$</span>model, mpg2<span class="sc">$</span>cty)</span>
-<span id="cb7-2"><a href=""></a>mpg2<span class="sc">$</span>manufacturer <span class="ot">&lt;-</span> <span class="fu">reorder</span>(mpg2<span class="sc">$</span>manufacturer, <span class="sc">-</span>mpg2<span class="sc">$</span>cty)</span>
-<span id="cb7-3"><a href=""></a><span class="fu">ggplot</span>(mpg2, <span class="fu">aes</span>(cty, model)) <span class="sc">+</span></span>
-<span id="cb7-4"><a href=""></a>  <span class="fu">geom_point</span>() <span class="sc">+</span></span>
-<span id="cb7-5"><a href=""></a>  <span class="fu">facet_grid</span>(manufacturer <span class="sc">~</span> ., <span class="at">scales =</span> <span class="st">"free"</span>, <span class="at">space =</span> <span class="st">"free"</span>) <span class="sc">+</span></span>
-<span id="cb7-6"><a href=""></a>  <span class="fu">theme</span>(<span class="at">strip.text.y =</span> <span class="fu">element_text</span>(<span class="at">angle =</span> <span class="dv">0</span>))</span></code></pre></div><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="sourceCode cell-code" id="cb10"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb10-1"><a href=""></a><span class="fu">ggplot</span>(mpg2, <span class="fu">aes</span>(cty, model)) <span class="sc">+</span></span>
+<span id="cb10-2"><a href=""></a>  <span class="fu">geom_point</span>() <span class="sc">+</span></span>
+<span id="cb10-3"><a href=""></a>  <span class="fu">facet_grid</span>(manufacturer <span class="sc">~</span> ., <span class="at">scales =</span> <span class="st">"free"</span>, <span class="at">space =</span> <span class="st">"free"</span>) <span class="sc">+</span></span>
+<span id="cb10-4"><a href=""></a>  <span class="fu">theme</span>(<span class="at">strip.text.y =</span> <span class="fu">element_text</span>(<span class="at">angle =</span> <span class="dv">0</span>))</span></code><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch16-zh_files/figure-revealjs/unnamed-chunk-7-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:45.0%"></section></section>
+<img data-src="ch16-zh_files/figure-revealjs/unnamed-chunk-11-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:52.0%"></section>
+<section class="slide level2">
+
+<p>現在每一條帶狀區塊裡，有幾款車就放幾列，而且每一列等高。少了 <code>space = "free"</code>，只有一款車的製造商會被硬生生撐滿整個面板。</p>
+<p>把帶狀標籤轉成水平只是小動作，卻讓標籤變得能讀。直排文字之所以是預設，只是因為它塞得下。</p>
+</section></section>
 <section>
-<section id="缺失變數與分組" class="title-slide slide level1 center">
-<h1>缺失變數與分組</h1>
+<section id="缺少分面變數" class="title-slide slide level1 center">
+<h1>缺少分面變數</h1>
 
 </section>
-<section id="缺失的分面變數" class="slide level2">
-<h2>缺失的分面變數</h2>
-<p>若某圖層的資料集缺少分面變數會如何？這常見於加入應出現在每個面板的<strong>脈絡</strong>資訊時。ggplot2 會做合理之事：缺失的分面變數被當作擁有<em>所有</em>值，因此該圖層會被畫在<strong>每一個</strong>面板。</p>
+<section id="沒有分面的圖層" class="slide level2">
+<h2>沒有分面的圖層</h2>
+<p>分面的作法，是依分面變數把每個圖層的資料切開。如果某個圖層的資料裡沒有這個變數，就沒有東西可切。</p>
+<p><code>ggplot2</code> 會把缺少的變數當成取了<em>所有</em>的值，於是該圖層完整地畫在每一個面板上。這是刻意的設計，不是意外，也是把同一份脈絡放進所有面板的標準手法。</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb8"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb8-1"><a href=""></a>df1 <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(<span class="at">x =</span> <span class="dv">1</span><span class="sc">:</span><span class="dv">3</span>, <span class="at">y =</span> <span class="dv">1</span><span class="sc">:</span><span class="dv">3</span>, <span class="at">gender =</span> <span class="fu">c</span>(<span class="st">"f"</span>, <span class="st">"f"</span>, <span class="st">"m"</span>))</span>
-<span id="cb8-2"><a href=""></a>df2 <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(<span class="at">x =</span> <span class="dv">2</span>, <span class="at">y =</span> <span class="dv">2</span>)</span>
-<span id="cb8-3"><a href=""></a><span class="fu">ggplot</span>(df1, <span class="fu">aes</span>(x, y)) <span class="sc">+</span></span>
-<span id="cb8-4"><a href=""></a>  <span class="fu">geom_point</span>(<span class="at">data =</span> df2, <span class="at">colour =</span> <span class="st">"red"</span>, <span class="at">size =</span> <span class="dv">2</span>) <span class="sc">+</span></span>
-<span id="cb8-5"><a href=""></a>  <span class="fu">geom_point</span>() <span class="sc">+</span></span>
-<span id="cb8-6"><a href=""></a>  <span class="fu">facet_wrap</span>(<span class="sc">~</span>gender)</span></code></pre></div><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="sourceCode cell-code" id="cb11"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb11-1"><a href=""></a>observations <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(<span class="at">x =</span> <span class="dv">1</span><span class="sc">:</span><span class="dv">3</span>, <span class="at">y =</span> <span class="dv">1</span><span class="sc">:</span><span class="dv">3</span>, <span class="at">gender =</span> <span class="fu">c</span>(<span class="st">"f"</span>, <span class="st">"f"</span>, <span class="st">"m"</span>))</span>
+<span id="cb11-2"><a href=""></a>reference <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(<span class="at">x =</span> <span class="dv">2</span>, <span class="at">y =</span> <span class="dv">2</span>)</span>
+<span id="cb11-3"><a href=""></a></span>
+<span id="cb11-4"><a href=""></a><span class="fu">ggplot</span>(observations, <span class="fu">aes</span>(x, y)) <span class="sc">+</span></span>
+<span id="cb11-5"><a href=""></a>  <span class="fu">geom_point</span>(<span class="at">data =</span> reference, <span class="at">colour =</span> <span class="st">"red"</span>, <span class="at">size =</span> <span class="dv">3</span>) <span class="sc">+</span></span>
+<span id="cb11-6"><a href=""></a>  <span class="fu">geom_point</span>() <span class="sc">+</span></span>
+<span id="cb11-7"><a href=""></a>  <span class="fu">facet_wrap</span>(<span class="sc">~</span>gender)</span></code><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch16-zh_files/figure-revealjs/unnamed-chunk-8-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:48.0%"><p>來自 <code>df2</code> 的單一紅點出現在兩個面板中。</p>
+<img data-src="ch16-zh_files/figure-revealjs/unnamed-chunk-12-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:45.0%"></section>
+<section class="slide level2">
+
+<p><code>reference</code> 沒有 <code>gender</code> 這一欄，所以它那個點在兩個面板裡都被畫出來。來自 <code>observations</code> 的黑點則照常被切開。</p>
+<p>把這條規則記起來。這一章後面的標註技巧，全都只是刻意利用這個行為，作法就是餵給某個圖層一份拿掉分面變數的資料。</p>
+</section></section>
+<section>
+<section id="分組與分面" class="title-slide slide level1 center">
+<h1>分組與分面</h1>
+
 </section>
-<section id="分組-vs.-分面" class="slide level2">
-<h2>分組 vs.&nbsp;分面</h2>
-<p>分面是用美學（顏色、形狀、大小）區分群組的替代方案。取捨在於<em>位置</em>：</p>
-<ul>
-<li><strong>分組</strong>——群組彼此靠近、可能重疊；小差異容易看見。</li>
-<li><strong>分面</strong>——每個群組各佔一面板、無重疊；當群組重疊嚴重時很好，但小差異較難察覺。</li>
-</ul>
+<section id="同一個變數的兩種畫法" class="slide level2">
+<h2>同一個變數的兩種畫法</h2>
+<p>一個類別變數可以當成美學進圖，也可以當成分面進圖。差別在於位置。</p>
+<p><strong>分組</strong>把所有東西留在同一個面板裡。各組彼此靠近，小差異很容易看出來。代價是重疊。一旦各組疊在一起，你就看不出底下是什麼。</p>
+<p><strong>分面</strong>給每一組自己的面板。沒有重疊，每一組的形狀都很清楚。代價是距離。眼睛得移動，而人眼很不擅長把一個位置記著帶走。</p>
+</section>
+<section class="slide level2">
+
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb9"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb9-1"><a href=""></a><span class="fu">set.seed</span>(<span class="dv">1</span>)</span>
-<span id="cb9-2"><a href=""></a>df <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(<span class="at">x =</span> <span class="fu">rnorm</span>(<span class="dv">120</span>, <span class="fu">c</span>(<span class="dv">0</span>, <span class="dv">2</span>, <span class="dv">4</span>)), <span class="at">y =</span> <span class="fu">rnorm</span>(<span class="dv">120</span>, <span class="fu">c</span>(<span class="dv">1</span>, <span class="dv">2</span>, <span class="dv">1</span>)),</span>
-<span id="cb9-3"><a href=""></a>                 <span class="at">z =</span> letters[<span class="dv">1</span><span class="sc">:</span><span class="dv">3</span>])</span>
-<span id="cb9-4"><a href=""></a>a <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(df, <span class="fu">aes</span>(x, y)) <span class="sc">+</span> <span class="fu">geom_point</span>(<span class="fu">aes</span>(<span class="at">colour =</span> z))      <span class="co"># 分組</span></span>
-<span id="cb9-5"><a href=""></a>b <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(df, <span class="fu">aes</span>(x, y)) <span class="sc">+</span> <span class="fu">geom_point</span>() <span class="sc">+</span> <span class="fu">facet_wrap</span>(<span class="sc">~</span>z)    <span class="co"># 分面</span></span></code></pre></div><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="sourceCode cell-code" id="cb12"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb12-1"><a href=""></a><span class="fu">set.seed</span>(<span class="dv">1</span>)</span>
+<span id="cb12-2"><a href=""></a>clusters <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(</span>
+<span id="cb12-3"><a href=""></a>  <span class="at">x =</span> <span class="fu">rnorm</span>(<span class="dv">120</span>, <span class="fu">c</span>(<span class="dv">0</span>, <span class="dv">2</span>, <span class="dv">4</span>)), <span class="at">y =</span> <span class="fu">rnorm</span>(<span class="dv">120</span>, <span class="fu">c</span>(<span class="dv">1</span>, <span class="dv">2</span>, <span class="dv">1</span>)), <span class="at">group =</span> letters[<span class="dv">1</span><span class="sc">:</span><span class="dv">3</span>]</span>
+<span id="cb12-4"><a href=""></a>)</span>
+<span id="cb12-5"><a href=""></a></span>
+<span id="cb12-6"><a href=""></a><span class="fu">ggplot</span>(clusters, <span class="fu">aes</span>(x, y)) <span class="sc">+</span> <span class="fu">geom_point</span>(<span class="fu">aes</span>(<span class="at">colour =</span> group)) <span class="sc">|</span></span>
+<span id="cb12-7"><a href=""></a>  <span class="fu">ggplot</span>(clusters, <span class="fu">aes</span>(x, y)) <span class="sc">+</span> <span class="fu">geom_point</span>() <span class="sc">+</span> <span class="fu">facet_wrap</span>(<span class="sc">~</span>group)</span></code><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></pre></div>
+
+</div>
+<img data-src="ch16-zh_files/figure-revealjs/unnamed-chunk-13-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
+<section class="slide level2">
+
+<p>這三組只有些微重疊，所以分組獲勝。左邊三團的相對位置一望即知，右邊則得靠座標軸把它重建出來。</p>
+<p>把情況反過來，重疊嚴重或組別多達十幾個，分面就會獲勝。沒有一條規則能事先幫你決定。兩張都畫，成本不過多一行。</p>
+</section>
+<section id="為分面圖加上標註" class="slide level2">
+<h2>為分面圖加上標註</h2>
+<p>分面圖只要讓每個面板帶上一點能連回整體的東西，就會好讀很多。上一節那個規則正好派上用場。</p>
+<p>例如各組的平均。先算出來，再把分組的欄位改名，讓這個摘要圖層不再擁有分面變數。</p>
+<div class="cell" data-layout-align="center">
+<div class="sourceCode cell-code" id="cb13"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb13-1"><a href=""></a>cluster_means <span class="ot">&lt;-</span> clusters <span class="sc">|&gt;</span></span>
+<span id="cb13-2"><a href=""></a>  <span class="fu">group_by</span>(group) <span class="sc">|&gt;</span></span>
+<span id="cb13-3"><a href=""></a>  <span class="fu">summarise</span>(<span class="at">x =</span> <span class="fu">mean</span>(x), <span class="at">y =</span> <span class="fu">mean</span>(y)) <span class="sc">|&gt;</span></span>
+<span id="cb13-4"><a href=""></a>  <span class="fu">rename</span>(<span class="at">centre =</span> group)</span></code><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></pre></div>
 </div>
 </section>
 <section class="slide level2">
 
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb10"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb10-1"><a href=""></a><span class="fu">library</span>(patchwork)</span>
-<span id="cb10-2"><a href=""></a>(a<span class="sc">|</span>b)</span></code></pre></div><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="sourceCode cell-code" id="cb14"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb14-1"><a href=""></a><span class="fu">ggplot</span>(clusters, <span class="fu">aes</span>(x, y)) <span class="sc">+</span></span>
+<span id="cb14-2"><a href=""></a>  <span class="fu">geom_point</span>() <span class="sc">+</span></span>
+<span id="cb14-3"><a href=""></a>  <span class="fu">geom_point</span>(<span class="at">data =</span> cluster_means, <span class="fu">aes</span>(<span class="at">colour =</span> centre), <span class="at">size =</span> <span class="dv">4</span>) <span class="sc">+</span></span>
+<span id="cb14-4"><a href=""></a>  <span class="fu">facet_wrap</span>(<span class="sc">~</span>group)</span></code><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch16-zh_files/figure-revealjs/unnamed-chunk-10-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:40.0%"></section>
+<img data-src="ch16-zh_files/figure-revealjs/unnamed-chunk-15-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:62.0%"></section>
 <section class="slide level2">
 
-<p>分面比較往往受益於<strong>標註</strong>。一個有用的技巧是把所有資料以灰色放在每個面板的背景，使每個子集都對照整體來看：</p>
+<p>三個平均都出現在每一個面板裡。現在每個面板都能告訴你，自己這一組相對於另外兩組站在哪裡，而這正是分面平常會丟掉的比較。</p>
+<p>要是那一欄還叫 <code>group</code>，每個面板就只會畫到一個平均，這張圖也就沒有用了。</p>
+</section>
+<section class="slide level2">
+
+<p>另一個標準的標註，是在每個面板背後鋪一層灰色的完整資料。</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb11"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb11-1"><a href=""></a>df2 <span class="ot">&lt;-</span> dplyr<span class="sc">::</span><span class="fu">select</span>(df, <span class="sc">-</span>z)</span>
-<span id="cb11-2"><a href=""></a><span class="fu">ggplot</span>(df, <span class="fu">aes</span>(x, y)) <span class="sc">+</span></span>
-<span id="cb11-3"><a href=""></a>  <span class="fu">geom_point</span>(<span class="at">data =</span> df2, <span class="at">colour =</span> <span class="st">"grey70"</span>) <span class="sc">+</span></span>
-<span id="cb11-4"><a href=""></a>  <span class="fu">geom_point</span>(<span class="fu">aes</span>(<span class="at">colour =</span> z)) <span class="sc">+</span></span>
-<span id="cb11-5"><a href=""></a>  <span class="fu">facet_wrap</span>(<span class="sc">~</span>z)</span></code></pre></div><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="sourceCode cell-code" id="cb15"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb15-1"><a href=""></a>backdrop <span class="ot">&lt;-</span> <span class="fu">select</span>(clusters, <span class="sc">-</span>group)</span>
+<span id="cb15-2"><a href=""></a></span>
+<span id="cb15-3"><a href=""></a><span class="fu">ggplot</span>(clusters, <span class="fu">aes</span>(x, y)) <span class="sc">+</span></span>
+<span id="cb15-4"><a href=""></a>  <span class="fu">geom_point</span>(<span class="at">data =</span> backdrop, <span class="at">colour =</span> <span class="st">"grey70"</span>) <span class="sc">+</span></span>
+<span id="cb15-5"><a href=""></a>  <span class="fu">geom_point</span>(<span class="fu">aes</span>(<span class="at">colour =</span> group)) <span class="sc">+</span></span>
+<span id="cb15-6"><a href=""></a>  <span class="fu">facet_wrap</span>(<span class="sc">~</span>group)</span></code><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch16-zh_files/figure-revealjs/unnamed-chunk-11-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:55.0%"></section></section>
+<img data-src="ch16-zh_files/figure-revealjs/unnamed-chunk-16-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:62.0%"></section>
+<section class="slide level2">
+
+<p>把 <code>group</code> 這一欄拿掉，正是襯底能出現在每個面板的原因。三個面板裡的灰點，都是同樣那 120 筆觀測。</p>
+<p>現在每個子集都是對照著整體在看。面板還是面板，但讀者不必一邊看這一格、一邊記著另外兩格。這只要一行，幾乎值得加在任何分面圖上。</p>
+</section></section>
 <section>
 <section id="連續變數" class="title-slide slide level1 center">
 <h1>連續變數</h1>
 
 </section>
-<section id="對連續變數分面" class="slide level2">
-<h2>對連續變數分面</h2>
-<p>要對連續變數分面，你必須先把它<strong>離散化</strong>。ggplot2 提供三個輔助函式：</p>
+<section id="先離散化" class="slide level2">
+<h2>先離散化</h2>
+<p>連續變數有多少筆觀測就有多少個值，所以不能直接拿來分面。你得先把它切成幾個箱。<code>ggplot2</code> 提供三個輔助函式。</p>
 <table class="caption-top">
 <thead>
 <tr class="header">
 <th>輔助函式</th>
-<th>行為</th>
+<th>切法</th>
 </tr>
 </thead>
 <tbody>
 <tr class="odd">
-<td><code>cut_interval(x, n)</code></td>
-<td><code>n</code> 個等<em>長</em>的箱</td>
+<td><code>cut_width(x, width)</code></td>
+<td>依你指定的寬度切箱</td>
 </tr>
 <tr class="even">
-<td><code>cut_width(x, width)</code></td>
-<td>等<em>寬</em>的箱</td>
+<td><code>cut_interval(x, n)</code></td>
+<td>切成 <code>n</code> 個等長的箱</td>
 </tr>
 <tr class="odd">
 <td><code>cut_number(x, n)</code></td>
-<td><code>n</code> 個等<em>數量</em>的箱</td>
+<td>切成 <code>n</code> 個觀測數相同的箱</td>
 </tr>
 </tbody>
 </table>
-<div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb12"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb12-1"><a href=""></a>mpg2<span class="sc">$</span>disp_w <span class="ot">&lt;-</span> <span class="fu">cut_width</span>(mpg2<span class="sc">$</span>displ, <span class="dv">1</span>)</span>
-<span id="cb12-2"><a href=""></a>mpg2<span class="sc">$</span>disp_i <span class="ot">&lt;-</span> <span class="fu">cut_interval</span>(mpg2<span class="sc">$</span>displ, <span class="dv">6</span>)</span>
-<span id="cb12-3"><a href=""></a>mpg2<span class="sc">$</span>disp_n <span class="ot">&lt;-</span> <span class="fu">cut_number</span>(mpg2<span class="sc">$</span>displ, <span class="dv">6</span>)</span>
-<span id="cb12-4"><a href=""></a>plot <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(mpg2, <span class="fu">aes</span>(cty, hwy)) <span class="sc">+</span> <span class="fu">geom_point</span>() <span class="sc">+</span> <span class="fu">labs</span>(<span class="at">x =</span> <span class="cn">NULL</span>, <span class="at">y =</span> <span class="cn">NULL</span>)</span>
-<span id="cb12-5"><a href=""></a>a <span class="ot">&lt;-</span> plot <span class="sc">+</span> <span class="fu">facet_wrap</span>(<span class="sc">~</span>disp_w, <span class="at">nrow =</span> <span class="dv">1</span>)</span>
-<span id="cb12-6"><a href=""></a>b <span class="ot">&lt;-</span> plot <span class="sc">+</span> <span class="fu">facet_wrap</span>(<span class="sc">~</span>disp_i, <span class="at">nrow =</span> <span class="dv">1</span>)</span>
-<span id="cb12-7"><a href=""></a>c <span class="ot">&lt;-</span> plot <span class="sc">+</span> <span class="fu">facet_wrap</span>(<span class="sc">~</span>disp_n, <span class="at">nrow =</span> <span class="dv">1</span>)</span></code></pre></div><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></div>
-</div>
-<p>注意：分面公式可以即時計算變數，例如 <code>facet_wrap(~cut_width(displ, 1))</code>；不過先建立離散化後的變數，往往能讓標籤更整潔。</p>
+<p>三者回答的是不同的問題。等寬與等長的切法讓 x 軸維持誠實，每箱有多少筆就是多少筆。等數量的切法讓每個面板同樣可靠，扭曲的則是座標軸。</p>
 </section>
 <section class="slide level2">
 
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb13"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb13-1"><a href=""></a><span class="fu">library</span>(patchwork)</span>
-<span id="cb13-2"><a href=""></a>(a<span class="sc">|</span>b<span class="sc">|</span>c)</span></code></pre></div><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="sourceCode cell-code" id="cb16"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb16-1"><a href=""></a>mpg2<span class="sc">$</span>disp_width <span class="ot">&lt;-</span> <span class="fu">cut_width</span>(mpg2<span class="sc">$</span>displ, <span class="dv">1</span>)</span>
+<span id="cb16-2"><a href=""></a>mpg2<span class="sc">$</span>disp_interval <span class="ot">&lt;-</span> <span class="fu">cut_interval</span>(mpg2<span class="sc">$</span>displ, <span class="dv">6</span>)</span>
+<span id="cb16-3"><a href=""></a>mpg2<span class="sc">$</span>disp_number <span class="ot">&lt;-</span> <span class="fu">cut_number</span>(mpg2<span class="sc">$</span>displ, <span class="dv">6</span>)</span></code><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</div>
+<p>先把變數建出來，是值得養成的習慣。現行版本的 <code>ggplot2</code> 也會計算寫在公式裡的呼叫，例如 <code>facet_wrap(~cut_width(displ, 1))</code>，但整串呼叫會原封不動變成面板的標籤。</p>
+</section>
+<section class="slide level2">
+
+<div class="cell" data-layout-align="center">
+<div class="sourceCode cell-code" id="cb17"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb17-1"><a href=""></a>panel <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(mpg2, <span class="fu">aes</span>(cty, hwy)) <span class="sc">+</span> <span class="fu">geom_point</span>() <span class="sc">+</span> <span class="fu">labs</span>(<span class="at">x =</span> <span class="cn">NULL</span>, <span class="at">y =</span> <span class="cn">NULL</span>)</span>
+<span id="cb17-2"><a href=""></a></span>
+<span id="cb17-3"><a href=""></a>(panel <span class="sc">+</span> <span class="fu">facet_wrap</span>(<span class="sc">~</span>disp_width, <span class="at">nrow =</span> <span class="dv">1</span>)) <span class="sc">/</span></span>
+<span id="cb17-4"><a href=""></a>  (panel <span class="sc">+</span> <span class="fu">facet_wrap</span>(<span class="sc">~</span>disp_interval, <span class="at">nrow =</span> <span class="dv">1</span>))</span></code><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch16-zh_files/figure-revealjs/unnamed-chunk-13-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:32.0%"></section>
+<img data-src="ch16-zh_files/figure-revealjs/unnamed-chunk-18-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:82.0%"></section>
+<section class="slide level2">
+
+<p><code>cut_width(displ, 1)</code> 得到五個面板，每公升一個。<code>cut_interval(displ, 6)</code> 得到六個等長的面板，在這裡大約是每個 0.9 公升。</p>
+<p>兩種切法的頭尾面板都幾乎是空的，因為排氣量很小與很大的車都很少。這是對分布誠實的呈現，卻是對版面很差的利用。</p>
+</section>
+<section class="slide level2">
+
+<div class="cell" data-layout-align="center">
+<div class="sourceCode cell-code" id="cb18"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb18-1"><a href=""></a>panel <span class="sc">+</span> <span class="fu">facet_wrap</span>(<span class="sc">~</span>disp_number, <span class="at">nrow =</span> <span class="dv">1</span>)</span></code><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></pre></div>
+
+</div>
+<img data-src="ch16-zh_files/figure-revealjs/unnamed-chunk-19-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:82.0%"><p>等數量的切法把每個面板都填滿了。代價是座標軸不再等距，於是一個面板看起來散不散，現在取決於它那一箱剛好有多寬。</p>
+</section>
 <section id="練習" class="slide level2">
 <h2>練習</h2>
 <ol type="1">
-<li><p>顯示鑽石 <code>price</code> 在 <code>cut</code> 與 <code>carat</code> 條件下的分布。試試以 <code>cut</code> 分面、以 <code>carat</code> 分組，再反過來。你偏好哪個？為什麼？</p></li>
-<li><p>比較各鑽石 <code>color</code> 的 <code>price</code> 與 <code>carat</code> 關係。是什麼讓群組難以比較？在此分組好還是分面好？</p></li>
-<li><p>為什麼 <code>facet_wrap()</code> 通常比 <code>facet_grid()</code> 更有用？</p></li>
+<li><p>用 <code>diamonds</code> 畫 <code>depth</code> 對 <code>table</code>，依 <code>cut</code> 分面，一次用預設尺度，一次加上 <code>scales = "free"</code>。哪一個版本能說服讀者「有一種切工的行為和其他不同」？另一個版本又藏起了什麼？</p></li>
+<li><p>取 <code>diamonds</code> 的一個樣本，用 <code>facet_grid()</code> 依 <code>cut</code> 與 <code>color</code> 分面。有沒有哪些面板是空的或幾乎是空的？請說明這裡的空面板是關於鑽石的事實，還是你抽樣造成的意外。</p></li>
+<li><p>把 <code>mpg2</code> 的 <code>drv</code> 放在列、<code>cyl</code> 放在欄，再把兩側對調。哪一個版本在寬螢幕上比較好讀？各自讓哪一種比較變得容易？</p></li>
 </ol>
 </section>
 <section class="slide level2">
 
 <ol start="4" type="1">
-<li><p>重現一張依 <code>class</code> 分面 <code>mpg2</code>、同時疊上一條對<em>整個</em>資料集配適的單一平滑曲線的圖。（提示：給平滑圖層一個不含分面變數的資料集。）</p></li>
-<li><p>用 <code>facet_grid()</code> 搭配 <code>space = "free"</code>，繪製 <code>cty</code> 對重排後的 <code>model</code>、依 <code>manufacturer</code> 分組。為什麼比例式間距在此有幫助？</p></li>
-<li><p>用 <code>cut_width()</code>、<code>cut_interval()</code>、<code>cut_number()</code> 三種方式離散化 <code>displ</code>，再依各方式分面。面板內容有何不同？</p></li>
-<li><p>在分面圖上示範「所有資料以灰色作背景」的標註技巧。為什麼它有助於跨面板比較？</p></li>
+<li><p>分別用 <code>cut_number(displ, 4)</code> 與 <code>cut_width(displ, 1.5)</code> 切 <code>displ</code>，再依各自的結果為 <code>cty</code> 對 <code>hwy</code> 的散佈圖分面。數一數兩個版本中最空的那個面板各有幾輛車。若要跨面板比較斜率，你會選哪一種切法？為什麼？</p></li>
+<li><p>把 <code>mpg2</code> 依 <code>class</code> 分面，並在每個面板上加一條以<em>整筆</em>資料配適的 <code>geom_smooth()</code>。（給平滑圖層一份拿掉 <code>class</code> 的資料副本。）指出至少一個偏離整體趨勢的車型，並說明偏離的方向。</p></li>
+<li><p>把 <code>economics_long</code> 那張圖改成 <code>scales = "fixed"</code> 重畫。描述發生了什麼事，再說出在什麼條件下，自由尺度就不只是方便、而是必要。</p></li>
+<li><p>在依 <code>class</code> 分面的 <code>mpg2</code> 圖上加入灰色襯底的技巧。用一句話說明襯底讓你看到了什麼，是單純的分面圖看不到的。</p></li>
 </ol>
+</section>
+<section id="重點回顧" class="slide level2">
+<h2>重點回顧</h2>
+<ul>
+<li><p>分面買到的是空間，付出的是距離。這一章其餘的內容，都是在處理這筆交易。</p></li>
+<li><p><code>facet_wrap()</code> 捲一個變數，只畫出現過的組合。<code>facet_grid()</code> 交叉兩個變數，把所有組合都畫出來，包括空的面板。</p></li>
+<li><p>固定尺度讓你比較面板，自由尺度讓你讀懂一個面板。要刻意去選，因為採用預設也是一種選擇。</p></li>
+<li><p><code>space = "free"</code> 依各列各欄自己的範圍決定大小，這正是水準數不均的類別軸所需要的。</p></li>
+<li><p>某個圖層的資料若缺少分面變數，它就會被畫在每一個面板上。各組平均與灰色襯底，都是刻意運用這條規則的結果。</p></li>
+<li><p>連續變數要先切箱才能分面。等寬、等長與等數量三種切法，各自扭曲了不同的東西。</p></li>
+</ul>
 </section>
 <section id="版權聲明" class="slide level2">
 <h2>版權聲明</h2>
 <ul>
-<li><p><strong>版權聲明。</strong> 本教材改編自 <a href="https://ggplot2-book.org/facet.html"><strong>ggplot2: Elegant Graphics for Data Analysis (3e)</strong></a>。所有權利均由原作者與出版者保留。</p></li>
-<li><p><strong>僅供非商業用途。</strong> 本教材嚴格限定用於教育目的，不得用於商業獲利。</p></li>
-<li><p><strong>適當標註出處。</strong> 任何對本教材的重製、散布或使用，都必須適當標註原始出處。</p></li>
+<li><p><strong>來源。</strong> 這份投影片依循 <a href="https://ggplot2-book.org/facet.html"><strong>ggplot2: Elegant Graphics for Data Analysis (3e)</strong></a>（Hadley Wickham、Danielle Navarro、Thomas Lin Pedersen 著）的架構與教學順序。其中的說明、範例與練習題皆為本課程重新撰寫，若有錯誤是我的責任，與原書無關。</p></li>
+<li><p><strong>著作權。</strong> 原書的一切權利由原作者與出版者保留。鼓勵同學直接閱讀原書，該書在網路上免費公開。</p></li>
+<li><p><strong>僅限非商業用途。</strong> 本教材僅供教學使用，不得用於營利。</p></li>
+<li><p><strong>出處標示。</strong> 任何重製或散布，都必須同時標明原書與本課程。</p></li>
 </ul>
 
 </section></section>
@@ -679,7 +830,7 @@
         margin: 0.1,
 
         math: {
-          mathjax: 'https://cdn.jsdelivr.net/npm/mathjax@2.7.9/MathJax.js',
+          mathjax: 'https://cdnjs.cloudflare.com/ajax/libs/mathjax/2.7.9/MathJax.js',
           config: 'TeX-AMS_HTML-full',
           tex2jax: {
             inlineMath: [['\\(','\\)']],
@@ -791,14 +942,13 @@
           e.clearSelection();
         }
         const getTextToCopy = function(trigger) {
-          const outerScaffold = trigger.parentElement.cloneNode(true);
-          const codeEl = outerScaffold.querySelector('code');
-          for (const childEl of codeEl.children) {
-            if (isCodeAnnotation(childEl)) {
-              childEl.remove();
+            const codeEl = trigger.previousElementSibling.cloneNode(true);
+            for (const childEl of codeEl.children) {
+              if (isCodeAnnotation(childEl)) {
+                childEl.remove();
+              }
             }
-          }
-          return codeEl.innerText;
+            return codeEl.innerText;
         }
         const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
           text: getTextToCopy

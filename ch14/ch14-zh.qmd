@@ -36,66 +36,118 @@ include-after-body:
     </script>
 ---
 
-```{r setup, include=FALSE}
+```{r}
+#| label: setup
+#| include: false
 library(ggplot2)
+library(patchwork)
 library(showtext)
 
-# 載入中文字型，讓圖內中文正常顯示
 font_add_google("Noto Sans TC", "noto")
 showtext_auto()
-theme_update(text = element_text(family = "noto"))
+theme_set(theme_grey(base_family = "noto"))
 
-knitr::opts_chunk$set(fig.align = "center")
+knitr::opts_chunk$set(
+  echo = TRUE,
+  message = FALSE,
+  warning = FALSE,
+  fig.align = "center",
+  fig.width = 9,
+  fig.height = 3.6,
+  out.width = "72%"
+)
 ```
 
 # 尺度與導引
 
-## 概覽
+## 這一章要做什麼
 
-第 10–12 章的尺度工具箱解決了實務上的視覺化問題。本章退一步，探討支撐尺度與導引的**理論**，並說明為位置或顏色尺度所引介的概念，其實適用於**每一種**美學。
+第 10 到 12 章是一個工具箱。你學到了軸要取對數時該叫哪個函式、圖例標籤不好看時該改哪個引數、
+顏色配置不適合這筆資料時該換成什麼。
 
-本章涵蓋：
+這一章講的是那個工具箱底下的理論。它要回答的是另一個問題。
+不是「我該呼叫哪個函式」，而是「為什麼那些函式長得都很像」。
 
-- **理論**——尺度作為從資料空間到美學空間的函式，導引作為其反函式
-- **尺度名稱**——軸標籤與圖例標題是同一種物件
-- **斷點與界限**——導引所顯示的值，以及界外值的處理
-- **尺度導引**——各尺度類型的預設導引
-- **轉換**——轉換非位置的美學
-- **圖例合併與分裂**——以及自訂圖例鍵的符號
+好處是知識可以遷移。一旦你看出 `breaks` 在軸上和在圖例裡是同一件事，
+你就不必再為每一種美學各背一套引數。
+
+---
+
+讀完這一章，你應該能夠：
+
+-   用「函式」與「反函式」說清楚尺度是什麼、導引又是什麼；
+
+-   在你自己沒寫任何尺度時，預測 `ggplot2` 會替你加上哪些尺度；
+
+-   看到一個尺度函式的名字，先說出它在做什麼，再去查文件；
+
+-   在任何尺度上設定 `name`、`breaks` 與 `limits`，並說出各自控制什麼；
+
+-   決定界外值要怎麼處理；
+
+-   解釋為什麼兩種美學有時共用一個圖例、有時不會；
+
+-   換掉一個尺度所用的導引，也換掉圖例鍵裡畫的符號。
+
+## 關於原書的一點說明
+
+這一章所依循的原書章節，作者自己標明仍在撰寫中。其中有兩節幾乎只剩下標題。
+
+這份投影片選擇把那些缺口補起來，而不是跳過。原書指向一節但尚未寫出內容的地方，
+我們改用一個可以執行的例子來代替。
 
 # 尺度與導引的理論
 
-## 尺度與導引
+## 尺度是什麼
 
-形式上，**尺度**是一個從*資料空間*的某個區域（其定義域）到*美學空間*的某個區域（其值域）的函式。**導引**——軸或圖例——是其反函式：它讓你把視覺屬性讀回資料值。
+尺度是一個函式。它的定義域是**資料空間**的某個區域，也就是你的變數所在之處。
+它的值域是**美學空間**的某個區域，也就是像素、顏色與大小所在之處。
 
-軸與圖例竟是*同一種東西*，這可能令你意外。它們外觀差異很大，卻共享同一目的，其組成成分也彼此對應：
+把 `displ` 映射到 `x`，意思是有一個尺度把 1.6 公升換算成一個水平位置。
+把 `class` 映射到 `colour`，意思是有一個尺度把 `"suv"` 換算成一組 RGB 值。
 
-| 引數 | 軸 | 圖例 |
+**導引**則是把這個函式倒過來跑。它是圖上讓讀者拿一個視覺屬性、還原出背後資料值的那個部分。
+
+---
+
+導引只有兩種，而且你兩種都已經在用了。軸是導引。圖例也是導引。
+
+這個說法值得停下來想一下。軸和圖例看起來毫無相似之處，
+但它們其實是同一個東西，只是替不同的美學做同一件事。
+
+它們的引數是一一對應的。
+
+| 尺度的引數 | 在軸上 | 在圖例裡 |
 |---|---|---|
-| `name` | 標籤 | 標題 |
-| `breaks` | 刻度與格線 | 鍵 |
-| `labels` | 刻度標籤 | 鍵標籤 |
+| `name` | 軸標籤 | 圖例標題 |
+| `breaks` | 刻度與格線 | 各個鍵 |
+| `labels` | 刻度標籤 | 每個鍵旁邊的文字 |
 
 ---
 
-圖例在三方面比軸更複雜：
+**圖例為什麼比較麻煩**
 
-1. 一個圖例可顯示來自**多個圖層**的**多種美學**（如顏色與形狀），而鍵的符號取決於所用的 geom。
-2. 軸總是出現在相同位置；**圖例可被放在**任何地方，因此需要一套全域的定位系統。
-3. 圖例有許多可調的細節：方向、欄數、鍵的大小。
+既然兩者是同一種東西，為什麼 `ggplot2` 給圖例的選項多這麼多？有三個原因。
 
----
+1.  一個圖例可以同時承載好幾種美學，而且來自好幾個圖層。
+    每個鍵裡的符號都得配合當初畫出它的那個 geom。
 
-### 尺度的指定
+2.  軸只有一個地方可去。圖例可以放在圖的任何一側，甚至放進圖裡，
+    所以版面必須由人決定，不能預設。
 
-每種美學都恰好關聯**一個**尺度。當你寫下一個映射時，ggplot2 會默默為每種美學加上一個預設尺度：
+3.  圖例本身還有內部版面。方向、欄數、鍵的大小、文字的位置，
+    都需要控制項，而軸根本用不到這些。
 
-```{r, echo=TRUE, warning=FALSE, message=FALSE, eval=FALSE}
-# 你所寫的：
-ggplot(mpg, aes(displ, hwy)) + geom_point(aes(colour = class))
+這些都沒有改變理論。它們只說明圖例那邊要處理的事情比較多。
 
-# ggplot2 幕後所做的：
+## 尺度的指定
+
+圖上每一種美學都恰好對應一個尺度。你沒給，`ggplot2` 就在繪圖之前替你補上。
+
+下面這張圖把尺度明白寫出來了。只寫前兩行，畫出來的圖一模一樣。
+
+```{r}
+#| label: default-scales
 ggplot(mpg, aes(displ, hwy)) +
   geom_point(aes(colour = class)) +
   scale_x_continuous() +
@@ -103,234 +155,729 @@ ggplot(mpg, aes(displ, hwy)) +
   scale_colour_discrete()
 ```
 
-預設取決於美學與變數類型：連續的 `hwy` 在 `y` 得到 `scale_y_continuous()`；離散的 `class` 在顏色得到 `scale_colour_discrete()`。
+---
+
+預設值是依據兩件事決定的。被映射的是哪一種美學，以及那個變數是什麼型別。
+
+`hwy` 是數值、映射到 `y`，所以預設是 `scale_y_continuous()`。`class` 是字串向量、
+映射到 `colour`，所以預設是 `scale_colour_discrete()`。
+
+這就是為什麼你可以畫上一整章有用的圖，卻從來沒寫過 `scale` 這個字。
+那些預設尺度一直都在。
 
 ---
 
-用 `+` 加上一個尺度，其實是**覆寫**該美學既有的尺度——最後一個獲勝。取代預設尺度時不會有任何提示；只有當你明確為同一個美學加入兩個尺度時，ggplot2 才會顯示訊息：
+**加上尺度是取代，不是累加**
 
-```{r, echo=TRUE, warning=FALSE, out.width="55%", fig.align='center'}
+圖層會疊加，尺度不會。同一種美學再加一個尺度，前一個就被丟掉，寫在最後的那個才算數。
+
+```{r}
+#| label: last-wins
+#| message: true
+ggplot(mpg, aes(displ, hwy)) +
+  geom_point() +
+  scale_x_continuous(name = "標籤一") +
+  scale_x_continuous(name = "標籤二")
+```
+
+---
+
+注意那則訊息。當你替同一種美學加上兩個尺度時，`ggplot2` 會提醒你，
+因為那幾乎一定是程式碼寫錯了。
+
+但當你取代的是*預設*尺度時，它不會出聲，因為那才是正常的工作方式。
+沒有人想在每次設定軸標籤時都收到一則訊息。
+
+---
+
+取代預設值，正是你更換尺度*類型*的方式，不只是改它的設定。
+下面這張圖的 x 尺度換成了平方根尺度，顏色尺度換成了 ColorBrewer 配色。
+
+```{r}
+#| label: replace-defaults
 ggplot(mpg, aes(displ, hwy)) +
   geom_point(aes(colour = class)) +
   scale_x_sqrt() +
   scale_colour_brewer()
 ```
 
-此處 `scale_x_sqrt()` 取代了預設的 x 尺度，`scale_colour_brewer()` 取代了預設的顏色尺度。
+## 命名規則
+
+尺度函式的名字由三段組成，中間用底線相連。掌握這個規則，沒看過的名字你也猜得出來。
+
+1.  `scale` 這個字。
+2.  它所管的美學，例如 `x`、`colour`、`shape` 或 `size`。
+3.  尺度本身的名稱，例如 `continuous`、`discrete`、`brewer` 或 `viridis_c`。
+
+所以 `scale_colour_brewer()` 是顏色美學的 ColorBrewer 尺度，
+`scale_size_binned()` 是大小美學的分箱尺度。
 
 ---
 
-### 命名規則與基本類型
+**規則彎曲的地方**
 
-面向使用者的尺度函式遵循以三段、以 `_` 分隔的命名規則：
+中間那一段是美學，但其中有幾個管的範圍比名字看起來更廣。
 
-1. `scale`
-2. 主要**美學**（`colour`、`shape`、`x`……）
-3. 尺度的**名稱**（`continuous`、`discrete`、`brewer`……）
+`scale_x_continuous()` 管的不只是 `x`。它管圖上每一個水平位置美學，
+包括 `xmin`、`xmax` 與 `xend`。一個尺度必須同時服務這些美學，
+否則誤差線的兩端就會依照和它中點不同的規則來定位。
 
-在內部，**所有**尺度都屬於三種基本類型之一，各由一個你永遠不需直接呼叫的建構函式處理：
+`colour` 與 `fill` 是兩種不同的美學，各有各的尺度，儘管它們常常承載同一個變數。
+設定其中一個，另一個不會跟著動。
 
-| 基本類型 | 建構函式 |
-|---|---|
-| 連續 | `continuous_scale()` |
-| 離散 | `discrete_scale()` |
-| 分箱 | `binned_scale()` |
+## 三種基本類型
 
-# 尺度界限
+尺度函式有幾十個，尺度的種類只有三種。你呼叫的每一個，背後都由三個建構函式之一產生。
 
-## 尺度界限
+| 基本類型 | 建構函式 | 定義域是 |
+|---|---|---|
+| 連續 | `continuous_scale()` | 一個區間，由兩個端點給定 |
+| 離散 | `discrete_scale()` | 一組類別，一個一個列出來 |
+| 分箱 | `binned_scale()` | 一個區間，再切成若干小區間 |
 
-尺度的**界限（limits）**定義了映射所定義的那塊資料空間*區域*。此區域依基本類型而不同：連續與分箱尺度由兩個端點定義，而離散尺度必須**列舉**其類別。
-
-這帶出一個問題：對落在界限外的**界外值（out-of-bounds）**，ggplot2 該怎麼辦？此行為由 `oob` 引數掌控：
-
-- `scales::oob_censor()`（預設）——把界外值替換為 `NA`
-- `scales::oob_squish()`——把界外值擠進範圍內
+這三個函式你應該永遠不需要直接呼叫。它們之所以重要，是因為它們解釋了接下來要看的那些行為。
 
 ---
 
-```{r, echo=TRUE, warning=FALSE, out.width="32%", fig.align='center'}
-df <- data.frame(x = 1:6, y = 8:13)
-base <- ggplot(df, aes(x, y)) +
-  geom_col(aes(fill = x)) +
-  geom_vline(xintercept = 3.5, colour = "red")
+基本類型決定了後面的一切。它決定 `limits` 可以是什麼意思、`breaks` 怎麼挑，
+以及這個尺度預設會要求哪一種導引。
 
-a <- base
-b <- base + scale_fill_gradient(limits = c(1, 3))
-c <- base + scale_fill_gradient(limits = c(1, 3), oob = scales::squish)
-```
+分箱尺度是有趣的中間情況。它吃的是連續資料，所以界限是兩個數字；
+但它把資料分組來呈現，所以導引是一階一階的。
 
----
-
-```{r, echo=TRUE, warning=FALSE, out.width="32%", fig.align='center'}
-library(patchwork)
-(a|b|c)
-```
-
-左：預設填色。中：最右三根長條落在 `limits = c(1, 3)` 之外，變成灰色 `NA`。右：`oob = scales::squish` 改為把它們夾進範圍內。
-
-# 尺度導引
-
-## 尺度導引
-
-`name` 接受文字，而 `guide` 引數接受由**導引函式**建立的**導引物件**。每種尺度類型都有預設導引：
-
-| 尺度類型 | 預設導引 |
-|---|---|
-| 連續 colour/fill | `guide_colourbar()` |
-| 分箱 colour/fill | `guide_coloursteps()` |
-| 位置尺度 | `guide_axis()` |
-| 離散（非位置） | `guide_legend()` |
-| 分箱（其他） | `guide_bins()` |
-
-每個導引函式都帶有許多引數——等同於主題設定（文字顏色、大小、字型），但僅限於單一導引。那些設定在第 17 章討論。
-
-# 尺度轉換
-
-## 尺度轉換
-
-尺度轉換最常見於連續**位置**尺度（§10.1.7），但也適用於其他美學。其目的往往是視覺強調。對於 Old Faithful 密度，平方根填色轉換能凸顯各峰周圍的低密度區：
-
-```{r, echo=TRUE, warning=FALSE, out.width="42%", fig.align='center'}
-base <- ggplot(faithfuld, aes(waiting, eruptions)) +
-  geom_raster(aes(fill = density)) +
-  scale_x_continuous(NULL, NULL, expand = c(0, 0)) +
-  scale_y_continuous(NULL, NULL, expand = c(0, 0))
-a <- base
-b <- base + scale_fill_continuous(trans = "sqrt")
-```
-
----
-
-```{r, echo=TRUE, warning=FALSE, out.width="42%", fig.align='center'}
-library(patchwork)
-(a|b)
-```
-
----
-
-轉換**大小**美學會改變它的詮釋。左圖中 `z` 讀作*權重*（越大＝群組越大）；反轉尺度後 `z` 讀作*距離*（越大＝看起來越小）：
-
-```{r, echo=TRUE, warning=FALSE, out.width="42%", fig.align='center'}
-set.seed(1)
-df <- data.frame(x = runif(20), y = runif(20), z = sample(20))
-base <- ggplot(df, aes(x, y, size = z)) + geom_point()
-a <- base
-b <- base + scale_size(trans = "reverse")
-```
-
----
-
-```{r, echo=TRUE, warning=FALSE, out.width="42%", fig.align='center'}
-library(patchwork)
-(a|b)
-```
-
-# 圖例合併與分裂
-
-## 合併圖例
-
-位置尺度與軸一一對應，但非位置尺度與圖例之間的連結較鬆散：一個圖例可能取自多個圖層（**合併**），或一種美學可能需要多個圖例（**分裂**）。
-
-ggplot2 會用**最少**的圖例，並把同一變數映射到不同美學者加以合併。若 `colour` 與 `shape` 都映射到同一變數，便只產生一個圖例：
-
-```{r, echo=TRUE, warning=FALSE, out.width="32%", fig.align='center'}
-toy <- data.frame(const = 1, up = 1:4, txt = letters[1:4])
-base <- ggplot(toy, aes(const, up)) + scale_x_continuous(NULL, breaks = NULL)
-a <- base + geom_point(aes(colour = txt))
-b <- base + geom_point(aes(shape = txt))
-c <- base + geom_point(aes(shape = txt, colour = txt))
-```
-
----
-
-```{r, echo=TRUE, warning=FALSE, out.width="42%", fig.align='center'}
-library(patchwork)
-(a|b|c)
-```
-
----
-
-要合併圖例，它們必須共享相同的 `name`。若你重新命名一個尺度，就要全部一起改——`labs()` 是個方便的做法：
-
-```{r, echo=TRUE, warning=FALSE, out.width="40%", fig.align='center'}
-base <- ggplot(toy, aes(const, up)) +
-  geom_point(aes(shape = txt, colour = txt)) +
-  scale_x_continuous(NULL, breaks = NULL)
-a <- base + labs(shape = "Split legend")                              # 兩個圖例
-b <- base + labs(shape = "Merged legend", colour = "Merged legend")   # 一個圖例
-```
-
----
-
-```{r, echo=TRUE, warning=FALSE, out.width="42%", fig.align='center'}
-library(patchwork)
-(a|b)
-```
-
-你也可以用 `show.legend` 引數（`TRUE`/`FALSE`）強制或抑制某圖層的出現。
-
----
-
-### 分裂圖例
-
-分裂罕見得多——把一種美學映射到兩個變數通常不智，所以 ggplot2 預設不允許。**ggnewscale** 套件可覆寫這點：`new_scale_colour()` 會初始化一個全新的顏色尺度。在它之上的指令套用於第一個尺度；在它之下的套用於第二個。
-
-```{r, echo=TRUE, warning=FALSE, eval=FALSE}
-a <- base <- ggplot(mpg, aes(displ, hwy)) +
-  geom_point(aes(colour = factor(year)), size = 5) +
-  scale_colour_brewer("year", type = "qual", palette = 5)
-
-b <- base +
-  ggnewscale::new_scale_colour() +
-  geom_point(aes(colour = cyl == 4), size = 1, fill = NA) +
-  scale_colour_manual("4 cylinder", values = c("grey60", "black"))
-```
-
-# 圖例鍵符號
-
-## 圖例鍵符號
-
-預設情況下，圖例鍵的符號會與圖層及美學相符——彩色線顯示為彩色線段、盒鬚圖顯示為小盒鬚圖。要覆寫它，使用 `key_glyph` 引數：
-
-```{r, echo=TRUE, warning=FALSE, out.width="42%", fig.align='center'}
-base <- ggplot(economics, aes(date, psavert, colour = "savings"))
-a <- base + geom_line()
-b <- base + geom_line(key_glyph = "timeseries")
-```
-
----
-
-```{r, echo=TRUE, warning=FALSE, out.width="42%", fig.align='center'}
-library(patchwork)
-(a|b)
-```
-
-每個 geom 都關聯一個畫鍵函式，如 `draw_key_path()` 或 `draw_key_timeseries()`。你也可以直接傳入該函式：`key_glyph = draw_key_timeseries`。
+接下來請把這三種類型放在心上。後面幾乎每一條規則，其實都是關於其中某一種的規則。
 
 ## 練習
 
-1. 取 `ggplot(mpg, aes(displ, hwy)) + geom_point(aes(colour = class))`，寫出 ggplot2 為你加上的三個預設尺度。為什麼手動指定它們很繁瑣？
+1.  畫出 `ggplot(mpg, aes(cty, hwy, size = cyl)) + geom_point()`，接著把 `ggplot2`
+    替你加上的三個預設尺度寫出來並明白加進去。確認圖沒有改變，
+    並說出這三個尺度各屬於哪一種基本類型。
 
-2. 建立一張 `geom_col()` 圖，搭配 `aes(fill = x)` 與 `scale_fill_gradient(limits = c(1, 3))`。比較預設 `oob` 與 `scales::squish`。各在何時適用？
+2.  `scale_x_log10()` 與 `scale_x_continuous(trans = "log10")` 畫出的 `displ` 對 `hwy`
+    圖完全相同。既然命名規則如此，為什麼還要有前者存在？
 
-3. 列出每種基本尺度類型的預設導引。哪個導引由連續、分箱、離散的位置尺度共用？
+3.  在同一張圖上依序加入 `scale_colour_viridis_d()` 與 `scale_colour_brewer()`。
+    最後出現的是哪一組配色？`ggplot2` 印出了什麼？把順序對調，再用一句話解釋結果。
 
 ---
 
-4. 對 Old Faithful 的 `faithfuld` 光柵圖，分別在填色尺度上有無 `trans = "sqrt"` 重現之。這個轉換讓什麼更容易看見？
+4.  在 `geom_point(shape = 21)` 的圖裡，把 `drv` 同時映射到 `colour` 與 `fill`。
+    這時有幾個尺度在運作？出現幾個圖例？這件事如何支持「`colour` 與 `fill`
+    是兩種不同美學」的說法？
 
-5. 用 `toy` 資料，建立一張 `colour` 與 `shape` 映射到同一變數的圖，以及一張映射到不同名稱尺度的圖。說明圖例何時會合併。
+5.  用彙總過的 `mpg` 資料畫 `geom_errorbar()`，搭配 `aes(x = drv, ymin = ..., ymax = ...)`，
+    再加上 `scale_y_sqrt()`。每條線的兩端都移動了嗎？用這個結果解釋，
+    為什麼 `y`、`ymin` 與 `ymax` 必須共用同一個尺度。
 
-6. 用 `ggnewscale::new_scale_colour()` 在 `mpg` 上疊兩個有各自顏色尺度的 `geom_point()` 圖層。為什麼 ggplot2 預設不允許分裂？
+6.  在 `?scale_colour_continuous` 裡找出三個你沒用過的尺度函式。
+    先只憑名字說出它管哪一種美學、屬於哪一種尺度，再去查證你猜得對不對。
 
-7. 在 `economics` 資料上，比較預設符號的 `geom_line()` 與 `key_glyph = "timeseries"`。你還能找到哪些畫鍵函式？
+# 尺度名稱
+
+## 替尺度命名
+
+`name` 是每個尺度函式的第一個引數。它設定的是軸標籤或圖例標題，
+端看這個尺度最後畫出來的是哪一種導引。
+
+因為它排第一，通常不必寫出引數名。`scale_x_continuous("引擎排氣量")`
+與 `scale_x_continuous(name = "引擎排氣量")` 是同一個呼叫。
+
+要設定同一件事還有第二條路。`labs()` 接受一個美學名稱與一個字串，
+然後把它寫進管理那個美學的尺度裡。
+
+---
+
+```{r}
+#| label: scale-names
+base <- ggplot(mpg, aes(displ, hwy, colour = drv)) + geom_point()
+
+via_scale <- base + scale_colour_discrete("驅動方式")
+via_labs <- base + labs(colour = "驅動方式")
+
+via_scale + via_labs
+```
+
+---
+
+兩張圖完全相同，所以選哪一種是程式碼怎麼組織的問題。
+
+如果你本來就在那個尺度函式裡，就用尺度函式。既然已經在寫
+`scale_colour_brewer(palette = "Set2")`，標題就順手寫在同一個呼叫裡。
+
+如果你只是要改名字，就用 `labs()`。它讓你在同一個地方設定圖上所有標籤，
+也免去你去回想那個尺度到底是連續還是離散。
+
+---
+
+`labs()` 還能碰到一些不屬於任何尺度的部分，這也是它在實務上比較常見的原因。
+
+```{r}
+#| label: labs-extras
+ggplot(mpg, aes(displ, hwy, colour = drv)) +
+  geom_point() +
+  labs(title = "引擎越大，高速公路油耗表現越差",
+       x = "引擎排氣量（公升）", y = "高速公路（英里／加侖）", colour = "驅動方式")
+```
+
+把 `name` 設為 `NULL`，就能整個拿掉標籤，把空間讓出來。
+
+# 尺度斷點
+
+## 斷點是什麼
+
+`breaks` 指定的是導引必須有所表示的那些資料值。這個定義刻意沒講清楚
+「有所表示」是什麼意思，因為答案取決於是哪一種導引。
+
+在軸上，一個斷點會變成一個刻度、一條格線和一個刻度標籤。在圖例裡，
+同樣的斷點會變成一個鍵和它旁邊的文字。
+
+你傳進去的值永遠是資料單位。你說的是「在每加侖 20 英里處放一個斷點」，
+而不是「在離左邊 340 像素處放一個斷點」。
+
+---
+
+```{r}
+#| label: breaks-cont-disc
+continuous <- ggplot(mpg, aes(displ, hwy)) +
+  geom_point() +
+  scale_x_continuous(breaks = c(2, 4, 6))
+discrete <- ggplot(mpg, aes(drv, hwy)) +
+  geom_boxplot() +
+  scale_x_discrete(breaks = c("f", "r"))
+
+continuous + discrete
+```
+
+---
+
+比較這兩個呼叫各自說了什麼。連續尺度拿到的是從一段不間斷的範圍裡挑出來的三個數字。
+離散尺度拿到的是它本來就認得的那些類別的一個子集。
+
+這個差別就是基本類型在檯面下起的作用。連續的斷點是從區間裡挑的，
+離散的斷點是從清單裡挑的。
+
+也請注意右圖*沒有*發生什麼事。拿掉一個斷點，拿掉的是標籤，不是資料。
+四輪驅動的盒鬚圖照樣畫出來，也照樣佔著它的位置。
+
+---
+
+分箱尺度是第三種情況，這裡的斷點做的事更多。它們不只是標籤，
+而是決定每個觀測值落在哪一箱的切點。
+
+```{r}
+#| label: breaks-binned
+ggplot(mpg, aes(displ, hwy, colour = cty)) +
+  geom_point() +
+  scale_colour_binned(breaks = c(15, 20, 25))
+```
+
+---
+
+在連續或離散尺度上改 `breaks`，改的只是導引。在分箱尺度上改 `breaks`，
+改的是整張圖，因為顏色本身被重新計算了。
+
+還有兩個值得記住的值。`breaks = NULL` 會整個拿掉導引，刻度、標籤全部消失。
+`breaks = waiver()` 是預設值，意思是「交給尺度自己決定」。
+
+`labels` 是它的搭檔引數。它接受和 `breaks` 一樣多的項目，
+只換掉文字而不移動刻度的位置。
+
+# 尺度界限
+
+## 界限是什麼
+
+尺度的界限定義了映射在資料空間上的有效區域。超出這個區域，尺度就答不出來。
+
+這個區域的形狀跟著基本類型走，和斷點的情況一模一樣。
+連續與分箱尺度收兩個端點。離散尺度則必須把它接受的每一個類別都列出來。
+
+```{r}
+#| label: discrete-limits
+all_classes <- ggplot(mpg, aes(class)) + geom_bar()
+three_classes <- all_classes +
+  scale_x_discrete(limits = c("compact", "midsize", "suv"))
+
+all_classes + three_classes
+```
+
+---
+
+第二張圖不是放大了。它是把 `class` 不在清單上的車全部丟掉，
+而且 `ggplot2` 會警告你它移除了多少列。
+
+這就是通則，也是學生最常弄錯的一條。設定界限是在篩選資料，不是在裁切畫面。
+
+想裁切而不篩選時，請用 `coord_cartesian()`。第 15 章會解釋這兩者為什麼行為不同。
+
+## 界外值
+
+那麼落在界限之外的值會怎樣？由 `oob` 引數決定，而它接受的是一個函式。
+
+-   `scales::oob_censor()` 是預設值。界外值會變成 `NA`，
+    你看到的就是那個 geom 對 `NA` 所畫的東西。
+
+-   `scales::oob_squish()` 改成把它們推到最近的端點。值被保留下來，
+    但已經和端點本身分不出來了。
+
+-   `scales::oob_keep()` 完全不動它們，這正是 `coord_cartesian()` 所依賴的行為。
+
+`scales::squish` 是 `oob_squish()` 的簡寫別名，在舊程式碼裡很常見。
+
+---
+
+```{r}
+#| label: oob
+bars <- ggplot(data.frame(x = 1:6, y = 8:13), aes(x, y)) + geom_col(aes(fill = x))
+
+censored <- bars + scale_fill_gradient(limits = c(1, 3))
+squished <- bars + scale_fill_gradient(limits = c(1, 3), oob = scales::squish)
+
+bars + censored + squished
+```
+
+---
+
+由左至右看這三種填色。
+
+左圖的漸層跑遍 `x` 的整個範圍，所以每根長條都有自己的深淺。中圖的
+`limits = c(1, 3)` 把第四到第六根長條推出定義域，審查把它們變成灰色。
+
+右圖裡同樣那三根被擠到界限上。它們一律畫成 `x = 3` 的顏色，
+這對「它們都在上限或以上」是誠實的，對「它們彼此不同」則是不誠實的。
+
+---
+
+**該用哪一種**
+
+當界外的意思是「不可比較」時，用審查。一塊灰色清楚地說明這個尺度不替這個值發言。
+
+當界外的意思是「超出我選的範圍，而我不在乎超出多少」時，用擠壓。
+熱圖上有少數幾格極端值把整個配色壓扁時，這是標準的補救辦法。
+
+兩種做法的危險是一樣的。界限是你選的，而讀者看不見你排除了什麼。請在圖說裡講明白。
+
+## 練習
+
+1.  把這份投影片裡的 `bars` 圖改成 `limits = c(3, 6)`。這次哪幾根長條變灰？
+    請用「尺度的定義域是什麼」來解釋這個結果。
+
+2.  畫 `hwy` 對 `displ`、以 `cty` 上色，並加上
+    `scale_colour_continuous(limits = c(15, 25))`。被審查掉的點是消失了還是變了顏色？
+    再加上 `oob = scales::squish`，描述有什麼東西動了。
+
+3.  在用 `geom_boxplot()` 畫的 `hwy` 對 `class` 圖上，比較
+    `scale_y_continuous(limits = c(20, 35))` 與 `coord_cartesian(ylim = c(20, 35))`。
+    中位數不一樣。請精確說出為什麼。
+
+---
+
+4.  在 `drv` 的長條圖上使用 `scale_x_discrete(limits = c("r", "f", "4"))`。
+    有兩件事同時改變了。把兩件都說出來，並指出哪一件讓你意外。
+
+5.  用 `faithfuld` 畫一張 `geom_raster()` 熱圖，並在 `limits = c(0, 0.02)` 處擠壓填色尺度。
+    寫出一句你必須放進圖說、以免誤導讀者的話。
+
+6.  `scales::oob_keep()` 是第三個選項。用一個會排除掉部分資料的填色界限來套用它，
+    描述你得到什麼。為什麼在顏色尺度上這通常不是你要的？
+
+# 尺度導引
+
+## 選擇導引
+
+`name`、`breaks` 與 `labels` 收的是文字和數字。`guide` 引數不一樣。
+它收的是一個由導引函式產生的導引物件。
+
+每個尺度都會要求一個預設導引，而這個選擇取決於基本類型，
+以及這個美學是不是位置美學。
+
+| 尺度類型 | 預設導引 |
+|---|---|
+| 連續的 `colour` 或 `fill` | `guide_colourbar()` |
+| 分箱的 `colour` 或 `fill` | `guide_coloursteps()` |
+| 位置尺度，不分類型 | `guide_axis()` |
+| 離散，非位置 | `guide_legend()` |
+| 分箱，非 colour 或 fill | `guide_bins()` |
+
+---
+
+第三列是值得注意的一列。所有位置尺度都用 `guide_axis()`，
+不管資料是連續、離散還是分箱。
+
+這就是理論發揮作用的地方。軸並不是數值資料專屬的功能，
+它只是位置美學剛好會用到的那一種導引。
+
+---
+
+既然導引是一個引數，你就可以換掉它。連續顏色尺度預設是色條，
+但沒有什麼攔著你要一個圖例。
+
+```{r}
+#| label: guide-override
+as_bar <- ggplot(mpg, aes(displ, hwy, colour = cty)) + geom_point()
+as_legend <- as_bar + scale_colour_continuous(guide = guide_legend())
+
+as_bar + as_legend
+```
+
+---
+
+色條說明 `cty` 是連續的，也讓讀者在標示出來的值之間自行內插。
+圖例則暗示資料只有少數幾個離散組別，而那不是這筆資料的樣子。
+
+這裡請用預設值。這個例子要說的是導引可以被替換，而不是這樣替換是個好主意。
+
+---
+
+導引函式也是你修理擁擠座標軸的地方，因為軸就是導引，和其他導引沒有兩樣。
+
+```{r}
+#| label: guide-axis
+ggplot(mpg, aes(manufacturer, hwy)) +
+  geom_boxplot() +
+  scale_x_discrete(guide = guide_axis(angle = 45))
+```
+
+沒有這個導引，十五個廠牌名稱會疊在一起，一個也讀不出來。
+
+---
+
+每個導引函式都還帶著一長串引數。它們控制文字顏色、文字大小、字型、鍵的大小與間距。
+
+這些其實就是主題設定，只差沒叫這個名字。差別在於作用範圍。
+主題設定套用到圖上每一個導引，導引引數只套用到其中一個。
+
+第 17 章會談這些設定本身。這裡要記住的是：當你想改一個圖例、又不想動到其他圖例時，
+該往哪裡找。
+
+# 尺度轉換
+
+## 轉換非位置的美學
+
+轉換在位置尺度上最常見，`scale_x_log10()` 這類函式會把長尾壓縮起來。
+同一套機制在其他每一種美學上都能用。
+
+它的目的通常是視覺強調，而不是統計。轉換過的填色尺度，
+會把更多配色花在你真正關心的那一段範圍上。
+
+```{r}
+#| label: trans-fill
+linear <- ggplot(faithfuld, aes(waiting, eruptions)) +
+  geom_raster(aes(fill = density)) +
+  scale_x_continuous(NULL, NULL, expand = c(0, 0)) +
+  scale_y_continuous(NULL, NULL, expand = c(0, 0))
+rooted <- linear + scale_fill_continuous(trans = "sqrt")
+
+linear + rooted
+```
+
+---
+
+左圖幾乎整片都是深藍。兩個密度高峰實在比其他地方高太多，
+單靠它們就把配色亮的那一端用光了。
+
+平方根轉換把低值拉開。連接兩個高峰的那道脊線變得看得見，
+峰周圍低密度區域的形狀也跟著顯現。
+
+沒有任何資料被篩掉，資料本身也沒有被重新縮放。改變的只是顏色與值之間的對應。
+
+---
+
+轉換也可能改變一種美學對讀者*意味著*什麼。
+
+```{r}
+#| label: trans-size
+set.seed(14)
+towns <- data.frame(x = runif(20), y = runif(20), z = sample(20))
+
+weight <- ggplot(towns, aes(x, y, size = z)) + geom_point()
+distance <- weight + scale_size(trans = "reverse")
+
+weight + distance
+```
+
+---
+
+左圖裡，點大表示 `z` 大。讀者會把大小讀成重要性、質量或計數。
+
+右圖的映射被反轉，所以點大表示 `z` 小。這時大小讀起來變成「近」。
+整張圖看起來像是遠近不同的物體，而 `z` 讀起來就像每個物體有多遠。
+
+同一筆資料、同一種美學，詮釋卻相反。一個單字的引數就能換掉整個故事，
+所以請有意識地選。
+
+---
+
+**版本上的注意事項**
+
+在 `ggplot2` 3.4 裡，這個引數拼作 `trans`，這也是投影片採用的寫法。
+
+從 `ggplot2` 3.5 起，它改拼作 `transform`，`trans` 仍可用但已被標為棄用。
+如果你用的是比較新的版本而看到棄用警告，把那個字換掉就好，其他都不必動。
+
+## 練習
+
+1.  把 `cty` 顏色尺度的預設色條換成 `guide_coloursteps()`。
+    這個導引要講得通，尺度必須滿足什麼條件？換完之後這張圖還讀得對嗎？
+
+2.  在廠牌盒鬚圖上，用 `guide_axis(n.dodge = 2)` 取代 `angle = 45`。
+    投影片上你會用哪一版？印成報告又會用哪一版？請給理由。
+
+3.  在一張有圖例的圖上，把顏色尺度設成 `guide = "none"`。圖例不見了，
+    但有個東西留了下來。是什麼？為什麼那是特色而不是錯誤？
+
+---
+
+4.  把 `faithfuld` 光柵圖的填色尺度改成 `trans = "log10"`，而不是 `"sqrt"`。
+    比較這三個版本。每一個版本各把配色花在圖的哪些區域？
+
+5.  把 `trans = "reverse"` 套用到 `colour` 尺度而不是 `size` 尺度。
+    這次反轉對意義的改變，有像在大小上那麼強烈嗎？說明為什麼。
+
+6.  把 `cyl` 映射到 `size`，再加上 `scale_size(trans = "sqrt")`。
+    `scale_size()` 預設映射的是面積，不是半徑。既然如此，
+    多出來的這個平方根對每個點的半徑做了什麼？
+
+# 圖例的合併與分裂
+
+## 圖例為什麼不是一對一
+
+位置尺度和軸對得很整齊。一個 x 尺度，一根 x 軸，每次都是。
+
+非位置尺度和圖例之間就鬆得多。一個圖例可以由好幾個圖層組裝起來，
+而一種美學偶爾也需要不只一個圖例。
+
+`ggplot2` 的目標是用最少的圖例。當同一個變數被映射到兩種不同美學時，它會把它們合成一個。
+
+```{r}
+#| label: toy-data
+toy <- data.frame(const = 1, up = 1:4, txt = letters[1:4])
+```
+
+---
+
+```{r}
+#| label: merging
+base <- ggplot(toy, aes(const, up)) + scale_x_continuous(NULL, breaks = NULL)
+
+by_colour <- base + geom_point(aes(colour = txt))
+by_shape <- base + geom_point(aes(shape = txt))
+by_both <- base + geom_point(aes(shape = txt, colour = txt))
+
+by_colour | by_shape | by_both
+```
+
+---
+
+第三張圖有兩個尺度，卻只有一個圖例。看它的鍵。每一個都是一個特定形狀的彩色點，
+所以同時報告了兩種美學。
+
+這才是對的答案。兩個都列著同樣四個字母的圖例會浪費版面，
+還會引誘讀者去找一個根本不存在的差別。
+
+## 合併失敗的時候
+
+尺度的 `name` 一致時，合併才會發生。名稱一旦不同，`ggplot2` 就判定這兩種美學
+在講不同的事，於是分開畫。
+
+```{r}
+#| label: merge-names
+both <- ggplot(toy, aes(const, up)) +
+  geom_point(aes(shape = txt, colour = txt)) +
+  scale_x_continuous(NULL, breaks = NULL)
+
+split <- both + labs(shape = "分開的圖例")
+merged <- both + labs(shape = "組別", colour = "組別")
+
+split + merged
+```
+
+---
+
+左圖只改了形狀尺度的名字，圖例立刻就裂開了。
+
+所以實務上的規則很短。如果你要替一個合併圖例裡的某個尺度改名，就把它們全部改成
+一模一樣的字串。`labs()` 讓這件事很好做，因為兩個名字寫在同一行裡。
+
+很多人在 `scale_colour_brewer()` 裡設了顏色尺度的標題、卻忘了形狀尺度，就栽在這裡。
+
+---
+
+**強制開啟或關閉圖例**
+
+一個沒有映射任何美學的圖層，正常來說不會產生圖例項目。
+`show.legend` 引數可以往兩個方向推翻這個行為。
+
+```{r}
+#| label: show-legend
+quiet <- ggplot(toy, aes(up, up)) +
+  geom_point(size = 4, colour = "grey20") +
+  geom_point(aes(colour = txt), size = 2)
+forced <- ggplot(toy, aes(up, up)) +
+  geom_point(size = 4, colour = "grey20", show.legend = TRUE) +
+  geom_point(aes(colour = txt), size = 2)
+
+quiet + forced
+```
+
+---
+
+灰色那一層的顏色是固定值，所以左圖裡它不進圖例。右圖的
+`show.legend = TRUE` 把它放了進去，於是每個鍵都顯示出彩色點底下的那圈灰暈。
+
+右邊這一版對「實際畫了什麼」比較誠實。左邊這一版比較清爽。兩者都可能是正確的選擇。
+
+`show.legend = FALSE` 是比較常用的方向。把它用在註解圖層、標籤圖層，
+以及那些放進圖例只會添亂的背景圖層上。
+
+## 分裂圖例
+
+分裂是相反的問題。你只有一種美學，卻想要兩個互不相干的尺度。
+
+`ggplot2` 不允許這件事。「一種美學一個尺度」這條規則是寫進繪圖組裝流程裡的，
+它存在是因為一張圖裡有兩個顏色尺度通常是個錯誤。
+
+**ggnewscale** 套件繞開了這個限制。`new_scale_colour()` 會關掉目前的顏色尺度、
+開一個新的。寫在它前面的屬於第一個尺度，寫在它後面的屬於第二個。
+
+---
+
+```{r}
+#| label: ggnewscale-base
+years <- ggplot(mpg, aes(displ, hwy)) +
+  geom_point(aes(colour = factor(year)), size = 5) +
+  scale_colour_brewer("年份", type = "qual", palette = 5)
+
+years
+```
+
+---
+
+```{r}
+#| label: ggnewscale
+years +
+  ggnewscale::new_scale_colour() +
+  geom_point(aes(colour = cyl == 4), size = 1) +
+  scale_colour_manual("四汽缸", values = c("grey60", "black"))
+```
+
+---
+
+兩個顏色尺度、兩個圖例，而讀者現在得同時記住兩套顏色代碼。
+
+這裡行得通，只是因為兩個尺度在視覺上被大小分開了。大點承載年份，
+小點承載汽缸數，沒有哪個鍵是模稜兩可的。
+
+在動用這招之前，先問問分面或另畫一張圖行不行。多數時候答案是行。
+
+# 圖例鍵符號
+
+## 鍵裡的那個符號
+
+圖例鍵裡畫的符號是由 geom 決定的。點圖層在鍵裡放點，線圖層放線段，
+盒鬚圖層放一個小盒鬚圖。
+
+這個預設通常是對的，因為鍵應該長得像它所解釋的那個東西。
+不對的時候，用 `key_glyph` 推翻它。
+
+```{r}
+#| label: key-glyph
+savings <- ggplot(economics, aes(date, psavert, colour = "儲蓄率"))
+
+default_key <- savings + geom_line()
+timeseries_key <- savings + geom_line(key_glyph = "timeseries")
+
+default_key + timeseries_key
+```
+
+---
+
+預設的鍵是一段平的水平線，它只告訴讀者這個圖層是線，再也沒有別的。
+
+`"timeseries"` 符號畫的是一小段起伏。它暗示這個圖層是一條隨時間變動的序列，
+在同樣的空間裡多給了一點資訊。
+
+也請注意圖例是怎麼冒出來的。`colour = "儲蓄率"` 映射的是一個常數字串，
+所以 `ggplot2` 建了一個只有一項的尺度。沒有分組變數可映射時，
+這是替圖層加標籤的常見技巧。
+
+---
+
+每一個符號背後都有一個畫圖函式，名字以 `draw_key_` 開頭。
+你傳進去的字串，就是這個前綴後面的那一段。
+
+所以 `key_glyph = "timeseries"` 呼叫的是 `draw_key_timeseries()`。
+你也可以直接傳那個函式本身、不加引號，這在你自己寫了一個的時候很有用。
+
+```{r}
+#| label: key-glyph-fn
+#| fig.height: 3.0
+ggplot(economics, aes(date, psavert, colour = "儲蓄率")) +
+  geom_line(key_glyph = draw_key_timeseries)
+```
+
+---
+
+執行 `apropos("^draw_key")` 可以列出 `ggplot2` 內建的那些。`draw_key_path()`、
+`draw_key_point()`、`draw_key_rect()` 與 `draw_key_boxplot()` 已能應付大多數需求。
+
+自己寫一個是做得到的，但很少有必要。一個畫鍵函式收下圖層的資料、繪圖參數與尺寸，
+回傳一個 grid grob。
+
+誠實的建議是：只有在預設值會誤導時才換符號。
+一個長得和圖不像的圖例，比一個樸素的圖例更糟。
+
+## 練習
+
+1.  在一張 `mpg` 散布圖上，把 `class` 映射到 `colour`、`drv` 映射到 `shape`。
+    你得到幾個圖例？現在把 `drv` 同時映射到兩者。用合併規則解釋這個變化。
+
+2.  拿一個已合併的顏色與形狀圖例，只用 `scale_colour_discrete("車型")` 改掉顏色尺度的名字。
+    先預測會發生什麼再執行，然後把圖修好讓圖例重新合併。
+
+3.  在一張上色的散布圖上疊 `geom_smooth(aes(colour = drv), show.legend = FALSE)`。
+    平滑線仍然用著那個顏色尺度。`show.legend = FALSE` 到底抑制了什麼？
+    又保留了什麼？
+
+---
+
+4.  照投影片建出 `ggnewscale` 的例子，再改用 `facet_wrap(~year)` 做出類似的效果。
+    哪一版更直接回答「四汽缸車在 1999 到 2008 之間有沒有進步」？
+
+5.  用 `fill = drv` 畫 `hwy` 對 `drv` 的盒鬚圖，先設 `key_glyph = "rect"`，
+    再設 `key_glyph = "point"`。哪一個會讓讀者誤解這個圖層畫的是什麼？
+
+6.  用 `economics_long` 搭配 `geom_line(aes(colour = variable))` 畫出多條序列，
+    比較預設的鍵與 `"timeseries"`。寫一句話說明符號裡多出來的細節在這裡值不值得那個空間。
+
+## 重點回顧
+
+-   尺度把資料空間映射到美學空間。導引把這個映射倒過來跑，讓讀者還原出資料值。
+    軸和圖例都是導引。
+
+-   `name`、`breaks` 與 `labels` 在每一種尺度上的意思都相同。
+    在軸和在圖例裡改變的只是外觀。
+
+-   每一種美學恰好有一個尺度。加上第二個就會取代第一個，
+    而只有在被取代的不是預設值時，`ggplot2` 才會出聲提醒。
+
+-   所有尺度都是連續、離散或分箱三者之一。類型決定 `limits` 的意思、
+    `breaks` 的行為，以及尺度會要求哪一種導引。
+
+-   設定 `limits` 會移除資料。`oob` 決定被移除的值會怎樣，
+    而當你真正想做的是縮放時，該用的是 `coord_cartesian()`。
+
+-   當兩種美學以相同的 `name` 承載同一個變數時，圖例會合併。
+    改掉其中一個尺度的名字，圖例就裂開。
 
 ## 版權聲明
 
--   **版權聲明。** 本教材改編自 [**ggplot2: Elegant Graphics for Data Analysis (3e)**](https://ggplot2-book.org/scales-guides.html)。所有權利均由原作者與出版者保留。
+-   **出處。** 本投影片依循 [**ggplot2: Elegant Graphics for Data Analysis (3e)**](https://ggplot2-book.org/scales-guides.html)
+    （作者為 Hadley Wickham、Danielle Navarro 與 Thomas Lin Pedersen）的架構與教學順序。
+    其中的說明、範例與練習題均為本課程重新撰寫，若有錯誤，責任在我，不在原書。
 
--   **僅供非商業用途。** 本教材嚴格限定用於教育目的，不得用於商業獲利。
+-   **版權。** 原著的一切權利均由其作者與出版者保留。也鼓勵同學直接閱讀原書，
+    該書在網路上可免費取得。
 
--   **適當標註出處。** 任何對本教材的重製、散布或使用，都必須適當標註原始出處。
+-   **僅供非商業用途。** 本教材僅供教學使用，不得用於商業獲利。
 
+-   **標註出處。** 任何重製或散布，都必須同時標註原書與本課程。

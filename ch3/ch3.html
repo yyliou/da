@@ -6,11 +6,11 @@
 <script src="ch3_files/libs/quarto-html/tippy.umd.min.js"></script>
 <link href="ch3_files/libs/quarto-html/tippy.css" rel="stylesheet">
 <link href="ch3_files/libs/quarto-html/light-border.css" rel="stylesheet">
-<link href="ch3_files/libs/quarto-html/quarto-syntax-highlighting-15634bcf2e68342d4ad2dfa704d543f6.css" rel="stylesheet" id="quarto-text-highlighting-styles"><meta charset="utf-8">
-  <meta name="generator" content="quarto-1.9.38">
+<link href="ch3_files/libs/quarto-html/quarto-syntax-highlighting-37eea08aefeeee20ff55810ff984fec1.css" rel="stylesheet" id="quarto-text-highlighting-styles"><meta charset="utf-8">
+  <meta name="generator" content="quarto-1.7.32">
 
   <meta name="author" content="Yu-You Liou">
-  <meta name="dcterms.date" content="2026-08-03">
+  <meta name="dcterms.date" content="2026-09-20">
   <title>Data Analysis</title>
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -18,9 +18,6 @@
   <link rel="stylesheet" href="ch3_files/libs/revealjs/dist/reset.css">
   <link rel="stylesheet" href="ch3_files/libs/revealjs/dist/reveal.css">
   <style>
-    /* Default styles provided by pandoc.
-    ** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
-    */
     code{white-space: pre-wrap;}
     span.smallcaps{font-variant: small-caps;}
     div.columns{display: flex; gap: min(4vw, 1.5em);}
@@ -99,7 +96,7 @@
     code span.vs { color: #20794d; } /* VerbatimString */
     code span.wa { color: #5e5e5e; font-style: italic; } /* Warning */
   </style>
-  <link rel="stylesheet" href="ch3_files/libs/revealjs/dist/theme/quarto-2abc1c5b7b5c7eecd6137558e106e4c3.css">
+  <link rel="stylesheet" href="ch3_files/libs/revealjs/dist/theme/quarto-816793a8a4a837d14f6ea458e2f1c5cb.css">
   <link href="ch3_files/libs/revealjs/plugin/quarto-line-highlight/line-highlight.css" rel="stylesheet">
   <link href="ch3_files/libs/revealjs/plugin/reveal-menu/menu.css" rel="stylesheet">
   <link href="ch3_files/libs/revealjs/plugin/reveal-menu/quarto-menu.css" rel="stylesheet">
@@ -211,96 +208,321 @@ Yu-You Liou
     </div>
 </div>
 
-  <p class="date">2026-08-03</p>
+  <p class="date">2026-09-20</p>
 </section>
+<section>
+<section id="individual-geoms" class="title-slide slide level1 center">
+<h1>Individual geoms</h1>
+
+</section>
+<section id="what-this-chapter-is-for" class="slide level2">
+<h2>What this chapter is for</h2>
+<p>Chapter 2 gave you recipes. This chapter takes the recipes apart.</p>
+<p>A geom is the part of a plot that decides what one row of data becomes on the page. The same numbers can turn into a dot, a letter, a bar, a rectangle or a corner of a shape. Nothing else in the call has to change.</p>
+<p>There are about a dozen geoms you will use constantly. Learn what each one does to a single row and you can predict what any layer will draw before you run it.</p>
+</section>
+<section class="slide level2">
+
+<p>These are also the parts that more elaborate layers are built from. A boxplot is rectangles plus lines plus points. A smoother is a line plus a shaded band. Once the basic geoms are familiar, the complicated ones stop being mysterious.</p>
+<p>The book chapter this follows is short and still being written. These slides give every geom in it a worked example, because the difference between <code>geom_line()</code> and <code>geom_path()</code> is not something you can learn from a sentence.</p>
+</section>
+<section id="what-the-basic-geoms-have-in-common" class="slide level2">
+<h2>What the basic geoms have in common</h2>
+<ul>
+<li><p>Every one of them is two dimensional. They need an <code>x</code> and a <code>y</code>, and they will refuse to draw without both.</p></li>
+<li><p>Every one of them understands <code>colour</code>, which sets the ink used for points, text and outlines.</p></li>
+<li><p>The geoms that fill a region understand <code>fill</code> as well. That is <code>bar</code>, <code>col</code>, <code>area</code>, <code>tile</code>, <code>rect</code>, <code>raster</code> and <code>polygon</code>.</p></li>
+<li><p>Lines and outlines are made thicker with <code>linewidth</code>. Older code uses <code>size</code> for this and still runs, but <code>size</code> now means point and text size only.</p></li>
+</ul>
+</section>
+<section class="slide level2">
+
+<p>Most of these geoms have a plot named after them. Use <code>geom_point()</code> on its own and you have drawn a scatterplot. Use <code>geom_line()</code> on its own and you have drawn a line chart.</p>
+<p>That naming is a convenience, not a rule. A plot with three layers has no single name, and it is still a perfectly good plot.</p>
+</section></section>
 <section>
 <section id="basic-plot-types" class="title-slide slide level1 center">
 <h1>Basic plot types</h1>
 
 </section>
-<section id="basic-plot-types-1" class="slide level2">
-<h2>Basic plot types</h2>
-<p>These geoms are the fundamental building blocks of <code>ggplot2</code>. They are useful in their own right, but are also used to construct more complex geoms. Most of these geoms are associated with a named plot: when that geom is used by itself in a plot, that plot has a special name.</p>
-<p>Each of these geoms is two dimensional and requires both <code>x</code> and <code>y</code> aesthetics. All of them understand <code>colour</code> (or <code>color</code>) and <code>size</code> aesthetics, and the filled geoms (bar, tile and polygon) also understand <code>fill</code>.</p>
-</section>
-<section class="slide level2">
-
-<ul>
-<li><p><code>geom_area()</code> draws an <strong>area plot</strong>, which is a line plot filled to the y-axis (filled lines). Multiple groups will be stacked on top of each other.</p></li>
-<li><p><code>geom_bar(stat = "identity")</code> makes a <strong>bar chart</strong>. We need <code>stat = "identity"</code> because the default stat automatically counts values (so is essentially a 1d geom, see §5.4). The identity stat leaves the data unchanged. Multiple bars in the same location will be stacked on top of one another.</p></li>
-<li><p><code>geom_line()</code> makes a <strong>line plot</strong>. The group aesthetic determines which observations are connected; see Chapter 4 for more detail. <code>geom_line()</code> connects points from left to right; <code>geom_path()</code> is similar but connects points in the order they appear in the data. Both <code>geom_line()</code> and <code>geom_path()</code> also understand the aesthetic linetype, which maps a categorical variable to solid, dotted and dashed lines.</p></li>
-<li><p><code>geom_point()</code> produces a <strong>scatterplot</strong>. <code>geom_point()</code> also understands the shape aesthetic.</p></li>
-</ul>
-</section>
-<section class="slide level2">
-
-<ul>
-<li><p><code>geom_polygon()</code> draws <strong>polygons</strong>, which are filled paths. Each vertex of the polygon requires a separate row in the data. It is often useful to merge a data frame of polygon coordinates with the data just prior to plotting. Chapter 6 illustrates this concept in more detail for map data.</p></li>
-<li><p><code>geom_rect()</code>, <code>geom_tile()</code> and <code>geom_raster()</code> draw rectangles. <code>geom_rect()</code> is parameterised by the four corners of the rectangle, <code>xmin</code>, <code>ymin</code>, <code>xmax</code> and <code>ymax</code>. <code>geom_tile()</code> is exactly the same, but parameterised by the center of the rect and its size, <code>x</code>, <code>y</code>, width and height. <code>geom_raster()</code> is a fast special case of geom_tile() used when all the tiles are the same size.</p></li>
-<li><p><code>geom_text()</code> adds text to a plot. It requires a <code>label</code> aesthetic that provides the text to display, and has a number of parameters (<code>angle</code>, <code>family</code>, <code>fontface</code>, <code>hjust</code> and <code>vjust</code>) that control the appearance of the text.</p></li>
-</ul>
-</section>
-<section class="slide level2">
-
-<p><strong>Prepare the data</strong></p>
+<section id="one-data-set-for-all-the-examples" class="slide level2">
+<h2>One data set for all the examples</h2>
+<p>Three points are enough to show what each geom does, and small enough that you can check the picture against the numbers by eye.</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb1-1"><a href=""></a><span class="fu">library</span>(ggplot2)</span>
-<span id="cb1-2"><a href=""></a><span class="fu">library</span>(patchwork)</span>
-<span id="cb1-3"><a href=""></a>df <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(</span>
-<span id="cb1-4"><a href=""></a>  <span class="at">x =</span> <span class="fu">c</span>(<span class="dv">3</span>, <span class="dv">1</span>, <span class="dv">5</span>), </span>
-<span id="cb1-5"><a href=""></a>  <span class="at">y =</span> <span class="fu">c</span>(<span class="dv">2</span>, <span class="dv">4</span>, <span class="dv">6</span>), </span>
-<span id="cb1-6"><a href=""></a>  <span class="at">label =</span> <span class="fu">c</span>(<span class="st">"a"</span>,<span class="st">"b"</span>,<span class="st">"c"</span>)</span>
-<span id="cb1-7"><a href=""></a>)</span>
-<span id="cb1-8"><a href=""></a>p <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(df, <span class="fu">aes</span>(x, y, <span class="at">label =</span> label)) <span class="sc">+</span> </span>
-<span id="cb1-9"><a href=""></a>  <span class="fu">labs</span>(<span class="at">x =</span> <span class="cn">NULL</span>, <span class="at">y =</span> <span class="cn">NULL</span>) <span class="sc">+</span> <span class="co"># Hide axis label</span></span>
-<span id="cb1-10"><a href=""></a>  <span class="fu">theme</span>(<span class="at">plot.title =</span> <span class="fu">element_text</span>(<span class="at">size =</span> <span class="dv">12</span>)) <span class="co"># Shrink plot title</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="sourceCode cell-code" id="cb1"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb1-1"><a href=""></a>df <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(</span>
+<span id="cb1-2"><a href=""></a>  <span class="at">x =</span> <span class="fu">c</span>(<span class="dv">3</span>, <span class="dv">1</span>, <span class="dv">5</span>),</span>
+<span id="cb1-3"><a href=""></a>  <span class="at">y =</span> <span class="fu">c</span>(<span class="dv">2</span>, <span class="dv">4</span>, <span class="dv">6</span>),</span>
+<span id="cb1-4"><a href=""></a>  <span class="at">label =</span> <span class="fu">c</span>(<span class="st">"a"</span>, <span class="st">"b"</span>, <span class="st">"c"</span>)</span>
+<span id="cb1-5"><a href=""></a>)</span>
+<span id="cb1-6"><a href=""></a>base_plot <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(df, <span class="fu">aes</span>(x, y, <span class="at">label =</span> label)) <span class="sc">+</span></span>
+<span id="cb1-7"><a href=""></a>  <span class="fu">labs</span>(<span class="at">x =</span> <span class="cn">NULL</span>, <span class="at">y =</span> <span class="cn">NULL</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 </div>
+<p>Note the row order. <code>x</code> runs 3, 1, 5 rather than 1, 3, 5. Two of the geoms below care about that, and the rest do not.</p>
 </section>
-<section class="slide level2">
-
+<section id="points" class="slide level2">
+<h2>Points</h2>
+<p><code>geom_point()</code> draws one dot per row at the position you mapped. On its own it is a scatterplot.</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb2"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb2-1"><a href=""></a>p1 <span class="ot">&lt;-</span> p <span class="sc">+</span> <span class="fu">geom_point</span>() <span class="sc">+</span> <span class="fu">ggtitle</span>(<span class="st">"point"</span>)</span>
-<span id="cb2-2"><a href=""></a>p2 <span class="ot">&lt;-</span> p <span class="sc">+</span> <span class="fu">geom_text</span>() <span class="sc">+</span> <span class="fu">ggtitle</span>(<span class="st">"text"</span>)</span>
-<span id="cb2-3"><a href=""></a>p3 <span class="ot">&lt;-</span> p <span class="sc">+</span> <span class="fu">geom_bar</span>(<span class="at">stat =</span> <span class="st">"identity"</span>, <span class="at">fill =</span> <span class="st">"skyblue"</span>) <span class="sc">+</span> <span class="fu">ggtitle</span>(<span class="st">"bar"</span>)</span>
-<span id="cb2-4"><a href=""></a>p4 <span class="ot">&lt;-</span> p <span class="sc">+</span> <span class="fu">geom_tile</span>(<span class="at">width =</span> <span class="fl">0.5</span>, <span class="at">height =</span> <span class="fl">0.5</span>, <span class="at">fill =</span> <span class="st">"orange"</span>) <span class="sc">+</span> <span class="fu">ggtitle</span>(<span class="st">"tile"</span>)</span>
-<span id="cb2-5"><a href=""></a>(p1 <span class="sc">|</span> p2 <span class="sc">|</span> p3 <span class="sc">|</span> p4)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="sourceCode cell-code" id="cb2"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb2-1"><a href=""></a>base_plot <span class="sc">+</span> <span class="fu">geom_point</span>(<span class="at">size =</span> <span class="dv">4</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch3_files/figure-revealjs/unnamed-chunk-2-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:80.0%"></section>
+<img data-src="ch3_files/figure-revealjs/point-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
 <section class="slide level2">
 
+<p>Points also understand <code>shape</code>, which takes a categorical variable. Use it when the plot may be printed in black and white, or when colour is already spoken for.</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb3"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb3-1"><a href=""></a>p5 <span class="ot">&lt;-</span> p <span class="sc">+</span> <span class="fu">geom_line</span>() <span class="sc">+</span> <span class="fu">ggtitle</span>(<span class="st">"line"</span>)</span>
-<span id="cb3-2"><a href=""></a>p6 <span class="ot">&lt;-</span> p <span class="sc">+</span> <span class="fu">geom_area</span>() <span class="sc">+</span> <span class="fu">ggtitle</span>(<span class="st">"area"</span>)</span>
-<span id="cb3-3"><a href=""></a>p7 <span class="ot">&lt;-</span> p <span class="sc">+</span> <span class="fu">geom_path</span>() <span class="sc">+</span> <span class="fu">ggtitle</span>(<span class="st">"path"</span>)</span>
-<span id="cb3-4"><a href=""></a>p8 <span class="ot">&lt;-</span> p <span class="sc">+</span> <span class="fu">geom_polygon</span>() <span class="sc">+</span> <span class="fu">ggtitle</span>(<span class="st">"polygon"</span>)</span>
-<span id="cb3-5"><a href=""></a>(p5 <span class="sc">|</span> p6 <span class="sc">|</span> p7 <span class="sc">|</span> p8)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="sourceCode cell-code" id="cb3"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb3-1"><a href=""></a>base_plot <span class="sc">+</span> <span class="fu">geom_point</span>(<span class="fu">aes</span>(<span class="at">shape =</span> label, <span class="at">colour =</span> label), <span class="at">size =</span> <span class="dv">5</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch3_files/figure-revealjs/unnamed-chunk-3-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:80.0%"></section>
+<img data-src="ch3_files/figure-revealjs/point-shape-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
+<section id="text" class="slide level2">
+<h2>Text</h2>
+<p><code>geom_text()</code> prints the value of the <code>label</code> aesthetic at each position. It is the only basic geom that requires a third aesthetic.</p>
+<div class="cell" data-layout-align="center">
+<div class="sourceCode cell-code" id="cb4"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb4-1"><a href=""></a>plain <span class="ot">&lt;-</span> base_plot <span class="sc">+</span> <span class="fu">geom_text</span>(<span class="at">size =</span> <span class="dv">6</span>)</span>
+<span id="cb4-2"><a href=""></a>styled <span class="ot">&lt;-</span> base_plot <span class="sc">+</span></span>
+<span id="cb4-3"><a href=""></a>  <span class="fu">geom_text</span>(<span class="at">size =</span> <span class="dv">6</span>, <span class="at">hjust =</span> <span class="dv">0</span>, <span class="at">vjust =</span> <span class="dv">0</span>, <span class="at">angle =</span> <span class="dv">20</span>, <span class="at">fontface =</span> <span class="st">"bold"</span>)</span>
+<span id="cb4-4"><a href=""></a>plain <span class="sc">|</span> styled</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+
+</div>
+<img data-src="ch3_files/figure-revealjs/text-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
+<section class="slide level2">
+
+<p><code>hjust</code> and <code>vjust</code> move the text relative to the point, from 0 to 1. <code>angle</code> rotates it and <code>family</code> picks the typeface.</p>
+<p>You will reach for these as soon as labels start colliding. Text is the one layer where <code>ggplot2</code> cannot rescue you automatically, because it has no way of knowing which label matters most.</p>
+</section>
+<section id="bars" class="slide level2">
+<h2>Bars</h2>
+<p><code>geom_bar()</code> counts rows. It is a one dimensional geom, so it takes <code>x</code> alone and works out the height itself. Chapter 5 explains where that height comes from.</p>
+<div class="cell" data-layout-align="center">
+<div class="sourceCode cell-code" id="cb5"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb5-1"><a href=""></a>counted <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(df, <span class="fu">aes</span>(x)) <span class="sc">+</span> <span class="fu">geom_bar</span>()</span>
+<span id="cb5-2"><a href=""></a>given <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(df, <span class="fu">aes</span>(x, y)) <span class="sc">+</span> <span class="fu">geom_bar</span>(<span class="at">stat =</span> <span class="st">"identity"</span>)</span>
+<span id="cb5-3"><a href=""></a>counted <span class="sc">|</span> given</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+
+</div>
+<img data-src="ch3_files/figure-revealjs/bar-count-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
+<section class="slide level2">
+
+<p>The left plot answers “how many rows sit at each <code>x</code>”. The right plot answers “what number did you give me for each <code>x</code>”. These are different questions, and mixing them up is the most common bar chart mistake.</p>
+<p><code>stat = "identity"</code> is how you say “the height is already in the data, leave it alone”. <code>geom_col()</code> is the same thing with a shorter name.</p>
+<div class="cell" data-layout-align="center">
+<div class="sourceCode cell-code" id="cb6"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb6-1"><a href=""></a><span class="fu">ggplot</span>(df, <span class="fu">aes</span>(x, y)) <span class="sc">+</span> <span class="fu">geom_col</span>(<span class="at">fill =</span> <span class="st">"steelblue"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+
+</div>
+<img data-src="ch3_files/figure-revealjs/col-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
+<section class="slide level2">
+
+<p>Bars that land on the same <code>x</code> are stacked on top of one another. That is worth remembering, because a stack of bars is a total, and a total is only meaningful if adding the pieces makes sense.</p>
+<div class="cell" data-layout-align="center">
+<div class="sourceCode cell-code" id="cb7"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb7-1"><a href=""></a>stacked <span class="ot">&lt;-</span> <span class="fu">rbind</span>(df, <span class="fu">data.frame</span>(<span class="at">x =</span> <span class="fu">c</span>(<span class="dv">3</span>, <span class="dv">1</span>, <span class="dv">5</span>), <span class="at">y =</span> <span class="dv">1</span>, <span class="at">label =</span> <span class="st">"d"</span>))</span>
+<span id="cb7-2"><a href=""></a><span class="fu">ggplot</span>(stacked, <span class="fu">aes</span>(x, y, <span class="at">fill =</span> label)) <span class="sc">+</span> <span class="fu">geom_col</span>()</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+
+</div>
+<img data-src="ch3_files/figure-revealjs/bar-stack-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
+<section id="rectangles-tiles" class="slide level2">
+<h2>Rectangles: tiles</h2>
+<p>Three geoms draw rectangles. They differ only in how you describe the rectangle.</p>
+<p><code>geom_tile()</code> takes the centre of the rectangle plus its <code>width</code> and <code>height</code>. Use it when your data is already one row per cell.</p>
+<div class="cell" data-layout-align="center">
+<div class="sourceCode cell-code" id="cb8"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb8-1"><a href=""></a>base_plot <span class="sc">+</span> <span class="fu">geom_tile</span>(<span class="fu">aes</span>(<span class="at">fill =</span> label), <span class="at">width =</span> <span class="dv">1</span>, <span class="at">height =</span> <span class="dv">1</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+
+</div>
+<img data-src="ch3_files/figure-revealjs/tile-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
+<section id="rectangles-corners" class="slide level2">
+<h2>Rectangles: corners</h2>
+<p><code>geom_rect()</code> takes the four edges, <code>xmin</code>, <code>xmax</code>, <code>ymin</code> and <code>ymax</code>. Use it when the rectangle is a region rather than a cell, such as a date range you want to shade.</p>
+<div class="cell" data-layout-align="center">
+<div class="sourceCode cell-code" id="cb9"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb9-1"><a href=""></a>bars <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(</span>
+<span id="cb9-2"><a href=""></a>  <span class="at">xmin =</span> <span class="fu">c</span>(<span class="dv">0</span>, <span class="dv">1</span>, <span class="dv">2</span>), <span class="at">xmax =</span> <span class="fu">c</span>(<span class="fl">0.8</span>, <span class="fl">1.8</span>, <span class="fl">2.8</span>),</span>
+<span id="cb9-3"><a href=""></a>  <span class="at">ymin =</span> <span class="dv">0</span>, <span class="at">ymax =</span> <span class="fu">c</span>(<span class="dv">2</span>, <span class="dv">4</span>, <span class="dv">6</span>)</span>
+<span id="cb9-4"><a href=""></a>)</span>
+<span id="cb9-5"><a href=""></a><span class="fu">ggplot</span>(bars, <span class="fu">aes</span>(<span class="at">xmin =</span> xmin, <span class="at">xmax =</span> xmax, <span class="at">ymin =</span> ymin, <span class="at">ymax =</span> ymax)) <span class="sc">+</span></span>
+<span id="cb9-6"><a href=""></a>  <span class="fu">geom_rect</span>()</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+
+</div>
+<img data-src="ch3_files/figure-revealjs/rect-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
+<section id="rectangles-rasters" class="slide level2">
+<h2>Rectangles: rasters</h2>
+<p><code>geom_raster()</code> is <code>geom_tile()</code> for the case where every rectangle is the same size and sits on a regular grid. It draws the same picture much faster, which matters once you have thousands of cells.</p>
+<div class="cell" data-layout-align="center">
+<div class="sourceCode cell-code" id="cb10"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb10-1"><a href=""></a>grid <span class="ot">&lt;-</span> <span class="fu">expand.grid</span>(<span class="at">x =</span> <span class="dv">1</span><span class="sc">:</span><span class="dv">40</span>, <span class="at">y =</span> <span class="dv">1</span><span class="sc">:</span><span class="dv">40</span>)</span>
+<span id="cb10-2"><a href=""></a>grid<span class="sc">$</span>z <span class="ot">&lt;-</span> <span class="fu">sin</span>(grid<span class="sc">$</span>x <span class="sc">/</span> <span class="dv">4</span>) <span class="sc">*</span> <span class="fu">cos</span>(grid<span class="sc">$</span>y <span class="sc">/</span> <span class="dv">4</span>)</span>
+<span id="cb10-3"><a href=""></a><span class="fu">ggplot</span>(grid, <span class="fu">aes</span>(x, y, <span class="at">fill =</span> z)) <span class="sc">+</span> <span class="fu">geom_raster</span>()</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+
+</div>
+<img data-src="ch3_files/figure-revealjs/raster-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
+<section class="slide level2">
+
+<p>A heatmap is the named plot here. Two categorical variables go on the axes, a count or a mean goes into <code>fill</code>, and the reader scans for dark cells.</p>
+<p>The choice between the three is practical, not aesthetic. Regular grid, use <code>geom_raster()</code>. Varying cell sizes, use <code>geom_tile()</code>. Arbitrary regions, use <code>geom_rect()</code>.</p>
+</section>
+<section id="lines" class="slide level2">
+<h2>Lines</h2>
+<p><code>geom_line()</code> connects the points from left to right. The result is a line chart, and it is the standard way to show a quantity moving through time.</p>
+<div class="cell" data-layout-align="center">
+<div class="sourceCode cell-code" id="cb11"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb11-1"><a href=""></a><span class="fu">ggplot</span>(economics, <span class="fu">aes</span>(date, unemploy)) <span class="sc">+</span> <span class="fu">geom_line</span>()</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+
+</div>
+<img data-src="ch3_files/figure-revealjs/line-economics-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
+<section id="lines-and-paths" class="slide level2">
+<h2>Lines and paths</h2>
+<p><code>geom_path()</code> connects the points in the order the rows appear in the data. With our three point data set, where <code>x</code> runs 3, 1, 5, the two geoms disagree.</p>
+<div class="cell" data-layout-align="center">
+<div class="sourceCode cell-code" id="cb12"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb12-1"><a href=""></a>sorted <span class="ot">&lt;-</span> base_plot <span class="sc">+</span> <span class="fu">geom_line</span>() <span class="sc">+</span> <span class="fu">ggtitle</span>(<span class="st">"geom_line()"</span>)</span>
+<span id="cb12-2"><a href=""></a>as_typed <span class="ot">&lt;-</span> base_plot <span class="sc">+</span> <span class="fu">geom_path</span>() <span class="sc">+</span> <span class="fu">ggtitle</span>(<span class="st">"geom_path()"</span>)</span>
+<span id="cb12-3"><a href=""></a>sorted <span class="sc">|</span> as_typed</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+
+</div>
+<img data-src="ch3_files/figure-revealjs/line-vs-path-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
+<section class="slide level2">
+
+<p><code>geom_line()</code> sorted the rows for you. <code>geom_path()</code> did not.</p>
+<p>Most of the time you want <code>geom_line()</code>, because time runs forwards and the sorting is free. You want <code>geom_path()</code> when the order in the data is itself the story, for example a trajectory that doubles back, or two variables tracked year by year.</p>
+<p>Which observations get joined is controlled by the <code>group</code> aesthetic. Chapter 4 works through the rules.</p>
+</section>
+<section class="slide level2">
+
+<p>Lines also understand <code>linetype</code>, which maps a categorical variable onto solid, dashed and dotted. It is the only channel that survives photocopying.</p>
+<div class="cell" data-layout-align="center">
+<div class="sourceCode cell-code" id="cb13"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb13-1"><a href=""></a><span class="fu">ggplot</span>(economics_long, <span class="fu">aes</span>(date, value01, <span class="at">linetype =</span> variable)) <span class="sc">+</span></span>
+<span id="cb13-2"><a href=""></a>  <span class="fu">geom_line</span>()</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+
+</div>
+<img data-src="ch3_files/figure-revealjs/linetype-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
+<section id="areas" class="slide level2">
+<h2>Areas</h2>
+<p><code>geom_area()</code> is a line plot filled down to the y axis. The fill does not add information. It adds weight, which is why area plots suit a single quantity that you want to look substantial.</p>
+<div class="cell" data-layout-align="center">
+<div class="sourceCode cell-code" id="cb14"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb14-1"><a href=""></a><span class="fu">ggplot</span>(economics, <span class="fu">aes</span>(date, unemploy)) <span class="sc">+</span></span>
+<span id="cb14-2"><a href=""></a>  <span class="fu">geom_area</span>(<span class="at">fill =</span> <span class="st">"grey70"</span>, <span class="at">colour =</span> <span class="st">"grey30"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+
+</div>
+<img data-src="ch3_files/figure-revealjs/area-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
+<section class="slide level2">
+
+<p>With more than one group the areas stack, exactly as bars do.</p>
+<div class="cell" data-layout-align="center">
+<div class="sourceCode cell-code" id="cb15"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb15-1"><a href=""></a><span class="fu">ggplot</span>(economics_long, <span class="fu">aes</span>(date, value01, <span class="at">fill =</span> variable)) <span class="sc">+</span></span>
+<span id="cb15-2"><a href=""></a>  <span class="fu">geom_area</span>()</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+
+</div>
+<img data-src="ch3_files/figure-revealjs/area-stack-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"><p>Read the top edge carefully. It is the sum of all five series, and only the bottom band starts from zero. Everything above it is measured off a moving floor.</p>
+</section>
+<section id="polygons" class="slide level2">
+<h2>Polygons</h2>
+<p><code>geom_polygon()</code> draws a filled path and closes it by joining the last point back to the first. Each corner needs its own row.</p>
+<div class="cell" data-layout-align="center">
+<div class="sourceCode cell-code" id="cb16"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb16-1"><a href=""></a>base_plot <span class="sc">+</span> <span class="fu">geom_polygon</span>(<span class="at">fill =</span> <span class="st">"grey60"</span>, <span class="at">colour =</span> <span class="st">"black"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+
+</div>
+<img data-src="ch3_files/figure-revealjs/polygon-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
+<section class="slide level2">
+
+<p>Polygons follow row order, just as paths do. Swap two rows and you get a different shape from the same coordinates.</p>
+<div class="cell" data-layout-align="center">
+<div class="sourceCode cell-code" id="cb17"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb17-1"><a href=""></a>square <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(<span class="at">x =</span> <span class="fu">c</span>(<span class="dv">0</span>, <span class="dv">0</span>, <span class="dv">1</span>, <span class="dv">1</span>), <span class="at">y =</span> <span class="fu">c</span>(<span class="dv">0</span>, <span class="dv">1</span>, <span class="dv">1</span>, <span class="dv">0</span>))</span>
+<span id="cb17-2"><a href=""></a>in_order <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(square, <span class="fu">aes</span>(x, y)) <span class="sc">+</span> <span class="fu">geom_polygon</span>()</span>
+<span id="cb17-3"><a href=""></a>swapped <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(square[<span class="fu">c</span>(<span class="dv">1</span>, <span class="dv">3</span>, <span class="dv">2</span>, <span class="dv">4</span>), ], <span class="fu">aes</span>(x, y)) <span class="sc">+</span> <span class="fu">geom_polygon</span>()</span>
+<span id="cb17-4"><a href=""></a>in_order <span class="sc">|</span> swapped</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+
+</div>
+<img data-src="ch3_files/figure-revealjs/polygon-order-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
+<section class="slide level2">
+
+<p>This is why polygon data is usually kept as a long table of corners with a group column, then merged with whatever you are shading it by. Map data is the big case, and Chapter 6 deals with it properly.</p>
+</section>
+<section id="choosing-a-geom" class="slide level2">
+<h2>Choosing a geom</h2>
+<table class="caption-top">
+<colgroup>
+<col style="width: 45%">
+<col style="width: 54%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>You want to show</th>
+<th>Geom</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>How two quantities relate</td>
+<td><code>geom_point()</code></td>
+</tr>
+<tr class="even">
+<td>A quantity over time</td>
+<td><code>geom_line()</code></td>
+</tr>
+<tr class="odd">
+<td>A trajectory through two variables</td>
+<td><code>geom_path()</code></td>
+</tr>
+<tr class="even">
+<td>A total, filled to the axis</td>
+<td><code>geom_area()</code></td>
+</tr>
+<tr class="odd">
+<td>A number per category, already computed</td>
+<td><code>geom_col()</code></td>
+</tr>
+<tr class="even">
+<td>How many rows per category</td>
+<td><code>geom_bar()</code></td>
+</tr>
+<tr class="odd">
+<td>A value per cell of a grid</td>
+<td><code>geom_tile()</code> or <code>geom_raster()</code></td>
+</tr>
+<tr class="even">
+<td>A region of the plot</td>
+<td><code>geom_rect()</code></td>
+</tr>
+<tr class="odd">
+<td>A shape or a map outline</td>
+<td><code>geom_polygon()</code></td>
+</tr>
+<tr class="even">
+<td>The values themselves</td>
+<td><code>geom_text()</code></td>
+</tr>
+</tbody>
+</table>
+</section>
 <section id="exercises" class="slide level2">
 <h2>Exercises</h2>
 <ol type="1">
-<li>What geoms would you use to draw each of the following named plots?</li>
+<li><p>Plot <code>psavert</code> against <code>date</code> from <code>economics</code>, once with <code>geom_line()</code> and once with <code>geom_point()</code>. Which version makes the change after 2005 easier to see, and what does the other version show that it hides?</p></li>
+<li><p>Shuffle the rows with <code>economics[sample(nrow(economics)), ]</code> and draw <code>unemploy</code> against <code>date</code> using <code>geom_line()</code> and then <code>geom_path()</code>. Only one picture changes. Explain in a sentence why.</p></li>
+<li><p>Count the cars in each <code>class</code> of <code>mpg</code> two ways. First with <code>geom_bar()</code> and no <code>y</code>. Then compute the counts yourself with <code>table()</code> and draw them with <code>geom_col()</code>. Confirm the two plots agree, and say which one you would rather hand to someone else.</p></li>
+<li><p>Cross-tabulate <code>class</code> and <code>drv</code> in <code>mpg</code> and draw the counts as a heatmap with <code>geom_tile()</code>. Some combinations never occur. Does your plot distinguish “no such car” from “zero cars”, and should it?</p></li>
 </ol>
+</section>
+<section class="slide level2">
+
+<ol start="5" type="1">
+<li><p>Draw the stacked area plot of <code>economics_long</code> from these slides. Pick one date and read off the height of the top edge. What quantity is that number, and would you put it in a report?</p></li>
+<li><p>Draw <code>unemploy</code> against <code>date</code> from <code>economics</code> and shade the years 2008 to 2010 with a single <code>geom_rect()</code> layer in grey. Get the shading to sit behind the line. Which layer has to be added first, and why?</p></li>
+<li><p>Add <code>geom_text(aes(label = class))</code> to a scatterplot of <code>displ</code> against <code>hwy</code> in <code>mpg</code>. The result is unreadable. Name two changes that would make it useful, and try one of them.</p></li>
+</ol>
+</section>
+<section id="recap" class="slide level2">
+<h2>Recap</h2>
 <ul>
-<li><p>Scatterplot</p></li>
-<li><p>Line chart</p></li>
-<li><p>Histogram</p></li>
-<li><p>Bar chart</p></li>
-<li><p>Pie chart</p></li>
+<li><p>The geom decides what one row of data becomes. Everything else in the call stays the same.</p></li>
+<li><p><code>geom_bar()</code> counts rows for you. <code>geom_col()</code> and <code>stat = "identity"</code> draw the numbers you supplied. Know which one you are asking for.</p></li>
+<li><p><code>geom_line()</code> sorts by <code>x</code>, <code>geom_path()</code> follows row order, and <code>geom_polygon()</code> follows row order and then closes the shape.</p></li>
+<li><p>Rectangles come in three flavours. Centres for <code>geom_tile()</code>, corners for <code>geom_rect()</code>, regular grids for <code>geom_raster()</code>.</p></li>
+<li><p>Bars and areas stack when they overlap, so the top edge is a total. Check that the total is worth reading before you draw it.</p></li>
+<li><p><code>colour</code> is ink, <code>fill</code> is interior, <code>linewidth</code> is thickness. <code>size</code> now belongs to points and text.</p></li>
 </ul>
-<ol start="2" type="1">
-<li><p>What’s the difference between <code>geom_path()</code> and <code>geom_polygon()</code>? What’s the difference between <code>geom_path()</code> and <code>geom_line()</code>?</p></li>
-<li><p>What low-level geoms are used to draw <code>geom_smooth()</code>? What about <code>geom_boxplot()</code> and <code>geom_violin()</code>?</p></li>
-</ol>
 </section>
 <section id="acknowledgement" class="slide level2">
 <h2>Acknowledgement</h2>
 <ul>
-<li><p><strong>Copyright notice.</strong> These teaching materials have been adapted from <a href="https://ggplot2-book.org/getting-started.html"><strong>ggplot2: Elegant Graphics for Data Analysis (3e)</strong></a>. All rights are reserved by the original authors and publishers.</p></li>
-<li><p><strong>Non-commercial use only.</strong> These materials are strictly intended for educational purposes and must not be used for commercial gain or profit.</p></li>
-<li><p><strong>Proper attribution.</strong> Any reproduction, distribution, or use of these materials must provide proper attribution to the original source.</p></li>
+<li><p><strong>Source.</strong> These slides follow the structure and the teaching sequence of <a href="https://ggplot2-book.org/individual-geoms.html"><strong>ggplot2: Elegant Graphics for Data Analysis (3e)</strong></a> by Hadley Wickham, Danielle Navarro and Thomas Lin Pedersen. The explanations, examples and exercises here have been rewritten for this course; any errors in them are mine and not the book’s.</p></li>
+<li><p><strong>Copyright.</strong> All rights in the original work are reserved by its authors and publishers. Students are encouraged to read the book itself, which is freely available online.</p></li>
+<li><p><strong>Non-commercial use only.</strong> These materials are for teaching and must not be used for commercial gain.</p></li>
+<li><p><strong>Attribution.</strong> Any reuse or redistribution must credit both the original book and this course.</p></li>
 </ul>
 
 </section></section>
@@ -494,7 +716,7 @@ Yu-You Liou
         margin: 0.1,
 
         math: {
-          mathjax: 'https://cdn.jsdelivr.net/npm/mathjax@2.7.9/MathJax.js',
+          mathjax: 'https://cdnjs.cloudflare.com/ajax/libs/mathjax/2.7.9/MathJax.js',
           config: 'TeX-AMS_HTML-full',
           tex2jax: {
             inlineMath: [['\\(','\\)']],
@@ -606,14 +828,13 @@ Yu-You Liou
           e.clearSelection();
         }
         const getTextToCopy = function(trigger) {
-          const outerScaffold = trigger.parentElement.cloneNode(true);
-          const codeEl = outerScaffold.querySelector('code');
-          for (const childEl of codeEl.children) {
-            if (isCodeAnnotation(childEl)) {
-              childEl.remove();
+            const codeEl = trigger.previousElementSibling.cloneNode(true);
+            for (const childEl of codeEl.children) {
+              if (isCodeAnnotation(childEl)) {
+                childEl.remove();
+              }
             }
-          }
-          return codeEl.innerText;
+            return codeEl.innerText;
         }
         const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
           text: getTextToCopy

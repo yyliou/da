@@ -36,354 +36,744 @@ include-after-body:
     </script>
 ---
 
-# Arranging plots
-
-## Arranging plots
-
-The grammar underlying ggplot2 is designed around the construction of a **single plot**. Faceting provides a mechanism for embedding multiple sub-views within one visualisation, but all facet panels share the same data, layers, and scales. In practice, many analytical narratives require placing entirely independent plots side by side or stacked to tell a coherent story.
-
-While plots can always be assembled manually in a layout application, doing so is neither reproducible nor efficient. Several R packages address this need; this chapter focuses on the **patchwork** package, which provides the most expressive and ggplot2-consistent API. Related packages offering overlapping functionality include `cowplot`, `gridExtra`, and `ggpubr`.
-
----
-
-**Chapter roadmap**
-
-- **§9.1** — Laying out plots side by side: the `+`, `|`, and `/` operators; `plot_layout()`; modifying assembled plots; and `plot_annotation()`.
-- **§9.2** — Overlaying plots as insets with `inset_element()`.
-- **§9.3** — Summary and further resources.
-
----
-
-**Preparing the example plots**
-
-Four plots of the `mpg` dataset will be used throughout this chapter:
-
-```{r,echo=T,warning=FALSE,message=FALSE,out.width="80%",fig.align='center'}
+```{r}
+#| label: setup
+#| include: false
 library(ggplot2)
 library(patchwork)
 
-p1 <- ggplot(mpg) +
-  geom_point(aes(x = displ, y = hwy))
+knitr::opts_chunk$set(
+  echo = TRUE,
+  message = FALSE,
+  warning = FALSE,
+  fig.align = "center",
+  fig.width = 9,
+  fig.height = 3.6,
+  out.width = "72%"
+)
+```
 
-p2 <- ggplot(mpg) +
-  geom_bar(aes(x = as.character(year), fill = drv), position = "dodge") +
+# Arranging plots
+
+## Where the grammar stops
+
+Everything so far has been about one plot. The grammar describes a single set of
+data, a single set of mappings and a set of layers drawn on top of each other.
+
+Faceting looks like an exception, but it is not. Every facet panel comes from the
+same data, the same layers and the same scales. Faceting splits one plot up. It does
+not put two different plots together.
+
+Real analyses need the second thing. A distribution beside the model that was fitted
+to it, a map beside the time series it summarises, a small detail view dropped on top
+of an overview. None of these can be expressed as one `ggplot()` call.
+
+---
+
+You could export each plot and arrange them in a drawing program. Do not. The moment
+the data change you have to redo the arrangement by hand, and the figure stops being
+reproducible.
+
+The `patchwork` package does the job in R instead. It takes finished ggplot objects
+and composes them, and it keeps working when you rerun the script.
+
+Other packages solve parts of the same problem. `cowplot`, `gridExtra` and `ggpubr`
+all arrange plots. These slides use `patchwork` because its interface is the one that
+feels most like `ggplot2` itself.
+
+## What this chapter covers
+
+-   **Side by side.** Combining plots with `+`, `|` and `/`, and taking control of
+    the result with `plot_layout()`.
+
+-   **Modifying an assembly.** Reaching into a single panel, and broadcasting a
+    change to all of them.
+
+-   **Annotation.** Titles and captions that belong to the whole figure, and
+    automatic panel tags.
+
+-   **Insets.** Putting one plot on top of another with `inset_element()`.
+
+The package is loaded once, in the setup chunk, alongside `ggplot2`.
+
+## Four plots to work with
+
+Every example below reuses the same four plots of `mpg`, so that the code on each
+slide is about the arrangement and nothing else.
+
+```{r}
+#| label: base-plots
+economy <- ggplot(mpg, aes(displ, hwy)) +
+  geom_point()
+
+counts <- ggplot(mpg, aes(as.character(year), fill = drv)) +
+  geom_bar(position = "dodge") +
   labs(x = "year")
 
-p3 <- ggplot(mpg) +
-  geom_density(aes(x = hwy, fill = drv), colour = NA) +
+densities <- ggplot(mpg, aes(hwy, fill = drv)) +
+  geom_density(colour = NA) +
   facet_grid(rows = vars(drv))
 
-p4 <- ggplot(mpg) +
-  stat_summary(aes(x = drv, y = hwy, fill = drv),
-               geom = "col", fun.data = mean_se) +
-  stat_summary(aes(x = drv, y = hwy),
-               geom = "errorbar", fun.data = mean_se, width = 0.5)
+means <- ggplot(mpg, aes(drv, hwy)) +
+  stat_summary(aes(fill = drv), geom = "col", fun.data = mean_se) +
+  stat_summary(geom = "errorbar", fun.data = mean_se, width = 0.5)
 ```
+
+---
+
+The four differ in ways that will matter later.
+
+-   `economy` is a plain scatterplot with no legend.
+
+-   `counts` and `means` carry a `drv` legend.
+
+-   `densities` carries a `drv` legend **and** is faceted, so it has strip labels
+    down its right edge.
+
+Building them once and reusing them is also the habit worth copying. A `ggplot`
+object is an ordinary value, and an assembly is built out of values.
 
 # Laying out plots side by side
 
-## Laying out plots side by side
+## Two plots, one operator
 
-At its core, patchwork overloads the `+` operator to combine ggplot objects. Placing two plots on either side of `+` assembles them into a joint display:
+`patchwork` gives `+` a second meaning. Add a plot to a plot and you get an
+assembly rather than an error.
 
-```{r,echo=T,warning=FALSE,out.width="75%",fig.align='center'}
-p1 + p2
+```{r}
+#| label: two-plots
+economy + counts
 ```
 
 ---
 
-When no layout is specified explicitly, patchwork applies the same heuristic used by `facet_wrap()` to determine the number of rows and columns. Adding three plots produces a 1 × 3 grid; four plots produce a 2 × 2 grid:
+Nothing about either plot changed. Each one still has its own axes, its own scales
+and its own legend. What changed is that the two are now one object, which prints as
+one figure and can be saved with a single `ggsave()`.
 
-```{r,echo=T,warning=FALSE,out.width="80%",fig.align='center'}
-p1 + p2 + p3 + p4
+That is the whole idea. Build each plot so that it is correct on its own, then
+compose.
+
+## More than two
+
+Keep adding. With no further instructions, `patchwork` chooses the grid for you,
+using the same rule that `facet_wrap()` uses to decide rows and columns.
+
+```{r}
+#| label: four-plots
+#| fig.height: 5
+#| out.width: 58%
+economy + counts + densities + means
 ```
 
 ---
 
-**Automatic alignment**
+Three plots would have come out in a single row of three. Four come out as two by
+two. The rule is to stay as close to square as possible.
 
-patchwork aligns the plotting regions across all assembled panels. In the 2 × 2 example above, notice that:
+Look at the edges rather than at the plots. The two left panels start at exactly the
+same horizontal position even though `densities` has wider tick labels than
+`economy`. The two top panels have the same height even though only one of them has
+a legend.
 
-- All four plot panels share aligned left and right edges.
-- The y-axis titles of the two left panels are aligned vertically, even though the axis tick labels in `p3` are wider than those in `p1`.
-- Faceted plots (such as `p3`) are treated correctly without any manual adjustment.
+## Alignment is the point
 
-This automatic alignment is one of patchwork's key advantages over manual layout approaches.
+Getting that right by hand is tedious and it breaks every time the data change.
+`patchwork` recomputes it on every draw.
 
-## Taking control of the layout
+-   Panels in the same column share left and right edges.
 
-**`plot_layout()` — explicit grid specification**
+-   Panels in the same row share top and bottom edges.
 
-The most direct way to override the default layout is to append `plot_layout()` to the assembled plot. Its `ncol` and `nrow` arguments set the number of columns and rows respectively:
+-   Axis titles line up with each other, not with whatever the tick labels happened
+    to need.
 
-```{r,echo=T,warning=FALSE,out.width="75%",fig.align='center'}
-p1 + p2 + p3 + plot_layout(ncol = 2)
+-   Faceted plots and legends are absorbed into the grid without special handling.
+
+Alignment is most of what you are buying. The operators are just how you ask for it.
+
+## Setting rows and columns
+
+The automatic grid is a guess. `plot_layout()` replaces it. Add it to the assembly
+and set `ncol` or `nrow`.
+
+```{r}
+#| label: plot-layout
+#| fig.height: 5
+#| out.width: 58%
+economy + counts + densities + plot_layout(ncol = 2)
 ```
 
 ---
 
-**The `|` and `/` operators — single row and column shortcuts**
+Three plots in two columns leaves the last cell empty, and `patchwork` gives the
+three panels the space anyway rather than stretching one of them to fill the hole.
 
-Two dedicated operators make common arrangements more readable:
+`plot_layout()` is added with `+`, like any other ggplot component. It attaches to
+the assembly, not to the plot immediately before it.
 
-- `p1 | p2` — forces a single **row** (all plots placed horizontally).
-- `p1 / p2` — forces a single **column** (all plots stacked vertically).
+## Forcing a row or a column
 
-```{r,echo=T,warning=FALSE,out.width="70%",fig.align='center'}
-p1 / p2
+Two extra operators cover the common cases. `|` puts everything in one row and `/`
+stacks everything in one column.
+
+```{r}
+#| label: stack
+#| fig.height: 4.8
+#| out.width: 45%
+economy / counts
 ```
 
 ---
 
-```{r,echo=T,warning=FALSE,out.width="75%",fig.align='center'}
-p3 | p4
+```{r}
+#| label: row
+densities | means
 ```
 
-Under the hood, `|` and `/` are syntactic sugar for `plot_layout(nrow = 1)` and `plot_layout(ncol = 1)` respectively, but using them makes the intended structure of the layout immediately clear when reading the code.
-
 ---
 
-**Nested layouts**
+`|` and `/` do no more than `plot_layout(nrow = 1)` and `plot_layout(ncol = 1)`. Use
+them anyway. A reader can see the shape of the figure in the shape of the
+expression, which is not true of a layout buried in an argument.
 
-The `|` and `/` operators can be nested inside parentheses to construct complex, non-uniform layouts:
+Note that `/` binds more tightly than `|`, exactly as division binds more tightly
+than the vertical bar would suggest. When you are unsure, add brackets.
 
-```{r,echo=T,warning=FALSE,out.width="80%",fig.align='center'}
-p3 | (p2 / (p1 | p4))
+## Relative sizes
+
+Panels share the space equally unless you say otherwise. `widths` and `heights` take
+a vector of relative sizes.
+
+```{r}
+#| label: widths
+economy + means + plot_layout(widths = c(2, 1))
 ```
 
-Reading this expression left-to-right: `p3` occupies the left half of the plot; the right half is split vertically into `p2` on top and a side-by-side arrangement of `p1` and `p4` on the bottom.
+---
+
+The numbers are ratios, not units. `c(2, 1)` says the first column gets twice the
+width of the second, whatever the figure size turns out to be.
+
+This is the fix for a figure in which one panel is genuinely the point and the other
+is supporting evidence. Give the argument the space and the reader will follow.
+
+## Nesting the operators
+
+`|` and `/` combine. Put brackets around a sub-assembly and it behaves as a single
+plot in the level above.
+
+```{r}
+#| label: nested
+#| fig.height: 4.5
+#| out.width: 62%
+densities | (counts / (economy | means))
+```
 
 ---
 
-**`design` — freeform layout specification**
+Read it from the outside in. The top level is two things side by side. The right
+hand thing is two things stacked. The lower of those is again two things side by
+side.
 
-For layouts that cannot be described as nested rows and columns, `plot_layout()` accepts a `design` argument — a multi-line character string in which each letter identifies a plot and `#` marks an empty cell:
+This handles most non-uniform layouts. It does not handle a panel that spans two
+rows of a three row grid, which is what the next slide is for.
+
+## Freeform layouts
+
+`plot_layout()` also takes a `design` argument. Write the grid out as a block of
+text, one line per row, one character per cell.
+
+Each distinct letter is one plot. `#` marks a cell that stays empty. A letter
+repeated over several cells makes that plot span them.
+
+The letters are assigned in the order the plots were added, so `A` is the first plot
+in the expression, `B` the second, and so on.
 
 ---
 
-```{r,echo=T,warning=FALSE,out.width="80%",fig.align='center'}
+```{r}
+#| label: design
+#| fig.height: 4.8
+#| out.width: 52%
 layout <- "
 AAB
 C#B
 CDD
 "
 
-p1 + p2 + p3 + p4 + plot_layout(design = layout)
-```
-
-Each letter maps to a plot in the order they were added with `+`. Here: `p1` spans the top-left two cells, `p2` occupies the right column across rows 1 and 2, `p3` spans the left column of rows 2 and 3, and `p4` spans the bottom-right two cells.
-
----
-
-**Collecting legends — `guides = "collect"`**
-
-When multiple panels share the same aesthetic mapping, their legends are identical and displaying all of them wastes space. Setting `guides = "collect"` in `plot_layout()` gathers all guides into a single location, removes exact duplicates, and positions them according to the global theme:
-
-```{r,echo=T,warning=FALSE,out.width="80%",fig.align='center'}
-p1 + p2 + p3 + plot_layout(ncol = 2, guides = "collect")
+economy + counts + densities + means + plot_layout(design = layout)
 ```
 
 ---
 
-**`guide_area()` — placing collected guides in empty space**
+So `economy` takes the top two cells of the first row, `counts` runs down the right
+column of the first two rows, `densities` runs down the left column of the last two,
+and `means` takes the bottom right pair.
 
-If the layout contains an empty cell (a `#` in the design string), that space can be used to house the collected guides instead of placing them outside the plot boundary. `guide_area()` reserves a plot-sized slot specifically for this purpose:
+The block of text is a picture of the figure. That is the reason to prefer it over
+counting rows and columns in your head.
 
-```{r,echo=T,warning=FALSE,out.width="80%",fig.align='center'}
-p1 + p2 + p3 + guide_area() + plot_layout(ncol = 2, guides = "collect")
-```
+## Collecting legends
 
-The fourth position in the 2 × 2 grid is now occupied by the collected legend rather than empty whitespace.
+Three of the four plots map `drv` to `fill`, so three of them draw the same legend.
+Three copies of one legend is wasted space and it invites the reader to look for a
+difference that is not there.
 
-## Modifying subplots
+`guides = "collect"` pulls the guides out of the panels and places them once.
 
-**Indexing individual panels with `[[]]`**
-
-Because assembled plots remain standard ggplot objects until rendered, individual sub-plots can be extracted, modified, and reinserted using `[[]]` double-bracket indexing. The index corresponds to the plot's position in the assembly (left-to-right, top-to-bottom):
-
-```{r,echo=T,warning=FALSE,out.width="75%",fig.align='center'}
-p12 <- p1 + p2
-p12[[2]] <- p12[[2]] + theme_light()
-p12
-```
-
-`p12[[2]]` retrieves the second plot (`p2`), applies `theme_light()`, and stores the modified version back in position 2.
-
----
-
-**The `&` operator — applying a modification to all subplots**
-
-Modifying each subplot individually is verbose. The `&` operator broadcasts any ggplot2 addition — a theme, a scale, a coordinate system — to **every subplot** in the assembly simultaneously:
-
-```{r,echo=T,warning=FALSE,out.width="75%",fig.align='center'}
-p1 + p4 & theme_minimal()
+```{r}
+#| label: collect
+#| fig.height: 4.8
+#| out.width: 55%
+counts + densities + means + plot_layout(ncol = 2, guides = "collect")
 ```
 
 ---
 
-**Synchronising axes with `&`**
+Two things are worth knowing about how the collection works.
 
-`&` is particularly useful for enforcing a shared axis range across panels that display the same variable. Applying the same `scale_y_continuous()` to all plots ensures the y-axes are directly comparable:
+`patchwork` compares the guides as they are drawn, not the scales behind them. Two
+legends that look identical are merged into one even if they came from different
+scales in different plots. Two that differ in any visible way are both kept.
 
-```{r,echo=T,warning=FALSE,out.width="75%",fig.align='center'}
-p1 + p4 & scale_y_continuous(limits = c(0, 45))
+The collected guide is placed according to the global theme of the assembly. Add
+`& theme(legend.position = "bottom")` and it moves, without touching where the
+panels sit.
+
+## Giving the guides a home
+
+When the layout leaves a hole, the legend can go in it instead of outside the
+figure. `guide_area()` claims a cell for that purpose.
+
+```{r}
+#| label: guide-area
+#| fig.height: 4.8
+#| out.width: 55%
+counts + densities + means + guide_area() +
+  plot_layout(ncol = 2, guides = "collect")
 ```
 
-## Adding annotation
+---
 
-**`plot_annotation()` — titles and captions for the whole assembly**
+`guide_area()` occupies a position in the layout like a plot does, so it can be
+placed with `design` as well. Without `guides = "collect"` it does nothing, because
+there is nothing to put in it.
 
-Once multiple plots are combined, they function as a single visual unit. Titles, subtitles, and captions that describe the composite figure — rather than any individual panel — should be attached to the assembly using `plot_annotation()`:
+This is usually the best use of the empty cell in a two by two grid built from three
+plots. The figure gets wider panels and the legend stops competing with them.
 
-```{r,echo=T,warning=FALSE,out.width="75%",fig.align='center'}
-p34 <- p3 + p4 + plot_annotation(
-  title   = "A closer look at the effect of drive train in cars",
-  caption = "Source: mpg dataset in ggplot2"
+## Collecting axes
+
+Duplicate axes are the other kind of repetition. When panels share a scale, the
+labels only need to appear once.
+
+```{r}
+#| label: axis-titles
+economy + means + plot_layout(axis_titles = "collect")
+```
+
+Both panels show `hwy` on the vertical axis, so one title is enough.
+`axes = "collect"` goes further and drops the duplicated tick labels too, which is
+only honest when the scales really are identical.
+
+## Exercises
+
+1.  Build `economy | counts` and `economy + counts`. Print both. Explain in one
+    sentence why they look the same here, and give a case where they would not.
+
+2.  Assemble all four plots with `plot_layout(nrow = 2, byrow = FALSE)`. Say where
+    each plot ended up and what `byrow` controls.
+
+3.  Draw `economy + densities` twice, once with `widths = c(1, 2)` and once with
+    `widths = c(3, 1)`. Which version makes the density panels readable, and what did
+    you give up to get it?
+
+---
+
+4.  Write a `design` string that puts `means` across the whole bottom row and
+    `economy`, `counts` and `densities` side by side above it. Check your answer by
+    rendering it.
+
+5.  Take the three plots that carry a `drv` legend and combine them with
+    `guides = "collect"`. Then change one of them to use `colour` instead of `fill`
+    and combine again. Does the collection still produce a single legend, and why?
+
+6.  Replace the empty cell of a two by two layout with `guide_area()`, then remove
+    `guides = "collect"`. Describe what happens and say what that tells you about
+    the order in which the two arguments take effect.
+
+## Reaching into one panel
+
+An assembly keeps its plots as plots until it is drawn. Double brackets index them
+in the order they were added.
+
+```{r}
+#| label: index
+pair <- economy + means
+pair[[2]] <- pair[[2]] + theme_light()
+pair
+```
+
+---
+
+The line reads as a normal R replacement. Take element two, add something to it, put
+it back. The plot in position two is now a different plot, and the assembly is
+otherwise untouched.
+
+Use this when one panel genuinely needs different treatment. A different theme for a
+map, a different legend position for the one panel that has a legend, a caption on
+the panel it belongs to.
+
+## Changing every panel at once
+
+Doing that panel by panel gets long. The `&` operator adds the same thing to every
+plot in the assembly.
+
+```{r}
+#| label: amp-theme
+economy + means & theme_minimal()
+```
+
+---
+
+The difference between `+` and `&` is worth memorising, because the mistake is easy
+to make and the result is a figure that is nearly right.
+
+-   `+` adds to the **last plot** in the assembly. Only that panel changes.
+
+-   `&` adds to **every plot**, and to the assembly's own theme.
+
+Try `economy + means + theme_minimal()` and compare. The scatterplot keeps its grey
+background and the bar chart does not, which is almost never what anyone wanted.
+
+## Making scales comparable
+
+The most useful thing to broadcast is a scale. Panels that share a variable should
+share its range, otherwise two bars of the same height mean two different numbers.
+
+```{r}
+#| label: amp-scale
+economy + means & scale_y_continuous(limits = c(0, 45))
+```
+
+---
+
+Both axes now run from 0 to 45, and the panels can be compared directly.
+
+One warning carries over from Chapter 2. `limits` drops observations outside the
+range rather than zooming, so anything a layer computes is computed on what is left.
+If a panel contains a smoother or a summary, use `coord_cartesian()` and broadcast
+that instead.
+
+## Titles for the whole figure
+
+Once plots are assembled they are read as one figure, so the title belongs to the
+assembly rather than to any panel. `plot_annotation()` attaches it.
+
+```{r}
+#| label: annotation
+annotated <- densities + means + plot_annotation(
+  title = "Drivetrain and highway fuel economy",
+  caption = "Source: the mpg data in ggplot2"
 )
-p34
+annotated
 ```
 
 ---
 
-**Applying a theme to the annotation text**
+`plot_annotation()` takes `title`, `subtitle` and `caption`, and they behave like
+their `labs()` counterparts one level up. The title sits above everything, the
+caption below everything, and neither is tied to a panel.
 
-The `theme` argument of `plot_annotation()` controls the typographic style of the composite-level title, subtitle, and caption independently of the subplot themes:
+A panel that still needs its own title keeps it. The two levels coexist, which is
+exactly how a published figure is usually labelled.
 
-```{r,echo=T,warning=FALSE,out.width="75%",fig.align='center'}
-p34 + plot_annotation(theme = theme_gray(base_family = "mono"))
+## Styling the annotation
+
+The `theme` argument of `plot_annotation()` controls the assembly's own text and
+nothing else.
+
+```{r}
+#| label: annotation-theme
+annotated + plot_annotation(
+  theme = theme(plot.title = element_text(face = "bold", hjust = 0.5))
+)
+```
+
+The panels are untouched. Only the composite title moved and changed weight.
+
+---
+
+To reach the panels as well, broadcast with `&`. It hits every plot and the
+assembly's theme at the same time.
+
+```{r}
+#| label: annotation-amp
+annotated & theme(text = element_text(face = "bold"))
+```
+
+The title is bold because the assembly's theme changed. The axis labels are bold
+because every panel's theme changed too.
+
+## Tagging the panels
+
+Published multi-panel figures label their panels, so that the caption can refer to
+one of them. `tag_levels` does the labelling for you, in the order the plots were
+added.
+
+```{r}
+#| label: tags
+#| fig.height: 4.5
+#| out.width: 62%
+tagged <- economy | (densities / means)
+tagged + plot_annotation(tag_levels = "I")
 ```
 
 ---
 
-To apply the same theme to both the annotation text and all subplot panels in one step, use `&` with a theme object. This modifies the global theme (which governs annotation typography) and each subplot's theme simultaneously:
+`"I"` gives upper case Roman numerals. The other options are `"A"`, `"a"` and `"1"`.
 
-```{r,echo=T,warning=FALSE,out.width="75%",fig.align='center'}
-p34 & theme_gray(base_family = "mono")
+`tag_prefix`, `tag_suffix` and `tag_sep` decorate the result, so
+`tag_prefix = "Fig. "` produces `Fig. I` and `Fig. II`.
+
+The point of automatic tags is that they survive editing. Move a panel, rerun, and
+the tags renumber themselves. Hand written labels do not.
+
+## Two levels of tags
+
+A nested assembly can be tagged at two levels. Mark the inner assembly with
+`plot_layout(tag_level = "new")`, then give `tag_levels` one scheme per level.
+
+```{r}
+#| label: nested-tags
+#| fig.height: 4.5
+#| out.width: 62%
+tagged[[2]] <- tagged[[2]] + plot_layout(tag_level = "new")
+tagged + plot_annotation(tag_levels = c("I", "a"))
 ```
 
 ---
 
-**`tag_levels` — automatic subplot labels**
+The outer level counts in Roman numerals and the inner level in letters, so the two
+stacked panels become `IIa` and `IIb`.
 
-In scientific publications, multi-panel figures are conventionally labelled with letters or numerals (A, B, C… or I, II, III…) so that figure captions can refer to specific panels. patchwork automates this with the `tag_levels` argument of `plot_annotation()`:
+That is the notation a journal caption expects when a figure has a group of related
+sub-panels. Getting it from two arguments rather than from careful typing is a good
+trade.
 
-```{r,echo=T,warning=FALSE,out.width="75%",fig.align='center'}
-p123 <- p1 | (p2 / p3)
-p123 + plot_annotation(tag_levels = "I")   # Uppercase Roman numerals
-```
+## Exercises
 
-Other accepted values are `"A"` (uppercase Latin), `"a"` (lowercase Latin), and `"1"` (Arabic numerals).
+1.  Build `economy + counts + densities`, then give only the middle panel a
+    horizontal legend using double bracket indexing. Say why `&` would be the wrong
+    tool here.
+
+2.  Apply `theme_minimal()` to the same assembly twice, once with `+` and once with
+    `&`. Describe the difference in one sentence, then state a rule for choosing
+    between them.
+
+3.  Combine `economy` and `means` and broadcast `coord_cartesian(ylim = c(10, 45))`.
+    Then do it again with `scale_y_continuous(limits = c(10, 45))`. Which panel
+    changes its message, and why?
 
 ---
 
-**Nested tag levels**
+4.  Give an assembly a title with `plot_annotation()` and a second title with
+    `labs()` on one of its panels. Render it and describe how a reader is meant to
+    tell the two apart.
 
-For assemblies that contain nested patchworks, a second tagging level can be activated on the inner assembly using `plot_layout(tag_level = "new")`. The `tag_levels` argument of `plot_annotation()` then accepts a vector specifying the scheme for each level:
+5.  Tag a four panel assembly with `"1"`, then with `"A"`, then with
+    `tag_levels = "a"` and `tag_prefix = "("` and `tag_suffix = ")"`. Which version
+    would you use in a report, and what made you choose it?
 
-```{r,echo=T,warning=FALSE,out.width="75%",fig.align='center'}
-p123[[2]] <- p123[[2]] + plot_layout(tag_level = "new")
-p123 + plot_annotation(tag_levels = c("I", "a"))
-```
-
-The outer level uses uppercase Roman numerals (I, II, …) and the inner level uses lowercase Latin letters (a, b, …), producing tags such as "IIa" and "IIb" for the two nested panels.
+6.  Reorder the plots inside a tagged assembly without touching the
+    `plot_annotation()` call. Confirm that the tags follow the new order, and say
+    what that implies about when tags are computed.
 
 # Arranging plots on top of each other
 
-## Arranging plots on top of each other
+## Insets
 
-Side-by-side layouts place plots in non-overlapping regions of the page. A distinct use case is **insets** — small auxiliary plots placed *on top of* a larger background plot. patchwork handles this through the `inset_element()` function.
+A side by side layout gives every plot its own territory. An inset does the
+opposite. It puts a small plot on top of a larger one, inside the larger one's area.
 
-`inset_element()` marks a plot as an inset to be overlaid on the **immediately preceding** plot in the assembly. Its four required arguments specify the inset's boundaries:
+Insets earn their place when the small plot is context rather than a separate
+result. An overview map beside a detail, a full range axis beside a zoomed one, a
+sample size beside the estimates computed from it.
+
+`inset_element()` marks a plot as an inset on the plot immediately before it, and
+its four position arguments say where the inset goes.
 
 ---
 
-```{r,echo=T,warning=FALSE,out.width="75%",fig.align='center'}
-p1 + inset_element(p2, left = 0.5, bottom = 0.4, right = 0.9, top = 0.95)
+```{r}
+#| label: inset
+economy + inset_element(means, left = 0.5, bottom = 0.45, right = 0.98, top = 0.98)
 ```
 
 ---
 
-**Position units and the `align_to` argument**
+**What the numbers mean**
 
-By default, `left`, `right`, `top`, and `bottom` are expressed in `npc` (Normalised Parent Coordinates), which run from 0 to 1 across the **panel area** of the background plot. To position the inset relative to the **full plot area** (including axis titles and labels), set `align_to = "full"`.
+By default the four numbers are fractions of the background plot's **panel**, the
+grey rectangle inside the axes. Zero is the left or bottom edge, one is the right or
+top edge.
 
-Any `grid::unit()` type is accepted, enabling exact metric positioning. The example below places the inset exactly 15 mm from the top-right corner of the full plot:
+Set `align_to = "full"` to measure against the whole plot instead, axis labels and
+titles included. Use it when the inset should sit in the figure's corner rather than
+in the data's corner.
+
+Any `grid::unit()` works in place of a fraction, which is how you place an inset a
+fixed distance from an edge whatever the figure size.
 
 ---
 
-```{r,echo=T,warning=FALSE,out.width="75%",fig.align='center'}
-p1 +
+```{r}
+#| label: inset-units
+economy +
   inset_element(
-    p2,
-    left   = 0.4,
-    bottom = 0.4,
-    right  = unit(1, "npc") - unit(15, "mm"),
-    top    = unit(1, "npc") - unit(15, "mm"),
+    means,
+    left = 0.45,
+    bottom = 0.45,
+    right = unit(1, "npc") - unit(10, "mm"),
+    top = unit(1, "npc") - unit(10, "mm"),
     align_to = "full"
   )
 ```
 
----
+## An inset can be an assembly
 
-**Insets are not limited to single ggplots**
+The inset does not have to be a single plot. Anything `wrap_elements()` can take
+works, including a `patchwork` assembly.
 
-Any graphics object that `wrap_elements()` can handle — including a nested patchwork assembly — can serve as the inset. The example below insets a stacked two-panel patchwork (`p2 / p4`) onto `p1`:
+```{r}
+#| label: inset-patchwork
+stacked <- counts / means + plot_layout(guides = "collect")
 
-```{r,echo=T,warning=FALSE,out.width="75%",fig.align='center'}
-p24 <- p2 / p4 + plot_layout(guides = "collect")
-p1 + inset_element(p24, left = 0.5, bottom = 0.05, right = 0.95, top = 0.9)
+economy + inset_element(stacked, left = 0.45, bottom = 0.05, right = 0.98, top = 0.95)
 ```
 
 ---
 
-**Modifying insets after assembly**
+Two arrangements are nested here. The inset is a two panel column with its own
+collected legend, and that whole thing sits on top of the scatterplot.
 
-Insets remain as live patchwork subplots until rendering, so the `&` operator applies modifications to both the background plot and the inset simultaneously:
+Be careful with this. Nesting is easy to do and easy to overdo, and an inset that
+needs its own legend is often a plot that deserves its own panel.
 
-```{r,echo=T,warning=FALSE,out.width="75%",fig.align='center'}
-p12 <- p1 + inset_element(p2, left = 0.5, bottom = 0.5, right = 0.9, top = 0.95)
-p12 & theme_bw()
+## Insets stay live
+
+An inset is a subplot like any other until the figure is drawn, so `&` reaches it.
+
+```{r}
+#| label: inset-theme
+with_inset <- economy +
+  inset_element(means, left = 0.5, bottom = 0.5, right = 0.98, top = 0.98)
+
+with_inset & theme_bw()
 ```
+
+Background and inset change together, which is what keeps the two looking like one
+figure.
 
 ---
 
-**Auto-tagging works with insets**
+Tagging reaches insets too.
 
-Subplot tags assigned through `plot_annotation(tag_levels = ...)` apply to insets in the same way as to regular side-by-side panels:
-
-```{r,echo=T,warning=FALSE,out.width="75%",fig.align='center'}
-p12 + plot_annotation(tag_levels = "A")
+```{r}
+#| label: inset-tags
+with_inset + plot_annotation(tag_levels = "A")
 ```
 
-Both the background plot and the inset receive a tag, enabling them to be referenced individually in a figure caption.
+Both the background plot and the inset get a tag, so a caption can talk about `B`
+without describing where on the page it sits. Pass `ignore_tag = TRUE` to
+`inset_element()` when the inset is decoration and should not be counted.
+
+## Exercises
+
+1.  Inset `densities` into `economy` at `left = 0.5, bottom = 0.5, right = 1, top = 1`,
+    once with the default `align_to` and once with `align_to = "full"`. Measure the
+    difference and explain where it comes from.
+
+2.  Place an inset 5 mm from the top right corner of `economy` using `unit()`. Render
+    the figure at two different `fig.width` values and say what stayed fixed.
+
+3.  Give an inset a white background with
+    `theme(plot.background = element_rect(fill = "white"))`. Why does an inset
+    usually need this and a side by side panel not?
+
+---
+
+4.  Build `economy + inset_element(means, ...)` and then broadcast
+    `scale_y_continuous(limits = c(0, 45))` with `&`. Is the result still readable,
+    and what does that tell you about broadcasting scales onto insets?
+
+5.  Take any inset figure and tag it with `tag_levels = "A"`, then add
+    `ignore_tag = TRUE` to the `inset_element()` call. Describe both results and name
+    a figure where you would want the second.
+
+6.  Argue the case against one of the inset figures on these slides. Redraw it as a
+    side by side assembly and say which version you would publish.
 
 # Wrapping up
 
-## Wrapping up
+## The toolkit
 
-This chapter has introduced the principal tools provided by the `patchwork` package for composing multi-panel figures:
-
-| Operator / Function | Purpose |
+| What you write | What it does |
 |---|---|
-| `p1 + p2` | Place plots together (auto layout) |
-| `p1 \| p2` | Force single row |
-| `p1 / p2` | Force single column |
-| `plot_layout()` | Control `ncol`, `nrow`, `design`, `guides` |
-| `guide_area()` | Reserve a cell for collected guides |
-| `p[[i]]` | Extract / replace individual subplots |
-| `&` | Broadcast a modification to all subplots |
-| `plot_annotation()` | Add titles, captions, and auto-tags |
-| `inset_element()` | Overlay a plot as an inset |
+| `a + b` | Combine, layout chosen automatically |
+| `a \| b`, `a / b` | Force one row, force one column |
+| `plot_layout()` | `ncol`, `nrow`, `widths`, `heights`, `design`, `guides`, `axes` |
+| `guide_area()` | Reserve a cell for the collected legend |
+| `x[[i]] <- ...` | Replace one panel |
+| `&` | Add to every panel and to the assembly |
+| `plot_annotation()` | Title, caption and automatic tags |
+| `inset_element()` | Overlay one plot on another |
 
----
+## What is left
 
-patchwork additionally supports non-ggplot graphic objects (base R graphics, grid grobs) through `wrap_elements()`, and provides an alternative layout constructor `area()` for programmatic generation of complex designs. Full documentation and worked examples for all these features are available at <https://patchwork.data-imaginist.com>.
+`patchwork` is not limited to ggplot objects. `wrap_elements()` accepts base R
+graphics and grid grobs, which is how a legend, a table or a drawing gets into the
+same aligned grid as the plots.
+
+Complex designs can also be built with `area()` instead of the text block, which
+matters when the layout is generated by code rather than typed out.
+
+Everything else lives at <https://patchwork.data-imaginist.com>, including the
+corners this chapter skipped.
+
+## Recap
+
+-   Faceting splits one plot. `patchwork` joins several. They solve different
+    problems.
+
+-   `+` guesses a layout, `|` and `/` state one, `plot_layout()` controls it in
+    detail, and `design` draws it as a picture.
+
+-   Alignment across panels is the hard part, and it is the part you get for free.
+
+-   `+` changes the last panel, `&` changes all of them. Nearly every surprising
+    result comes from confusing the two.
+
+-   Collect legends and axis titles so the figure spends its space on data.
+
+-   `plot_annotation()` labels the figure as a whole, and `inset_element()` puts one
+    plot inside another.
 
 ## Acknowledgement
 
--   **Copyright notice.** These teaching materials have been adapted from [**ggplot2: Elegant Graphics for Data Analysis (3e)**](https://ggplot2-book.org/arranging-plots.html). All rights are reserved by the original authors and publishers.
+-   **Source.** These slides follow the structure and the teaching sequence of
+    [**ggplot2: Elegant Graphics for Data Analysis (3e)**](https://ggplot2-book.org/arranging-plots.html)
+    by Hadley Wickham, Danielle Navarro and Thomas Lin Pedersen. The explanations,
+    examples and exercises here have been rewritten for this course; any errors in
+    them are mine and not the book's.
 
--   **Non-commercial use only.** These materials are strictly intended for educational purposes and must not be used for commercial gain or profit.
+-   **Copyright.** All rights in the original work are reserved by its authors and
+    publishers. Students are encouraged to read the book itself, which is freely
+    available online.
 
--   **Proper attribution.** Any reproduction, distribution, or use of these materials must provide proper attribution to the original source.
+-   **Non-commercial use only.** These materials are for teaching and must not be used
+    for commercial gain.
 
+-   **Attribution.** Any reuse or redistribution must credit both the original book and
+    this course.
