@@ -10,7 +10,7 @@
   <meta name="generator" content="quarto-1.7.32">
 
   <meta name="author" content="劉昱佑">
-  <meta name="dcterms.date" content="2026-09-20">
+  <meta name="dcterms.date" content="2026-12-10">
   <title>資料分析</title>
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -96,7 +96,7 @@
     code span.vs { color: #20794d; } /* VerbatimString */
     code span.wa { color: #5e5e5e; font-style: italic; } /* Warning */
   </style>
-  <link rel="stylesheet" href="ch9-zh_files/libs/revealjs/dist/theme/quarto-816793a8a4a837d14f6ea458e2f1c5cb.css">
+  <link rel="stylesheet" href="ch9-zh_files/libs/revealjs/dist/theme/quarto-cb13a51b2e50ef5a425baa3fd915d261.css">
   <link href="ch9-zh_files/libs/revealjs/plugin/quarto-line-highlight/line-highlight.css" rel="stylesheet">
   <link href="ch9-zh_files/libs/revealjs/plugin/reveal-menu/menu.css" rel="stylesheet">
   <link href="ch9-zh_files/libs/revealjs/plugin/reveal-menu/quarto-menu.css" rel="stylesheet">
@@ -208,7 +208,7 @@
     </div>
 </div>
 
-  <p class="date">2026-09-20</p>
+  <p class="date">2026-12-10</p>
 </section>
 <section>
 <section id="排列圖形" class="title-slide slide level1 center">
@@ -235,7 +235,7 @@
 <li><p><strong>標註。</strong> 屬於整張圖而非單一面板的標題與圖說，以及自動的面板標籤。</p></li>
 <li><p><strong>嵌入圖。</strong> 用 <code>inset_element()</code> 把一張圖疊到另一張圖上面。</p></li>
 </ul>
-<p>套件只在最前面的設定區塊載入一次，和 <code>ggplot2</code> 放在一起。</p>
+<p>投影片在隱藏的設定區塊裡載入這個套件；自己練習之前，請先執行 <code>library(patchwork)</code>。</p>
 </section>
 <section id="四張備用的圖" class="slide level2">
 <h2>四張備用的圖</h2>
@@ -295,7 +295,7 @@
 <img data-src="ch9-zh_files/figure-revealjs/four-plots-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:58.0%"></section>
 <section class="slide level2">
 
-<p>三張圖會排成一列三格，四張圖則排成二乘二。規則是盡量接近正方形。</p>
+<p>三張圖會排成一列三格，四張圖則排成二乘二。規則和 <code>facet_wrap()</code> 用的一樣，並不是硬要湊成正方形。</p>
 <p>請看邊緣，不要只看圖。左邊兩個面板的水平起點完全一致，即使 <code>densities</code> 的刻度標籤比 <code>economy</code> 的寬。上面兩個面板高度相同，即使其中只有一個有圖例。</p>
 </section>
 <section id="對齊才是重點" class="slide level2">
@@ -319,7 +319,7 @@
 <img data-src="ch9-zh_files/figure-revealjs/plot-layout-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:58.0%"></section>
 <section class="slide level2">
 
-<p>三張圖放進兩欄，最後一格就空著。<code>patchwork</code> 仍然把空間分給三個面板，而不是硬把其中一張拉長去填那個洞。</p>
+<p>三張圖放進兩欄，第四格就空著。<code>patchwork</code> 保留這個網格，不會把任何一個面板拉長去填那個洞。</p>
 <p><code>plot_layout()</code> 用 <code>+</code> 加上去，和任何 ggplot 元件一樣。它附著在整個拼裝上，而不是附著在它前面那張圖上。</p>
 </section>
 <section id="強制一列或一欄" class="slide level2">
@@ -340,7 +340,7 @@
 <section class="slide level2">
 
 <p><code>|</code> 與 <code>/</code> 做的事不多於 <code>plot_layout(nrow = 1)</code> 與 <code>plot_layout(ncol = 1)</code>，但還是請用它們。讀的人可以從運算式的形狀直接看出圖的形狀，而藏在引數裡的布局做不到這件事。</p>
-<p>還要注意 <code>/</code> 的運算優先序高於 <code>|</code>，就像除法的優先序高於那條直線看起來的樣子。不確定的時候就加括號。</p>
+<p>還要注意 <code>/</code> 的運算優先序高於 <code>|</code>，這是 R 本身的運算子優先順序。不確定的時候就加括號。</p>
 </section>
 <section id="相對大小" class="slide level2">
 <h2>相對大小</h2>
@@ -443,7 +443,7 @@
 <ol start="4" type="1">
 <li><p>寫一個 <code>design</code> 字串，讓 <code>means</code> 橫跨整個最下列，而 <code>economy</code>、<code>counts</code> 與 <code>densities</code> 並排在它上方。畫出來驗證你的答案。</p></li>
 <li><p>把三張帶有 <code>drv</code> 圖例的圖用 <code>guides = "collect"</code> 組合起來。接著把其中一張改成用 <code>colour</code> 而非 <code>fill</code>，再組合一次。收集後還是只剩一個圖例嗎？為什麼？</p></li>
-<li><p>在二乘二布局的空格放上 <code>guide_area()</code>，然後把 <code>guides = "collect"</code> 拿掉。描述發生了什麼，並說明這告訴你這兩個引數的生效順序為何。</p></li>
+<li><p>在二乘二布局的空格放上 <code>guide_area()</code>，然後把 <code>guides = "collect"</code> 拿掉。描述發生了什麼，並說明為什麼 <code>guide_area()</code> 少不了 <code>guides = "collect"</code>。</p></li>
 </ol>
 </section>
 <section id="伸手改一個面板" class="slide level2">
@@ -654,7 +654,7 @@
 <ol type="1">
 <li><p>把 <code>densities</code> 以 <code>left = 0.5, bottom = 0.5, right = 1, top = 1</code> 嵌進 <code>economy</code>，一次用預設的 <code>align_to</code>，一次用 <code>align_to = "full"</code>。量一下差多少，並說明差異從何而來。</p></li>
 <li><p>用 <code>unit()</code> 把嵌入圖放在 <code>economy</code> 右上角往內 5 公釐處。用兩種不同的 <code>fig.width</code> 各畫一次，說出什麼東西沒有跟著變。</p></li>
-<li><p>用 <code>theme(plot.background = element_rect(fill = "white"))</code> 給嵌入圖一個白色底。為什麼嵌入圖通常需要這個，而並排的面板不需要？</p></li>
+<li><p>用 <code>theme(plot.background = element_rect(fill = NA, colour = NA))</code> 讓嵌入圖的底變透明。透出來的是什麼？什麼時候你會想要這樣？</p></li>
 </ol>
 </section>
 <section class="slide level2">
@@ -739,10 +739,10 @@
 <section id="版權聲明" class="slide level2">
 <h2>版權聲明</h2>
 <ul>
-<li><p><strong>來源。</strong> 這份投影片依循 <a href="https://ggplot2-book.org/arranging-plots.html"><strong>ggplot2: Elegant Graphics for Data Analysis (3e)</strong></a>（Hadley Wickham、Danielle Navarro、Thomas Lin Pedersen 著）的架構與教學順序。其中的說明、範例與練習題皆為本課程重新撰寫，若有錯誤是我的責任，與原書無關。</p></li>
-<li><p><strong>著作權。</strong> 原書的一切權利由原作者與出版者保留。鼓勵同學直接閱讀原書，該書在網路上免費公開。</p></li>
-<li><p><strong>僅限非商業用途。</strong> 本教材僅供教學使用，不得用於營利。</p></li>
-<li><p><strong>出處標示。</strong> 任何重製或散布，都必須同時標明原書與本課程。</p></li>
+<li><p><strong>來源。</strong> 本投影片依循 <a href="https://ggplot2-book.org/arranging-plots.html"><strong>ggplot2: Elegant Graphics for Data Analysis (3e)</strong></a> （作者 Hadley Wickham、Danielle Navarro、Thomas Lin Pedersen）的架構與教學順序。 說明文字為本課程撰寫，許多程式範例與部分練習則取自原書或據原書改寫。若有錯誤， 由授課者負責，與原書無關。</p></li>
+<li><p><strong>版權。</strong> 原著之一切權利均由其作者與出版者保留。也鼓勵同學直接閱讀原書，該書於線上 免費提供。</p></li>
+<li><p><strong>僅供非商業用途。</strong> 本教材僅供教學使用，不得用於商業獲利。</p></li>
+<li><p><strong>標註出處。</strong> 任何重製或散布，都必須同時標註原書與本課程。</p></li>
 </ul>
 
 </section></section>

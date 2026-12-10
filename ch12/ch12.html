@@ -10,7 +10,7 @@
   <meta name="generator" content="quarto-1.7.32">
 
   <meta name="author" content="Yu-You Liou">
-  <meta name="dcterms.date" content="2026-09-20">
+  <meta name="dcterms.date" content="2026-12-10">
   <title>Data Analysis</title>
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -96,7 +96,7 @@
     code span.vs { color: #20794d; } /* VerbatimString */
     code span.wa { color: #5e5e5e; font-style: italic; } /* Warning */
   </style>
-  <link rel="stylesheet" href="ch12_files/libs/revealjs/dist/theme/quarto-816793a8a4a837d14f6ea458e2f1c5cb.css">
+  <link rel="stylesheet" href="ch12_files/libs/revealjs/dist/theme/quarto-cb13a51b2e50ef5a425baa3fd915d261.css">
   <link href="ch12_files/libs/revealjs/plugin/quarto-line-highlight/line-highlight.css" rel="stylesheet">
   <link href="ch12_files/libs/revealjs/plugin/reveal-menu/menu.css" rel="stylesheet">
   <link href="ch12_files/libs/revealjs/plugin/reveal-menu/quarto-menu.css" rel="stylesheet">
@@ -208,7 +208,7 @@ Yu-You Liou
     </div>
 </div>
 
-  <p class="date">2026-09-20</p>
+  <p class="date">2026-12-10</p>
 </section>
 <section>
 <section id="other-aesthetics" class="title-slide slide level1 center">
@@ -300,7 +300,7 @@ Yu-You Liou
 </tr>
 </tbody>
 </table>
-<p><code>scale_size_area()</code> is worth remembering. The default scale only promises that the smallest value gets the smallest marker, so a dot of area zero could stand for any number. If your variable is a count, zero should look like nothing, and <code>scale_size_area()</code> is how you say so.</p>
+<p><code>scale_size_area()</code> is worth remembering. The default scale only promises that the smallest value gets the smallest marker, whatever that value is, so the areas are not proportional to the numbers. If your variable is a count, zero should look like nothing, and <code>scale_size_area()</code> is how you say so.</p>
 </section>
 <section id="radius-scales" class="slide level2">
 <h2>Radius scales</h2>
@@ -441,7 +441,7 @@ Yu-You Liou
 <ol start="4" type="1">
 <li><p>Apply <code>scale_size_binned(n.breaks = 3)</code> to the <code>mpg</code> plot, then to the same plot with <code>n.breaks = 8</code>. Which version would you hand to someone who has thirty seconds, and which to someone writing a report?</p></li>
 <li><p>Take the binned plot and set <code>guide_bins(direction = "horizontal")</code>, then move the legend to the bottom with <code>theme(legend.position = "bottom")</code>. Say when that layout is better than the default.</p></li>
-<li><p><code>scale_size()</code> warns if you map it to a factor. Try it, read the message, and explain in your own words what the scale is objecting to.</p></li>
+<li><p>Mapping a factor to <code>size</code> gives a warning. Try <code>size = factor(cyl)</code>, read the message, and explain in your own words what the scale is objecting to.</p></li>
 </ol>
 </section></section>
 <section>
@@ -452,7 +452,7 @@ Yu-You Liou
 <section id="mapping-a-category-to-a-symbol" class="slide level2">
 <h2>Mapping a category to a symbol</h2>
 <p><code>shape</code> turns a discrete variable into a set of point symbols. It is the aesthetic of last resort for a small categorical variable, and it earns its place in two situations. Colour may already be carrying something else. Or the figure may have to survive being printed in black and white.</p>
-<p>The default scale is <code>scale_shape()</code>. With <code>solid = TRUE</code> it hands out three filled symbols and three outlined ones. With <code>solid = FALSE</code> all six are outlined.</p>
+<p>The default scale is <code>scale_shape()</code>. With <code>solid = TRUE</code> it hands out three filled symbols and three drawn with lines: a plus, a crossed square and a star. With <code>solid = FALSE</code> the three filled ones become hollow.</p>
 <p>Six is the hard limit. Ask for a seventh category and <code>ggplot2</code> warns you and leaves those points undrawn, because it has run out of symbols it trusts a reader to tell apart.</p>
 </section>
 <section class="slide level2">
@@ -517,7 +517,7 @@ Yu-You Liou
 <h2><code>linewidth</code> is not <code>size</code></h2>
 <p>Until version 3.4.0 the <code>size</code> aesthetic did two unrelated jobs. It set how big a point was and how thick a line was. For a geom that draws only one of those it was fine. For a geom that draws both it was a mess.</p>
 <p><code>linewidth</code> fixed that. Lines are now controlled by <code>linewidth</code> and points by <code>size</code>, and the two can be set independently on the same layer. Passing <code>size</code> to a line geom still works in the version we are using, but it is deprecated and will warn, so write <code>linewidth</code> in new code.</p>
-<p><code>geom_pointrange()</code> is the clearest illustration, because a single layer draws a dot and a bar through it.</p>
+<p><code>geom_pointrange()</code> is the clearest illustration, because a single layer draws a dot and a bar through it. (<code>median_hilow</code> below needs the <code>Hmisc</code> package installed.)</p>
 </section>
 <section class="slide level2">
 
@@ -534,7 +534,7 @@ Yu-You Liou
 <section class="slide level2">
 
 <p>The middle panel changed <code>size</code> and only the dots grew. The right panel changed <code>linewidth</code> and only the bars grew.</p>
-<p>Before 3.4.0 there was no way to say either of those things on its own. That is the whole reason the aesthetic was split, and it is worth knowing if you ever read older code and wonder why a <code>size</code> argument made a plot look wrong.</p>
+<p>Before 3.4.0 one number set both, and only the <code>fatten</code> multiplier could pull them apart. That is the whole reason the aesthetic was split, and it is worth knowing if you ever read older code and wonder why a <code>size</code> argument made a plot look wrong.</p>
 </section>
 <section class="slide level2">
 
@@ -550,7 +550,7 @@ Yu-You Liou
 <section class="slide level2">
 
 <p>Read that plot sceptically. Thickness is a poor way to encode a variable, and here it is encoding a month, which is really a category rather than a number.</p>
-<p>The plot does show something. Later months sit higher and are drawn thicker, so the warming through the summer is visible. But colour or a facet would show it better, and the honest use of <code>scale_linewidth()</code> is usually to emphasise one series against a background of others rather than to encode a variable at all.</p>
+<p>The plot does show something. The thick lines for July and August sit highest, and September comes back down, so the summer peak is visible. But colour or a facet would show it better, and the honest use of <code>scale_linewidth()</code> is usually to emphasise one series against a background of others rather than to encode a variable at all.</p>
 <p><code>scale_linewidth_binned()</code> exists as well, and takes the same arguments as the other binned scales.</p>
 </section></section>
 <section>
@@ -574,7 +574,7 @@ Yu-You Liou
 <img data-src="ch12_files/figure-revealjs/linetype-default-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
 <section class="slide level2">
 
-<p>Five series is already too many. The dotted and the dot-dash series are hard to separate where they cross, and any series drawn with a long dash disappears wherever it is steep, because a steep line has fewer dashes per inch of screen.</p>
+<p>Five series is already too many. The dotted and the dot-dash series are hard to separate where they cross, and on the steep, jagged stretches every dash pattern breaks up, so no series can be recognised there.</p>
 <p>Two or three categories is the comfortable limit. Beyond that, use colour if you can and facets if you cannot.</p>
 </section>
 <section class="slide level2">
@@ -595,7 +595,7 @@ Yu-You Liou
 <h2>Writing your own patterns</h2>
 <p>A line type can be given as a string of up to eight hexadecimal digits. The digits are read in pairs from the left. The first is the length of a drawn segment, the second is the length of the gap after it, the third is the next drawn segment, and so on.</p>
 <p>So <code>"55"</code> is a dash of 5 followed by a gap of 5, a plain dashed line. <code>"1115"</code> is a short dash, a short gap, a short dash, then a long gap. Digits run from 1 to F, so a single pattern can mix very short and very long pieces.</p>
-<p>The short names you already know are shorthand for these strings. <code>"blank"</code>, <code>"solid"</code>, <code>"dashed"</code>, <code>"dotted"</code>, <code>"dotdash"</code>, <code>"longdash"</code> and <code>"twodash"</code> are all accepted anywhere a hex string is.</p>
+<p>The named line types stand for strings like these, so a name such as <code>"dashed"</code> or <code>"longdash"</code> can go wherever a hex string can, and <code>"blank"</code> draws no line at all.</p>
 </section>
 <section class="slide level2">
 
@@ -760,7 +760,7 @@ Yu-You Liou
 <ol type="1">
 <li><p>Draw the Lake Huron plot with <code>linetype</code> mapped to <code>"above"</code> and <code>"below"</code> instead of <code>colour</code>, decoded through <code>scale_linetype_manual()</code>. Which of the two versions makes the gap between the series easier to judge, and why?</p></li>
 <li><p>Add <code>labels = c("above" = "five feet up", "below" = "five feet down")</code> to the manual colour scale. What did the plot gain, and which argument would you use if you also wanted the two keys in the other order?</p></li>
-<li><p>Give <code>scale_colour_manual()</code> a <code>values</code> vector containing only <code>"above"</code>. Read the error and say what a named vector protects you from.</p></li>
+<li><p>Give <code>scale_colour_manual()</code> a named <code>values</code> vector that only mentions <code>"above"</code>. What happens to <code>"below"</code>? Then give it an unnamed vector with one colour and read the error.</p></li>
 </ol>
 </section>
 <section class="slide level2">
@@ -785,7 +785,7 @@ Yu-You Liou
 <section id="acknowledgement" class="slide level2">
 <h2>Acknowledgement</h2>
 <ul>
-<li><p><strong>Source.</strong> These slides follow the structure and the teaching sequence of <a href="https://ggplot2-book.org/scales-other.html"><strong>ggplot2: Elegant Graphics for Data Analysis (3e)</strong></a> by Hadley Wickham, Danielle Navarro and Thomas Lin Pedersen. The explanations, examples and exercises here have been rewritten for this course; any errors in them are mine and not the book’s.</p></li>
+<li><p><strong>Source.</strong> These slides follow the structure and the teaching sequence of <a href="https://ggplot2-book.org/scales-other.html"><strong>ggplot2: Elegant Graphics for Data Analysis (3e)</strong></a> by Hadley Wickham, Danielle Navarro and Thomas Lin Pedersen. The explanations are written for this course. Many code examples and some exercises are taken from the book or adapted from it. Any errors in them are mine and not the book’s.</p></li>
 <li><p><strong>Copyright.</strong> All rights in the original work are reserved by its authors and publishers. Students are encouraged to read the book itself, which is freely available online.</p></li>
 <li><p><strong>Non-commercial use only.</strong> These materials are for teaching and must not be used for commercial gain.</p></li>
 <li><p><strong>Attribution.</strong> Any reuse or redistribution must credit both the original book and this course.</p></li>

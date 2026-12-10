@@ -10,7 +10,7 @@
   <meta name="generator" content="quarto-1.7.32">
 
   <meta name="author" content="Yu-You Liou">
-  <meta name="dcterms.date" content="2026-09-20">
+  <meta name="dcterms.date" content="2026-12-10">
   <title>Data Analysis</title>
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -96,7 +96,7 @@
     code span.vs { color: #20794d; } /* VerbatimString */
     code span.wa { color: #5e5e5e; font-style: italic; } /* Warning */
   </style>
-  <link rel="stylesheet" href="ch13_files/libs/revealjs/dist/theme/quarto-816793a8a4a837d14f6ea458e2f1c5cb.css">
+  <link rel="stylesheet" href="ch13_files/libs/revealjs/dist/theme/quarto-cb13a51b2e50ef5a425baa3fd915d261.css">
   <link href="ch13_files/libs/revealjs/plugin/quarto-line-highlight/line-highlight.css" rel="stylesheet">
   <link href="ch13_files/libs/revealjs/plugin/reveal-menu/menu.css" rel="stylesheet">
   <link href="ch13_files/libs/revealjs/plugin/reveal-menu/quarto-menu.css" rel="stylesheet">
@@ -208,7 +208,7 @@ Yu-You Liou
     </div>
 </div>
 
-  <p class="date">2026-09-20</p>
+  <p class="date">2026-12-10</p>
 </section>
 <section>
 <section id="introduction" class="title-slide slide level1 center">
@@ -231,7 +231,7 @@ Yu-You Liou
 <li><p><strong>Stat</strong> — the transformation applied to the data before anything is drawn.</p></li>
 <li><p><strong>Position adjustment</strong> — how overlapping shapes are moved apart.</p></li>
 </ul>
-<p>Every <code>geom_</code> function you have used so far fills in all five. Most of the time it fills in four of them with sensible defaults and lets you supply the fifth. The rest of this chapter takes them one at a time.</p>
+<p>Every <code>geom_</code> function you have used so far fills in all five. It inherits the data and the mapping from <code>ggplot()</code>, and it sets the geom, the stat and the position for you. The rest of this chapter takes them one at a time.</p>
 </section></section>
 <section>
 <section id="building-a-plot" class="title-slide slide level1 center">
@@ -247,7 +247,7 @@ Yu-You Liou
 <span id="cb1-2"><a href=""></a>base_plot</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch13_files/figure-revealjs/unnamed-chunk-2-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
+<img data-src="ch13_files/figure-revealjs/unnamed-chunk-1-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
 <section class="slide level2">
 
 <p>Adding a layer is what makes something appear.</p>
@@ -255,7 +255,7 @@ Yu-You Liou
 <div class="sourceCode cell-code" id="cb2"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb2-1"><a href=""></a>base_plot <span class="sc">+</span> <span class="fu">geom_point</span>()</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch13_files/figure-revealjs/unnamed-chunk-3-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"><p>The axes were already decided by <code>ggplot()</code>. All <code>geom_point()</code> contributed was the decision to draw one dot per row.</p>
+<img data-src="ch13_files/figure-revealjs/unnamed-chunk-2-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"><p>The axes were already decided by <code>ggplot()</code>. All <code>geom_point()</code> contributed was the decision to draw one dot per row.</p>
 </section>
 <section class="slide level2">
 
@@ -268,7 +268,7 @@ Yu-You Liou
 <span id="cb3-4"><a href=""></a>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch13_files/figure-revealjs/unnamed-chunk-4-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
+<img data-src="ch13_files/figure-revealjs/unnamed-chunk-3-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
 <section class="slide level2">
 
 <p><code>mapping = NULL</code> and <code>data = NULL</code> mean <em>inherit from the plot</em>. <code>stat = "identity"</code> means <em>leave the data alone</em>. <code>position = "identity"</code> means <em>draw each row where it lands</em>.</p>
@@ -288,7 +288,7 @@ Yu-You Liou
 </section>
 <section class="slide level2">
 
-<p>To show that, we build two small data sets out of <code>mpg</code>. First a smooth fit evaluated on a regular grid.</p>
+<p>To show that, we build two small data sets out of <code>mpg</code>. First a smooth fit evaluated on a regular grid. (<code>tibble()</code> and <code>filter()</code> come with the tidyverse.)</p>
 <div class="cell" data-layout-align="center">
 <div class="sourceCode cell-code" id="cb4"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb4-1"><a href=""></a>mod <span class="ot">&lt;-</span> <span class="fu">loess</span>(hwy <span class="sc">~</span> displ, <span class="at">data =</span> mpg)</span>
 <span id="cb4-2"><a href=""></a>grid <span class="ot">&lt;-</span> <span class="fu">tibble</span>(<span class="at">displ =</span> <span class="fu">seq</span>(<span class="fu">min</span>(mpg<span class="sc">$</span>displ), <span class="fu">max</span>(mpg<span class="sc">$</span>displ), <span class="at">length =</span> <span class="dv">50</span>))</span>
@@ -334,7 +334,7 @@ Yu-You Liou
 <span id="cb8-4"><a href=""></a>  <span class="fu">geom_text</span>(<span class="at">data =</span> outlier, <span class="fu">aes</span>(<span class="at">label =</span> model))</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch13_files/figure-revealjs/unnamed-chunk-7-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
+<img data-src="ch13_files/figure-revealjs/unnamed-chunk-6-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
 <section class="slide level2">
 
 <p>Read the layers in order. The points come from <code>mpg</code>, the blue curve from <code>grid</code>, the labels from <code>outlier</code>. All three inherit <code>aes(displ, hwy)</code> from the plot, which is why they line up. Only <code>geom_text()</code> adds a mapping of its own.</p>
@@ -343,7 +343,7 @@ Yu-You Liou
 <li><p><code>ggplot(data, mapping)</code></p></li>
 <li><p><code>geom_point(mapping, data)</code></p></li>
 </ul>
-<p>The asymmetry is deliberate. The thing you name most often comes first in each case, and a positional second argument to a layer would silently be read as data.</p>
+<p>The asymmetry is deliberate. The thing you name most often comes first in each case. Hand a data frame to a layer without naming it and <code>ggplot2</code> takes it for the mapping and stops with an error.</p>
 </section>
 <section class="slide level2">
 
@@ -399,7 +399,7 @@ Yu-You Liou
 <span id="cb11-3"><a href=""></a><span class="fu">ggplot</span>(mpg, <span class="fu">aes</span>(displ)) <span class="sc">+</span> <span class="fu">geom_point</span>(<span class="fu">aes</span>(<span class="at">y =</span> hwy, <span class="at">colour =</span> class))</span>
 <span id="cb11-4"><a href=""></a><span class="fu">ggplot</span>(mpg) <span class="sc">+</span> <span class="fu">geom_point</span>(<span class="fu">aes</span>(displ, hwy, <span class="at">colour =</span> class))</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 </div>
-<p>A layer’s <code>aes()</code> does not replace the plot’s. It is merged into it, and it can do three things.</p>
+<p>A layer’s <code>aes()</code> does not replace the plot’s. It is merged into it, and it can do three things (the table is adapted from the course book).</p>
 <table class="caption-top">
 <thead>
 <tr class="header">
@@ -411,8 +411,8 @@ Yu-You Liou
 <tbody>
 <tr class="odd">
 <td>Add</td>
-<td><code>aes(colour = cyl)</code></td>
-<td><code>aes(displ, hwy, colour = cyl)</code></td>
+<td><code>aes(colour = drv)</code></td>
+<td><code>aes(displ, hwy, colour = drv)</code></td>
 </tr>
 <tr class="even">
 <td>Override</td>
@@ -439,7 +439,7 @@ Yu-You Liou
 <span id="cb12-6"><a href=""></a>(shared <span class="sc">|</span> points_only) <span class="sc">&amp;</span> <span class="fu">theme</span>(<span class="at">legend.position =</span> <span class="st">"none"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch13_files/figure-revealjs/unnamed-chunk-11-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
+<img data-src="ch13_files/figure-revealjs/unnamed-chunk-10-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
 <section class="slide level2">
 
 <p>On the left, <code>colour = class</code> reaches the smoother too, so the data are split into seven groups and seven lines are fitted. On the right the smoother never sees <code>class</code>, so it fits one line to all 234 cars.</p>
@@ -457,7 +457,7 @@ Yu-You Liou
 <span id="cb13-4"><a href=""></a>set_blue <span class="sc">+</span> mapped_blue</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch13_files/figure-revealjs/unnamed-chunk-12-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
+<img data-src="ch13_files/figure-revealjs/unnamed-chunk-11-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
 <section class="slide level2">
 
 <p>The left panel is what you asked for. The right one is not.</p>
@@ -474,7 +474,7 @@ Yu-You Liou
 <span id="cb14-3"><a href=""></a>  <span class="fu">scale_colour_identity</span>()</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch13_files/figure-revealjs/unnamed-chunk-13-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"><p><code>scale_colour_identity()</code> skips the palette and uses the data values as colours. It is the right tool when a column already holds colour names, and an odd way to write <code>colour = "darkblue"</code>.</p>
+<img data-src="ch13_files/figure-revealjs/unnamed-chunk-12-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"><p><code>scale_colour_identity()</code> skips the palette and uses the data values as colours. It is the right tool when a column already holds colour names, and an odd way to write <code>colour = "darkblue"</code>.</p>
 </section>
 <section class="slide level2">
 
@@ -488,7 +488,7 @@ Yu-You Liou
 <span id="cb15-5"><a href=""></a>  <span class="fu">labs</span>(<span class="at">colour =</span> <span class="st">"Method"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch13_files/figure-revealjs/unnamed-chunk-14-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"><p>Two one level variables become one two level scale, and the reader gets told which curve is which without a caption.</p>
+<img data-src="ch13_files/figure-revealjs/unnamed-chunk-13-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"><p>Two one level variables become one two level scale, and the reader gets told which curve is which without a caption.</p>
 </section>
 <section id="exercises-1" class="slide level2">
 <h2>Exercises</h2>
@@ -530,7 +530,7 @@ Yu-You Liou
 <li><p>Both continuous: <code>geom_point()</code>, <code>geom_quantile()</code>, <code>geom_rug()</code>, <code>geom_smooth()</code>, <code>geom_text()</code>.</p></li>
 <li><p>Showing the joint distribution: <code>geom_bin2d()</code>, <code>geom_density2d()</code>, <code>geom_hex()</code>.</p></li>
 <li><p>At least one discrete: <code>geom_count()</code>, <code>geom_jitter()</code>.</p></li>
-<li><p>One continuous, one discrete: <code>geom_bar()</code>, <code>geom_boxplot()</code>, <code>geom_violin()</code>.</p></li>
+<li><p>One continuous, one discrete: <code>geom_col()</code>, <code>geom_boxplot()</code>, <code>geom_violin()</code>.</p></li>
 <li><p>One of them time: <code>geom_area()</code>, <code>geom_line()</code>, <code>geom_step()</code>.</p></li>
 <li><p>Uncertainty: <code>geom_crossbar()</code>, <code>geom_errorbar()</code>, <code>geom_linerange()</code>, <code>geom_pointrange()</code>.</p></li>
 <li><p>Spatial: <code>geom_map()</code>.</p></li>
@@ -599,26 +599,30 @@ Yu-You Liou
 </thead>
 <tbody>
 <tr class="odd">
-<td><code>stat_bin()</code></td>
-<td><code>geom_bar()</code>, <code>geom_freqpoly()</code>, <code>geom_histogram()</code></td>
+<td><code>stat_count()</code></td>
+<td><code>geom_bar()</code></td>
 </tr>
 <tr class="even">
+<td><code>stat_bin()</code></td>
+<td><code>geom_freqpoly()</code>, <code>geom_histogram()</code></td>
+</tr>
+<tr class="odd">
 <td><code>stat_bin2d()</code>, <code>stat_binhex()</code></td>
 <td><code>geom_bin2d()</code>, <code>geom_hex()</code></td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td><code>stat_boxplot()</code></td>
 <td><code>geom_boxplot()</code></td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td><code>stat_contour()</code></td>
 <td><code>geom_contour()</code></td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td><code>stat_smooth()</code></td>
 <td><code>geom_smooth()</code></td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td><code>stat_sum()</code></td>
 <td><code>geom_count()</code></td>
 </tr>
@@ -638,7 +642,7 @@ Yu-You Liou
 <span id="cb16-6"><a href=""></a>from_stat <span class="sc">+</span> from_geom</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch13_files/figure-revealjs/unnamed-chunk-15-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
+<img data-src="ch13_files/figure-revealjs/unnamed-chunk-14-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
 <section class="slide level2">
 
 <p>The two are identical. The second spelling is better, because it puts the shape first and the transformation second, which is the order a reader thinks in.</p>
@@ -656,7 +660,7 @@ Yu-You Liou
 <span id="cb17-5"><a href=""></a>counts <span class="sc">+</span> densities</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch13_files/figure-revealjs/unnamed-chunk-16-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
+<img data-src="ch13_files/figure-revealjs/unnamed-chunk-15-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
 <section class="slide level2">
 
 <p><code>after_stat()</code> is not decoration. It tells <code>ggplot2</code> to look the name up after the stat has run rather than before, which matters when your own data happens to have a column called <code>count</code>. It also tells the next reader that the variable was computed, not measured.</p>
@@ -674,11 +678,11 @@ Yu-You Liou
 <span id="cb18-6"><a href=""></a>(by_count <span class="sc">|</span> by_density) <span class="sc">&amp;</span> <span class="fu">theme</span>(<span class="at">legend.position =</span> <span class="st">"none"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch13_files/figure-revealjs/unnamed-chunk-17-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
+<img data-src="ch13_files/figure-revealjs/unnamed-chunk-16-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
 <section class="slide level2">
 
 <p>The left panel says almost nothing except that some cuts are common. The right panel puts every group on the same footing, and an unpleasant result appears. Fair diamonds, the worst cut grade, sit at <em>higher</em> prices than ideal ones.</p>
-<p>That is not a pricing error. Cut is confounded with size, and large stones are usually cut to preserve weight rather than to maximise brilliance. Chapter 14 shows how to condition on carat and recover the effect you expected.</p>
+<p>That is not a pricing error. Cut is confounded with size, and large stones are usually cut to preserve weight rather than to maximise brilliance. The third exercise below asks you to check that explanation against <code>carat</code>.</p>
 <p>Note what did the work here. Neither the data nor the geom changed. One generated variable was swapped for another.</p>
 </section>
 <section id="exercises-3" class="slide level2">
@@ -718,7 +722,7 @@ Yu-You Liou
 <span id="cb19-4"><a href=""></a>dplot <span class="sc">+</span> <span class="fu">geom_bar</span>()</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch13_files/figure-revealjs/unnamed-chunk-18-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
+<img data-src="ch13_files/figure-revealjs/unnamed-chunk-17-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
 <section class="slide level2">
 
 <div class="cell" data-layout-align="center">
@@ -728,7 +732,7 @@ Yu-You Liou
 <span id="cb20-4"><a href=""></a>filled <span class="sc">+</span> dodged</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch13_files/figure-revealjs/unnamed-chunk-19-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
+<img data-src="ch13_files/figure-revealjs/unnamed-chunk-18-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
 <section class="slide level2">
 
 <p>Each answers a different question. Stacking shows how many diamonds there are of each colour, and buries the cut proportions inside bars of unequal height. Filling shows the cut composition within each colour, and throws away how many diamonds that colour has. Dodging keeps both readable but spends a lot of width.</p>
@@ -747,7 +751,7 @@ Yu-You Liou
 <span id="cb21-6"><a href=""></a>overlapped <span class="sc">+</span> as_lines</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch13_files/figure-revealjs/unnamed-chunk-20-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
+<img data-src="ch13_files/figure-revealjs/unnamed-chunk-19-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
 <section class="slide level2">
 
 <p>The right panel is the honest version of the same comparison. Lines do not occlude each other, so <code>identity</code> costs nothing, and the counts can be read group by group.</p>
@@ -758,7 +762,7 @@ Yu-You Liou
 <p><strong>Adjustments for points</strong></p>
 <ul>
 <li><p><code>position_nudge()</code> shifts everything by a fixed amount. Useful for pushing text labels off the points they describe.</p></li>
-<li><p><code>position_jitter()</code> adds a little random noise to every position.</p></li>
+<li><p><code>position_jitter()</code> moves every point by a small random amount.</p></li>
 <li><p><code>position_jitterdodge()</code> dodges by group first, then jitters inside each group.</p></li>
 </ul>
 <p>Positions take their arguments differently from geoms and stats. You cannot pass them through the <code>...</code>, so you construct the position object yourself.</p>
@@ -770,11 +774,11 @@ Yu-You Liou
 <span id="cb22-5"><a href=""></a>default_noise <span class="sc">+</span> tuned_noise</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch13_files/figure-revealjs/unnamed-chunk-21-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
+<img data-src="ch13_files/figure-revealjs/unnamed-chunk-20-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
 <section class="slide level2">
 
 <p><code>geom_jitter(width = 0.05, height = 0.5)</code> is the short way to write the second one.</p>
-<p>Pick the amounts deliberately. <code>displ</code> is recorded to one decimal place and <code>hwy</code> to whole numbers, so a width of 0.05 and a height of 0.5 move each point by less than the resolution of its own measurement. Noise that large would invent structure. Noise that small only separates ties.</p>
+<p>Pick the amounts deliberately. <code>displ</code> is recorded to one decimal place and <code>hwy</code> to whole numbers, so a width of 0.05 and a height of 0.5 move each point by less than the resolution of its own measurement. More noise than that would blur neighbouring values into each other. This much only separates ties.</p>
 <p>Jittering earns its keep on discrete or heavily rounded data, where exact overlaps are common. On genuinely continuous data there is usually nothing to separate.</p>
 </section>
 <section id="exercises-4" class="slide level2">
@@ -790,7 +794,7 @@ Yu-You Liou
 <ol start="4" type="1">
 <li><p>Plot <code>hwy</code> against <code>class</code> with <code>colour = drv</code>, first with <code>geom_jitter()</code> and then with <code>position_jitterdodge()</code>. Which one lets you compare drivetrains within a class, and what did it cost?</p></li>
 <li><p>Show the <code>drv</code> by <code>class</code> combinations with <code>geom_jitter()</code> and again with <code>geom_count()</code>. Name one thing each technique tells you that the other cannot.</p></li>
-<li><p>Build a stacked area plot of <code>unemploy</code> in <code>economics</code> and compare it with a plain line. When is stacking areas a good idea, and what does it do to your ability to read any series except the bottom one?</p></li>
+<li><p>From <code>economics_long</code>, keep <code>psavert</code> and <code>uempmed</code> and draw them as a stacked area plot and as two lines. When is stacking areas a good idea, and what does it do to your ability to read any series except the bottom one?</p></li>
 </ol>
 </section>
 <section id="recap" class="slide level2">
@@ -807,7 +811,7 @@ Yu-You Liou
 <section id="acknowledgement" class="slide level2">
 <h2>Acknowledgement</h2>
 <ul>
-<li><p><strong>Source.</strong> These slides follow the structure and the teaching sequence of <a href="https://ggplot2-book.org/layers.html"><strong>ggplot2: Elegant Graphics for Data Analysis (3e)</strong></a> by Hadley Wickham, Danielle Navarro and Thomas Lin Pedersen. The explanations, examples and exercises here have been rewritten for this course; any errors in them are mine and not the book’s.</p></li>
+<li><p><strong>Source.</strong> These slides follow the structure and the teaching sequence of <a href="https://ggplot2-book.org/layers.html"><strong>ggplot2: Elegant Graphics for Data Analysis (3e)</strong></a> by Hadley Wickham, Danielle Navarro and Thomas Lin Pedersen. The explanations are written for this course. Many code examples and some exercises are taken from the book or adapted from it. Any errors in them are mine and not the book’s.</p></li>
 <li><p><strong>Copyright.</strong> All rights in the original work are reserved by its authors and publishers. Students are encouraged to read the book itself, which is freely available online.</p></li>
 <li><p><strong>Non-commercial use only.</strong> These materials are for teaching and must not be used for commercial gain.</p></li>
 <li><p><strong>Attribution.</strong> Any reuse or redistribution must credit both the original book and this course.</p></li>

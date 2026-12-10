@@ -10,7 +10,7 @@
   <meta name="generator" content="quarto-1.7.32">
 
   <meta name="author" content="Yu-You Liou">
-  <meta name="dcterms.date" content="2026-09-20">
+  <meta name="dcterms.date" content="2026-12-10">
   <title>Data Analysis</title>
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -116,7 +116,7 @@
     div.csl-indent {
       margin-left: 2em;
     }  </style>
-  <link rel="stylesheet" href="ch1_files/libs/revealjs/dist/theme/quarto-816793a8a4a837d14f6ea458e2f1c5cb.css">
+  <link rel="stylesheet" href="ch1_files/libs/revealjs/dist/theme/quarto-cb13a51b2e50ef5a425baa3fd915d261.css">
   <link href="ch1_files/libs/revealjs/plugin/quarto-line-highlight/line-highlight.css" rel="stylesheet">
   <link href="ch1_files/libs/revealjs/plugin/reveal-menu/menu.css" rel="stylesheet">
   <link href="ch1_files/libs/revealjs/plugin/reveal-menu/quarto-menu.css" rel="stylesheet">
@@ -228,7 +228,7 @@ Yu-You Liou
     </div>
 </div>
 
-  <p class="date">2026-09-20</p>
+  <p class="date">2026-12-10</p>
 </section>
 <section>
 <section id="welcome-to-ggplot2" class="title-slide slide level1 center">
@@ -247,7 +247,7 @@ Yu-You Liou
 <ul>
 <li><p><strong>Run the code.</strong> Reading a plotting call teaches you almost nothing. Typing it, changing one argument and watching what moves teaches you most of the chapter.</p></li>
 <li><p><strong>Do the exercises.</strong> They are the part that turns recognition into recall. The slides are only the setup.</p></li>
-<li><p><strong>Ask early.</strong> An error message you bring to class on Tuesday costs five minutes. The same error message the night before a deadline costs you the assignment.</p></li>
+<li><p><strong>Ask early.</strong> An error message you bring to class costs five minutes. The same error message the night before a deadline costs you the assignment.</p></li>
 </ul>
 <p>You are not expected to have used R before. Chapter 1 is about getting the software onto your machine and knowing what the rest of the course is for.</p>
 </section>
@@ -285,7 +285,7 @@ Yu-You Liou
 <span id="cb3-2"><a href=""></a>  <span class="fu">geom_point</span>(<span class="at">alpha =</span> <span class="fl">0.2</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch1_files/figure-revealjs/unnamed-chunk-3-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
+<img data-src="ch1_files/figure-revealjs/unnamed-chunk-2-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
 <section class="slide level2">
 
 <p>Read that call as three answers. Which data? <code>diamonds</code>. Which variable is shown by which visual property? Weight across, price up, cut quality as colour. How is each stone drawn? As one semi-transparent point.</p>
@@ -302,10 +302,11 @@ Yu-You Liou
 <span id="cb4-5"><a href=""></a>raw <span class="sc">+</span> summarised</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch1_files/figure-revealjs/unnamed-chunk-4-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
+<img data-src="ch1_files/figure-revealjs/unnamed-chunk-3-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
 <section class="slide level2">
 
 <p>The right hand plot is the left hand plot plus one more line of code. Nothing was redrawn from scratch and nothing was retyped.</p>
+<p><code>raw + summarised</code> uses <code>+</code> in a second sense. Between two finished plots it places them side by side, through the <code>patchwork</code> package (Chapter 9).</p>
 <p>This is the working style the whole course uses. Start with a layer that shows the raw data, then add summaries, labels and annotations on top, checking the picture after each addition. It matches the way you would think through the analysis anyway.</p>
 </section>
 <section id="what-the-grammar-buys-you" class="slide level2">
@@ -342,7 +343,7 @@ Yu-You Liou
 <li><p><strong>Scales</strong> do the translation between data values and visual values. A scale also builds the axis or the legend, which is what lets a reader run the translation backwards and recover a number from the picture.</p></li>
 <li><p>The <strong>coordinate system</strong> places the result on the page. Cartesian almost always. Polar coordinates and map projections when the data demand them.</p></li>
 <li><p><strong>Facets</strong> split the data into subsets and draw the same plot for each, on shared axes.</p></li>
-<li><p>The <strong>theme</strong> controls everything that carries no data. Fonts, background, grid lines, spacing. Good typography will not rescue a bad plot, but bad typography will sink a good one <span class="citation" data-cites="tufte1983visual">(<a href="#/references" role="doc-biblioref" onclick="">Tufte 1983</a>)</span>.</p></li>
+<li><p>The <strong>theme</strong> controls everything that carries no data. Fonts, background, grid lines, spacing. Good typography will not rescue a bad plot, but bad typography can sink a good one. <span class="citation" data-cites="tufte1983visual">Tufte (<a href="#/references" role="doc-biblioref" onclick="">1983</a>)</span> is the classic guide to this side of the craft.</p></li>
 </ul>
 </section>
 <section id="what-the-grammar-will-not-do-for-you" class="slide level2">
@@ -389,16 +390,16 @@ Yu-You Liou
 <h2>The route through the chapters</h2>
 <ul>
 <li><p><strong>Chapter 2</strong> gets you drawing immediately. Geoms, aesthetic mappings and facets, with the theory postponed.</p></li>
-<li><p><strong>Chapters 3 to 9</strong> are the working toolbox. Distributions, categories, overlapping points, time, maps, annotations, and the plots you will meet in practice.</p></li>
+<li><p><strong>Chapters 3 to 9</strong> are the working toolbox. Individual and collective geoms, statistical summaries, maps, networks, annotations, and arranging several plots.</p></li>
 <li><p><strong>Chapters 10 to 12</strong> cover scales. This is where axes and legends stop being whatever <code>ggplot2</code> decided and start saying what you want them to say.</p></li>
 </ul>
 </section>
 <section class="slide level2">
 
 <ul>
-<li><p><strong>Chapters 13 to 16</strong> are the grammar itself. Building layers by hand, choosing stats and position adjustments, changing the coordinate system, and faceting properly.</p></li>
+<li><p><strong>Chapters 13 to 16</strong> are the grammar itself. Building layers by hand, the theory of scales and guides, changing the coordinate system, and faceting properly.</p></li>
 <li><p><strong>Chapter 17</strong> is polish. Themes, fonts, sizes, and saving a figure at a resolution that survives a projector.</p></li>
-<li><p><strong>Chapter 18</strong> treats plots as objects that code can build, which matters as soon as you need the same figure for forty different groups.</p></li>
+<li><p>The book goes on to programming with <code>ggplot2</code> and extending it. This course stops at Chapter 17.</p></li>
 </ul>
 <p>The numbering here matches the book, so a reference to Chapter 11 means the same chapter in both.</p>
 </section></section>
@@ -433,11 +434,11 @@ Yu-You Liou
 <p>The longer list below covers every example used in the rest of the course. Install it when you have an hour to spare, and expect <code>sf</code> and <code>stars</code> to take a while, since they compile against system libraries.</p>
 <div class="cell" data-layout-align="center">
 <div class="sourceCode cell-code" id="cb6"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb6-1"><a href=""></a><span class="fu">install.packages</span>(<span class="fu">c</span>(</span>
-<span id="cb6-2"><a href=""></a>  <span class="st">"colorBlindness"</span>, <span class="st">"directlabels"</span>, <span class="st">"dplyr"</span>, <span class="st">"ggforce"</span>, <span class="st">"gghighlight"</span>,</span>
+<span id="cb6-2"><a href=""></a>  <span class="st">"colorBlindness"</span>, <span class="st">"dichromat"</span>, <span class="st">"directlabels"</span>, <span class="st">"dplyr"</span>, <span class="st">"ggforce"</span>, <span class="st">"gghighlight"</span>,</span>
 <span id="cb6-3"><a href=""></a>  <span class="st">"ggnewscale"</span>, <span class="st">"ggplot2"</span>, <span class="st">"ggraph"</span>, <span class="st">"ggrepel"</span>, <span class="st">"ggtext"</span>, <span class="st">"ggthemes"</span>,</span>
 <span id="cb6-4"><a href=""></a>  <span class="st">"hexbin"</span>, <span class="st">"Hmisc"</span>, <span class="st">"mapproj"</span>, <span class="st">"maps"</span>, <span class="st">"munsell"</span>, <span class="st">"ozmaps"</span>, <span class="st">"paletteer"</span>,</span>
 <span id="cb6-5"><a href=""></a>  <span class="st">"patchwork"</span>, <span class="st">"rmapshaper"</span>, <span class="st">"scico"</span>, <span class="st">"seriation"</span>, <span class="st">"sf"</span>, <span class="st">"showtext"</span>,</span>
-<span id="cb6-6"><a href=""></a>  <span class="st">"stars"</span>, <span class="st">"tidygraph"</span>, <span class="st">"tidyr"</span>, <span class="st">"wesanderson"</span></span>
+<span id="cb6-6"><a href=""></a>  <span class="st">"stars"</span>, <span class="st">"tidygraph"</span>, <span class="st">"tidyr"</span>, <span class="st">"viridis"</span>, <span class="st">"wesanderson"</span></span>
 <span id="cb6-7"><a href=""></a>))</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 </div>
 <p>A failed install is normal and is not your fault. Read the last line of the error, bring it to class, and install the rest in the meantime.</p>
@@ -455,7 +456,7 @@ Yu-You Liou
 <ol start="4" type="1">
 <li><p>Run <code>ggplot(diamonds, aes(carat, price)) + geom_point()</code>. Now delete <code>+     geom_point()</code> and run it again. Describe what you get and explain which of the three required parts is missing.</p></li>
 <li><p>Deliberately break something. Run <code>ggplot(diamonds, aes(carat, prices)) +     geom_point()</code> with the typo. Copy the error message and say, in your own words, what it is complaining about.</p></li>
-<li><p>Create a new Quarto or R Markdown document in RStudio, paste the plot from exercise 4 into a code chunk, and press Knit. Confirm that an HTML file appears. This is the workflow every assignment uses.</p></li>
+<li><p>Create a new R Markdown document in RStudio, paste the plot from exercise 4 into a code chunk, and knit it to PDF with the Knit button. Confirm that a PDF appears. This is the workflow every assignment uses.</p></li>
 </ol>
 </section></section>
 <section>
@@ -514,7 +515,7 @@ Yu-You Liou
 <ul>
 <li><p><code>ggplot2</code> gives you parts to combine, not a list of charts to pick from.</p></li>
 <li><p>Every plot answers three questions. Which data, which variable maps to which visual property, and how each observation is drawn.</p></li>
-<li><p>The grammar’s vocabulary is data, mappings, layers, scales, coordinates, facets and themes. The rest of the course fills in one slot at a time.</p></li>
+<li><p>The grammar’s vocabulary is data, mappings, geoms, stats, scales, coordinates, facets and themes. The rest of the course fills in one slot at a time.</p></li>
 <li><p>A plot is an R object. Build it in layers, store it, add to it.</p></li>
 <li><p>The grammar builds any plot you specify. Choosing which plot to specify is still your job.</p></li>
 <li><p>Install R and RStudio this week, get the assignment packages working, and bring any error message to class.</p></li>
@@ -523,7 +524,7 @@ Yu-You Liou
 <section id="acknowledgement" class="slide level2">
 <h2>Acknowledgement</h2>
 <ul>
-<li><p><strong>Source.</strong> These slides follow the structure and the teaching sequence of <a href="https://ggplot2-book.org/introduction.html"><strong>ggplot2: Elegant Graphics for Data Analysis (3e)</strong></a> by Hadley Wickham, Danielle Navarro and Thomas Lin Pedersen. The explanations, examples and exercises here have been rewritten for this course; any errors in them are mine and not the book’s.</p></li>
+<li><p><strong>Source.</strong> These slides follow the structure and the teaching sequence of <a href="https://ggplot2-book.org/introduction.html"><strong>ggplot2: Elegant Graphics for Data Analysis (3e)</strong></a> by Hadley Wickham, Danielle Navarro and Thomas Lin Pedersen. The explanations are written for this course. Many code examples and some exercises are taken from the book or adapted from it. Any errors in them are mine and not the book’s.</p></li>
 <li><p><strong>Copyright.</strong> All rights in the original work are reserved by its authors and publishers. Students are encouraged to read the book itself, which is freely available online.</p></li>
 <li><p><strong>Non-commercial use only.</strong> These materials are for teaching and must not be used for commercial gain.</p></li>
 <li><p><strong>Attribution.</strong> Any reuse or redistribution must credit both the original book and this course.</p></li>

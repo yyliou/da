@@ -10,7 +10,7 @@
   <meta name="generator" content="quarto-1.7.32">
 
   <meta name="author" content="劉昱佑">
-  <meta name="dcterms.date" content="2026-09-20">
+  <meta name="dcterms.date" content="2026-12-10">
   <title>資料分析</title>
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -96,7 +96,7 @@
     code span.vs { color: #20794d; } /* VerbatimString */
     code span.wa { color: #5e5e5e; font-style: italic; } /* Warning */
   </style>
-  <link rel="stylesheet" href="ch5-zh_files/libs/revealjs/dist/theme/quarto-816793a8a4a837d14f6ea458e2f1c5cb.css">
+  <link rel="stylesheet" href="ch5-zh_files/libs/revealjs/dist/theme/quarto-cb13a51b2e50ef5a425baa3fd915d261.css">
   <link href="ch5-zh_files/libs/revealjs/plugin/quarto-line-highlight/line-highlight.css" rel="stylesheet">
   <link href="ch5-zh_files/libs/revealjs/plugin/reveal-menu/menu.css" rel="stylesheet">
   <link href="ch5-zh_files/libs/revealjs/plugin/reveal-menu/quarto-menu.css" rel="stylesheet">
@@ -208,7 +208,7 @@
     </div>
 </div>
 
-  <p class="date">2026-09-20</p>
+  <p class="date">2026-12-10</p>
 </section>
 <section>
 <section id="簡介" class="title-slide slide level1 center">
@@ -218,7 +218,7 @@
 <section id="這一章要做什麼" class="slide level2">
 <h2>這一章要做什麼</h2>
 <p>到目前為止，幾乎每一張圖都是一列資料畫一個圖形。這一章處理的是另一種情況：圖必須先把資料摘要過，才畫得出來。</p>
-<p>貫穿這一章的有三個問題。估計值帶有不確定性，要怎麼畫出來。每一列代表很多人的資料，要怎麼畫。以及資料量大到看不見單一個點時，該怎麼辦。</p>
+<p>貫穿這一章的有三個問題。估計值帶有不確定性，要怎麼畫出來？每一列代表很多人的資料，要怎麼畫？以及資料量大到看不見單一個點時，該怎麼辦？</p>
 <p>解法多半只是在你已經會的東西上加一點東西。一個加了 <code>weight</code> 的直方圖、一張變成格子計數的散佈圖、一張高度是平均值而不是次數的長條圖。</p>
 </section>
 <section class="slide level2">
@@ -287,15 +287,15 @@
 </section>
 <section id="一個實例" class="slide level2">
 <h2>一個實例</h2>
-<p>三個組別，各有一個估計值與一個標準誤：</p>
+<p>三個時間點，各有一個估計值與一個標準誤。時間是連續的，所以表中每一個 geom 都畫得出來，可以並排比較。</p>
 <div class="cell" data-layout-align="center">
 <div class="sourceCode cell-code" id="cb1"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb1-1"><a href=""></a>estimates <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(</span>
-<span id="cb1-2"><a href=""></a>  <span class="at">group =</span> <span class="dv">1</span><span class="sc">:</span><span class="dv">3</span>,</span>
+<span id="cb1-2"><a href=""></a>  <span class="at">time =</span> <span class="dv">1</span><span class="sc">:</span><span class="dv">3</span>,</span>
 <span id="cb1-3"><a href=""></a>  <span class="at">estimate =</span> <span class="fu">c</span>(<span class="dv">18</span>, <span class="dv">11</span>, <span class="dv">16</span>),</span>
 <span id="cb1-4"><a href=""></a>  <span class="at">se =</span> <span class="fu">c</span>(<span class="fl">1.2</span>, <span class="fl">0.5</span>, <span class="fl">1.0</span>)</span>
 <span id="cb1-5"><a href=""></a>)</span>
 <span id="cb1-6"><a href=""></a></span>
-<span id="cb1-7"><a href=""></a>interval <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(estimates, <span class="fu">aes</span>(group, estimate,</span>
+<span id="cb1-7"><a href=""></a>interval <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(estimates, <span class="fu">aes</span>(time, estimate,</span>
 <span id="cb1-8"><a href=""></a>                                  <span class="at">ymin =</span> estimate <span class="sc">-</span> se, <span class="at">ymax =</span> estimate <span class="sc">+</span> se))</span></code><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></pre></div>
 </div>
 <p>這裡還沒有畫出任何東西。<code>interval</code> 只存了資料與映射，下面每一個 geom 負責把它畫出來。</p>
@@ -372,7 +372,7 @@
 <section class="slide level2">
 
 <p>左圖讓這堆散點看起來人人平等。右圖則顯示大郡集中在一條窄帶上，而 <code>percwhite</code> 偏低那一側的離散，大多來自人口極少的地方。</p>
-<p>這裡用 <code>scale_size_area()</code> 是對的。它讓圓的<em>面積</em>正比於數值，並且把零釘在一個大小為零的點上。預設的大小尺度對應的是半徑，會把大的值誇大掉。</p>
+<p>這裡用 <code>scale_size_area()</code> 是對的。它讓圓的<em>面積</em>正比於數值，並且把零釘在一個大小為零的點上。預設的大小尺度雖然也是對應面積，但它從一個最小尺寸起跳，所以面積並不和數值成比例。</p>
 </section>
 <section id="統計量用到的權重" class="slide level2">
 <h2>統計量用到的權重</h2>
@@ -407,7 +407,7 @@
 <img data-src="ch5-zh_files/figure-revealjs/weight-hist-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
 <section class="slide level2">
 
-<p>左邊每一根柱子數的是郡，右邊數的是居民，而且分布明顯往低貧窮率那一側收緊。</p>
+<p>左邊每一根柱子數的是郡，右邊數的是居民。少數人口眾多的郡主導了形狀，而極度貧窮的那條長尾縮短了，因為那些郡的人口都很少。</p>
 <p>這個差別就是這一節的重點。不加權的直方圖回答的是「典型的郡長什麼樣」，加權的回答的是「典型的人住在什麼樣的郡」，兩個形狀並不相同。</p>
 </section></section>
 <section>
@@ -511,7 +511,7 @@
 <section class="slide level2">
 
 <p>預設是 30 個分箱，而 <code>ggplot2</code> 會提醒你這件事，因為 30 只是佔位用的數字，不是建議值。在那個寬度下，<code>depth</code> 只是一團。</p>
-<p>把組距縮到 0.1，再把座標軸切到資料真正落在的範圍，就會看到一個在 61 稍上方、幾乎對稱的尖峰。每次都多試幾個寬度。你要找的是能看出結構、又不會把雜訊也畫出來的那一個，而這個寬度不會自己送上門。</p>
+<p>把組距縮到 0.1，再把座標軸切到資料真正落在的範圍，就會看到一個在 62 左右、幾乎對稱的尖峰。每次都多試幾個寬度。你要找的是能看出結構、又不會把雜訊也畫出來的那一個，而這個寬度不會自己送上門。</p>
 <p>發表直方圖的時候，一定要交代組距是多少。沒有它，讀者對眼前的圖什麼都判斷不了。</p>
 </section>
 <section id="比較不同組別" class="slide level2">
@@ -551,7 +551,7 @@
 <section class="slide level2">
 
 <p><code>after_stat()</code> 的意思是「用統計量算出來的變數，不是資料裡原有的變數」。<code>density</code> 在 <code>diamonds</code> 裡並不存在，它要等分箱做完之後才出現。</p>
-<p>左圖說的是 Ideal 最多。右圖說的是，把各組數量的差異扣掉之後，五種切工的 depth 分布除了 Fair 以外幾乎一樣。兩句話都是真的，只是回答的問題不同。</p>
+<p>左圖說的是 Ideal 最多。右圖則把各種切工放在同一個基準上：Ideal 緊緊集中在 62 附近，等級愈低分布愈寬，Fair 的尾巴最長。兩句話都是真的，只是回答的問題不同。</p>
 </section>
 <section id="核密度估計" class="slide level2">
 <h2>核密度估計</h2>
@@ -572,7 +572,7 @@
 </section>
 <section id="一次比較很多組" class="slide level2">
 <h2>一次比較很多組</h2>
-<p>當你要比的分布多到疊不下時，就得用細節換空間。<code>geom_boxplot()</code> 把每一組化約成中位數、涵蓋中間一半資料的方盒、延伸到盒寬 1.5 倍的鬚，以及超出去的那些點。</p>
+<p>當你要比的分布多到疊不下時，就得用細節換空間。<code>geom_boxplot()</code> 把每一組化約成中位數、涵蓋中間一半資料的方盒、延伸到距方盒 1.5 倍盒長（四分位距）以內最遠一點的鬚，以及超出去的那些點。</p>
 <div class="cell" data-layout-align="center">
 <div class="sourceCode cell-code" id="cb13"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb13-1"><a href=""></a>by_clarity <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(diamonds, <span class="fu">aes</span>(clarity, depth)) <span class="sc">+</span> <span class="fu">geom_boxplot</span>()</span>
 <span id="cb13-2"><a href=""></a>by_carat <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(diamonds, <span class="fu">aes</span>(carat, depth)) <span class="sc">+</span></span>
@@ -655,7 +655,7 @@
 </section>
 <section id="透明度混合" class="slide level2">
 <h2>透明度混合</h2>
-<p><code>alpha</code> 讓每個點半透明，於是疊在一起的點會比落單的點深。把它寫成分數是個好習慣：<code>alpha = 1/n</code> 表示要有 <code>n</code> 個點重疊，顏色才會到滿。</p>
+<p><code>alpha</code> 讓每個點半透明，於是疊在一起的點會比落單的點深。把它寫成分數是個好習慣：<code>alpha = 1/n</code> 表示大約 <code>n</code> 個點重疊時顏色就相當深，要兩三倍那麼多才會接近全滿。</p>
 <div class="cell" data-layout-align="center">
 <div class="sourceCode cell-code" id="cb16"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb16-1"><a href=""></a>light <span class="ot">&lt;-</span> norm <span class="sc">+</span> <span class="fu">geom_point</span>(<span class="at">alpha =</span> <span class="dv">1</span> <span class="sc">/</span> <span class="dv">3</span>)</span>
 <span id="cb16-2"><a href=""></a>lighter <span class="ot">&lt;-</span> norm <span class="sc">+</span> <span class="fu">geom_point</span>(<span class="at">alpha =</span> <span class="dv">1</span> <span class="sc">/</span> <span class="dv">5</span>)</span>
@@ -674,7 +674,7 @@
 
 <p><strong>加抖動</strong></p>
 <p>有時候重疊是完全重合，而不是密集，因為資料在你拿到之前就被四捨五入過。<code>geom_jitter()</code> 會給每個點加一點隨機位移，讓重合的點分開。</p>
-<p>預設的位移是資料解析度的 40%，可以用 <code>width</code> 與 <code>height</code> 調整。當記錄下來的數值比它所測量的量還粗時就該用它。位置本來就精確的時候不要用，因為那等於是為了讓圖好看而發明資料。</p>
+<p>預設情況下，每個點最多移動相鄰資料值間距的 40%，可以用 <code>width</code> 與 <code>height</code> 調整。當記錄下來的數值比它所測量的量還粗時就該用它。位置本來就精確的時候不要用，因為那等於是為了讓圖好看而發明資料。</p>
 </section>
 <section id="用計數取代畫點" class="slide level2">
 <h2>用計數取代畫點</h2>
@@ -690,12 +690,12 @@
 <section class="slide level2">
 
 <p><code>bins</code> 設定每個軸上要幾個分箱，<code>binwidth</code> 設定它們在資料單位下的大小。和直方圖一樣的取捨，只是現在一次要做兩個軸。</p>
-<p>現在沒有東西被藏起來了。色階精確地報出每一格裡有多少筆觀測，而且不管資料是兩千列還是兩百萬列，這個數字都讀得出來。</p>
+<p>現在不會有點被別的點蓋住了。色階精確地報出每一格裡有多少筆觀測，而且不管資料是兩千列還是兩百萬列，這個數字都讀得出來。</p>
 </section>
 <section class="slide level2">
 
 <p><strong>六角形</strong></p>
-<p>方形分箱有個毛病。正方形的角比它的邊離中心更遠，所以一個點落在哪一箱不只取決於距離，也取決於方向，而眼睛會看出淡淡的水平與垂直條紋。六角形比較接近圓形，就不會這樣。</p>
+<p>方形分箱有個毛病。正方形的角比它的邊離中心更遠，所以一個點落在哪一箱不只取決於距離，也取決於方向，而眼睛會看出淡淡的水平與垂直條紋。六角形比較接近圓形，這個問題就小得多。</p>
 <div class="cell" data-layout-align="center">
 <div class="sourceCode cell-code" id="cb18"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb18-1"><a href=""></a>fine_hex <span class="ot">&lt;-</span> norm <span class="sc">+</span> <span class="fu">geom_hex</span>()</span>
 <span id="cb18-2"><a href=""></a>coarse_hex <span class="ot">&lt;-</span> norm <span class="sc">+</span> <span class="fu">geom_hex</span>(<span class="at">bins =</span> <span class="dv">10</span>)</span>
@@ -724,7 +724,7 @@
 </section>
 <section id="不只是計數" class="slide level2">
 <h2>不只是計數</h2>
-<p><code>geom_histogram()</code> 就是 <code>geom_bar()</code> 加上 <code>stat_bin()</code>。<code>geom_bin2d()</code> 就是 <code>geom_raster()</code> 加上 <code>stat_bin2d()</code>。兩個情況下，統計量都是把資料分箱，然後回傳次數。</p>
+<p><code>geom_histogram()</code> 就是 <code>geom_bar()</code> 加上 <code>stat_bin()</code>。<code>geom_bin2d()</code> 就是 <code>geom_tile()</code> 加上 <code>stat_bin2d()</code>。兩個情況下，統計量都是把資料分箱，然後回傳次數。</p>
 <p>但值得分箱之後拿來看的，不是只有次數。<code>stat_summary_bin()</code> 與 <code>stat_summary_2d()</code> 做同樣的分箱，接著套用你指定的任何摘要函數。</p>
 <div class="cell" data-layout-align="center">
 <div class="sourceCode cell-code" id="cb20"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb20-1"><a href=""></a>counted <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(diamonds, <span class="fu">aes</span>(color)) <span class="sc">+</span> <span class="fu">geom_bar</span>()</span>
@@ -738,7 +738,7 @@
 <section class="slide level2">
 
 <p>現在長條的高度是平均價格，不是石頭的顆數。<code>fun</code> 接受任何能把一個向量變成一個數字的函數，所以 <code>median</code>、<code>sd</code> 或你自己寫的函數都可以。</p>
-<p>這個結果值得再看一眼。D 是最好的顏色等級，J 是最差的，可是平均價格卻從 D 一路漲到 J。這幾組之間會變的不只有等級，練習題會請你去找出還有什麼在變。</p>
+<p>這個結果值得再看一眼。D 是最好的顏色等級，J 是最差的，可是平均價格卻從 D、E 的約 3,100 美元，一路漲到 J 的約 5,300 美元。這幾組之間會變的不只有等級，練習題會請你去找出還有什麼在變。</p>
 </section>
 <section class="slide level2">
 
@@ -749,7 +749,7 @@
 <span id="cb21-2"><a href=""></a>  <span class="fu">stat_summary_bin</span>(<span class="at">fun.data =</span> mean_se, <span class="at">geom =</span> <span class="st">"pointrange"</span>)</span></code><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch5-zh_files/figure-revealjs/summary-spread-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"><p><code>mean_se()</code> 回傳平均值與上下各一個標準誤。在五萬四千顆鑽石之下，這些區間小得幾乎看不見，而這本身就是資訊：顏色等級之間的差異是真的，但它仍然不構成關於等級的證據。</p>
+<img data-src="ch5-zh_files/figure-revealjs/summary-spread-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"><p><code>mean_se()</code> 回傳平均值與上下各一個標準誤。在五萬四千顆鑽石之下，這些區間小得幾乎看不見，而這本身就是資訊：顏色等級之間的差異不是抽樣雜訊。但這仍然說不出顏色本身對價格的影響，因為各等級的克拉數也不一樣。</p>
 </section>
 <section id="二維摘要" class="slide level2">
 <h2>二維摘要</h2>
@@ -870,8 +870,8 @@
 <section class="slide level2">
 
 <ol start="4" type="1">
-<li><p>用 <code>x</code> 與 <code>y</code> 兩個尺寸做二維摘要，畫出平均 <code>carat</code>，再在旁邊畫出對應的次數圖。指出一格你不會相信的資料，並說明次數圖是怎麼告訴你的。</p></li>
-<li><p>把第 3 題做成加權版本：計算每一箱的平均價格時，用 <code>carat</code> 替每顆鑽石加權。曲線有變嗎？加權之後這張圖回答的是什麼問題？</p></li>
+<li><p>用 <code>x</code> 與 <code>y</code> 兩個尺寸做二維摘要（兩軸都先限制在 3 到 10 公釐，因為有少數列記錄了不可能的尺寸），畫出平均 <code>carat</code>，再在旁邊畫出對應的次數圖。指出一格你不會相信的資料，並說明次數圖是怎麼告訴你的。</p></li>
+<li><p>在第 3 題的圖上加 <code>aes(weight = carat)</code>。曲線有變嗎？讀 <code>?stat_summary_bin</code> 找出原因，再把同樣的權重加到 <code>carat</code> 的直方圖上，說明長條現在量的是什麼。</p></li>
 <li><p>用 <code>patchwork</code> 把 <code>faithfuld</code> 的等高線圖與色塊圖放在同一張圖裡。各舉一個問題，說明哪一個版本回答得比較好。</p></li>
 </ol>
 </section>
@@ -889,10 +889,10 @@
 <section id="版權聲明" class="slide level2">
 <h2>版權聲明</h2>
 <ul>
-<li><p><strong>來源。</strong> 這份投影片依循 <a href="https://ggplot2-book.org/statistical-summaries.html"><strong>ggplot2: Elegant Graphics for Data Analysis (3e)</strong></a>（Hadley Wickham、Danielle Navarro、Thomas Lin Pedersen 著）的架構與教學順序。其中的說明、範例與練習題皆為本課程重新撰寫，若有錯誤是我的責任，與原書無關。</p></li>
-<li><p><strong>著作權。</strong> 原書的一切權利由原作者與出版者保留。鼓勵同學直接閱讀原書，該書在網路上免費公開。</p></li>
-<li><p><strong>僅限非商業用途。</strong> 本教材僅供教學使用，不得用於營利。</p></li>
-<li><p><strong>出處標示。</strong> 任何重製或散布，都必須同時標明原書與本課程。</p></li>
+<li><p><strong>來源。</strong> 本投影片依循 <a href="https://ggplot2-book.org/statistical-summaries.html"><strong>ggplot2: Elegant Graphics for Data Analysis (3e)</strong></a> （作者 Hadley Wickham、Danielle Navarro、Thomas Lin Pedersen）的架構與教學順序。 說明文字為本課程撰寫，許多程式範例與部分練習則取自原書或據原書改寫。若有錯誤， 由授課者負責，與原書無關。</p></li>
+<li><p><strong>版權。</strong> 原著之一切權利均由其作者與出版者保留。也鼓勵同學直接閱讀原書，該書於線上 免費提供。</p></li>
+<li><p><strong>僅供非商業用途。</strong> 本教材僅供教學使用，不得用於商業獲利。</p></li>
+<li><p><strong>標註出處。</strong> 任何重製或散布，都必須同時標註原書與本課程。</p></li>
 </ul>
 
 </section></section>

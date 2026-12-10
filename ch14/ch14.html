@@ -6,11 +6,11 @@
 <script src="ch14_files/libs/quarto-html/tippy.umd.min.js"></script>
 <link href="ch14_files/libs/quarto-html/tippy.css" rel="stylesheet">
 <link href="ch14_files/libs/quarto-html/light-border.css" rel="stylesheet">
-<link href="ch14_files/libs/quarto-html/quarto-syntax-highlighting-15634bcf2e68342d4ad2dfa704d543f6.css" rel="stylesheet" id="quarto-text-highlighting-styles"><meta charset="utf-8">
-  <meta name="generator" content="quarto-1.9.38">
+<link href="ch14_files/libs/quarto-html/quarto-syntax-highlighting-37eea08aefeeee20ff55810ff984fec1.css" rel="stylesheet" id="quarto-text-highlighting-styles"><meta charset="utf-8">
+  <meta name="generator" content="quarto-1.7.32">
 
   <meta name="author" content="Yu-You Liou">
-  <meta name="dcterms.date" content="2026-09-20">
+  <meta name="dcterms.date" content="2026-12-10">
   <title>Data Analysis</title>
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -18,9 +18,6 @@
   <link rel="stylesheet" href="ch14_files/libs/revealjs/dist/reset.css">
   <link rel="stylesheet" href="ch14_files/libs/revealjs/dist/reveal.css">
   <style>
-    /* Default styles provided by pandoc.
-    ** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
-    */
     code{white-space: pre-wrap;}
     span.smallcaps{font-variant: small-caps;}
     div.columns{display: flex; gap: min(4vw, 1.5em);}
@@ -99,7 +96,7 @@
     code span.vs { color: #20794d; } /* VerbatimString */
     code span.wa { color: #5e5e5e; font-style: italic; } /* Warning */
   </style>
-  <link rel="stylesheet" href="ch14_files/libs/revealjs/dist/theme/quarto-2abc1c5b7b5c7eecd6137558e106e4c3.css">
+  <link rel="stylesheet" href="ch14_files/libs/revealjs/dist/theme/quarto-cb13a51b2e50ef5a425baa3fd915d261.css">
   <link href="ch14_files/libs/revealjs/plugin/quarto-line-highlight/line-highlight.css" rel="stylesheet">
   <link href="ch14_files/libs/revealjs/plugin/reveal-menu/menu.css" rel="stylesheet">
   <link href="ch14_files/libs/revealjs/plugin/reveal-menu/quarto-menu.css" rel="stylesheet">
@@ -211,7 +208,7 @@ Yu-You Liou
     </div>
 </div>
 
-  <p class="date">2026-09-20</p>
+  <p class="date">2026-12-10</p>
 </section>
 <section>
 <section id="scales-and-guides" class="title-slide slide level1 center">
@@ -301,11 +298,11 @@ Yu-You Liou
 <p>Every aesthetic in a plot gets exactly one scale. If you do not supply one, <code>ggplot2</code> supplies it for you before drawing.</p>
 <p>The plot below names its scales explicitly. Writing only the first two lines produces the identical picture.</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb1-1"><a href=""></a><span class="fu">ggplot</span>(mpg, <span class="fu">aes</span>(displ, hwy)) <span class="sc">+</span></span>
+<div class="sourceCode cell-code" id="cb1"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb1-1"><a href=""></a><span class="fu">ggplot</span>(mpg, <span class="fu">aes</span>(displ, hwy)) <span class="sc">+</span></span>
 <span id="cb1-2"><a href=""></a>  <span class="fu">geom_point</span>(<span class="fu">aes</span>(<span class="at">colour =</span> class)) <span class="sc">+</span></span>
 <span id="cb1-3"><a href=""></a>  <span class="fu">scale_x_continuous</span>() <span class="sc">+</span></span>
 <span id="cb1-4"><a href=""></a>  <span class="fu">scale_y_continuous</span>() <span class="sc">+</span></span>
-<span id="cb1-5"><a href=""></a>  <span class="fu">scale_colour_discrete</span>()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb1-5"><a href=""></a>  <span class="fu">scale_colour_discrete</span>()</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
 <img data-src="ch14_files/figure-revealjs/default-scales-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
@@ -320,10 +317,10 @@ Yu-You Liou
 <p><strong>Adding a scale replaces, it does not accumulate</strong></p>
 <p>Layers stack. Scales do not. A second scale for the same aesthetic throws the first one away, and the last one written is the one you get.</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb2"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb2-1"><a href=""></a><span class="fu">ggplot</span>(mpg, <span class="fu">aes</span>(displ, hwy)) <span class="sc">+</span></span>
+<div class="sourceCode cell-code" id="cb2"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb2-1"><a href=""></a><span class="fu">ggplot</span>(mpg, <span class="fu">aes</span>(displ, hwy)) <span class="sc">+</span></span>
 <span id="cb2-2"><a href=""></a>  <span class="fu">geom_point</span>() <span class="sc">+</span></span>
 <span id="cb2-3"><a href=""></a>  <span class="fu">scale_x_continuous</span>(<span class="at">name =</span> <span class="st">"Label 1"</span>) <span class="sc">+</span></span>
-<span id="cb2-4"><a href=""></a>  <span class="fu">scale_x_continuous</span>(<span class="at">name =</span> <span class="st">"Label 2"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb2-4"><a href=""></a>  <span class="fu">scale_x_continuous</span>(<span class="at">name =</span> <span class="st">"Label 2"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 <div class="cell-output cell-output-stderr">
 <pre><code>Scale for x is already present.
 Adding another scale for x, which will replace the existing scale.</code></pre>
@@ -340,10 +337,10 @@ Adding another scale for x, which will replace the existing scale.</code></pre>
 
 <p>Replacing the default is how you change a scale’s type, not just its settings. Here the x scale becomes a square root scale and the colour scale becomes a ColorBrewer palette.</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb4"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb4-1"><a href=""></a><span class="fu">ggplot</span>(mpg, <span class="fu">aes</span>(displ, hwy)) <span class="sc">+</span></span>
+<div class="sourceCode cell-code" id="cb4"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb4-1"><a href=""></a><span class="fu">ggplot</span>(mpg, <span class="fu">aes</span>(displ, hwy)) <span class="sc">+</span></span>
 <span id="cb4-2"><a href=""></a>  <span class="fu">geom_point</span>(<span class="fu">aes</span>(<span class="at">colour =</span> class)) <span class="sc">+</span></span>
 <span id="cb4-3"><a href=""></a>  <span class="fu">scale_x_sqrt</span>() <span class="sc">+</span></span>
-<span id="cb4-4"><a href=""></a>  <span class="fu">scale_colour_brewer</span>()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb4-4"><a href=""></a>  <span class="fu">scale_colour_brewer</span>()</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
 <img data-src="ch14_files/figure-revealjs/replace-defaults-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
@@ -436,12 +433,12 @@ Adding another scale for x, which will replace the existing scale.</code></pre>
 <section class="slide level2">
 
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb5"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb5-1"><a href=""></a>base <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(mpg, <span class="fu">aes</span>(displ, hwy, <span class="at">colour =</span> drv)) <span class="sc">+</span> <span class="fu">geom_point</span>()</span>
+<div class="sourceCode cell-code" id="cb5"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb5-1"><a href=""></a>base <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(mpg, <span class="fu">aes</span>(displ, hwy, <span class="at">colour =</span> drv)) <span class="sc">+</span> <span class="fu">geom_point</span>()</span>
 <span id="cb5-2"><a href=""></a></span>
 <span id="cb5-3"><a href=""></a>via_scale <span class="ot">&lt;-</span> base <span class="sc">+</span> <span class="fu">scale_colour_discrete</span>(<span class="st">"Drivetrain"</span>)</span>
 <span id="cb5-4"><a href=""></a>via_labs <span class="ot">&lt;-</span> base <span class="sc">+</span> <span class="fu">labs</span>(<span class="at">colour =</span> <span class="st">"Drivetrain"</span>)</span>
 <span id="cb5-5"><a href=""></a></span>
-<span id="cb5-6"><a href=""></a>via_scale <span class="sc">+</span> via_labs</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb5-6"><a href=""></a>via_scale <span class="sc">+</span> via_labs</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
 <img data-src="ch14_files/figure-revealjs/scale-names-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
@@ -455,10 +452,10 @@ Adding another scale for x, which will replace the existing scale.</code></pre>
 
 <p><code>labs()</code> also reaches parts of the plot that no scale owns, which is why it is the more common choice in practice.</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb6"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb6-1"><a href=""></a><span class="fu">ggplot</span>(mpg, <span class="fu">aes</span>(displ, hwy, <span class="at">colour =</span> drv)) <span class="sc">+</span></span>
+<div class="sourceCode cell-code" id="cb6"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb6-1"><a href=""></a><span class="fu">ggplot</span>(mpg, <span class="fu">aes</span>(displ, hwy, <span class="at">colour =</span> drv)) <span class="sc">+</span></span>
 <span id="cb6-2"><a href=""></a>  <span class="fu">geom_point</span>() <span class="sc">+</span></span>
 <span id="cb6-3"><a href=""></a>  <span class="fu">labs</span>(<span class="at">title =</span> <span class="st">"Fuel economy falls with engine size"</span>,</span>
-<span id="cb6-4"><a href=""></a>       <span class="at">x =</span> <span class="st">"Engine size (litres)"</span>, <span class="at">y =</span> <span class="st">"Highway (mpg)"</span>, <span class="at">colour =</span> <span class="st">"Drivetrain"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb6-4"><a href=""></a>       <span class="at">x =</span> <span class="st">"Engine size (litres)"</span>, <span class="at">y =</span> <span class="st">"Highway (mpg)"</span>, <span class="at">colour =</span> <span class="st">"Drivetrain"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
 <img data-src="ch14_files/figure-revealjs/labs-extras-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"><p>Set a <code>name</code> to <code>NULL</code> to remove the label entirely and reclaim the space.</p>
@@ -477,14 +474,14 @@ Adding another scale for x, which will replace the existing scale.</code></pre>
 <section class="slide level2">
 
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb7"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb7-1"><a href=""></a>continuous <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(mpg, <span class="fu">aes</span>(displ, hwy)) <span class="sc">+</span></span>
+<div class="sourceCode cell-code" id="cb7"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb7-1"><a href=""></a>continuous <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(mpg, <span class="fu">aes</span>(displ, hwy)) <span class="sc">+</span></span>
 <span id="cb7-2"><a href=""></a>  <span class="fu">geom_point</span>() <span class="sc">+</span></span>
 <span id="cb7-3"><a href=""></a>  <span class="fu">scale_x_continuous</span>(<span class="at">breaks =</span> <span class="fu">c</span>(<span class="dv">2</span>, <span class="dv">4</span>, <span class="dv">6</span>))</span>
 <span id="cb7-4"><a href=""></a>discrete <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(mpg, <span class="fu">aes</span>(drv, hwy)) <span class="sc">+</span></span>
 <span id="cb7-5"><a href=""></a>  <span class="fu">geom_boxplot</span>() <span class="sc">+</span></span>
 <span id="cb7-6"><a href=""></a>  <span class="fu">scale_x_discrete</span>(<span class="at">breaks =</span> <span class="fu">c</span>(<span class="st">"f"</span>, <span class="st">"r"</span>))</span>
 <span id="cb7-7"><a href=""></a></span>
-<span id="cb7-8"><a href=""></a>continuous <span class="sc">+</span> discrete</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb7-8"><a href=""></a>continuous <span class="sc">+</span> discrete</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
 <img data-src="ch14_files/figure-revealjs/breaks-cont-disc-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
@@ -498,9 +495,9 @@ Adding another scale for x, which will replace the existing scale.</code></pre>
 
 <p>Binned scales are the third case, and here breaks do more work. They are not only labels. They are the cut points that decide which bin each observation lands in.</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb8"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb8-1"><a href=""></a><span class="fu">ggplot</span>(mpg, <span class="fu">aes</span>(displ, hwy, <span class="at">colour =</span> cty)) <span class="sc">+</span></span>
+<div class="sourceCode cell-code" id="cb8"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb8-1"><a href=""></a><span class="fu">ggplot</span>(mpg, <span class="fu">aes</span>(displ, hwy, <span class="at">colour =</span> cty)) <span class="sc">+</span></span>
 <span id="cb8-2"><a href=""></a>  <span class="fu">geom_point</span>() <span class="sc">+</span></span>
-<span id="cb8-3"><a href=""></a>  <span class="fu">scale_colour_binned</span>(<span class="at">breaks =</span> <span class="fu">c</span>(<span class="dv">15</span>, <span class="dv">20</span>, <span class="dv">25</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb8-3"><a href=""></a>  <span class="fu">scale_colour_binned</span>(<span class="at">breaks =</span> <span class="fu">c</span>(<span class="dv">15</span>, <span class="dv">20</span>, <span class="dv">25</span>))</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
 <img data-src="ch14_files/figure-revealjs/breaks-binned-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
@@ -520,11 +517,11 @@ Adding another scale for x, which will replace the existing scale.</code></pre>
 <p>The limits of a scale define the region of data space the mapping is defined on. Outside that region, the scale has no answer.</p>
 <p>The shape of the region follows the fundamental type, exactly as it did for breaks. Continuous and binned scales take two end points. Discrete scales have to enumerate every category they accept.</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb9"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb9-1"><a href=""></a>all_classes <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(mpg, <span class="fu">aes</span>(class)) <span class="sc">+</span> <span class="fu">geom_bar</span>()</span>
+<div class="sourceCode cell-code" id="cb9"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb9-1"><a href=""></a>all_classes <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(mpg, <span class="fu">aes</span>(class)) <span class="sc">+</span> <span class="fu">geom_bar</span>()</span>
 <span id="cb9-2"><a href=""></a>three_classes <span class="ot">&lt;-</span> all_classes <span class="sc">+</span></span>
 <span id="cb9-3"><a href=""></a>  <span class="fu">scale_x_discrete</span>(<span class="at">limits =</span> <span class="fu">c</span>(<span class="st">"compact"</span>, <span class="st">"midsize"</span>, <span class="st">"suv"</span>))</span>
 <span id="cb9-4"><a href=""></a></span>
-<span id="cb9-5"><a href=""></a>all_classes <span class="sc">+</span> three_classes</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb9-5"><a href=""></a>all_classes <span class="sc">+</span> three_classes</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
 <img data-src="ch14_files/figure-revealjs/discrete-limits-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
@@ -540,19 +537,19 @@ Adding another scale for x, which will replace the existing scale.</code></pre>
 <ul>
 <li><p><code>scales::oob_censor()</code> is the default. Out-of-bounds values become <code>NA</code>, and whatever the geom draws for <code>NA</code> is what you see.</p></li>
 <li><p><code>scales::oob_squish()</code> pushes them to the nearest end point instead. The value is kept, but it is no longer distinguishable from the limit.</p></li>
-<li><p><code>scales::oob_keep()</code> leaves them alone, which is what <code>coord_cartesian()</code> relies on.</p></li>
+<li><p><code>scales::oob_keep()</code> leaves them alone, which makes limits behave like the zoom of <code>coord_cartesian()</code>.</p></li>
 </ul>
 <p><code>scales::squish</code> is a shorter alias for <code>oob_squish()</code> and is common in older code.</p>
 </section>
 <section class="slide level2">
 
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb10"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb10-1"><a href=""></a>bars <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(<span class="fu">data.frame</span>(<span class="at">x =</span> <span class="dv">1</span><span class="sc">:</span><span class="dv">6</span>, <span class="at">y =</span> <span class="dv">8</span><span class="sc">:</span><span class="dv">13</span>), <span class="fu">aes</span>(x, y)) <span class="sc">+</span> <span class="fu">geom_col</span>(<span class="fu">aes</span>(<span class="at">fill =</span> x))</span>
+<div class="sourceCode cell-code" id="cb10"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb10-1"><a href=""></a>bars <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(<span class="fu">data.frame</span>(<span class="at">x =</span> <span class="dv">1</span><span class="sc">:</span><span class="dv">6</span>, <span class="at">y =</span> <span class="dv">8</span><span class="sc">:</span><span class="dv">13</span>), <span class="fu">aes</span>(x, y)) <span class="sc">+</span> <span class="fu">geom_col</span>(<span class="fu">aes</span>(<span class="at">fill =</span> x))</span>
 <span id="cb10-2"><a href=""></a></span>
 <span id="cb10-3"><a href=""></a>censored <span class="ot">&lt;-</span> bars <span class="sc">+</span> <span class="fu">scale_fill_gradient</span>(<span class="at">limits =</span> <span class="fu">c</span>(<span class="dv">1</span>, <span class="dv">3</span>))</span>
 <span id="cb10-4"><a href=""></a>squished <span class="ot">&lt;-</span> bars <span class="sc">+</span> <span class="fu">scale_fill_gradient</span>(<span class="at">limits =</span> <span class="fu">c</span>(<span class="dv">1</span>, <span class="dv">3</span>), <span class="at">oob =</span> scales<span class="sc">::</span>squish)</span>
 <span id="cb10-5"><a href=""></a></span>
-<span id="cb10-6"><a href=""></a>bars <span class="sc">+</span> censored <span class="sc">+</span> squished</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb10-6"><a href=""></a>bars <span class="sc">+</span> censored <span class="sc">+</span> squished</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
 <img data-src="ch14_files/figure-revealjs/oob-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
@@ -580,7 +577,7 @@ Adding another scale for x, which will replace the existing scale.</code></pre>
 <section class="slide level2">
 
 <ol start="4" type="1">
-<li><p>Use <code>scale_x_discrete(limits = c("r", "f", "4"))</code> on a bar chart of <code>drv</code>. Two things changed at once. Name both, and say which one surprised you.</p></li>
+<li><p>Use <code>scale_x_discrete(limits = c("r", "f", "4"))</code> on a bar chart of <code>drv</code>. What changed, and what would have happened if you had left one level out?</p></li>
 <li><p>Build a <code>geom_raster()</code> heatmap of <code>faithfuld</code> and squish the fill scale at <code>limits = c(0, 0.02)</code>. Write one sentence you would have to put in the caption so that a reader is not misled.</p></li>
 <li><p><code>scales::oob_keep()</code> is the third option. Apply it with a fill limit that excludes some data and describe what you get. Why is this rarely what you want on a colour scale?</p></li>
 </ol>
@@ -622,22 +619,26 @@ Adding another scale for x, which will replace the existing scale.</code></pre>
 <td>Binned, not colour or fill</td>
 <td><code>guide_bins()</code></td>
 </tr>
+<tr class="even">
+<td>Continuous, not position, colour or fill</td>
+<td><code>guide_legend()</code></td>
+</tr>
 </tbody>
 </table>
 </section>
 <section class="slide level2">
 
-<p>The fourth row is the one to notice. Every position scale gets <code>guide_axis()</code>, whether the data are continuous, discrete or binned.</p>
+<p>The third row is the one to notice. Every position scale gets <code>guide_axis()</code>, whether the data are continuous, discrete or binned.</p>
 <p>That is the theory earning its keep. An axis is not a special feature of numeric data. It is just the guide that positional aesthetics happen to use.</p>
 </section>
 <section class="slide level2">
 
 <p>Because the guide is an argument, you can override it. A continuous colour scale defaults to a colour bar, but nothing stops you asking for a legend.</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb11"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb11-1"><a href=""></a>as_bar <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(mpg, <span class="fu">aes</span>(displ, hwy, <span class="at">colour =</span> cty)) <span class="sc">+</span> <span class="fu">geom_point</span>()</span>
+<div class="sourceCode cell-code" id="cb11"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb11-1"><a href=""></a>as_bar <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(mpg, <span class="fu">aes</span>(displ, hwy, <span class="at">colour =</span> cty)) <span class="sc">+</span> <span class="fu">geom_point</span>()</span>
 <span id="cb11-2"><a href=""></a>as_legend <span class="ot">&lt;-</span> as_bar <span class="sc">+</span> <span class="fu">scale_colour_continuous</span>(<span class="at">guide =</span> <span class="fu">guide_legend</span>())</span>
 <span id="cb11-3"><a href=""></a></span>
-<span id="cb11-4"><a href=""></a>as_bar <span class="sc">+</span> as_legend</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb11-4"><a href=""></a>as_bar <span class="sc">+</span> as_legend</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
 <img data-src="ch14_files/figure-revealjs/guide-override-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
@@ -650,9 +651,9 @@ Adding another scale for x, which will replace the existing scale.</code></pre>
 
 <p>Guide functions are also where you fix a crowded axis, because an axis is a guide like any other.</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb12"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb12-1"><a href=""></a><span class="fu">ggplot</span>(mpg, <span class="fu">aes</span>(manufacturer, hwy)) <span class="sc">+</span></span>
+<div class="sourceCode cell-code" id="cb12"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb12-1"><a href=""></a><span class="fu">ggplot</span>(mpg, <span class="fu">aes</span>(manufacturer, hwy)) <span class="sc">+</span></span>
 <span id="cb12-2"><a href=""></a>  <span class="fu">geom_boxplot</span>() <span class="sc">+</span></span>
-<span id="cb12-3"><a href=""></a>  <span class="fu">scale_x_discrete</span>(<span class="at">guide =</span> <span class="fu">guide_axis</span>(<span class="at">angle =</span> <span class="dv">45</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb12-3"><a href=""></a>  <span class="fu">scale_x_discrete</span>(<span class="at">guide =</span> <span class="fu">guide_axis</span>(<span class="at">angle =</span> <span class="dv">45</span>))</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
 <img data-src="ch14_files/figure-revealjs/guide-axis-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"><p>Without the guide the fifteen maker names overlap and none of them can be read.</p>
@@ -673,13 +674,13 @@ Adding another scale for x, which will replace the existing scale.</code></pre>
 <p>Transformations are most familiar on position scales, where <code>scale_x_log10()</code> and friends compress a long tail. The same machinery works on every other aesthetic.</p>
 <p>The purpose is usually visual emphasis rather than statistics. A transformed fill scale spends more of the palette on the part of the range you care about.</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb13"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb13-1"><a href=""></a>linear <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(faithfuld, <span class="fu">aes</span>(waiting, eruptions)) <span class="sc">+</span></span>
+<div class="sourceCode cell-code" id="cb13"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb13-1"><a href=""></a>linear <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(faithfuld, <span class="fu">aes</span>(waiting, eruptions)) <span class="sc">+</span></span>
 <span id="cb13-2"><a href=""></a>  <span class="fu">geom_raster</span>(<span class="fu">aes</span>(<span class="at">fill =</span> density)) <span class="sc">+</span></span>
 <span id="cb13-3"><a href=""></a>  <span class="fu">scale_x_continuous</span>(<span class="cn">NULL</span>, <span class="cn">NULL</span>, <span class="at">expand =</span> <span class="fu">c</span>(<span class="dv">0</span>, <span class="dv">0</span>)) <span class="sc">+</span></span>
 <span id="cb13-4"><a href=""></a>  <span class="fu">scale_y_continuous</span>(<span class="cn">NULL</span>, <span class="cn">NULL</span>, <span class="at">expand =</span> <span class="fu">c</span>(<span class="dv">0</span>, <span class="dv">0</span>))</span>
 <span id="cb13-5"><a href=""></a>rooted <span class="ot">&lt;-</span> linear <span class="sc">+</span> <span class="fu">scale_fill_continuous</span>(<span class="at">trans =</span> <span class="st">"sqrt"</span>)</span>
 <span id="cb13-6"><a href=""></a></span>
-<span id="cb13-7"><a href=""></a>linear <span class="sc">+</span> rooted</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb13-7"><a href=""></a>linear <span class="sc">+</span> rooted</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
 <img data-src="ch14_files/figure-revealjs/trans-fill-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
@@ -693,13 +694,13 @@ Adding another scale for x, which will replace the existing scale.</code></pre>
 
 <p>A transformation can also change what an aesthetic <em>means</em> to the reader.</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb14"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb14-1"><a href=""></a><span class="fu">set.seed</span>(<span class="dv">14</span>)</span>
+<div class="sourceCode cell-code" id="cb14"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb14-1"><a href=""></a><span class="fu">set.seed</span>(<span class="dv">14</span>)</span>
 <span id="cb14-2"><a href=""></a>towns <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(<span class="at">x =</span> <span class="fu">runif</span>(<span class="dv">20</span>), <span class="at">y =</span> <span class="fu">runif</span>(<span class="dv">20</span>), <span class="at">z =</span> <span class="fu">sample</span>(<span class="dv">20</span>))</span>
 <span id="cb14-3"><a href=""></a></span>
 <span id="cb14-4"><a href=""></a>weight <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(towns, <span class="fu">aes</span>(x, y, <span class="at">size =</span> z)) <span class="sc">+</span> <span class="fu">geom_point</span>()</span>
 <span id="cb14-5"><a href=""></a>distance <span class="ot">&lt;-</span> weight <span class="sc">+</span> <span class="fu">scale_size</span>(<span class="at">trans =</span> <span class="st">"reverse"</span>)</span>
 <span id="cb14-6"><a href=""></a></span>
-<span id="cb14-7"><a href=""></a>weight <span class="sc">+</span> distance</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb14-7"><a href=""></a>weight <span class="sc">+</span> distance</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
 <img data-src="ch14_files/figure-revealjs/trans-size-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
@@ -742,19 +743,19 @@ Adding another scale for x, which will replace the existing scale.</code></pre>
 <p>Non-position scales and legends are looser. A single legend can be assembled from several layers, and a single aesthetic can occasionally need more than one legend.</p>
 <p><code>ggplot2</code> aims for the fewest legends it can get away with. When the same variable is mapped to two different aesthetics, it combines them into one.</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb15"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb15-1"><a href=""></a>toy <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(<span class="at">const =</span> <span class="dv">1</span>, <span class="at">up =</span> <span class="dv">1</span><span class="sc">:</span><span class="dv">4</span>, <span class="at">txt =</span> letters[<span class="dv">1</span><span class="sc">:</span><span class="dv">4</span>])</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="sourceCode cell-code" id="cb15"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb15-1"><a href=""></a>toy <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(<span class="at">const =</span> <span class="dv">1</span>, <span class="at">up =</span> <span class="dv">1</span><span class="sc">:</span><span class="dv">4</span>, <span class="at">txt =</span> letters[<span class="dv">1</span><span class="sc">:</span><span class="dv">4</span>])</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 </div>
 </section>
 <section class="slide level2">
 
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb16"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb16-1"><a href=""></a>base <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(toy, <span class="fu">aes</span>(const, up)) <span class="sc">+</span> <span class="fu">scale_x_continuous</span>(<span class="cn">NULL</span>, <span class="at">breaks =</span> <span class="cn">NULL</span>)</span>
+<div class="sourceCode cell-code" id="cb16"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb16-1"><a href=""></a>base <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(toy, <span class="fu">aes</span>(const, up)) <span class="sc">+</span> <span class="fu">scale_x_continuous</span>(<span class="cn">NULL</span>, <span class="at">breaks =</span> <span class="cn">NULL</span>)</span>
 <span id="cb16-2"><a href=""></a></span>
 <span id="cb16-3"><a href=""></a>by_colour <span class="ot">&lt;-</span> base <span class="sc">+</span> <span class="fu">geom_point</span>(<span class="fu">aes</span>(<span class="at">colour =</span> txt))</span>
 <span id="cb16-4"><a href=""></a>by_shape <span class="ot">&lt;-</span> base <span class="sc">+</span> <span class="fu">geom_point</span>(<span class="fu">aes</span>(<span class="at">shape =</span> txt))</span>
 <span id="cb16-5"><a href=""></a>by_both <span class="ot">&lt;-</span> base <span class="sc">+</span> <span class="fu">geom_point</span>(<span class="fu">aes</span>(<span class="at">shape =</span> txt, <span class="at">colour =</span> txt))</span>
 <span id="cb16-6"><a href=""></a></span>
-<span id="cb16-7"><a href=""></a>by_colour <span class="sc">|</span> by_shape <span class="sc">|</span> by_both</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb16-7"><a href=""></a>by_colour <span class="sc">|</span> by_shape <span class="sc">|</span> by_both</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
 <img data-src="ch14_files/figure-revealjs/merging-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
@@ -767,14 +768,14 @@ Adding another scale for x, which will replace the existing scale.</code></pre>
 <h2>When merging fails</h2>
 <p>Merging happens when the scales agree on their <code>name</code>. If the names differ, <code>ggplot2</code> concludes the two aesthetics are telling different stories and draws them separately.</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb17"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb17-1"><a href=""></a>both <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(toy, <span class="fu">aes</span>(const, up)) <span class="sc">+</span></span>
+<div class="sourceCode cell-code" id="cb17"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb17-1"><a href=""></a>both <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(toy, <span class="fu">aes</span>(const, up)) <span class="sc">+</span></span>
 <span id="cb17-2"><a href=""></a>  <span class="fu">geom_point</span>(<span class="fu">aes</span>(<span class="at">shape =</span> txt, <span class="at">colour =</span> txt)) <span class="sc">+</span></span>
 <span id="cb17-3"><a href=""></a>  <span class="fu">scale_x_continuous</span>(<span class="cn">NULL</span>, <span class="at">breaks =</span> <span class="cn">NULL</span>)</span>
 <span id="cb17-4"><a href=""></a></span>
 <span id="cb17-5"><a href=""></a>split <span class="ot">&lt;-</span> both <span class="sc">+</span> <span class="fu">labs</span>(<span class="at">shape =</span> <span class="st">"Split legend"</span>)</span>
 <span id="cb17-6"><a href=""></a>merged <span class="ot">&lt;-</span> both <span class="sc">+</span> <span class="fu">labs</span>(<span class="at">shape =</span> <span class="st">"Group"</span>, <span class="at">colour =</span> <span class="st">"Group"</span>)</span>
 <span id="cb17-7"><a href=""></a></span>
-<span id="cb17-8"><a href=""></a>split <span class="sc">+</span> merged</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb17-8"><a href=""></a>split <span class="sc">+</span> merged</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
 <img data-src="ch14_files/figure-revealjs/merge-names-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
@@ -789,14 +790,14 @@ Adding another scale for x, which will replace the existing scale.</code></pre>
 <p><strong>Forcing a legend on or off</strong></p>
 <p>A layer with no mapped aesthetics normally produces no legend entry. The <code>show.legend</code> argument overrides that in either direction.</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb18"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb18-1"><a href=""></a>quiet <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(toy, <span class="fu">aes</span>(up, up)) <span class="sc">+</span></span>
+<div class="sourceCode cell-code" id="cb18"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb18-1"><a href=""></a>quiet <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(toy, <span class="fu">aes</span>(up, up)) <span class="sc">+</span></span>
 <span id="cb18-2"><a href=""></a>  <span class="fu">geom_point</span>(<span class="at">size =</span> <span class="dv">4</span>, <span class="at">colour =</span> <span class="st">"grey20"</span>) <span class="sc">+</span></span>
 <span id="cb18-3"><a href=""></a>  <span class="fu">geom_point</span>(<span class="fu">aes</span>(<span class="at">colour =</span> txt), <span class="at">size =</span> <span class="dv">2</span>)</span>
 <span id="cb18-4"><a href=""></a>forced <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(toy, <span class="fu">aes</span>(up, up)) <span class="sc">+</span></span>
 <span id="cb18-5"><a href=""></a>  <span class="fu">geom_point</span>(<span class="at">size =</span> <span class="dv">4</span>, <span class="at">colour =</span> <span class="st">"grey20"</span>, <span class="at">show.legend =</span> <span class="cn">TRUE</span>) <span class="sc">+</span></span>
 <span id="cb18-6"><a href=""></a>  <span class="fu">geom_point</span>(<span class="fu">aes</span>(<span class="at">colour =</span> txt), <span class="at">size =</span> <span class="dv">2</span>)</span>
 <span id="cb18-7"><a href=""></a></span>
-<span id="cb18-8"><a href=""></a>quiet <span class="sc">+</span> forced</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb18-8"><a href=""></a>quiet <span class="sc">+</span> forced</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
 <img data-src="ch14_files/figure-revealjs/show-legend-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
@@ -815,21 +816,21 @@ Adding another scale for x, which will replace the existing scale.</code></pre>
 <section class="slide level2">
 
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb19"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb19-1"><a href=""></a>years <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(mpg, <span class="fu">aes</span>(displ, hwy)) <span class="sc">+</span></span>
+<div class="sourceCode cell-code" id="cb19"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb19-1"><a href=""></a>years <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(mpg, <span class="fu">aes</span>(displ, hwy)) <span class="sc">+</span></span>
 <span id="cb19-2"><a href=""></a>  <span class="fu">geom_point</span>(<span class="fu">aes</span>(<span class="at">colour =</span> <span class="fu">factor</span>(year)), <span class="at">size =</span> <span class="dv">5</span>) <span class="sc">+</span></span>
 <span id="cb19-3"><a href=""></a>  <span class="fu">scale_colour_brewer</span>(<span class="st">"year"</span>, <span class="at">type =</span> <span class="st">"qual"</span>, <span class="at">palette =</span> <span class="dv">5</span>)</span>
 <span id="cb19-4"><a href=""></a></span>
-<span id="cb19-5"><a href=""></a>years</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb19-5"><a href=""></a>years</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
 <img data-src="ch14_files/figure-revealjs/ggnewscale-base-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
 <section class="slide level2">
 
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb20"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb20-1"><a href=""></a>years <span class="sc">+</span></span>
+<div class="sourceCode cell-code" id="cb20"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb20-1"><a href=""></a>years <span class="sc">+</span></span>
 <span id="cb20-2"><a href=""></a>  ggnewscale<span class="sc">::</span><span class="fu">new_scale_colour</span>() <span class="sc">+</span></span>
 <span id="cb20-3"><a href=""></a>  <span class="fu">geom_point</span>(<span class="fu">aes</span>(<span class="at">colour =</span> cyl <span class="sc">==</span> <span class="dv">4</span>), <span class="at">size =</span> <span class="dv">1</span>) <span class="sc">+</span></span>
-<span id="cb20-4"><a href=""></a>  <span class="fu">scale_colour_manual</span>(<span class="st">"4 cylinder"</span>, <span class="at">values =</span> <span class="fu">c</span>(<span class="st">"grey60"</span>, <span class="st">"black"</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb20-4"><a href=""></a>  <span class="fu">scale_colour_manual</span>(<span class="st">"4 cylinder"</span>, <span class="at">values =</span> <span class="fu">c</span>(<span class="st">"grey60"</span>, <span class="st">"black"</span>))</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
 <img data-src="ch14_files/figure-revealjs/ggnewscale-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
@@ -849,12 +850,12 @@ Adding another scale for x, which will replace the existing scale.</code></pre>
 <p>The glyph drawn in a legend key is chosen by the geom. A point layer puts points in the key, a line layer puts line segments, a boxplot layer puts small boxplots.</p>
 <p>That default is usually right, because the key should look like the thing it explains. When it is not right, <code>key_glyph</code> overrides it.</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb21"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb21-1"><a href=""></a>savings <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(economics, <span class="fu">aes</span>(date, psavert, <span class="at">colour =</span> <span class="st">"savings"</span>))</span>
+<div class="sourceCode cell-code" id="cb21"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb21-1"><a href=""></a>savings <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(economics, <span class="fu">aes</span>(date, psavert, <span class="at">colour =</span> <span class="st">"savings"</span>))</span>
 <span id="cb21-2"><a href=""></a></span>
 <span id="cb21-3"><a href=""></a>default_key <span class="ot">&lt;-</span> savings <span class="sc">+</span> <span class="fu">geom_line</span>()</span>
 <span id="cb21-4"><a href=""></a>timeseries_key <span class="ot">&lt;-</span> savings <span class="sc">+</span> <span class="fu">geom_line</span>(<span class="at">key_glyph =</span> <span class="st">"timeseries"</span>)</span>
 <span id="cb21-5"><a href=""></a></span>
-<span id="cb21-6"><a href=""></a>default_key <span class="sc">+</span> timeseries_key</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb21-6"><a href=""></a>default_key <span class="sc">+</span> timeseries_key</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
 <img data-src="ch14_files/figure-revealjs/key-glyph-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
@@ -869,8 +870,8 @@ Adding another scale for x, which will replace the existing scale.</code></pre>
 <p>Behind each glyph is a drawing function whose name starts with <code>draw_key_</code>. The string you pass is the part of the name after that prefix.</p>
 <p>So <code>key_glyph = "timeseries"</code> calls <code>draw_key_timeseries()</code>. You can also pass the function itself, without quotes, which is useful when you have written your own.</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb22"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb22-1"><a href=""></a><span class="fu">ggplot</span>(economics, <span class="fu">aes</span>(date, psavert, <span class="at">colour =</span> <span class="st">"savings"</span>)) <span class="sc">+</span></span>
-<span id="cb22-2"><a href=""></a>  <span class="fu">geom_line</span>(<span class="at">key_glyph =</span> draw_key_timeseries)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="sourceCode cell-code" id="cb22"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb22-1"><a href=""></a><span class="fu">ggplot</span>(economics, <span class="fu">aes</span>(date, psavert, <span class="at">colour =</span> <span class="st">"savings"</span>)) <span class="sc">+</span></span>
+<span id="cb22-2"><a href=""></a>  <span class="fu">geom_line</span>(<span class="at">key_glyph =</span> draw_key_timeseries)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
 <img data-src="ch14_files/figure-revealjs/key-glyph-fn-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
@@ -901,7 +902,7 @@ Adding another scale for x, which will replace the existing scale.</code></pre>
 <ul>
 <li><p>A scale maps data space to aesthetic space. A guide runs the map backwards so a reader can recover data values. Axes and legends are both guides.</p></li>
 <li><p><code>name</code>, <code>breaks</code> and <code>labels</code> mean the same thing on every scale. Only their appearance changes between an axis and a legend.</p></li>
-<li><p>Every aesthetic has exactly one scale. Adding a second replaces the first, and <code>ggplot2</code> only warns you when the replacement was not a default.</p></li>
+<li><p>Every aesthetic has exactly one scale. Adding a second replaces the first, and <code>ggplot2</code> only tells you when the replacement was not a default.</p></li>
 <li><p>All scales are continuous, discrete or binned. The type decides what <code>limits</code> mean, how <code>breaks</code> behave and which guide the scale asks for.</p></li>
 <li><p>Setting <code>limits</code> removes data. <code>oob</code> decides what happens to the values you removed, and <code>coord_cartesian()</code> is the tool when you meant to zoom.</p></li>
 <li><p>Legends merge when two aesthetics carry the same variable under the same <code>name</code>. Rename one scale and the legend splits.</p></li>
@@ -910,7 +911,7 @@ Adding another scale for x, which will replace the existing scale.</code></pre>
 <section id="acknowledgement" class="slide level2">
 <h2>Acknowledgement</h2>
 <ul>
-<li><p><strong>Source.</strong> These slides follow the structure and the teaching sequence of <a href="https://ggplot2-book.org/scales-guides.html"><strong>ggplot2: Elegant Graphics for Data Analysis (3e)</strong></a> by Hadley Wickham, Danielle Navarro and Thomas Lin Pedersen. The explanations, examples and exercises here have been rewritten for this course; any errors in them are mine and not the book’s.</p></li>
+<li><p><strong>Source.</strong> These slides follow the structure and the teaching sequence of <a href="https://ggplot2-book.org/scales-guides.html"><strong>ggplot2: Elegant Graphics for Data Analysis (3e)</strong></a> by Hadley Wickham, Danielle Navarro and Thomas Lin Pedersen. The explanations are written for this course. Many code examples and some exercises are taken from the book or adapted from it. Any errors in them are mine and not the book’s.</p></li>
 <li><p><strong>Copyright.</strong> All rights in the original work are reserved by its authors and publishers. Students are encouraged to read the book itself, which is freely available online.</p></li>
 <li><p><strong>Non-commercial use only.</strong> These materials are for teaching and must not be used for commercial gain.</p></li>
 <li><p><strong>Attribution.</strong> Any reuse or redistribution must credit both the original book and this course.</p></li>
@@ -1107,7 +1108,7 @@ Adding another scale for x, which will replace the existing scale.</code></pre>
         margin: 0.1,
 
         math: {
-          mathjax: 'https://cdn.jsdelivr.net/npm/mathjax@2.7.9/MathJax.js',
+          mathjax: 'https://cdnjs.cloudflare.com/ajax/libs/mathjax/2.7.9/MathJax.js',
           config: 'TeX-AMS_HTML-full',
           tex2jax: {
             inlineMath: [['\\(','\\)']],
@@ -1219,14 +1220,13 @@ Adding another scale for x, which will replace the existing scale.</code></pre>
           e.clearSelection();
         }
         const getTextToCopy = function(trigger) {
-          const outerScaffold = trigger.parentElement.cloneNode(true);
-          const codeEl = outerScaffold.querySelector('code');
-          for (const childEl of codeEl.children) {
-            if (isCodeAnnotation(childEl)) {
-              childEl.remove();
+            const codeEl = trigger.previousElementSibling.cloneNode(true);
+            for (const childEl of codeEl.children) {
+              if (isCodeAnnotation(childEl)) {
+                childEl.remove();
+              }
             }
-          }
-          return codeEl.innerText;
+            return codeEl.innerText;
         }
         const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
           text: getTextToCopy

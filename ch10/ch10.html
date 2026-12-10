@@ -10,7 +10,7 @@
   <meta name="generator" content="quarto-1.7.32">
 
   <meta name="author" content="Yu-You Liou">
-  <meta name="dcterms.date" content="2026-09-20">
+  <meta name="dcterms.date" content="2026-12-10">
   <title>Data Analysis</title>
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -96,7 +96,7 @@
     code span.vs { color: #20794d; } /* VerbatimString */
     code span.wa { color: #5e5e5e; font-style: italic; } /* Warning */
   </style>
-  <link rel="stylesheet" href="ch10_files/libs/revealjs/dist/theme/quarto-816793a8a4a837d14f6ea458e2f1c5cb.css">
+  <link rel="stylesheet" href="ch10_files/libs/revealjs/dist/theme/quarto-cb13a51b2e50ef5a425baa3fd915d261.css">
   <link href="ch10_files/libs/revealjs/plugin/quarto-line-highlight/line-highlight.css" rel="stylesheet">
   <link href="ch10_files/libs/revealjs/plugin/reveal-menu/menu.css" rel="stylesheet">
   <link href="ch10_files/libs/revealjs/plugin/reveal-menu/quarto-menu.css" rel="stylesheet">
@@ -208,7 +208,7 @@ Yu-You Liou
     </div>
 </div>
 
-  <p class="date">2026-09-20</p>
+  <p class="date">2026-12-10</p>
 </section>
 <section>
 <section id="position-scales-and-axes" class="title-slide slide level1 center">
@@ -224,7 +224,7 @@ Yu-You Liou
 <span id="cb1-2"><a href=""></a>  <span class="fu">geom_histogram</span>(<span class="at">bins =</span> <span class="dv">20</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch10_files/figure-revealjs/unnamed-chunk-2-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
+<img data-src="ch10_files/figure-revealjs/unnamed-chunk-1-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
 <section class="slide level2">
 
 <p>Only <code>x</code> was mapped, yet the plot has a <code>y</code> axis. <code>geom_histogram()</code> counted the observations in each bin and mapped that count to <code>y</code> on your behalf. Writing it out changes nothing:</p>
@@ -233,7 +233,7 @@ Yu-You Liou
 <span id="cb2-2"><a href=""></a>  <span class="fu">geom_histogram</span>(<span class="at">bins =</span> <span class="dv">20</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch10_files/figure-revealjs/unnamed-chunk-3-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"><p>Because position scales are unavoidable, learning to steer them pays off in every plot you will ever make.</p>
+<img data-src="ch10_files/figure-revealjs/unnamed-chunk-2-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"><p>Because position scales are unavoidable, learning to steer them pays off in every plot you will ever make.</p>
 </section>
 <section id="what-this-chapter-covers" class="slide level2">
 <h2>What this chapter covers</h2>
@@ -300,10 +300,10 @@ Yu-You Liou
 <span id="cb3-4"><a href=""></a>older <span class="sc">+</span> newer</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch10_files/figure-revealjs/unnamed-chunk-4-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
+<img data-src="ch10_files/figure-revealjs/unnamed-chunk-3-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
 <section class="slide level2">
 
-<p>The right panel reaches further along both axes. Any difference you think you see between 1999 and 2008 is partly an artefact of the drawing.</p>
+<p>The two panels cover different ranges on both axes, so the same spot means a different value in each. Any difference you think you see between 1999 and 2008 is partly an artefact of the drawing.</p>
 <p>Give both plots the same <code>limits</code> and the comparison becomes honest:</p>
 <div class="cell" data-layout-align="center">
 <div class="sourceCode cell-code" id="cb4"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb4-1"><a href=""></a>same_axes <span class="ot">&lt;-</span> <span class="fu">lims</span>(<span class="at">x =</span> <span class="fu">c</span>(<span class="dv">1</span>, <span class="dv">7</span>), <span class="at">y =</span> <span class="fu">c</span>(<span class="dv">10</span>, <span class="dv">45</span>))</span>
@@ -311,7 +311,7 @@ Yu-You Liou
 <span id="cb4-3"><a href=""></a>(older <span class="sc">+</span> same_axes) <span class="sc">+</span> (newer <span class="sc">+</span> same_axes)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch10_files/figure-revealjs/unnamed-chunk-5-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
+<img data-src="ch10_files/figure-revealjs/unnamed-chunk-4-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
 <section class="slide level2">
 
 <p><code>lims()</code> works like <code>labs()</code>. The argument name is the aesthetic, the value is what you want for it. For a single axis, <code>xlim()</code> and <code>ylim()</code> are shorter.</p>
@@ -332,11 +332,11 @@ Yu-You Liou
 <span id="cb5-5"><a href=""></a>(drv_box <span class="sc">+</span> <span class="fu">coord_cartesian</span>(<span class="at">ylim =</span> <span class="fu">c</span>(<span class="dv">10</span>, <span class="dv">35</span>))) <span class="sc">+</span> (drv_box <span class="sc">+</span> <span class="fu">ylim</span>(<span class="dv">10</span>, <span class="dv">35</span>))</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch10_files/figure-revealjs/unnamed-chunk-6-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
+<img data-src="ch10_files/figure-revealjs/unnamed-chunk-5-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
 <section class="slide level2">
 
 <p>The red line is fixed at 28 mpg, so it makes a useful reference.</p>
-<p>On the left, <code>coord_cartesian()</code> has changed the window and nothing else. The boxes sit where they always did. On the right, <code>ylim()</code> deleted every car above 35 mpg and then drew boxplots of what was left. Two of the three medians have moved.</p>
+<p>On the left, <code>coord_cartesian()</code> has changed the window and nothing else. The boxes sit where they always did. On the right, <code>ylim()</code> deleted every car above 35 mpg and then drew boxplots of what was left. Only front wheel drive had cars above 35 mpg, and its median drops from 28 to 27.</p>
 <p><code>ggplot2</code> does warn about the rows it removed. That warning is easy to scroll past and expensive to ignore.</p>
 <p><strong>The rule.</strong> If you want to see less, use <code>coord_cartesian()</code>. Use <code>limits</code> only when you genuinely mean to exclude the data.</p>
 </section>
@@ -352,7 +352,7 @@ Yu-You Liou
 <span id="cb6-6"><a href=""></a>heat</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch10_files/figure-revealjs/unnamed-chunk-7-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
+<img data-src="ch10_files/figure-revealjs/unnamed-chunk-6-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
 <section class="slide level2">
 
 <p>For an image the default padding is wrong. The grey border is not data, and the picture should reach the edge of the panel.</p>
@@ -362,7 +362,7 @@ Yu-You Liou
 <span id="cb7-3"><a href=""></a>  <span class="fu">scale_y_continuous</span>(<span class="at">expand =</span> <span class="fu">expansion</span>(<span class="dv">0</span>))</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch10_files/figure-revealjs/unnamed-chunk-8-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
+<img data-src="ch10_files/figure-revealjs/unnamed-chunk-7-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
 <section class="slide level2">
 
 <p><code>expansion()</code> takes two kinds of padding. <code>add</code> is a constant in the units of the variable. <code>mult</code> is a proportion of the full axis range.</p>
@@ -373,7 +373,7 @@ Yu-You Liou
 <span id="cb8-4"><a href=""></a>constant <span class="sc">+</span> relative</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch10_files/figure-revealjs/unnamed-chunk-9-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
+<img data-src="ch10_files/figure-revealjs/unnamed-chunk-8-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
 <section class="slide level2">
 
 <p>Give either argument two numbers and the two ends are padded differently, low end first. <code>expansion(mult = c(0.05, 0.2))</code> leaves a sliver at the bottom and room at the top, which is what you want when labels go above the tallest bar.</p>
@@ -408,7 +408,7 @@ Yu-You Liou
 <span id="cb11-4"><a href=""></a>few <span class="sc">+</span> many</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch10_files/figure-revealjs/unnamed-chunk-12-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
+<img data-src="ch10_files/figure-revealjs/unnamed-chunk-11-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
 <section class="slide level2">
 
 <p><code>breaks</code> also accepts a function. It is handed the limits and returns the positions. The <code>scales</code> package supplies the useful ones.</p>
@@ -453,11 +453,11 @@ Yu-You Liou
 <span id="cb12-4"><a href=""></a>sparse <span class="sc">+</span> fixed</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch10_files/figure-revealjs/unnamed-chunk-13-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
+<img data-src="ch10_files/figure-revealjs/unnamed-chunk-12-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
 <section class="slide level2">
 
 <p><code>n</code> is a request, not an order. <code>breaks_extended()</code> will overshoot rather than put a tick on an ugly number.</p>
-<p><code>breaks_width()</code> takes an <code>offset</code> that shifts every break by a constant. That is how you get ticks on the 1st and the 15th, or on pay day.</p>
+<p><code>breaks_width()</code> takes an <code>offset</code> that shifts every break by a constant. That is how you get ticks on the 15th of every month, or on pay day.</p>
 <div class="cell" data-layout-align="center">
 <div class="sourceCode cell-code" id="cb13"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb13-1"><a href=""></a>plain <span class="ot">&lt;-</span> money_base <span class="sc">+</span> <span class="fu">scale_x_continuous</span>(<span class="at">breaks =</span> scales<span class="sc">::</span><span class="fu">breaks_width</span>(<span class="dv">1000</span>))</span>
 <span id="cb13-2"><a href=""></a>shifted <span class="ot">&lt;-</span> money_base <span class="sc">+</span> <span class="fu">scale_x_continuous</span>(<span class="at">breaks =</span> scales<span class="sc">::</span><span class="fu">breaks_width</span>(<span class="dv">1000</span>, <span class="at">offset =</span> <span class="dv">250</span>))</span>
@@ -465,7 +465,7 @@ Yu-You Liou
 <span id="cb13-4"><a href=""></a>plain <span class="sc">+</span> shifted</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch10_files/figure-revealjs/unnamed-chunk-14-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
+<img data-src="ch10_files/figure-revealjs/unnamed-chunk-13-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
 <section id="minor-breaks" class="slide level2">
 <h2>Minor breaks</h2>
 <p>Minor breaks are the faint grid lines between the labelled ones. On a linear axis the default is one per gap and there is rarely a reason to change it.</p>
@@ -479,7 +479,7 @@ Yu-You Liou
 </section>
 <section class="slide level2">
 
-<p>The vector below puts a line at every multiple of a power of ten, from 1 to 10,000.</p>
+<p>The vector below puts a line at every multiple of a power of ten, from 1 to 100,000. (<code>%o%</code> multiplies every number on its left by every number on its right.)</p>
 <div class="cell" data-layout-align="center">
 <div class="sourceCode cell-code" id="cb15"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb15-1"><a href=""></a>decades <span class="ot">&lt;-</span> <span class="fu">unique</span>(<span class="fu">as.numeric</span>(<span class="dv">1</span><span class="sc">:</span><span class="dv">10</span> <span class="sc">%o%</span> <span class="dv">10</span><span class="sc">^</span>(<span class="dv">0</span><span class="sc">:</span><span class="dv">4</span>)))</span>
 <span id="cb15-2"><a href=""></a></span>
@@ -489,7 +489,7 @@ Yu-You Liou
 <span id="cb15-6"><a href=""></a>bare <span class="sc">+</span> ruled</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch10_files/figure-revealjs/unnamed-chunk-16-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
+<img data-src="ch10_files/figure-revealjs/unnamed-chunk-15-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
 <section class="slide level2">
 
 <p>The right panel reads like log graph paper. The lines crowd together towards the top of each decade, and that crowding is the message.</p>
@@ -506,7 +506,7 @@ Yu-You Liou
 <span id="cb16-5"><a href=""></a>by_hand <span class="sc">+</span> as_money</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch10_files/figure-revealjs/unnamed-chunk-17-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
+<img data-src="ch10_files/figure-revealjs/unnamed-chunk-16-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
 <section class="slide level2">
 
 <p>A character vector must be exactly as long as the break vector, so the two arguments have to be kept in step by hand. A formatter never falls out of step.</p>
@@ -540,7 +540,7 @@ Yu-You Liou
 </tr>
 <tr class="even">
 <td><code>scales::label_pvalue()</code></td>
-<td>&lt;.05</td>
+<td>&lt;0.001</td>
 </tr>
 </tbody>
 </table>
@@ -556,7 +556,7 @@ Yu-You Liou
 <span id="cb17-4"><a href=""></a>no_breaks <span class="sc">+</span> no_labels</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch10_files/figure-revealjs/unnamed-chunk-18-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
+<img data-src="ch10_files/figure-revealjs/unnamed-chunk-17-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
 <section class="slide level2">
 
 <p><code>breaks = NULL</code> removes the ticks, the labels and the major grid lines. The axis is gone.</p>
@@ -573,10 +573,10 @@ Yu-You Liou
 <span id="cb18-4"><a href=""></a>forward <span class="sc">+</span> backward</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch10_files/figure-revealjs/unnamed-chunk-19-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
+<img data-src="ch10_files/figure-revealjs/unnamed-chunk-18-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
 <section class="slide level2">
 
-<p><code>scale_x_reverse()</code> is <code>trans = "reverse"</code> with a shorter name. <code>scale_x_log10()</code> and <code>scale_x_sqrt()</code> work the same way. Reach for <code>trans</code> when there is no shortcut.</p>
+<p><code>scale_x_reverse()</code> is <code>trans = "reverse"</code> with a shorter name. <code>scale_x_log10()</code> and <code>scale_x_sqrt()</code> work the same way. Reach for <code>trans</code> when there is no shortcut. From <code>ggplot2</code> 3.5 the argument is called <code>transform</code>, and <code>trans</code> still works.</p>
 <div class="cell" data-layout-align="center">
 <div class="sourceCode cell-code" id="cb19"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb19-1"><a href=""></a><span class="fu">ggplot</span>(diamonds, <span class="fu">aes</span>(price, carat)) <span class="sc">+</span></span>
 <span id="cb19-2"><a href=""></a>  <span class="fu">geom_bin2d</span>() <span class="sc">+</span></span>
@@ -584,7 +584,7 @@ Yu-You Liou
 <span id="cb19-4"><a href=""></a>  <span class="fu">scale_y_continuous</span>(<span class="at">trans =</span> <span class="st">"log10"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch10_files/figure-revealjs/unnamed-chunk-20-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
+<img data-src="ch10_files/figure-revealjs/unnamed-chunk-19-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
 <section class="slide level2">
 
 <p>Prices and weights are both strongly right skewed, and on linear axes the plot is a blob in one corner. On log axes the relationship is close to a straight line.</p>
@@ -606,7 +606,7 @@ Yu-You Liou
 <span id="cb20-4"><a href=""></a>in_aes <span class="sc">+</span> in_scale</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch10_files/figure-revealjs/unnamed-chunk-21-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
+<img data-src="ch10_files/figure-revealjs/unnamed-chunk-20-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
 <section class="slide level2">
 
 <p>The two clouds of points are identical. Only the axis differs.</p>
@@ -616,7 +616,7 @@ Yu-You Liou
 <section id="exercises" class="slide level2">
 <h2>Exercises</h2>
 <ol type="1">
-<li><p>Draw <code>cty</code> against <code>displ</code>. Apply <code>ylim(15, 25)</code> to one copy and <code>coord_cartesian(ylim = c(15, 25))</code> to another, adding <code>geom_smooth(method = "lm")</code> to both. Report the two slopes and explain which one you would quote.</p></li>
+<li><p>Draw <code>cty</code> against <code>displ</code>. Apply <code>ylim(15, 25)</code> to one copy and <code>coord_cartesian(ylim = c(15, 25))</code> to another, adding <code>geom_smooth(method = "lm")</code> to both. Which fitted line is steeper, and which would you report?</p></li>
 <li><p>Put <code>hwy</code> on the <code>y</code> axis and force the axis to start at zero without fixing the top. Does the plot make the differences between cars look larger or smaller, and which version is the fairer one?</p></li>
 <li><p>Using <code>scales::breaks_width()</code>, put a tick every 5 mpg on the <code>hwy</code> axis of a boxplot by <code>class</code>. Now do it with a plain numeric vector. Which version survives someone swapping <code>hwy</code> for <code>cty</code>?</p></li>
 </ol>
@@ -656,7 +656,7 @@ Yu-You Liou
 <span id="cb21-5"><a href=""></a>savings <span class="sc">+</span> <span class="fu">scale_x_date</span>(<span class="at">date_breaks =</span> <span class="st">"15 years"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch10_files/figure-revealjs/unnamed-chunk-22-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
+<img data-src="ch10_files/figure-revealjs/unnamed-chunk-21-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
 <section class="slide level2">
 
 <p>Calendar units are not fixed lengths, so this is more than cosmetic. Asking for <code>"1 month"</code> gives you the first of every month. Asking for 30 days would slowly drift away from the calendar.</p>
@@ -692,11 +692,11 @@ Yu-You Liou
 <span id="cb25-4"><a href=""></a>months_only <span class="sc">+</span> with_weeks</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch10_files/figure-revealjs/unnamed-chunk-25-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
+<img data-src="ch10_files/figure-revealjs/unnamed-chunk-24-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
 <section class="slide level2">
 
 <p>The dark lines are the minor breaks. On the left they are the default, one halfway through each month. On the right they are weeks.</p>
-<p>Look at the right panel closely. The weekly lines sit exactly seven days apart, but the month boundaries do not, because January, February and March have different lengths. So the weeks never divide a month evenly and the last gap is always short. The grid is telling the truth about the calendar. It just looks untidy.</p>
+<p>Look at the right panel closely. The weekly lines sit exactly seven days apart, but the month boundaries do not, because January, February and March have different lengths. So the weekly lines do not line up with the month boundaries, and the gap before each new month changes from month to month. The grid is telling the truth about the calendar. It just looks untidy.</p>
 </section>
 <section id="labels-1" class="slide level2">
 <h2>Labels</h2>
@@ -754,10 +754,10 @@ Yu-You Liou
 <span id="cb26-4"><a href=""></a>four_digit <span class="sc">+</span> two_digit</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch10_files/figure-revealjs/unnamed-chunk-26-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
+<img data-src="ch10_files/figure-revealjs/unnamed-chunk-25-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
 <section class="slide level2">
 
-<p>Two digit years buy horizontal room and cost clarity. Over a fifty year series they are fine. Over a series that crosses 2000 they are a trap.</p>
+<p>Two digit years buy horizontal room and cost clarity. This series crosses 2000, so the labels run 70, 80, 90, 00, 10, and the reader has to work out that 00 comes after 90.</p>
 <p>A newline in the format string stacks the label instead of shortening it:</p>
 <div class="cell" data-layout-align="center">
 <div class="sourceCode cell-code" id="cb27"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb27-1"><a href=""></a>one_year <span class="ot">&lt;-</span> <span class="fu">as.Date</span>(<span class="fu">c</span>(<span class="st">"2004-01-01"</span>, <span class="st">"2005-01-01"</span>))</span>
@@ -768,7 +768,7 @@ Yu-You Liou
 <span id="cb27-6"><a href=""></a>inline <span class="sc">+</span> stacked</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch10_files/figure-revealjs/unnamed-chunk-27-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
+<img data-src="ch10_files/figure-revealjs/unnamed-chunk-26-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
 <section class="slide level2">
 
 <p>Stacking lets you spell the month out in full without the labels colliding.</p>
@@ -778,7 +778,7 @@ Yu-You Liou
 <span id="cb28-2"><a href=""></a>  <span class="fu">scale_x_date</span>(<span class="at">limits =</span> one_year, <span class="at">labels =</span> scales<span class="sc">::</span><span class="fu">label_date_short</span>())</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch10_files/figure-revealjs/unnamed-chunk-28-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
+<img data-src="ch10_files/figure-revealjs/unnamed-chunk-27-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
 <section class="slide level2">
 
 <p>Compare the three. <code>date_labels = "%b %y"</code> repeats the year on every tick. Stacking repeats it too, just on a second line. <code>label_date_short()</code> says it once.</p>
@@ -813,7 +813,7 @@ Yu-You Liou
 <span id="cb29-3"><a href=""></a>  <span class="fu">annotate</span>(<span class="st">"text"</span>, <span class="at">x =</span> <span class="dv">12</span>, <span class="at">y =</span> <span class="dv">1</span><span class="sc">:</span><span class="dv">7</span>, <span class="at">label =</span> <span class="dv">1</span><span class="sc">:</span><span class="dv">7</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch10_files/figure-revealjs/unnamed-chunk-29-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
+<img data-src="ch10_files/figure-revealjs/unnamed-chunk-28-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
 <section class="slide level2">
 
 <p>The numbers written on the panel are the positions <code>ggplot2</code> is using. <code>2seater</code> sits at 1, <code>compact</code> at 2, and so on.</p>
@@ -832,7 +832,7 @@ Yu-You Liou
 <span id="cb30-6"><a href=""></a>grade_base</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch10_files/figure-revealjs/unnamed-chunk-30-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
+<img data-src="ch10_files/figure-revealjs/unnamed-chunk-29-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
 <section class="slide level2">
 
 <div class="cell" data-layout-align="center">
@@ -842,7 +842,7 @@ Yu-You Liou
 <span id="cb31-4"><a href=""></a>added <span class="sc">+</span> dropped</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch10_files/figure-revealjs/unnamed-chunk-31-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
+<img data-src="ch10_files/figure-revealjs/unnamed-chunk-30-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
 <section class="slide level2">
 
 <p>A category in <code>limits</code> but not in the data gets an empty slot. That is how you keep the axis the same across several plots when one group happens to be missing from one of them.</p>
@@ -859,7 +859,7 @@ Yu-You Liou
 <span id="cb32-4"><a href=""></a>some_ticks <span class="sc">+</span> renamed</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch10_files/figure-revealjs/unnamed-chunk-32-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
+<img data-src="ch10_files/figure-revealjs/unnamed-chunk-31-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
 <section class="slide level2">
 
 <p>The unlabelled categories on the left still occupy their slots. Nothing was dropped.</p>
@@ -875,7 +875,7 @@ Yu-You Liou
 <span id="cb33-3"><a href=""></a>makers</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch10_files/figure-revealjs/unnamed-chunk-33-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
+<img data-src="ch10_files/figure-revealjs/unnamed-chunk-32-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
 <section class="slide level2">
 
 <p><code>guide_axis()</code> offers two fixes. <code>n.dodge</code> spreads the labels over several rows. <code>angle</code> turns them.</p>
@@ -886,7 +886,7 @@ Yu-You Liou
 <span id="cb34-4"><a href=""></a>staggered <span class="sc">/</span> turned</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch10_files/figure-revealjs/unnamed-chunk-34-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
+<img data-src="ch10_files/figure-revealjs/unnamed-chunk-33-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
 <section class="slide level2">
 
 <p>Dodging keeps the text horizontal, which is easier to read, and costs vertical space. Rotating keeps the plot short and makes the reader tilt their head. At 45 degrees the cost is small. At 90 degrees it is real.</p>
@@ -927,7 +927,7 @@ Yu-You Liou
 <span id="cb36-4"><a href=""></a>histogram <span class="sc">+</span> binned_bars</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch10_files/figure-revealjs/unnamed-chunk-36-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
+<img data-src="ch10_files/figure-revealjs/unnamed-chunk-35-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
 <section class="slide level2">
 
 <p>The two are close but not the same. The histogram bins in the statistic. The bar chart counts distinct values and then lets the scale put them in slices, which is why the bars are separated and sit between the ticks.</p>
@@ -937,10 +937,10 @@ Yu-You Liou
 <span id="cb37-2"><a href=""></a>  <span class="fu">geom_count</span>()</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch10_files/figure-revealjs/unnamed-chunk-37-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
+<img data-src="ch10_files/figure-revealjs/unnamed-chunk-36-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
 <section class="slide level2">
 
-<p>Almost every dot is the same size, because almost every pair of values occurs once. The plot has the cost of a bubble chart and the information of a scatterplot.</p>
+<p>More than half of the <code>displ</code>–<code>hwy</code> pairs occur only once, so most dots are the smallest size and the few larger ones are scattered over a fine grid. The plot has the cost of a bubble chart and little of its information.</p>
 <p>Bin both axes and the counts become worth showing:</p>
 <div class="cell" data-layout-align="center">
 <div class="sourceCode cell-code" id="cb38"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb38-1"><a href=""></a><span class="fu">ggplot</span>(mpg, <span class="fu">aes</span>(displ, hwy)) <span class="sc">+</span></span>
@@ -949,7 +949,7 @@ Yu-You Liou
 <span id="cb38-4"><a href=""></a>  <span class="fu">scale_y_binned</span>(<span class="at">n.breaks =</span> <span class="dv">12</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch10_files/figure-revealjs/unnamed-chunk-38-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
+<img data-src="ch10_files/figure-revealjs/unnamed-chunk-37-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
 <section class="slide level2">
 
 <p><code>n.breaks</code> asks for a number of cut points. Fewer bins give bigger, blunter cells. More bins take you back towards the scatterplot.</p>
@@ -985,7 +985,7 @@ Yu-You Liou
 <section id="acknowledgement" class="slide level2">
 <h2>Acknowledgement</h2>
 <ul>
-<li><p><strong>Source.</strong> These slides follow the structure and the teaching sequence of <a href="https://ggplot2-book.org/scales-position.html"><strong>ggplot2: Elegant Graphics for Data Analysis (3e)</strong></a> by Hadley Wickham, Danielle Navarro and Thomas Lin Pedersen. The explanations, examples and exercises here have been rewritten for this course; any errors in them are mine and not the book’s.</p></li>
+<li><p><strong>Source.</strong> These slides follow the structure and the teaching sequence of <a href="https://ggplot2-book.org/scales-position.html"><strong>ggplot2: Elegant Graphics for Data Analysis (3e)</strong></a> by Hadley Wickham, Danielle Navarro and Thomas Lin Pedersen. The explanations are written for this course. Many code examples and some exercises are taken from the book or adapted from it. Any errors in them are mine and not the book’s.</p></li>
 <li><p><strong>Copyright.</strong> All rights in the original work are reserved by its authors and publishers. Students are encouraged to read the book itself, which is freely available online.</p></li>
 <li><p><strong>Non-commercial use only.</strong> These materials are for teaching and must not be used for commercial gain.</p></li>
 <li><p><strong>Attribution.</strong> Any reuse or redistribution must credit both the original book and this course.</p></li>

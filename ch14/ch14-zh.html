@@ -6,11 +6,11 @@
 <script src="ch14-zh_files/libs/quarto-html/tippy.umd.min.js"></script>
 <link href="ch14-zh_files/libs/quarto-html/tippy.css" rel="stylesheet">
 <link href="ch14-zh_files/libs/quarto-html/light-border.css" rel="stylesheet">
-<link href="ch14-zh_files/libs/quarto-html/quarto-syntax-highlighting-15634bcf2e68342d4ad2dfa704d543f6.css" rel="stylesheet" id="quarto-text-highlighting-styles"><meta charset="utf-8">
-  <meta name="generator" content="quarto-1.9.38">
+<link href="ch14-zh_files/libs/quarto-html/quarto-syntax-highlighting-37eea08aefeeee20ff55810ff984fec1.css" rel="stylesheet" id="quarto-text-highlighting-styles"><meta charset="utf-8">
+  <meta name="generator" content="quarto-1.7.32">
 
   <meta name="author" content="劉昱佑">
-  <meta name="dcterms.date" content="2026-09-20">
+  <meta name="dcterms.date" content="2026-12-10">
   <title>資料分析</title>
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -18,9 +18,6 @@
   <link rel="stylesheet" href="ch14-zh_files/libs/revealjs/dist/reset.css">
   <link rel="stylesheet" href="ch14-zh_files/libs/revealjs/dist/reveal.css">
   <style>
-    /* Default styles provided by pandoc.
-    ** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
-    */
     code{white-space: pre-wrap;}
     span.smallcaps{font-variant: small-caps;}
     div.columns{display: flex; gap: min(4vw, 1.5em);}
@@ -99,7 +96,7 @@
     code span.vs { color: #20794d; } /* VerbatimString */
     code span.wa { color: #5e5e5e; font-style: italic; } /* Warning */
   </style>
-  <link rel="stylesheet" href="ch14-zh_files/libs/revealjs/dist/theme/quarto-2abc1c5b7b5c7eecd6137558e106e4c3.css">
+  <link rel="stylesheet" href="ch14-zh_files/libs/revealjs/dist/theme/quarto-cb13a51b2e50ef5a425baa3fd915d261.css">
   <link href="ch14-zh_files/libs/revealjs/plugin/quarto-line-highlight/line-highlight.css" rel="stylesheet">
   <link href="ch14-zh_files/libs/revealjs/plugin/reveal-menu/menu.css" rel="stylesheet">
   <link href="ch14-zh_files/libs/revealjs/plugin/reveal-menu/quarto-menu.css" rel="stylesheet">
@@ -211,7 +208,7 @@
     </div>
 </div>
 
-  <p class="date">2026-09-20</p>
+  <p class="date">2026-12-10</p>
 </section>
 <section>
 <section id="尺度與導引" class="title-slide slide level1 center">
@@ -301,11 +298,11 @@
 <p>圖上每一種美學都恰好對應一個尺度。你沒給，<code>ggplot2</code> 就在繪圖之前替你補上。</p>
 <p>下面這張圖把尺度明白寫出來了。只寫前兩行，畫出來的圖一模一樣。</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb1-1"><a href=""></a><span class="fu">ggplot</span>(mpg, <span class="fu">aes</span>(displ, hwy)) <span class="sc">+</span></span>
+<div class="sourceCode cell-code" id="cb1"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb1-1"><a href=""></a><span class="fu">ggplot</span>(mpg, <span class="fu">aes</span>(displ, hwy)) <span class="sc">+</span></span>
 <span id="cb1-2"><a href=""></a>  <span class="fu">geom_point</span>(<span class="fu">aes</span>(<span class="at">colour =</span> class)) <span class="sc">+</span></span>
 <span id="cb1-3"><a href=""></a>  <span class="fu">scale_x_continuous</span>() <span class="sc">+</span></span>
 <span id="cb1-4"><a href=""></a>  <span class="fu">scale_y_continuous</span>() <span class="sc">+</span></span>
-<span id="cb1-5"><a href=""></a>  <span class="fu">scale_colour_discrete</span>()</span></code></pre></div><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb1-5"><a href=""></a>  <span class="fu">scale_colour_discrete</span>()</span></code><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
 <img data-src="ch14-zh_files/figure-revealjs/default-scales-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
@@ -320,10 +317,10 @@
 <p><strong>加上尺度是取代，不是累加</strong></p>
 <p>圖層會疊加，尺度不會。同一種美學再加一個尺度，前一個就被丟掉，寫在最後的那個才算數。</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb2"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb2-1"><a href=""></a><span class="fu">ggplot</span>(mpg, <span class="fu">aes</span>(displ, hwy)) <span class="sc">+</span></span>
+<div class="sourceCode cell-code" id="cb2"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb2-1"><a href=""></a><span class="fu">ggplot</span>(mpg, <span class="fu">aes</span>(displ, hwy)) <span class="sc">+</span></span>
 <span id="cb2-2"><a href=""></a>  <span class="fu">geom_point</span>() <span class="sc">+</span></span>
 <span id="cb2-3"><a href=""></a>  <span class="fu">scale_x_continuous</span>(<span class="at">name =</span> <span class="st">"標籤一"</span>) <span class="sc">+</span></span>
-<span id="cb2-4"><a href=""></a>  <span class="fu">scale_x_continuous</span>(<span class="at">name =</span> <span class="st">"標籤二"</span>)</span></code></pre></div><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb2-4"><a href=""></a>  <span class="fu">scale_x_continuous</span>(<span class="at">name =</span> <span class="st">"標籤二"</span>)</span></code><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></pre></div>
 <div class="cell-output cell-output-stderr">
 <pre><code>Scale for x is already present.
 Adding another scale for x, which will replace the existing scale.</code></pre>
@@ -340,10 +337,10 @@ Adding another scale for x, which will replace the existing scale.</code></pre>
 
 <p>取代預設值，正是你更換尺度<em>類型</em>的方式，不只是改它的設定。 下面這張圖的 x 尺度換成了平方根尺度，顏色尺度換成了 ColorBrewer 配色。</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb4"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb4-1"><a href=""></a><span class="fu">ggplot</span>(mpg, <span class="fu">aes</span>(displ, hwy)) <span class="sc">+</span></span>
+<div class="sourceCode cell-code" id="cb4"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb4-1"><a href=""></a><span class="fu">ggplot</span>(mpg, <span class="fu">aes</span>(displ, hwy)) <span class="sc">+</span></span>
 <span id="cb4-2"><a href=""></a>  <span class="fu">geom_point</span>(<span class="fu">aes</span>(<span class="at">colour =</span> class)) <span class="sc">+</span></span>
 <span id="cb4-3"><a href=""></a>  <span class="fu">scale_x_sqrt</span>() <span class="sc">+</span></span>
-<span id="cb4-4"><a href=""></a>  <span class="fu">scale_colour_brewer</span>()</span></code></pre></div><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb4-4"><a href=""></a>  <span class="fu">scale_colour_brewer</span>()</span></code><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
 <img data-src="ch14-zh_files/figure-revealjs/replace-defaults-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
@@ -431,12 +428,12 @@ Adding another scale for x, which will replace the existing scale.</code></pre>
 <section class="slide level2">
 
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb5"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb5-1"><a href=""></a>base <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(mpg, <span class="fu">aes</span>(displ, hwy, <span class="at">colour =</span> drv)) <span class="sc">+</span> <span class="fu">geom_point</span>()</span>
+<div class="sourceCode cell-code" id="cb5"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb5-1"><a href=""></a>base <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(mpg, <span class="fu">aes</span>(displ, hwy, <span class="at">colour =</span> drv)) <span class="sc">+</span> <span class="fu">geom_point</span>()</span>
 <span id="cb5-2"><a href=""></a></span>
 <span id="cb5-3"><a href=""></a>via_scale <span class="ot">&lt;-</span> base <span class="sc">+</span> <span class="fu">scale_colour_discrete</span>(<span class="st">"驅動方式"</span>)</span>
 <span id="cb5-4"><a href=""></a>via_labs <span class="ot">&lt;-</span> base <span class="sc">+</span> <span class="fu">labs</span>(<span class="at">colour =</span> <span class="st">"驅動方式"</span>)</span>
 <span id="cb5-5"><a href=""></a></span>
-<span id="cb5-6"><a href=""></a>via_scale <span class="sc">+</span> via_labs</span></code></pre></div><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb5-6"><a href=""></a>via_scale <span class="sc">+</span> via_labs</span></code><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
 <img data-src="ch14-zh_files/figure-revealjs/scale-names-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
@@ -450,10 +447,10 @@ Adding another scale for x, which will replace the existing scale.</code></pre>
 
 <p><code>labs()</code> 還能碰到一些不屬於任何尺度的部分，這也是它在實務上比較常見的原因。</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb6"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb6-1"><a href=""></a><span class="fu">ggplot</span>(mpg, <span class="fu">aes</span>(displ, hwy, <span class="at">colour =</span> drv)) <span class="sc">+</span></span>
+<div class="sourceCode cell-code" id="cb6"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb6-1"><a href=""></a><span class="fu">ggplot</span>(mpg, <span class="fu">aes</span>(displ, hwy, <span class="at">colour =</span> drv)) <span class="sc">+</span></span>
 <span id="cb6-2"><a href=""></a>  <span class="fu">geom_point</span>() <span class="sc">+</span></span>
 <span id="cb6-3"><a href=""></a>  <span class="fu">labs</span>(<span class="at">title =</span> <span class="st">"引擎越大，高速公路油耗表現越差"</span>,</span>
-<span id="cb6-4"><a href=""></a>       <span class="at">x =</span> <span class="st">"引擎排氣量（公升）"</span>, <span class="at">y =</span> <span class="st">"高速公路（英里／加侖）"</span>, <span class="at">colour =</span> <span class="st">"驅動方式"</span>)</span></code></pre></div><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb6-4"><a href=""></a>       <span class="at">x =</span> <span class="st">"引擎排氣量（公升）"</span>, <span class="at">y =</span> <span class="st">"高速公路（英里／加侖）"</span>, <span class="at">colour =</span> <span class="st">"驅動方式"</span>)</span></code><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
 <img data-src="ch14-zh_files/figure-revealjs/labs-extras-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"><p>把 <code>name</code> 設為 <code>NULL</code>，就能整個拿掉標籤，把空間讓出來。</p>
@@ -472,14 +469,14 @@ Adding another scale for x, which will replace the existing scale.</code></pre>
 <section class="slide level2">
 
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb7"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb7-1"><a href=""></a>continuous <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(mpg, <span class="fu">aes</span>(displ, hwy)) <span class="sc">+</span></span>
+<div class="sourceCode cell-code" id="cb7"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb7-1"><a href=""></a>continuous <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(mpg, <span class="fu">aes</span>(displ, hwy)) <span class="sc">+</span></span>
 <span id="cb7-2"><a href=""></a>  <span class="fu">geom_point</span>() <span class="sc">+</span></span>
 <span id="cb7-3"><a href=""></a>  <span class="fu">scale_x_continuous</span>(<span class="at">breaks =</span> <span class="fu">c</span>(<span class="dv">2</span>, <span class="dv">4</span>, <span class="dv">6</span>))</span>
 <span id="cb7-4"><a href=""></a>discrete <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(mpg, <span class="fu">aes</span>(drv, hwy)) <span class="sc">+</span></span>
 <span id="cb7-5"><a href=""></a>  <span class="fu">geom_boxplot</span>() <span class="sc">+</span></span>
 <span id="cb7-6"><a href=""></a>  <span class="fu">scale_x_discrete</span>(<span class="at">breaks =</span> <span class="fu">c</span>(<span class="st">"f"</span>, <span class="st">"r"</span>))</span>
 <span id="cb7-7"><a href=""></a></span>
-<span id="cb7-8"><a href=""></a>continuous <span class="sc">+</span> discrete</span></code></pre></div><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb7-8"><a href=""></a>continuous <span class="sc">+</span> discrete</span></code><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
 <img data-src="ch14-zh_files/figure-revealjs/breaks-cont-disc-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
@@ -493,9 +490,9 @@ Adding another scale for x, which will replace the existing scale.</code></pre>
 
 <p>分箱尺度是第三種情況，這裡的斷點做的事更多。它們不只是標籤， 而是決定每個觀測值落在哪一箱的切點。</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb8"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb8-1"><a href=""></a><span class="fu">ggplot</span>(mpg, <span class="fu">aes</span>(displ, hwy, <span class="at">colour =</span> cty)) <span class="sc">+</span></span>
+<div class="sourceCode cell-code" id="cb8"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb8-1"><a href=""></a><span class="fu">ggplot</span>(mpg, <span class="fu">aes</span>(displ, hwy, <span class="at">colour =</span> cty)) <span class="sc">+</span></span>
 <span id="cb8-2"><a href=""></a>  <span class="fu">geom_point</span>() <span class="sc">+</span></span>
-<span id="cb8-3"><a href=""></a>  <span class="fu">scale_colour_binned</span>(<span class="at">breaks =</span> <span class="fu">c</span>(<span class="dv">15</span>, <span class="dv">20</span>, <span class="dv">25</span>))</span></code></pre></div><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb8-3"><a href=""></a>  <span class="fu">scale_colour_binned</span>(<span class="at">breaks =</span> <span class="fu">c</span>(<span class="dv">15</span>, <span class="dv">20</span>, <span class="dv">25</span>))</span></code><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
 <img data-src="ch14-zh_files/figure-revealjs/breaks-binned-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
@@ -515,11 +512,11 @@ Adding another scale for x, which will replace the existing scale.</code></pre>
 <p>尺度的界限定義了映射在資料空間上的有效區域。超出這個區域，尺度就答不出來。</p>
 <p>這個區域的形狀跟著基本類型走，和斷點的情況一模一樣。 連續與分箱尺度收兩個端點。離散尺度則必須把它接受的每一個類別都列出來。</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb9"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb9-1"><a href=""></a>all_classes <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(mpg, <span class="fu">aes</span>(class)) <span class="sc">+</span> <span class="fu">geom_bar</span>()</span>
+<div class="sourceCode cell-code" id="cb9"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb9-1"><a href=""></a>all_classes <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(mpg, <span class="fu">aes</span>(class)) <span class="sc">+</span> <span class="fu">geom_bar</span>()</span>
 <span id="cb9-2"><a href=""></a>three_classes <span class="ot">&lt;-</span> all_classes <span class="sc">+</span></span>
 <span id="cb9-3"><a href=""></a>  <span class="fu">scale_x_discrete</span>(<span class="at">limits =</span> <span class="fu">c</span>(<span class="st">"compact"</span>, <span class="st">"midsize"</span>, <span class="st">"suv"</span>))</span>
 <span id="cb9-4"><a href=""></a></span>
-<span id="cb9-5"><a href=""></a>all_classes <span class="sc">+</span> three_classes</span></code></pre></div><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb9-5"><a href=""></a>all_classes <span class="sc">+</span> three_classes</span></code><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
 <img data-src="ch14-zh_files/figure-revealjs/discrete-limits-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
@@ -535,19 +532,19 @@ Adding another scale for x, which will replace the existing scale.</code></pre>
 <ul>
 <li><p><code>scales::oob_censor()</code> 是預設值。界外值會變成 <code>NA</code>， 你看到的就是那個 geom 對 <code>NA</code> 所畫的東西。</p></li>
 <li><p><code>scales::oob_squish()</code> 改成把它們推到最近的端點。值被保留下來， 但已經和端點本身分不出來了。</p></li>
-<li><p><code>scales::oob_keep()</code> 完全不動它們，這正是 <code>coord_cartesian()</code> 所依賴的行為。</p></li>
+<li><p><code>scales::oob_keep()</code> 完全不動它們，這會讓界限的效果像 <code>coord_cartesian()</code> 一樣只是縮放。</p></li>
 </ul>
 <p><code>scales::squish</code> 是 <code>oob_squish()</code> 的簡寫別名，在舊程式碼裡很常見。</p>
 </section>
 <section class="slide level2">
 
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb10"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb10-1"><a href=""></a>bars <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(<span class="fu">data.frame</span>(<span class="at">x =</span> <span class="dv">1</span><span class="sc">:</span><span class="dv">6</span>, <span class="at">y =</span> <span class="dv">8</span><span class="sc">:</span><span class="dv">13</span>), <span class="fu">aes</span>(x, y)) <span class="sc">+</span> <span class="fu">geom_col</span>(<span class="fu">aes</span>(<span class="at">fill =</span> x))</span>
+<div class="sourceCode cell-code" id="cb10"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb10-1"><a href=""></a>bars <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(<span class="fu">data.frame</span>(<span class="at">x =</span> <span class="dv">1</span><span class="sc">:</span><span class="dv">6</span>, <span class="at">y =</span> <span class="dv">8</span><span class="sc">:</span><span class="dv">13</span>), <span class="fu">aes</span>(x, y)) <span class="sc">+</span> <span class="fu">geom_col</span>(<span class="fu">aes</span>(<span class="at">fill =</span> x))</span>
 <span id="cb10-2"><a href=""></a></span>
 <span id="cb10-3"><a href=""></a>censored <span class="ot">&lt;-</span> bars <span class="sc">+</span> <span class="fu">scale_fill_gradient</span>(<span class="at">limits =</span> <span class="fu">c</span>(<span class="dv">1</span>, <span class="dv">3</span>))</span>
 <span id="cb10-4"><a href=""></a>squished <span class="ot">&lt;-</span> bars <span class="sc">+</span> <span class="fu">scale_fill_gradient</span>(<span class="at">limits =</span> <span class="fu">c</span>(<span class="dv">1</span>, <span class="dv">3</span>), <span class="at">oob =</span> scales<span class="sc">::</span>squish)</span>
 <span id="cb10-5"><a href=""></a></span>
-<span id="cb10-6"><a href=""></a>bars <span class="sc">+</span> censored <span class="sc">+</span> squished</span></code></pre></div><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb10-6"><a href=""></a>bars <span class="sc">+</span> censored <span class="sc">+</span> squished</span></code><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
 <img data-src="ch14-zh_files/figure-revealjs/oob-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
@@ -575,7 +572,7 @@ Adding another scale for x, which will replace the existing scale.</code></pre>
 <section class="slide level2">
 
 <ol start="4" type="1">
-<li><p>在 <code>drv</code> 的長條圖上使用 <code>scale_x_discrete(limits = c("r", "f", "4"))</code>。 有兩件事同時改變了。把兩件都說出來，並指出哪一件讓你意外。</p></li>
+<li><p>在 <code>drv</code> 的長條圖上使用 <code>scale_x_discrete(limits = c("r", "f", "4"))</code>。 什麼改變了？如果你漏掉其中一個水準，又會發生什麼事？</p></li>
 <li><p>用 <code>faithfuld</code> 畫一張 <code>geom_raster()</code> 熱圖，並在 <code>limits = c(0, 0.02)</code> 處擠壓填色尺度。 寫出一句你必須放進圖說、以免誤導讀者的話。</p></li>
 <li><p><code>scales::oob_keep()</code> 是第三個選項。用一個會排除掉部分資料的填色界限來套用它， 描述你得到什麼。為什麼在顏色尺度上這通常不是你要的？</p></li>
 </ol>
@@ -617,6 +614,10 @@ Adding another scale for x, which will replace the existing scale.</code></pre>
 <td>分箱，非 colour 或 fill</td>
 <td><code>guide_bins()</code></td>
 </tr>
+<tr class="even">
+<td>連續，非位置、colour 或 fill</td>
+<td><code>guide_legend()</code></td>
+</tr>
 </tbody>
 </table>
 </section>
@@ -629,10 +630,10 @@ Adding another scale for x, which will replace the existing scale.</code></pre>
 
 <p>既然導引是一個引數，你就可以換掉它。連續顏色尺度預設是色條， 但沒有什麼攔著你要一個圖例。</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb11"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb11-1"><a href=""></a>as_bar <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(mpg, <span class="fu">aes</span>(displ, hwy, <span class="at">colour =</span> cty)) <span class="sc">+</span> <span class="fu">geom_point</span>()</span>
+<div class="sourceCode cell-code" id="cb11"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb11-1"><a href=""></a>as_bar <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(mpg, <span class="fu">aes</span>(displ, hwy, <span class="at">colour =</span> cty)) <span class="sc">+</span> <span class="fu">geom_point</span>()</span>
 <span id="cb11-2"><a href=""></a>as_legend <span class="ot">&lt;-</span> as_bar <span class="sc">+</span> <span class="fu">scale_colour_continuous</span>(<span class="at">guide =</span> <span class="fu">guide_legend</span>())</span>
 <span id="cb11-3"><a href=""></a></span>
-<span id="cb11-4"><a href=""></a>as_bar <span class="sc">+</span> as_legend</span></code></pre></div><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb11-4"><a href=""></a>as_bar <span class="sc">+</span> as_legend</span></code><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
 <img data-src="ch14-zh_files/figure-revealjs/guide-override-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
@@ -645,9 +646,9 @@ Adding another scale for x, which will replace the existing scale.</code></pre>
 
 <p>導引函式也是你修理擁擠座標軸的地方，因為軸就是導引，和其他導引沒有兩樣。</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb12"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb12-1"><a href=""></a><span class="fu">ggplot</span>(mpg, <span class="fu">aes</span>(manufacturer, hwy)) <span class="sc">+</span></span>
+<div class="sourceCode cell-code" id="cb12"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb12-1"><a href=""></a><span class="fu">ggplot</span>(mpg, <span class="fu">aes</span>(manufacturer, hwy)) <span class="sc">+</span></span>
 <span id="cb12-2"><a href=""></a>  <span class="fu">geom_boxplot</span>() <span class="sc">+</span></span>
-<span id="cb12-3"><a href=""></a>  <span class="fu">scale_x_discrete</span>(<span class="at">guide =</span> <span class="fu">guide_axis</span>(<span class="at">angle =</span> <span class="dv">45</span>))</span></code></pre></div><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb12-3"><a href=""></a>  <span class="fu">scale_x_discrete</span>(<span class="at">guide =</span> <span class="fu">guide_axis</span>(<span class="at">angle =</span> <span class="dv">45</span>))</span></code><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
 <img data-src="ch14-zh_files/figure-revealjs/guide-axis-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"><p>沒有這個導引，十五個廠牌名稱會疊在一起，一個也讀不出來。</p>
@@ -668,13 +669,13 @@ Adding another scale for x, which will replace the existing scale.</code></pre>
 <p>轉換在位置尺度上最常見，<code>scale_x_log10()</code> 這類函式會把長尾壓縮起來。 同一套機制在其他每一種美學上都能用。</p>
 <p>它的目的通常是視覺強調，而不是統計。轉換過的填色尺度， 會把更多配色花在你真正關心的那一段範圍上。</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb13"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb13-1"><a href=""></a>linear <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(faithfuld, <span class="fu">aes</span>(waiting, eruptions)) <span class="sc">+</span></span>
+<div class="sourceCode cell-code" id="cb13"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb13-1"><a href=""></a>linear <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(faithfuld, <span class="fu">aes</span>(waiting, eruptions)) <span class="sc">+</span></span>
 <span id="cb13-2"><a href=""></a>  <span class="fu">geom_raster</span>(<span class="fu">aes</span>(<span class="at">fill =</span> density)) <span class="sc">+</span></span>
 <span id="cb13-3"><a href=""></a>  <span class="fu">scale_x_continuous</span>(<span class="cn">NULL</span>, <span class="cn">NULL</span>, <span class="at">expand =</span> <span class="fu">c</span>(<span class="dv">0</span>, <span class="dv">0</span>)) <span class="sc">+</span></span>
 <span id="cb13-4"><a href=""></a>  <span class="fu">scale_y_continuous</span>(<span class="cn">NULL</span>, <span class="cn">NULL</span>, <span class="at">expand =</span> <span class="fu">c</span>(<span class="dv">0</span>, <span class="dv">0</span>))</span>
 <span id="cb13-5"><a href=""></a>rooted <span class="ot">&lt;-</span> linear <span class="sc">+</span> <span class="fu">scale_fill_continuous</span>(<span class="at">trans =</span> <span class="st">"sqrt"</span>)</span>
 <span id="cb13-6"><a href=""></a></span>
-<span id="cb13-7"><a href=""></a>linear <span class="sc">+</span> rooted</span></code></pre></div><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb13-7"><a href=""></a>linear <span class="sc">+</span> rooted</span></code><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
 <img data-src="ch14-zh_files/figure-revealjs/trans-fill-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
@@ -688,13 +689,13 @@ Adding another scale for x, which will replace the existing scale.</code></pre>
 
 <p>轉換也可能改變一種美學對讀者<em>意味著</em>什麼。</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb14"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb14-1"><a href=""></a><span class="fu">set.seed</span>(<span class="dv">14</span>)</span>
+<div class="sourceCode cell-code" id="cb14"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb14-1"><a href=""></a><span class="fu">set.seed</span>(<span class="dv">14</span>)</span>
 <span id="cb14-2"><a href=""></a>towns <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(<span class="at">x =</span> <span class="fu">runif</span>(<span class="dv">20</span>), <span class="at">y =</span> <span class="fu">runif</span>(<span class="dv">20</span>), <span class="at">z =</span> <span class="fu">sample</span>(<span class="dv">20</span>))</span>
 <span id="cb14-3"><a href=""></a></span>
 <span id="cb14-4"><a href=""></a>weight <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(towns, <span class="fu">aes</span>(x, y, <span class="at">size =</span> z)) <span class="sc">+</span> <span class="fu">geom_point</span>()</span>
 <span id="cb14-5"><a href=""></a>distance <span class="ot">&lt;-</span> weight <span class="sc">+</span> <span class="fu">scale_size</span>(<span class="at">trans =</span> <span class="st">"reverse"</span>)</span>
 <span id="cb14-6"><a href=""></a></span>
-<span id="cb14-7"><a href=""></a>weight <span class="sc">+</span> distance</span></code></pre></div><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb14-7"><a href=""></a>weight <span class="sc">+</span> distance</span></code><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
 <img data-src="ch14-zh_files/figure-revealjs/trans-size-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
@@ -737,19 +738,19 @@ Adding another scale for x, which will replace the existing scale.</code></pre>
 <p>非位置尺度和圖例之間就鬆得多。一個圖例可以由好幾個圖層組裝起來， 而一種美學偶爾也需要不只一個圖例。</p>
 <p><code>ggplot2</code> 的目標是用最少的圖例。當同一個變數被映射到兩種不同美學時，它會把它們合成一個。</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb15"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb15-1"><a href=""></a>toy <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(<span class="at">const =</span> <span class="dv">1</span>, <span class="at">up =</span> <span class="dv">1</span><span class="sc">:</span><span class="dv">4</span>, <span class="at">txt =</span> letters[<span class="dv">1</span><span class="sc">:</span><span class="dv">4</span>])</span></code></pre></div><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="sourceCode cell-code" id="cb15"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb15-1"><a href=""></a>toy <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(<span class="at">const =</span> <span class="dv">1</span>, <span class="at">up =</span> <span class="dv">1</span><span class="sc">:</span><span class="dv">4</span>, <span class="at">txt =</span> letters[<span class="dv">1</span><span class="sc">:</span><span class="dv">4</span>])</span></code><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></pre></div>
 </div>
 </section>
 <section class="slide level2">
 
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb16"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb16-1"><a href=""></a>base <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(toy, <span class="fu">aes</span>(const, up)) <span class="sc">+</span> <span class="fu">scale_x_continuous</span>(<span class="cn">NULL</span>, <span class="at">breaks =</span> <span class="cn">NULL</span>)</span>
+<div class="sourceCode cell-code" id="cb16"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb16-1"><a href=""></a>base <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(toy, <span class="fu">aes</span>(const, up)) <span class="sc">+</span> <span class="fu">scale_x_continuous</span>(<span class="cn">NULL</span>, <span class="at">breaks =</span> <span class="cn">NULL</span>)</span>
 <span id="cb16-2"><a href=""></a></span>
 <span id="cb16-3"><a href=""></a>by_colour <span class="ot">&lt;-</span> base <span class="sc">+</span> <span class="fu">geom_point</span>(<span class="fu">aes</span>(<span class="at">colour =</span> txt))</span>
 <span id="cb16-4"><a href=""></a>by_shape <span class="ot">&lt;-</span> base <span class="sc">+</span> <span class="fu">geom_point</span>(<span class="fu">aes</span>(<span class="at">shape =</span> txt))</span>
 <span id="cb16-5"><a href=""></a>by_both <span class="ot">&lt;-</span> base <span class="sc">+</span> <span class="fu">geom_point</span>(<span class="fu">aes</span>(<span class="at">shape =</span> txt, <span class="at">colour =</span> txt))</span>
 <span id="cb16-6"><a href=""></a></span>
-<span id="cb16-7"><a href=""></a>by_colour <span class="sc">|</span> by_shape <span class="sc">|</span> by_both</span></code></pre></div><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb16-7"><a href=""></a>by_colour <span class="sc">|</span> by_shape <span class="sc">|</span> by_both</span></code><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
 <img data-src="ch14-zh_files/figure-revealjs/merging-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
@@ -762,14 +763,14 @@ Adding another scale for x, which will replace the existing scale.</code></pre>
 <h2>合併失敗的時候</h2>
 <p>尺度的 <code>name</code> 一致時，合併才會發生。名稱一旦不同，<code>ggplot2</code> 就判定這兩種美學 在講不同的事，於是分開畫。</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb17"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb17-1"><a href=""></a>both <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(toy, <span class="fu">aes</span>(const, up)) <span class="sc">+</span></span>
+<div class="sourceCode cell-code" id="cb17"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb17-1"><a href=""></a>both <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(toy, <span class="fu">aes</span>(const, up)) <span class="sc">+</span></span>
 <span id="cb17-2"><a href=""></a>  <span class="fu">geom_point</span>(<span class="fu">aes</span>(<span class="at">shape =</span> txt, <span class="at">colour =</span> txt)) <span class="sc">+</span></span>
 <span id="cb17-3"><a href=""></a>  <span class="fu">scale_x_continuous</span>(<span class="cn">NULL</span>, <span class="at">breaks =</span> <span class="cn">NULL</span>)</span>
 <span id="cb17-4"><a href=""></a></span>
 <span id="cb17-5"><a href=""></a>split <span class="ot">&lt;-</span> both <span class="sc">+</span> <span class="fu">labs</span>(<span class="at">shape =</span> <span class="st">"分開的圖例"</span>)</span>
 <span id="cb17-6"><a href=""></a>merged <span class="ot">&lt;-</span> both <span class="sc">+</span> <span class="fu">labs</span>(<span class="at">shape =</span> <span class="st">"組別"</span>, <span class="at">colour =</span> <span class="st">"組別"</span>)</span>
 <span id="cb17-7"><a href=""></a></span>
-<span id="cb17-8"><a href=""></a>split <span class="sc">+</span> merged</span></code></pre></div><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb17-8"><a href=""></a>split <span class="sc">+</span> merged</span></code><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
 <img data-src="ch14-zh_files/figure-revealjs/merge-names-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
@@ -784,14 +785,14 @@ Adding another scale for x, which will replace the existing scale.</code></pre>
 <p><strong>強制開啟或關閉圖例</strong></p>
 <p>一個沒有映射任何美學的圖層，正常來說不會產生圖例項目。 <code>show.legend</code> 引數可以往兩個方向推翻這個行為。</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb18"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb18-1"><a href=""></a>quiet <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(toy, <span class="fu">aes</span>(up, up)) <span class="sc">+</span></span>
+<div class="sourceCode cell-code" id="cb18"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb18-1"><a href=""></a>quiet <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(toy, <span class="fu">aes</span>(up, up)) <span class="sc">+</span></span>
 <span id="cb18-2"><a href=""></a>  <span class="fu">geom_point</span>(<span class="at">size =</span> <span class="dv">4</span>, <span class="at">colour =</span> <span class="st">"grey20"</span>) <span class="sc">+</span></span>
 <span id="cb18-3"><a href=""></a>  <span class="fu">geom_point</span>(<span class="fu">aes</span>(<span class="at">colour =</span> txt), <span class="at">size =</span> <span class="dv">2</span>)</span>
 <span id="cb18-4"><a href=""></a>forced <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(toy, <span class="fu">aes</span>(up, up)) <span class="sc">+</span></span>
 <span id="cb18-5"><a href=""></a>  <span class="fu">geom_point</span>(<span class="at">size =</span> <span class="dv">4</span>, <span class="at">colour =</span> <span class="st">"grey20"</span>, <span class="at">show.legend =</span> <span class="cn">TRUE</span>) <span class="sc">+</span></span>
 <span id="cb18-6"><a href=""></a>  <span class="fu">geom_point</span>(<span class="fu">aes</span>(<span class="at">colour =</span> txt), <span class="at">size =</span> <span class="dv">2</span>)</span>
 <span id="cb18-7"><a href=""></a></span>
-<span id="cb18-8"><a href=""></a>quiet <span class="sc">+</span> forced</span></code></pre></div><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb18-8"><a href=""></a>quiet <span class="sc">+</span> forced</span></code><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
 <img data-src="ch14-zh_files/figure-revealjs/show-legend-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
@@ -810,21 +811,21 @@ Adding another scale for x, which will replace the existing scale.</code></pre>
 <section class="slide level2">
 
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb19"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb19-1"><a href=""></a>years <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(mpg, <span class="fu">aes</span>(displ, hwy)) <span class="sc">+</span></span>
+<div class="sourceCode cell-code" id="cb19"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb19-1"><a href=""></a>years <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(mpg, <span class="fu">aes</span>(displ, hwy)) <span class="sc">+</span></span>
 <span id="cb19-2"><a href=""></a>  <span class="fu">geom_point</span>(<span class="fu">aes</span>(<span class="at">colour =</span> <span class="fu">factor</span>(year)), <span class="at">size =</span> <span class="dv">5</span>) <span class="sc">+</span></span>
 <span id="cb19-3"><a href=""></a>  <span class="fu">scale_colour_brewer</span>(<span class="st">"年份"</span>, <span class="at">type =</span> <span class="st">"qual"</span>, <span class="at">palette =</span> <span class="dv">5</span>)</span>
 <span id="cb19-4"><a href=""></a></span>
-<span id="cb19-5"><a href=""></a>years</span></code></pre></div><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb19-5"><a href=""></a>years</span></code><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
 <img data-src="ch14-zh_files/figure-revealjs/ggnewscale-base-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
 <section class="slide level2">
 
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb20"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb20-1"><a href=""></a>years <span class="sc">+</span></span>
+<div class="sourceCode cell-code" id="cb20"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb20-1"><a href=""></a>years <span class="sc">+</span></span>
 <span id="cb20-2"><a href=""></a>  ggnewscale<span class="sc">::</span><span class="fu">new_scale_colour</span>() <span class="sc">+</span></span>
 <span id="cb20-3"><a href=""></a>  <span class="fu">geom_point</span>(<span class="fu">aes</span>(<span class="at">colour =</span> cyl <span class="sc">==</span> <span class="dv">4</span>), <span class="at">size =</span> <span class="dv">1</span>) <span class="sc">+</span></span>
-<span id="cb20-4"><a href=""></a>  <span class="fu">scale_colour_manual</span>(<span class="st">"四汽缸"</span>, <span class="at">values =</span> <span class="fu">c</span>(<span class="st">"grey60"</span>, <span class="st">"black"</span>))</span></code></pre></div><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb20-4"><a href=""></a>  <span class="fu">scale_colour_manual</span>(<span class="st">"四汽缸"</span>, <span class="at">values =</span> <span class="fu">c</span>(<span class="st">"grey60"</span>, <span class="st">"black"</span>))</span></code><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
 <img data-src="ch14-zh_files/figure-revealjs/ggnewscale-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
@@ -844,12 +845,12 @@ Adding another scale for x, which will replace the existing scale.</code></pre>
 <p>圖例鍵裡畫的符號是由 geom 決定的。點圖層在鍵裡放點，線圖層放線段， 盒鬚圖層放一個小盒鬚圖。</p>
 <p>這個預設通常是對的，因為鍵應該長得像它所解釋的那個東西。 不對的時候，用 <code>key_glyph</code> 推翻它。</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb21"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb21-1"><a href=""></a>savings <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(economics, <span class="fu">aes</span>(date, psavert, <span class="at">colour =</span> <span class="st">"儲蓄率"</span>))</span>
+<div class="sourceCode cell-code" id="cb21"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb21-1"><a href=""></a>savings <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(economics, <span class="fu">aes</span>(date, psavert, <span class="at">colour =</span> <span class="st">"儲蓄率"</span>))</span>
 <span id="cb21-2"><a href=""></a></span>
 <span id="cb21-3"><a href=""></a>default_key <span class="ot">&lt;-</span> savings <span class="sc">+</span> <span class="fu">geom_line</span>()</span>
 <span id="cb21-4"><a href=""></a>timeseries_key <span class="ot">&lt;-</span> savings <span class="sc">+</span> <span class="fu">geom_line</span>(<span class="at">key_glyph =</span> <span class="st">"timeseries"</span>)</span>
 <span id="cb21-5"><a href=""></a></span>
-<span id="cb21-6"><a href=""></a>default_key <span class="sc">+</span> timeseries_key</span></code></pre></div><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb21-6"><a href=""></a>default_key <span class="sc">+</span> timeseries_key</span></code><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
 <img data-src="ch14-zh_files/figure-revealjs/key-glyph-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
@@ -864,8 +865,8 @@ Adding another scale for x, which will replace the existing scale.</code></pre>
 <p>每一個符號背後都有一個畫圖函式，名字以 <code>draw_key_</code> 開頭。 你傳進去的字串，就是這個前綴後面的那一段。</p>
 <p>所以 <code>key_glyph = "timeseries"</code> 呼叫的是 <code>draw_key_timeseries()</code>。 你也可以直接傳那個函式本身、不加引號，這在你自己寫了一個的時候很有用。</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb22"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb22-1"><a href=""></a><span class="fu">ggplot</span>(economics, <span class="fu">aes</span>(date, psavert, <span class="at">colour =</span> <span class="st">"儲蓄率"</span>)) <span class="sc">+</span></span>
-<span id="cb22-2"><a href=""></a>  <span class="fu">geom_line</span>(<span class="at">key_glyph =</span> draw_key_timeseries)</span></code></pre></div><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="sourceCode cell-code" id="cb22"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb22-1"><a href=""></a><span class="fu">ggplot</span>(economics, <span class="fu">aes</span>(date, psavert, <span class="at">colour =</span> <span class="st">"儲蓄率"</span>)) <span class="sc">+</span></span>
+<span id="cb22-2"><a href=""></a>  <span class="fu">geom_line</span>(<span class="at">key_glyph =</span> draw_key_timeseries)</span></code><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
 <img data-src="ch14-zh_files/figure-revealjs/key-glyph-fn-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
@@ -905,8 +906,8 @@ Adding another scale for x, which will replace the existing scale.</code></pre>
 <section id="版權聲明" class="slide level2">
 <h2>版權聲明</h2>
 <ul>
-<li><p><strong>出處。</strong> 本投影片依循 <a href="https://ggplot2-book.org/scales-guides.html"><strong>ggplot2: Elegant Graphics for Data Analysis (3e)</strong></a> （作者為 Hadley Wickham、Danielle Navarro 與 Thomas Lin Pedersen）的架構與教學順序。 其中的說明、範例與練習題均為本課程重新撰寫，若有錯誤，責任在我，不在原書。</p></li>
-<li><p><strong>版權。</strong> 原著的一切權利均由其作者與出版者保留。也鼓勵同學直接閱讀原書， 該書在網路上可免費取得。</p></li>
+<li><p><strong>來源。</strong> 本投影片依循 <a href="https://ggplot2-book.org/scales-guides.html"><strong>ggplot2: Elegant Graphics for Data Analysis (3e)</strong></a> （作者 Hadley Wickham、Danielle Navarro、Thomas Lin Pedersen）的架構與教學順序。 說明文字為本課程撰寫，許多程式範例與部分練習則取自原書或據原書改寫。若有錯誤， 由授課者負責，與原書無關。</p></li>
+<li><p><strong>版權。</strong> 原著之一切權利均由其作者與出版者保留。也鼓勵同學直接閱讀原書，該書於線上 免費提供。</p></li>
 <li><p><strong>僅供非商業用途。</strong> 本教材僅供教學使用，不得用於商業獲利。</p></li>
 <li><p><strong>標註出處。</strong> 任何重製或散布，都必須同時標註原書與本課程。</p></li>
 </ul>
@@ -1102,7 +1103,7 @@ Adding another scale for x, which will replace the existing scale.</code></pre>
         margin: 0.1,
 
         math: {
-          mathjax: 'https://cdn.jsdelivr.net/npm/mathjax@2.7.9/MathJax.js',
+          mathjax: 'https://cdnjs.cloudflare.com/ajax/libs/mathjax/2.7.9/MathJax.js',
           config: 'TeX-AMS_HTML-full',
           tex2jax: {
             inlineMath: [['\\(','\\)']],
@@ -1214,14 +1215,13 @@ Adding another scale for x, which will replace the existing scale.</code></pre>
           e.clearSelection();
         }
         const getTextToCopy = function(trigger) {
-          const outerScaffold = trigger.parentElement.cloneNode(true);
-          const codeEl = outerScaffold.querySelector('code');
-          for (const childEl of codeEl.children) {
-            if (isCodeAnnotation(childEl)) {
-              childEl.remove();
+            const codeEl = trigger.previousElementSibling.cloneNode(true);
+            for (const childEl of codeEl.children) {
+              if (isCodeAnnotation(childEl)) {
+                childEl.remove();
+              }
             }
-          }
-          return codeEl.innerText;
+            return codeEl.innerText;
         }
         const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
           text: getTextToCopy

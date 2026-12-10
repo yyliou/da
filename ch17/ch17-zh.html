@@ -10,7 +10,7 @@
   <meta name="generator" content="quarto-1.7.32">
 
   <meta name="author" content="劉昱佑">
-  <meta name="dcterms.date" content="2026-09-20">
+  <meta name="dcterms.date" content="2026-12-10">
   <title>資料分析</title>
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -96,7 +96,7 @@
     code span.vs { color: #20794d; } /* VerbatimString */
     code span.wa { color: #5e5e5e; font-style: italic; } /* Warning */
   </style>
-  <link rel="stylesheet" href="ch17-zh_files/libs/revealjs/dist/theme/quarto-816793a8a4a837d14f6ea458e2f1c5cb.css">
+  <link rel="stylesheet" href="ch17-zh_files/libs/revealjs/dist/theme/quarto-cb13a51b2e50ef5a425baa3fd915d261.css">
   <link href="ch17-zh_files/libs/revealjs/plugin/quarto-line-highlight/line-highlight.css" rel="stylesheet">
   <link href="ch17-zh_files/libs/revealjs/plugin/reveal-menu/menu.css" rel="stylesheet">
   <link href="ch17-zh_files/libs/revealjs/plugin/reveal-menu/quarto-menu.css" rel="stylesheet">
@@ -208,7 +208,7 @@
     </div>
 </div>
 
-  <p class="date">2026-09-20</p>
+  <p class="date">2026-12-10</p>
 </section>
 <section>
 <section id="主題" class="title-slide slide level1 center">
@@ -219,7 +219,7 @@
 <h2>主題系統管的是什麼</h2>
 <p>一張圖上的東西，不是資料就是非資料。資料的部分由 geom 與尺度負責，其餘的全部歸主題系統管。字型、刻度線、面板背景、分面標籤條、圖例外面那個框，都在這裡。</p>
 <p>這樣切開才是重點。你可以先把「這張圖要說什麼」定下來，之後才花時間處理「它看起來如何」。主題不會移動任何一個點，也不會改變任何一個數字。</p>
-<p>第 2 章與第 11 章講到旋轉過擠的座標軸標籤、以及把畫好的圖存成檔案時，指的就是這一章。</p>
+<p>第 2 章與第 14 章講到旋轉過擠的座標軸標籤、以及把畫好的圖存成檔案時，指的就是這一章。</p>
 </section>
 <section class="slide level2">
 
@@ -246,20 +246,20 @@
 <span id="cb1-4"><a href=""></a>exploratory</span></code><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch17-zh_files/figure-revealjs/unnamed-chunk-2-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:48.0%"></section>
+<img data-src="ch17-zh_files/figure-revealjs/unnamed-chunk-1-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:48.0%"></section>
 <section id="先處理標籤與顏色" class="slide level2">
 <h2>先處理標籤與顏色</h2>
-<p>動主題之前，先把讀者真正得讀的東西修好。這些工具來自第 11 章與第 12 章。</p>
+<p>動主題之前，先把讀者真正得讀的東西修好。這些工具來自第 8 章與第 11 章。</p>
 <div class="cell" data-layout-align="center">
 <div class="sourceCode cell-code" id="cb2"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb2-1"><a href=""></a>labelled <span class="ot">&lt;-</span> exploratory <span class="sc">+</span></span>
 <span id="cb2-2"><a href=""></a>  <span class="fu">labs</span>(<span class="at">x =</span> <span class="st">"City mileage/gallon"</span>, <span class="at">y =</span> <span class="st">"Highway mileage/gallon"</span>,</span>
 <span id="cb2-3"><a href=""></a>       <span class="at">colour =</span> <span class="st">"Cylinders"</span>,</span>
 <span id="cb2-4"><a href=""></a>       <span class="at">title =</span> <span class="st">"Highway and city mileage are highly correlated"</span>) <span class="sc">+</span></span>
-<span id="cb2-5"><a href=""></a>  <span class="fu">scale_colour_brewer</span>(<span class="at">type =</span> <span class="st">"seq"</span>, <span class="at">palette =</span> <span class="st">"Spectral"</span>)</span>
+<span id="cb2-5"><a href=""></a>  <span class="fu">scale_colour_brewer</span>(<span class="at">palette =</span> <span class="st">"Spectral"</span>)</span>
 <span id="cb2-6"><a href=""></a>labelled</span></code><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch17-zh_files/figure-revealjs/unnamed-chunk-3-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:48.0%"></section>
+<img data-src="ch17-zh_files/figure-revealjs/unnamed-chunk-2-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:48.0%"></section>
 <section id="再處理版面規範" class="slide level2">
 <h2>再處理版面規範</h2>
 <p>白色面板、圖例放進面板裡、主格線淡一點、拿掉次格線、標題改成 12pt 粗體。</p>
@@ -278,7 +278,7 @@
 <span id="cb3-12"><a href=""></a>styled</span></code><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch17-zh_files/figure-revealjs/unnamed-chunk-4-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:42.0%"></section>
+<img data-src="ch17-zh_files/figure-revealjs/unnamed-chunk-3-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:42.0%"></section>
 <section class="slide level2">
 
 <p>上面那個 <code>theme()</code> 呼叫可以當成七條修正來讀。每一條都指名一個元素，再交給它一份外觀說明。</p>
@@ -345,7 +345,7 @@
 <span id="cb4-5"><a href=""></a>  points <span class="sc">+</span> <span class="fu">theme_linedraw</span>() <span class="sc">+</span> <span class="fu">ggtitle</span>(<span class="st">"theme_linedraw()"</span>)</span></code><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch17-zh_files/figure-revealjs/unnamed-chunk-5-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
+<img data-src="ch17-zh_files/figure-revealjs/unnamed-chunk-4-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
 <section class="slide level2">
 
 <div class="cell" data-layout-align="center">
@@ -354,7 +354,7 @@
 <span id="cb5-3"><a href=""></a>  points <span class="sc">+</span> <span class="fu">theme_void</span>() <span class="sc">+</span> <span class="fu">ggtitle</span>(<span class="st">"theme_void()"</span>)</span></code><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch17-zh_files/figure-revealjs/unnamed-chunk-6-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"><p><code>theme_void()</code> 比看起來有用。地圖與網絡圖的位置本身有意義，但座標軸完全不值得印出來。</p>
+<img data-src="ch17-zh_files/figure-revealjs/unnamed-chunk-5-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"><p><code>theme_void()</code> 比看起來有用。地圖與網絡圖的位置本身有意義，但座標軸完全不值得印出來。</p>
 </section>
 <section id="基準字體大小" class="slide level2">
 <h2>基準字體大小</h2>
@@ -363,7 +363,7 @@
 <div class="sourceCode cell-code" id="cb6"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb6-1"><a href=""></a>points <span class="sc">+</span> <span class="fu">theme_grey</span>(<span class="at">base_size =</span> <span class="dv">8</span>) <span class="sc">|</span> points <span class="sc">+</span> <span class="fu">theme_grey</span>(<span class="at">base_size =</span> <span class="dv">18</span>)</span></code><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch17-zh_files/figure-revealjs/unnamed-chunk-7-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
+<img data-src="ch17-zh_files/figure-revealjs/unnamed-chunk-6-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
 <section class="slide level2">
 
 <p>一個引數勝過手動設六個文字元素，而且比例不會跑掉。挑的時候要看圖最後印出來有多大，不是看你螢幕上有多大。</p>
@@ -418,7 +418,7 @@
 <span id="cb8-5"><a href=""></a>  titled <span class="sc">+</span> <span class="fu">theme</span>(<span class="at">plot.title =</span> <span class="fu">element_text</span>(<span class="at">hjust =</span> <span class="dv">1</span>))</span></code><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch17-zh_files/figure-revealjs/unnamed-chunk-9-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
+<img data-src="ch17-zh_files/figure-revealjs/unnamed-chunk-8-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
 <section class="slide level2">
 
 <p>線條與方框的用法完全一樣。</p>
@@ -428,7 +428,7 @@
 <span id="cb9-3"><a href=""></a>  points <span class="sc">+</span> <span class="fu">theme</span>(<span class="at">panel.background =</span> <span class="fu">element_rect</span>(<span class="at">fill =</span> <span class="st">"linen"</span>))</span></code><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch17-zh_files/figure-revealjs/unnamed-chunk-10-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
+<img data-src="ch17-zh_files/figure-revealjs/unnamed-chunk-9-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
 <section id="blank-與看不見不一樣" class="slide level2">
 <h2>blank 與「看不見」不一樣</h2>
 <p><code>element_blank()</code> 做了兩件事。它讓元素不再被畫出來，同時把該元素原本佔的空間還回去，面板會長大填進那個缺口。</p>
@@ -438,7 +438,7 @@
 <span id="cb10-3"><a href=""></a>                 <span class="at">axis.ticks =</span> <span class="fu">element_line</span>(<span class="at">colour =</span> <span class="cn">NA</span>))</span></code><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch17-zh_files/figure-revealjs/unnamed-chunk-11-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
+<img data-src="ch17-zh_files/figure-revealjs/unnamed-chunk-10-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
 <section class="slide level2">
 
 <p>左邊的面板比右邊寬，因為它把刻度標籤讓出來的位置收回去了。右邊的標籤其實還在，只是被畫成沒有顏色，所以版面一點也沒變。</p>
@@ -457,7 +457,7 @@
 <span id="cb11-7"><a href=""></a></span>
 <span id="cb11-8"><a href=""></a><span class="fu">theme_set</span>(old_theme)</span></code><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></pre></div>
 </div>
-<p>務必接住那個回傳值。沒有它，要回到原狀就只剩下重開 R 這條路。</p>
+<p>務必接住那個回傳值。沒有它，你就得自己把舊主題一項一項重建回來。</p>
 </section></section>
 <section>
 <section id="主題元素" class="title-slide slide level1 center">
@@ -509,7 +509,7 @@
 <span id="cb12-4"><a href=""></a>                 <span class="at">plot.background =</span> <span class="fu">element_rect</span>(<span class="at">fill =</span> <span class="st">"lightblue"</span>))</span></code><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch17-zh_files/figure-revealjs/unnamed-chunk-13-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
+<img data-src="ch17-zh_files/figure-revealjs/unnamed-chunk-12-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
 <section id="座標軸元素" class="slide level2">
 <h2>座標軸元素</h2>
 <table class="caption-top">
@@ -552,7 +552,7 @@
 </section>
 <section class="slide level2">
 
-<p>第 2 章那張 <code>manufacturer</code> 長條圖，車廠名字全疊在一起。旋轉就是解法。負角度讀起來比較快，而且要搭配 <code>hjust = 0</code> 與 <code>vjust = 1</code>，讓每個標籤的開頭對上自己的刻度。</p>
+<p>第 2 章那張 <code>manufacturer</code> 長條圖，車廠名字全疊在一起。旋轉就是解法。負角度讓標籤往下斜，要搭配 <code>hjust = 0</code> 與 <code>vjust = 1</code>，讓每個標籤的開頭對上自己的刻度。</p>
 <div class="cell" data-layout-align="center">
 <div class="sourceCode cell-code" id="cb13"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb13-1"><a href=""></a>makers <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(mpg, <span class="fu">aes</span>(manufacturer)) <span class="sc">+</span></span>
 <span id="cb13-2"><a href=""></a>  <span class="fu">geom_bar</span>() <span class="sc">+</span></span>
@@ -562,7 +562,7 @@
 <span id="cb13-6"><a href=""></a>                        <span class="at">plot.margin =</span> <span class="fu">margin</span>(<span class="dv">6</span>, <span class="dv">24</span>, <span class="dv">6</span>, <span class="dv">6</span>))</span></code><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch17-zh_files/figure-revealjs/unnamed-chunk-14-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
+<img data-src="ch17-zh_files/figure-revealjs/unnamed-chunk-13-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
 <section class="slide level2">
 
 <p>旋轉後的標籤會斜出面板邊緣，所以右側的 <code>plot.margin</code> 要加寬，留位置給它們。</p>
@@ -628,7 +628,7 @@
 <span id="cb14-9"><a href=""></a>                <span class="at">legend.title =</span> <span class="fu">element_text</span>(<span class="at">face =</span> <span class="st">"bold"</span>))</span></code><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch17-zh_files/figure-revealjs/unnamed-chunk-15-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
+<img data-src="ch17-zh_files/figure-revealjs/unnamed-chunk-14-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
 <section id="面板元素" class="slide level2">
 <h2>面板元素</h2>
 <table class="caption-top">
@@ -679,7 +679,7 @@
 <span id="cb15-4"><a href=""></a>  points <span class="sc">+</span> <span class="fu">theme</span>(<span class="at">aspect.ratio =</span> <span class="dv">2</span>)</span></code><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch17-zh_files/figure-revealjs/unnamed-chunk-16-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
+<img data-src="ch17-zh_files/figure-revealjs/unnamed-chunk-15-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
 <section id="分面元素" class="slide level2">
 <h2>分面元素</h2>
 <table class="caption-top">
@@ -708,7 +708,7 @@
 </tr>
 </tbody>
 </table>
-<p><code>strip.text.x</code> 管的是上緣的標籤條，所以 <code>facet_wrap()</code> 與 <code>facet_grid()</code> 都適用。<code>strip.text.y</code> 管的是右側的標籤條，而只有 <code>facet_grid()</code> 會產生它。</p>
+<p><code>strip.text.x</code> 管的是上緣的標籤條，所以 <code>facet_wrap()</code> 與 <code>facet_grid()</code> 都適用。<code>strip.text.y</code> 管的是右側的標籤條，<code>facet_grid()</code> 預設就會產生它。</p>
 </section>
 <section class="slide level2">
 
@@ -720,7 +720,7 @@
 <span id="cb16-5"><a href=""></a>                  <span class="at">strip.background =</span> <span class="fu">element_rect</span>(<span class="at">fill =</span> <span class="st">"grey20"</span>))</span></code><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch17-zh_files/figure-revealjs/unnamed-chunk-17-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
+<img data-src="ch17-zh_files/figure-revealjs/unnamed-chunk-16-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
 <section id="練習-1" class="slide level2">
 <h2>練習</h2>
 <ol type="1">
@@ -798,10 +798,10 @@
 <section id="版權聲明" class="slide level2">
 <h2>版權聲明</h2>
 <ul>
-<li><p><strong>來源。</strong> 這份投影片依循 <a href="https://ggplot2-book.org/themes.html"><strong>ggplot2: Elegant Graphics for Data Analysis (3e)</strong></a>（Hadley Wickham、Danielle Navarro、Thomas Lin Pedersen 著）的架構與教學順序。其中的說明、範例與練習題皆為本課程重新撰寫，若有錯誤是我的責任，與原書無關。</p></li>
-<li><p><strong>著作權。</strong> 原書的一切權利由原作者與出版者保留。鼓勵同學直接閱讀原書，該書在網路上免費公開。</p></li>
-<li><p><strong>僅限非商業用途。</strong> 本教材僅供教學使用，不得用於營利。</p></li>
-<li><p><strong>出處標示。</strong> 任何重製或散布，都必須同時標明原書與本課程。</p></li>
+<li><p><strong>來源。</strong> 本投影片依循 <a href="https://ggplot2-book.org/themes.html"><strong>ggplot2: Elegant Graphics for Data Analysis (3e)</strong></a> （作者 Hadley Wickham、Danielle Navarro、Thomas Lin Pedersen）的架構與教學順序。 說明文字為本課程撰寫，許多程式範例與部分練習則取自原書或據原書改寫。若有錯誤， 由授課者負責，與原書無關。</p></li>
+<li><p><strong>版權。</strong> 原著之一切權利均由其作者與出版者保留。也鼓勵同學直接閱讀原書，該書於線上 免費提供。</p></li>
+<li><p><strong>僅供非商業用途。</strong> 本教材僅供教學使用，不得用於商業獲利。</p></li>
+<li><p><strong>標註出處。</strong> 任何重製或散布，都必須同時標註原書與本課程。</p></li>
 </ul>
 
 </section></section>

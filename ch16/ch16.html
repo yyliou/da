@@ -10,7 +10,7 @@
   <meta name="generator" content="quarto-1.7.32">
 
   <meta name="author" content="Yu-You Liou">
-  <meta name="dcterms.date" content="2026-09-20">
+  <meta name="dcterms.date" content="2026-12-10">
   <title>Data Analysis</title>
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -96,7 +96,7 @@
     code span.vs { color: #20794d; } /* VerbatimString */
     code span.wa { color: #5e5e5e; font-style: italic; } /* Warning */
   </style>
-  <link rel="stylesheet" href="ch16_files/libs/revealjs/dist/theme/quarto-816793a8a4a837d14f6ea458e2f1c5cb.css">
+  <link rel="stylesheet" href="ch16_files/libs/revealjs/dist/theme/quarto-cb13a51b2e50ef5a425baa3fd915d261.css">
   <link href="ch16_files/libs/revealjs/plugin/quarto-line-highlight/line-highlight.css" rel="stylesheet">
   <link href="ch16_files/libs/revealjs/plugin/reveal-menu/menu.css" rel="stylesheet">
   <link href="ch16_files/libs/revealjs/plugin/reveal-menu/quarto-menu.css" rel="stylesheet">
@@ -208,7 +208,7 @@ Yu-You Liou
     </div>
 </div>
 
-  <p class="date">2026-09-20</p>
+  <p class="date">2026-12-10</p>
 </section>
 <section>
 <section id="faceting" class="title-slide slide level1 center">
@@ -222,13 +222,13 @@ Yu-You Liou
 <p>There are three faceting functions.</p>
 <ul>
 <li><p><code>facet_null()</code> draws a single panel. Every plot uses it unless you say otherwise.</p></li>
-<li><p><code>facet_wrap()</code> takes one variable, makes a ribbon of panels, and wraps the ribbon into a rectangle.</p></li>
+<li><p><code>facet_wrap()</code> takes one variable (or a combination of several), makes a ribbon of panels, and wraps the ribbon into a rectangle.</p></li>
 <li><p><code>facet_grid()</code> takes two variables and crosses them into a table of panels.</p></li>
 </ul>
 </section>
 <section class="slide level2">
 
-<p>Chapter 2 used <code>facet_wrap()</code> once, just to show that it exists. This chapter is about the decisions that one call hides.</p>
+<p>Chapter 2 introduced <code>facet_wrap()</code> briefly. This chapter is about the decisions that one call hides.</p>
 <p>How many rows the panels should occupy. Whether the panels share their axes. What happens to a layer whose data does not contain the faceting variable. When a facet is the wrong answer and a colour is the right one.</p>
 <p>Faceting also has a limit worth knowing in advance. The eye compares things that are close together, and panels are never close together. Everything in this chapter is a way of paying that cost or avoiding it.</p>
 </section>
@@ -238,7 +238,7 @@ Yu-You Liou
 <div class="cell" data-layout-align="center">
 <div class="sourceCode cell-code" id="cb1"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb1-1"><a href=""></a>mpg2 <span class="ot">&lt;-</span> <span class="fu">subset</span>(mpg, cyl <span class="sc">!=</span> <span class="dv">5</span> <span class="sc">&amp;</span> drv <span class="sc">%in%</span> <span class="fu">c</span>(<span class="st">"4"</span>, <span class="st">"f"</span>) <span class="sc">&amp;</span> class <span class="sc">!=</span> <span class="st">"2seater"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 </div>
-<p>Five cylinder engines, rear wheel drive and two seaters are each represented by a handful of cars. A panel drawn from four observations says almost nothing, and it takes up exactly as much room as a panel drawn from forty.</p>
+<p>Five cylinder engines and two seaters have four or five cars each. Rear wheel drive has 25, which still leaves near-empty panels once they are split by other variables. A panel drawn from four observations says almost nothing, and it takes up exactly as much room as a panel drawn from forty.</p>
 </section></section>
 <section>
 <section id="facet-wrap" class="title-slide slide level1 center">
@@ -271,7 +271,7 @@ Yu-You Liou
 <span id="cb3-4"><a href=""></a>table_order <span class="sc">+</span> plot_order</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch16_files/figure-revealjs/unnamed-chunk-4-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
+<img data-src="ch16_files/figure-revealjs/unnamed-chunk-3-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
 <section class="slide level2">
 
 <p>Both versions hold the same six classes in the same alphabetical order. Only the starting corner has moved.</p>
@@ -286,7 +286,7 @@ Yu-You Liou
 <span id="cb4-4"><a href=""></a>horizontal <span class="sc">+</span> vertical</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch16_files/figure-revealjs/unnamed-chunk-5-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
+<img data-src="ch16_files/figure-revealjs/unnamed-chunk-4-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
 <section class="slide level2">
 
 <p><code>dir</code> earns its keep when the faceting variable is ordered. Filling by column puts consecutive levels one above the other, so the reader compares them down a column instead of jumping to the start of the next row.</p>
@@ -316,7 +316,7 @@ Yu-You Liou
 <span id="cb5-5"><a href=""></a>across <span class="sc">+</span> down <span class="sc">+</span> crossed</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch16_files/figure-revealjs/unnamed-chunk-6-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
+<img data-src="ch16_files/figure-revealjs/unnamed-chunk-5-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
 <section class="slide level2">
 
 <p>Choose the side from the comparison you care about. Distributions are easiest to compare when they are stacked and share an x axis. Levels of a category are easiest to compare when they sit side by side and share a y axis.</p>
@@ -337,7 +337,7 @@ Yu-You Liou
 <span id="cb6-4"><a href=""></a>nested <span class="sc">/</span> crossed</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch16_files/figure-revealjs/unnamed-chunk-7-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:58.0%"></section>
+<img data-src="ch16_files/figure-revealjs/unnamed-chunk-6-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:58.0%"></section>
 <section class="slide level2">
 
 <p>The wrapped version has nine panels, the grid has twelve. Three combinations never occur in these data. No minivan is four wheel drive, and no pickup or SUV is front wheel drive.</p>
@@ -390,7 +390,7 @@ Yu-You Liou
 <span id="cb7-5"><a href=""></a>mileage <span class="sc">+</span> <span class="fu">facet_wrap</span>(<span class="sc">~</span>cyl) <span class="sc">|</span> mileage <span class="sc">+</span> <span class="fu">facet_wrap</span>(<span class="sc">~</span>cyl, <span class="at">scales =</span> <span class="st">"free"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch16_files/figure-revealjs/unnamed-chunk-8-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
+<img data-src="ch16_files/figure-revealjs/unnamed-chunk-7-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
 <section class="slide level2">
 
 <p>On the left the four cylinder panel sits high and to the right, and the eight cylinder panel sits low and to the left. That difference is the finding.</p>
@@ -405,7 +405,7 @@ Yu-You Liou
 <span id="cb8-3"><a href=""></a>  <span class="fu">facet_wrap</span>(<span class="sc">~</span>variable, <span class="at">scales =</span> <span class="st">"free_y"</span>, <span class="at">ncol =</span> <span class="dv">1</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch16_files/figure-revealjs/unnamed-chunk-9-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:55.0%"></section>
+<img data-src="ch16_files/figure-revealjs/unnamed-chunk-8-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:55.0%"></section>
 <section class="slide level2">
 
 <p>With a fixed y scale, <code>pop</code> runs to hundreds of thousands and flattens the other four series into straight lines at the bottom of the plot.</p>
@@ -434,7 +434,7 @@ Yu-You Liou
 <span id="cb10-4"><a href=""></a>  <span class="fu">theme</span>(<span class="at">strip.text.y =</span> <span class="fu">element_text</span>(<span class="at">angle =</span> <span class="dv">0</span>))</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch16_files/figure-revealjs/unnamed-chunk-11-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:52.0%"></section>
+<img data-src="ch16_files/figure-revealjs/unnamed-chunk-10-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:52.0%"></section>
 <section class="slide level2">
 
 <p>Each strip now holds exactly as many rows as that manufacturer has models, and every row is the same height. Without <code>space = "free"</code> the single model manufacturers would each be stretched across a whole panel.</p>
@@ -459,7 +459,7 @@ Yu-You Liou
 <span id="cb11-7"><a href=""></a>  <span class="fu">facet_wrap</span>(<span class="sc">~</span>gender)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch16_files/figure-revealjs/unnamed-chunk-12-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:45.0%"></section>
+<img data-src="ch16_files/figure-revealjs/unnamed-chunk-11-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:45.0%"></section>
 <section class="slide level2">
 
 <p><code>reference</code> has no <code>gender</code> column, so its single point is drawn in both panels. The black points, which come from <code>observations</code>, are split as usual.</p>
@@ -488,7 +488,7 @@ Yu-You Liou
 <span id="cb12-7"><a href=""></a>  <span class="fu">ggplot</span>(clusters, <span class="fu">aes</span>(x, y)) <span class="sc">+</span> <span class="fu">geom_point</span>() <span class="sc">+</span> <span class="fu">facet_wrap</span>(<span class="sc">~</span>group)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch16_files/figure-revealjs/unnamed-chunk-13-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
+<img data-src="ch16_files/figure-revealjs/unnamed-chunk-12-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
 <section class="slide level2">
 
 <p>These three groups overlap only a little, so grouping wins. The relative position of the clusters is obvious on the left and has to be reconstructed from the axes on the right.</p>
@@ -497,7 +497,7 @@ Yu-You Liou
 <section id="annotating-a-faceted-plot" class="slide level2">
 <h2>Annotating a faceted plot</h2>
 <p>Faceting is easier to read when each panel carries something that ties it back to the whole. The trick from the previous section does the work.</p>
-<p>Group means, for example. Compute them, then rename the grouping column so that the summary layer no longer has the faceting variable.</p>
+<p>Group means, for example. Compute them, then rename the grouping column so that the summary layer no longer has the faceting variable. (<code>group_by()</code>, <code>summarise()</code> and <code>rename()</code> are <code>dplyr</code> verbs.)</p>
 <div class="cell" data-layout-align="center">
 <div class="sourceCode cell-code" id="cb13"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb13-1"><a href=""></a>cluster_means <span class="ot">&lt;-</span> clusters <span class="sc">|&gt;</span></span>
 <span id="cb13-2"><a href=""></a>  <span class="fu">group_by</span>(group) <span class="sc">|&gt;</span></span>
@@ -514,11 +514,11 @@ Yu-You Liou
 <span id="cb14-4"><a href=""></a>  <span class="fu">facet_wrap</span>(<span class="sc">~</span>group)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch16_files/figure-revealjs/unnamed-chunk-15-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:62.0%"></section>
+<img data-src="ch16_files/figure-revealjs/unnamed-chunk-14-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:62.0%"></section>
 <section class="slide level2">
 
 <p>All three means appear in every panel. Each panel now says where its own group sits relative to the other two, which is the comparison faceting normally throws away.</p>
-<p>Had the column kept the name <code>group</code>, each panel would have shown one mean, and the plot would have been useless.</p>
+<p>Had the column kept the name <code>group</code>, each panel would have shown only its own mean, and the comparison across panels would have been lost.</p>
 </section>
 <section class="slide level2">
 
@@ -532,7 +532,7 @@ Yu-You Liou
 <span id="cb15-6"><a href=""></a>  <span class="fu">facet_wrap</span>(<span class="sc">~</span>group)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch16_files/figure-revealjs/unnamed-chunk-16-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:62.0%"></section>
+<img data-src="ch16_files/figure-revealjs/unnamed-chunk-15-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:62.0%"></section>
 <section class="slide level2">
 
 <p>Dropping the <code>group</code> column is what makes the backdrop appear everywhere. The grey points are the same 120 observations in all three panels.</p>
@@ -568,7 +568,7 @@ Yu-You Liou
 </tr>
 </tbody>
 </table>
-<p>The three answer different questions. Equal width and equal length bins keep the x axis honest and let the counts fall where they may. Equal count bins keep every panel equally reliable and distort the axis instead.</p>
+<p>The three answer different questions. Equal width and equal length bins give every panel the same span of the variable and let the counts fall where they may. Equal count bins keep every panel equally reliable and give the panels unequal spans instead.</p>
 </section>
 <section class="slide level2">
 
@@ -577,7 +577,7 @@ Yu-You Liou
 <span id="cb16-2"><a href=""></a>mpg2<span class="sc">$</span>disp_interval <span class="ot">&lt;-</span> <span class="fu">cut_interval</span>(mpg2<span class="sc">$</span>displ, <span class="dv">6</span>)</span>
 <span id="cb16-3"><a href=""></a>mpg2<span class="sc">$</span>disp_number <span class="ot">&lt;-</span> <span class="fu">cut_number</span>(mpg2<span class="sc">$</span>displ, <span class="dv">6</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 </div>
-<p>Building the variable first is the habit worth keeping. Current versions of <code>ggplot2</code> will also evaluate a call inside the formula, as in <code>facet_wrap(~cut_width(displ, 1))</code>, but then the whole call becomes the strip label.</p>
+<p>Building the variable first is the habit worth keeping. Current versions of <code>ggplot2</code> will also evaluate a call inside the formula, as in <code>facet_wrap(~cut_width(displ, 1))</code>, but a variable you build first can be checked with <code>table()</code> and reused.</p>
 </section>
 <section class="slide level2">
 
@@ -588,11 +588,11 @@ Yu-You Liou
 <span id="cb17-4"><a href=""></a>  (panel <span class="sc">+</span> <span class="fu">facet_wrap</span>(<span class="sc">~</span>disp_interval, <span class="at">nrow =</span> <span class="dv">1</span>))</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch16_files/figure-revealjs/unnamed-chunk-18-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:82.0%"></section>
+<img data-src="ch16_files/figure-revealjs/unnamed-chunk-17-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:82.0%"></section>
 <section class="slide level2">
 
-<p><code>cut_width(displ, 1)</code> gives five panels, one per litre. <code>cut_interval(displ, 6)</code> gives six panels of equal length, which here works out at about 0.9 litres each.</p>
-<p>In both cases the end panels are nearly empty, because very small and very large engines are rare. That is an honest picture of the distribution and a poor use of the screen.</p>
+<p><code>cut_width(displ, 1)</code> gives five panels, one per litre. <code>cut_interval(displ, 6)</code> gives six panels of equal length, which here works out at about 0.8 litres each.</p>
+<p>In both cases the panels fill unevenly. Small engines are common and large ones rare, so the first panel holds over 60 cars and the last only about 10. That is an honest picture of the distribution and a poor use of the screen.</p>
 </section>
 <section class="slide level2">
 
@@ -600,7 +600,7 @@ Yu-You Liou
 <div class="sourceCode cell-code" id="cb18"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb18-1"><a href=""></a>panel <span class="sc">+</span> <span class="fu">facet_wrap</span>(<span class="sc">~</span>disp_number, <span class="at">nrow =</span> <span class="dv">1</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch16_files/figure-revealjs/unnamed-chunk-19-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:82.0%"><p>Equal counts fill every panel. The price is an axis that is no longer even, so the apparent spread of a panel now depends on how wide its bin happens to be.</p>
+<img data-src="ch16_files/figure-revealjs/unnamed-chunk-18-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:82.0%"><p>Equal count bins fill the panels far more evenly, though repeated <code>displ</code> values keep the counts from being exactly equal. The price is that each panel covers a different width of engine size, so the apparent spread of a panel depends on how wide its bin is.</p>
 </section>
 <section id="exercises" class="slide level2">
 <h2>Exercises</h2>
@@ -633,7 +633,7 @@ Yu-You Liou
 <section id="acknowledgement" class="slide level2">
 <h2>Acknowledgement</h2>
 <ul>
-<li><p><strong>Source.</strong> These slides follow the structure and the teaching sequence of <a href="https://ggplot2-book.org/facet.html"><strong>ggplot2: Elegant Graphics for Data Analysis (3e)</strong></a> by Hadley Wickham, Danielle Navarro and Thomas Lin Pedersen. The explanations, examples and exercises here have been rewritten for this course; any errors in them are mine and not the book’s.</p></li>
+<li><p><strong>Source.</strong> These slides follow the structure and the teaching sequence of <a href="https://ggplot2-book.org/facet.html"><strong>ggplot2: Elegant Graphics for Data Analysis (3e)</strong></a> by Hadley Wickham, Danielle Navarro and Thomas Lin Pedersen. The explanations are written for this course. Many code examples and some exercises are taken from the book or adapted from it. Any errors in them are mine and not the book’s.</p></li>
 <li><p><strong>Copyright.</strong> All rights in the original work are reserved by its authors and publishers. Students are encouraged to read the book itself, which is freely available online.</p></li>
 <li><p><strong>Non-commercial use only.</strong> These materials are for teaching and must not be used for commercial gain.</p></li>
 <li><p><strong>Attribution.</strong> Any reuse or redistribution must credit both the original book and this course.</p></li>

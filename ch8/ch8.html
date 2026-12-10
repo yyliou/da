@@ -6,11 +6,11 @@
 <script src="ch8_files/libs/quarto-html/tippy.umd.min.js"></script>
 <link href="ch8_files/libs/quarto-html/tippy.css" rel="stylesheet">
 <link href="ch8_files/libs/quarto-html/light-border.css" rel="stylesheet">
-<link href="ch8_files/libs/quarto-html/quarto-syntax-highlighting-15634bcf2e68342d4ad2dfa704d543f6.css" rel="stylesheet" id="quarto-text-highlighting-styles"><meta charset="utf-8">
-  <meta name="generator" content="quarto-1.9.38">
+<link href="ch8_files/libs/quarto-html/quarto-syntax-highlighting-37eea08aefeeee20ff55810ff984fec1.css" rel="stylesheet" id="quarto-text-highlighting-styles"><meta charset="utf-8">
+  <meta name="generator" content="quarto-1.7.32">
 
   <meta name="author" content="Yu-You Liou">
-  <meta name="dcterms.date" content="2026-09-20">
+  <meta name="dcterms.date" content="2026-12-10">
   <title>Data Analysis</title>
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -18,9 +18,6 @@
   <link rel="stylesheet" href="ch8_files/libs/revealjs/dist/reset.css">
   <link rel="stylesheet" href="ch8_files/libs/revealjs/dist/reveal.css">
   <style>
-    /* Default styles provided by pandoc.
-    ** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
-    */
     code{white-space: pre-wrap;}
     span.smallcaps{font-variant: small-caps;}
     div.columns{display: flex; gap: min(4vw, 1.5em);}
@@ -99,7 +96,7 @@
     code span.vs { color: #20794d; } /* VerbatimString */
     code span.wa { color: #5e5e5e; font-style: italic; } /* Warning */
   </style>
-  <link rel="stylesheet" href="ch8_files/libs/revealjs/dist/theme/quarto-2abc1c5b7b5c7eecd6137558e106e4c3.css">
+  <link rel="stylesheet" href="ch8_files/libs/revealjs/dist/theme/quarto-cb13a51b2e50ef5a425baa3fd915d261.css">
   <link href="ch8_files/libs/revealjs/plugin/quarto-line-highlight/line-highlight.css" rel="stylesheet">
   <link href="ch8_files/libs/revealjs/plugin/reveal-menu/menu.css" rel="stylesheet">
   <link href="ch8_files/libs/revealjs/plugin/reveal-menu/quarto-menu.css" rel="stylesheet">
@@ -211,7 +208,7 @@ Yu-You Liou
     </div>
 </div>
 
-  <p class="date">2026-09-20</p>
+  <p class="date">2026-12-10</p>
 </section>
 <section>
 <section id="annotations" class="title-slide slide level1 center">
@@ -234,7 +231,7 @@ Yu-You Liou
 <li><p>Labelling groups in place instead of in a legend.</p></li>
 <li><p>Annotations that repeat across every facet.</p></li>
 </ul>
-<p>Each part is small. The judgement is in knowing when an annotation earns its ink and when it is clutter.</p>
+<p>Each part is small. The judgement is in knowing when an annotation earns its ink and when it is clutter. The examples also load <code>dplyr</code>, for <code>filter()</code>.</p>
 </section></section>
 <section>
 <section id="plot-and-axis-titles" class="title-slide slide level1 center">
@@ -249,20 +246,20 @@ Yu-You Liou
 <section class="slide level2">
 
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb1-1"><a href=""></a><span class="fu">ggplot</span>(mpg, <span class="fu">aes</span>(displ, hwy)) <span class="sc">+</span></span>
+<div class="sourceCode cell-code" id="cb1"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb1-1"><a href=""></a><span class="fu">ggplot</span>(mpg, <span class="fu">aes</span>(displ, hwy)) <span class="sc">+</span></span>
 <span id="cb1-2"><a href=""></a>  <span class="fu">geom_point</span>(<span class="fu">aes</span>(<span class="at">colour =</span> <span class="fu">factor</span>(cyl))) <span class="sc">+</span></span>
 <span id="cb1-3"><a href=""></a>  <span class="fu">labs</span>(</span>
 <span id="cb1-4"><a href=""></a>    <span class="at">x =</span> <span class="st">"Engine displacement (litres)"</span>,</span>
 <span id="cb1-5"><a href=""></a>    <span class="at">y =</span> <span class="st">"Highway fuel economy (mpg)"</span>,</span>
 <span id="cb1-6"><a href=""></a>    <span class="at">colour =</span> <span class="st">"Cylinders"</span>,</span>
 <span id="cb1-7"><a href=""></a>    <span class="at">title =</span> <span class="st">"Bigger engines cost fuel"</span></span>
-<span id="cb1-8"><a href=""></a>  )</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb1-8"><a href=""></a>  )</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
 <img data-src="ch8_files/figure-revealjs/labs-basic-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
 <section class="slide level2">
 
-<p>Three things changed at once. Both axis labels now read as English rather than as column names, and the legend lost the <code>factor(cyl)</code> heading that told the reader nothing.</p>
+<p>Four things changed at once. Both axis labels now read as English rather than as column names, the legend lost the <code>factor(cyl)</code> heading that told the reader nothing, and the plot gained a title.</p>
 <p>Get into the habit of writing <code>labs()</code> last, once the plot is finished. Column names are for you while you work. They are not for the person reading the finished figure.</p>
 <p><code>title</code> sits above the plot, <code>subtitle</code> below the title, and <code>caption</code> in the bottom right. Use the caption for the data source, which is the fact readers most often want and most often cannot find.</p>
 </section>
@@ -274,34 +271,34 @@ Yu-You Liou
 <section class="slide level2">
 
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb2"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb2-1"><a href=""></a>cubic <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(<span class="at">x =</span> <span class="fu">seq</span>(<span class="sc">-</span><span class="dv">2</span>, <span class="dv">2</span>, <span class="at">by =</span> <span class="fl">0.01</span>))</span>
+<div class="sourceCode cell-code" id="cb2"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb2-1"><a href=""></a>cubic <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(<span class="at">x =</span> <span class="fu">seq</span>(<span class="sc">-</span><span class="dv">2</span>, <span class="dv">2</span>, <span class="at">by =</span> <span class="fl">0.01</span>))</span>
 <span id="cb2-2"><a href=""></a></span>
 <span id="cb2-3"><a href=""></a><span class="fu">ggplot</span>(cubic, <span class="fu">aes</span>(x, x <span class="sc">^</span> <span class="dv">3</span>)) <span class="sc">+</span></span>
 <span id="cb2-4"><a href=""></a>  <span class="fu">geom_path</span>() <span class="sc">+</span></span>
-<span id="cb2-5"><a href=""></a>  <span class="fu">labs</span>(<span class="at">y =</span> <span class="fu">quote</span>(<span class="fu">f</span>(x) <span class="sc">==</span> x<span class="sc">^</span><span class="dv">3</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb2-5"><a href=""></a>  <span class="fu">labs</span>(<span class="at">y =</span> <span class="fu">quote</span>(<span class="fu">f</span>(x) <span class="sc">==</span> x<span class="sc">^</span><span class="dv">3</span>))</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
 <img data-src="ch8_files/figure-revealjs/labs-plotmath-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
 <section class="slide level2">
 
-<p>Note <code>==</code> rather than <code>=</code>. Plotmath reads the expression as R code before it draws it, so the label has to be something R can parse. A single <code>=</code> is an assignment and will fail.</p>
+<p>Note <code>==</code> rather than <code>=</code>. Plotmath reads the expression as R code before it draws it, so the label has to be something R can parse. Inside a function call a single <code>=</code> names an argument, so <code>quote(f(x) = x^3)</code> is a syntax error. Plotmath draws <code>==</code> as <code>=</code>.</p>
 <p>Plotmath covers subscripts, superscripts, Greek letters, fractions and integrals. That is enough for most axis labels in a statistics course.</p>
 </section>
 <section id="markdown-with-ggtext" class="slide level2">
 <h2>Markdown with <code>ggtext</code></h2>
-<p>Plotmath cannot put one word of a label in bold. The <code>ggtext</code> package can. It lets you write a small amount of Markdown in a label and have it rendered.</p>
+<p>Plotmath can make one word bold, but only by rewriting the label as an R expression. The <code>ggtext</code> package lets you write a small amount of Markdown instead.</p>
 <p>Markdown is off by default. You switch it on for one theme element at a time by setting that element to <code>ggtext::element_markdown()</code>.</p>
 </section>
 <section class="slide level2">
 
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb3"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb3-1"><a href=""></a>plain <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(mpg, <span class="fu">aes</span>(displ, hwy)) <span class="sc">+</span></span>
+<div class="sourceCode cell-code" id="cb3"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb3-1"><a href=""></a>plain <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(mpg, <span class="fu">aes</span>(displ, hwy)) <span class="sc">+</span></span>
 <span id="cb3-2"><a href=""></a>  <span class="fu">geom_point</span>() <span class="sc">+</span></span>
 <span id="cb3-3"><a href=""></a>  <span class="fu">labs</span>(<span class="at">x =</span> <span class="st">"engine size in *litres*, **not** gallons"</span>)</span>
 <span id="cb3-4"><a href=""></a></span>
 <span id="cb3-5"><a href=""></a>marked <span class="ot">&lt;-</span> plain <span class="sc">+</span> <span class="fu">theme</span>(<span class="at">axis.title.x =</span> ggtext<span class="sc">::</span><span class="fu">element_markdown</span>())</span>
 <span id="cb3-6"><a href=""></a></span>
-<span id="cb3-7"><a href=""></a>plain <span class="sc">+</span> marked</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb3-7"><a href=""></a>plain <span class="sc">+</span> marked</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
 <img data-src="ch8_files/figure-revealjs/labs-markdown-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
@@ -319,18 +316,18 @@ Yu-You Liou
 <section class="slide level2">
 
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb4"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb4-1"><a href=""></a>blank <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(mpg, <span class="fu">aes</span>(displ, hwy)) <span class="sc">+</span> <span class="fu">geom_point</span>() <span class="sc">+</span> <span class="fu">labs</span>(<span class="at">x =</span> <span class="st">""</span>)</span>
+<div class="sourceCode cell-code" id="cb4"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb4-1"><a href=""></a>blank <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(mpg, <span class="fu">aes</span>(displ, hwy)) <span class="sc">+</span> <span class="fu">geom_point</span>() <span class="sc">+</span> <span class="fu">labs</span>(<span class="at">x =</span> <span class="st">""</span>)</span>
 <span id="cb4-2"><a href=""></a>dropped <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(mpg, <span class="fu">aes</span>(displ, hwy)) <span class="sc">+</span> <span class="fu">geom_point</span>() <span class="sc">+</span> <span class="fu">labs</span>(<span class="at">x =</span> <span class="cn">NULL</span>)</span>
 <span id="cb4-3"><a href=""></a></span>
-<span id="cb4-4"><a href=""></a>blank <span class="sc">+</span> dropped</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb4-4"><a href=""></a>blank <span class="sc">+</span> dropped</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
 <img data-src="ch8_files/figure-revealjs/labs-remove-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
 <section class="slide level2">
 
 <p>The difference is a few millimetres, which sounds trivial until you are fitting four panels onto one slide.</p>
-<p>Use <code>NULL</code> when the label is genuinely redundant, for example a date axis in a time series. Use <code>""</code> when you are lining several plots up and want their panels to start at the same height.</p>
-<p>Chapter 14 comes back to this. <code>labs()</code> is a convenience wrapper, and every label it sets is really the <code>name</code> argument of a scale.</p>
+<p>Use <code>NULL</code> when the label is genuinely redundant, for example a date axis in a time series. Use <code>""</code> when you are lining several plots up and want their panels to keep the same height.</p>
+<p>Chapter 14 comes back to this. <code>labs()</code> is a convenience wrapper, and every axis or legend title it sets is really the <code>name</code> argument of a scale.</p>
 </section>
 <section id="exercises" class="slide level2">
 <h2>Exercises</h2>
@@ -357,10 +354,10 @@ Yu-You Liou
 <h2><code>family</code></h2>
 <p><code>family</code> chooses the typeface. Only three values are safe everywhere, because they are names R maps to whatever the device has available.</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb5"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb5-1"><a href=""></a>fonts <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(<span class="at">x =</span> <span class="dv">1</span>, <span class="at">y =</span> <span class="dv">3</span><span class="sc">:</span><span class="dv">1</span>, <span class="at">family =</span> <span class="fu">c</span>(<span class="st">"sans"</span>, <span class="st">"serif"</span>, <span class="st">"mono"</span>))</span>
+<div class="sourceCode cell-code" id="cb5"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb5-1"><a href=""></a>fonts <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(<span class="at">x =</span> <span class="dv">1</span>, <span class="at">y =</span> <span class="dv">3</span><span class="sc">:</span><span class="dv">1</span>, <span class="at">family =</span> <span class="fu">c</span>(<span class="st">"sans"</span>, <span class="st">"serif"</span>, <span class="st">"mono"</span>))</span>
 <span id="cb5-2"><a href=""></a></span>
 <span id="cb5-3"><a href=""></a><span class="fu">ggplot</span>(fonts, <span class="fu">aes</span>(x, y)) <span class="sc">+</span></span>
-<span id="cb5-4"><a href=""></a>  <span class="fu">geom_text</span>(<span class="fu">aes</span>(<span class="at">label =</span> family, <span class="at">family =</span> family), <span class="at">size =</span> <span class="dv">8</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb5-4"><a href=""></a>  <span class="fu">geom_text</span>(<span class="fu">aes</span>(<span class="at">label =</span> family, <span class="at">family =</span> family), <span class="at">size =</span> <span class="dv">8</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
 <img data-src="ch8_files/figure-revealjs/text-family-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
@@ -372,12 +369,12 @@ Yu-You Liou
 </section>
 <section id="fontface" class="slide level2">
 <h2><code>fontface</code></h2>
-<p><code>fontface</code> takes <code>"plain"</code>, <code>"bold"</code> or <code>"italic"</code>. There is no half weight and no underline, because those are not properties the graphics devices agree on.</p>
+<p><code>fontface</code> takes <code>"plain"</code>, <code>"bold"</code>, <code>"italic"</code> or <code>"bold.italic"</code>. There is no half weight and no underline, because those are not properties the graphics devices agree on.</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb6"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb6-1"><a href=""></a>faces <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(<span class="at">x =</span> <span class="dv">1</span>, <span class="at">y =</span> <span class="dv">3</span><span class="sc">:</span><span class="dv">1</span>, <span class="at">face =</span> <span class="fu">c</span>(<span class="st">"plain"</span>, <span class="st">"bold"</span>, <span class="st">"italic"</span>))</span>
+<div class="sourceCode cell-code" id="cb6"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb6-1"><a href=""></a>faces <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(<span class="at">x =</span> <span class="dv">1</span>, <span class="at">y =</span> <span class="dv">3</span><span class="sc">:</span><span class="dv">1</span>, <span class="at">face =</span> <span class="fu">c</span>(<span class="st">"plain"</span>, <span class="st">"bold"</span>, <span class="st">"italic"</span>))</span>
 <span id="cb6-2"><a href=""></a></span>
 <span id="cb6-3"><a href=""></a><span class="fu">ggplot</span>(faces, <span class="fu">aes</span>(x, y)) <span class="sc">+</span></span>
-<span id="cb6-4"><a href=""></a>  <span class="fu">geom_text</span>(<span class="fu">aes</span>(<span class="at">label =</span> face, <span class="at">fontface =</span> face), <span class="at">size =</span> <span class="dv">8</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb6-4"><a href=""></a>  <span class="fu">geom_text</span>(<span class="fu">aes</span>(<span class="at">label =</span> face, <span class="at">fontface =</span> face), <span class="at">size =</span> <span class="dv">8</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
 <img data-src="ch8_files/figure-revealjs/text-fontface-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
@@ -386,21 +383,21 @@ Yu-You Liou
 <p>These control where the label sits relative to its anchor point. <code>hjust</code> accepts <code>"left"</code>, <code>"centre"</code>, <code>"right"</code>, and <code>vjust</code> accepts <code>"bottom"</code>, <code>"middle"</code>, <code>"top"</code>. Both also take a number from 0 to 1.</p>
 <p>Two extra values are worth memorising. <code>"inward"</code> pushes every label towards the middle of the panel and <code>"outward"</code> pushes it away, and which direction that means is decided separately for each label.</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb7"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb7-1"><a href=""></a>corners <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(</span>
+<div class="sourceCode cell-code" id="cb7"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb7-1"><a href=""></a>corners <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(</span>
 <span id="cb7-2"><a href=""></a>  <span class="at">x =</span> <span class="fu">c</span>(<span class="dv">1</span>, <span class="dv">1</span>, <span class="dv">2</span>, <span class="dv">2</span>, <span class="fl">1.5</span>),</span>
 <span id="cb7-3"><a href=""></a>  <span class="at">y =</span> <span class="fu">c</span>(<span class="dv">1</span>, <span class="dv">2</span>, <span class="dv">1</span>, <span class="dv">2</span>, <span class="fl">1.5</span>),</span>
 <span id="cb7-4"><a href=""></a>  <span class="at">label =</span> <span class="fu">c</span>(<span class="st">"bottom left"</span>, <span class="st">"top left"</span>, <span class="st">"bottom right"</span>, <span class="st">"top right"</span>, <span class="st">"centre"</span>)</span>
-<span id="cb7-5"><a href=""></a>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb7-5"><a href=""></a>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 </div>
 </section>
 <section class="slide level2">
 
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb8"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb8-1"><a href=""></a>centred <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(corners, <span class="fu">aes</span>(x, y)) <span class="sc">+</span> <span class="fu">geom_text</span>(<span class="fu">aes</span>(<span class="at">label =</span> label))</span>
+<div class="sourceCode cell-code" id="cb8"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb8-1"><a href=""></a>centred <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(corners, <span class="fu">aes</span>(x, y)) <span class="sc">+</span> <span class="fu">geom_text</span>(<span class="fu">aes</span>(<span class="at">label =</span> label))</span>
 <span id="cb8-2"><a href=""></a>inward <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(corners, <span class="fu">aes</span>(x, y)) <span class="sc">+</span></span>
 <span id="cb8-3"><a href=""></a>  <span class="fu">geom_text</span>(<span class="fu">aes</span>(<span class="at">label =</span> label), <span class="at">hjust =</span> <span class="st">"inward"</span>, <span class="at">vjust =</span> <span class="st">"inward"</span>)</span>
 <span id="cb8-4"><a href=""></a></span>
-<span id="cb8-5"><a href=""></a>centred <span class="sc">+</span> inward</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb8-5"><a href=""></a>centred <span class="sc">+</span> inward</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
 <img data-src="ch8_files/figure-revealjs/text-justify-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
@@ -413,36 +410,36 @@ Yu-You Liou
 <h2><code>size</code> and <code>angle</code></h2>
 <p><code>size</code> is in millimetres, not points. Every other size in <code>ggplot2</code> is a physical length, and text was made to match.</p>
 <p>To convert a point size, multiply by <code>25.4 / 72.27</code>. A 12 point font is about 4.2 millimetres.</p>
-<p><code>angle</code> rotates the label anticlockwise from horizontal, in degrees. It is mostly used at 90 degrees to squeeze long category names onto a crowded axis, and it is worth remembering that rotated text is genuinely slower to read.</p>
+<p><code>angle</code> rotates the label anticlockwise from horizontal, in degrees. It is mostly used for labels that run alongside a vertical line. Crowded axis labels are rotated through the theme instead (Chapter 17). Rotated text is genuinely slower to read.</p>
 </section>
 <section id="nudging-a-label-off-its-point" class="slide level2">
 <h2>Nudging a label off its point</h2>
 <p>When you label a data point, the text lands on top of the point. <code>nudge_x</code> and <code>nudge_y</code> shift the text by a fixed amount without touching the position the aesthetics gave it.</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb9"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb9-1"><a href=""></a>trial <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(<span class="at">treatment =</span> <span class="fu">c</span>(<span class="st">"a"</span>, <span class="st">"b"</span>, <span class="st">"c"</span>), <span class="at">response =</span> <span class="fu">c</span>(<span class="fl">1.2</span>, <span class="fl">3.4</span>, <span class="fl">2.5</span>))</span>
+<div class="sourceCode cell-code" id="cb9"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb9-1"><a href=""></a>trial <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(<span class="at">treatment =</span> <span class="fu">c</span>(<span class="st">"a"</span>, <span class="st">"b"</span>, <span class="st">"c"</span>), <span class="at">response =</span> <span class="fu">c</span>(<span class="fl">1.2</span>, <span class="fl">3.4</span>, <span class="fl">2.5</span>))</span>
 <span id="cb9-2"><a href=""></a></span>
 <span id="cb9-3"><a href=""></a><span class="fu">ggplot</span>(trial, <span class="fu">aes</span>(treatment, response)) <span class="sc">+</span></span>
 <span id="cb9-4"><a href=""></a>  <span class="fu">geom_point</span>() <span class="sc">+</span></span>
 <span id="cb9-5"><a href=""></a>  <span class="fu">geom_text</span>(<span class="fu">aes</span>(<span class="at">label =</span> response), <span class="at">nudge_x =</span> <span class="fl">0.2</span>) <span class="sc">+</span></span>
-<span id="cb9-6"><a href=""></a>  <span class="fu">ylim</span>(<span class="dv">1</span>, <span class="fl">3.6</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb9-6"><a href=""></a>  <span class="fu">ylim</span>(<span class="dv">1</span>, <span class="fl">3.6</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
 <img data-src="ch8_files/figure-revealjs/text-nudge-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
 <section class="slide level2">
 
 <p>Nudging moves the label only. The point stays where the data put it, which is what you want, because the label is an annotation and the point is the measurement.</p>
-<p>Note the <code>ylim()</code> call. Without it the top label would sit half outside the panel. That is not a coincidence, and the next few slides explain why.</p>
+<p>Note the <code>ylim()</code> call. It leaves room around the points. <code>ggplot2</code> never makes room for text by itself, and the next few slides explain why.</p>
 </section>
 <section id="check_overlap" class="slide level2">
 <h2><code>check_overlap</code></h2>
 <p>Setting <code>check_overlap = TRUE</code> throws away any label that would collide with a label already drawn. Nothing is moved and nothing is shrunk. The clashing label is simply not drawn.</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb10"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb10-1"><a href=""></a>crowded <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(mpg, <span class="fu">aes</span>(displ, hwy, <span class="at">label =</span> model)) <span class="sc">+</span></span>
+<div class="sourceCode cell-code" id="cb10"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb10-1"><a href=""></a>crowded <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(mpg, <span class="fu">aes</span>(displ, hwy, <span class="at">label =</span> model)) <span class="sc">+</span></span>
 <span id="cb10-2"><a href=""></a>  <span class="fu">geom_text</span>() <span class="sc">+</span> <span class="fu">xlim</span>(<span class="dv">1</span>, <span class="dv">8</span>)</span>
 <span id="cb10-3"><a href=""></a>thinned <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(mpg, <span class="fu">aes</span>(displ, hwy, <span class="at">label =</span> model)) <span class="sc">+</span></span>
 <span id="cb10-4"><a href=""></a>  <span class="fu">geom_text</span>(<span class="at">check_overlap =</span> <span class="cn">TRUE</span>) <span class="sc">+</span> <span class="fu">xlim</span>(<span class="dv">1</span>, <span class="dv">8</span>)</span>
 <span id="cb10-5"><a href=""></a></span>
-<span id="cb10-6"><a href=""></a>crowded <span class="sc">+</span> thinned</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb10-6"><a href=""></a>crowded <span class="sc">+</span> thinned</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
 <img data-src="ch8_files/figure-revealjs/text-overlap-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
@@ -455,20 +452,20 @@ Yu-You Liou
 <h2><code>geom_label()</code></h2>
 <p><code>geom_label()</code> is <code>geom_text()</code> with a rounded box behind it. The box is opaque, so the text stays readable over a busy background.</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb11"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb11-1"><a href=""></a>peaks <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(</span>
+<div class="sourceCode cell-code" id="cb11"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb11-1"><a href=""></a>peaks <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(</span>
 <span id="cb11-2"><a href=""></a>  <span class="at">waiting =</span> <span class="fu">c</span>(<span class="dv">55</span>, <span class="dv">80</span>), <span class="at">eruptions =</span> <span class="fu">c</span>(<span class="dv">2</span>, <span class="fl">4.3</span>),</span>
 <span id="cb11-3"><a href=""></a>  <span class="at">label =</span> <span class="fu">c</span>(<span class="st">"short eruptions"</span>, <span class="st">"long eruptions"</span>)</span>
 <span id="cb11-4"><a href=""></a>)</span>
 <span id="cb11-5"><a href=""></a></span>
 <span id="cb11-6"><a href=""></a><span class="fu">ggplot</span>(faithfuld, <span class="fu">aes</span>(waiting, eruptions)) <span class="sc">+</span></span>
 <span id="cb11-7"><a href=""></a>  <span class="fu">geom_tile</span>(<span class="fu">aes</span>(<span class="at">fill =</span> density)) <span class="sc">+</span></span>
-<span id="cb11-8"><a href=""></a>  <span class="fu">geom_label</span>(<span class="at">data =</span> peaks, <span class="fu">aes</span>(<span class="at">label =</span> label))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb11-8"><a href=""></a>  <span class="fu">geom_label</span>(<span class="at">data =</span> peaks, <span class="fu">aes</span>(<span class="at">label =</span> label))</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
 <img data-src="ch8_files/figure-revealjs/text-label-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
 <section class="slide level2">
 
-<p>Over a filled surface like this one, plain text would be dark grey on dark blue in some places and dark grey on pale blue in others. The box removes the problem.</p>
+<p>Over a filled surface like this one, plain text would be black on dark blue in some places and black on pale blue in others. The box removes the problem.</p>
 <p>The cost is ink. A label box is much heavier than a string, so use it when the background is genuinely fighting the text and use <code>geom_text()</code> otherwise.</p>
 <p>Notice that both layers here have their own data. <code>geom_tile()</code> uses <code>faithfuld</code> from the <code>ggplot()</code> call and <code>geom_label()</code> uses the two-row <code>peaks</code> frame. Mixing data sets across layers is normal in annotation work.</p>
 </section>
@@ -481,12 +478,12 @@ Yu-You Liou
 <h2><code>ggrepel</code></h2>
 <p><code>ggrepel</code> provides <code>geom_text_repel()</code> and <code>geom_label_repel()</code>. They run a small physical simulation that pushes labels apart and away from the points, then draws a short line segment from each label back to what it belongs to.</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb12"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb12-1"><a href=""></a><span class="fu">set.seed</span>(<span class="dv">42</span>)</span>
+<div class="sourceCode cell-code" id="cb12"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb12-1"><a href=""></a><span class="fu">set.seed</span>(<span class="dv">42</span>)</span>
 <span id="cb12-2"><a href=""></a>sampled <span class="ot">&lt;-</span> mpg[<span class="fu">sample</span>(<span class="fu">nrow</span>(mpg), <span class="dv">20</span>), ]</span>
 <span id="cb12-3"><a href=""></a></span>
 <span id="cb12-4"><a href=""></a><span class="fu">ggplot</span>(mpg, <span class="fu">aes</span>(displ, hwy)) <span class="sc">+</span></span>
 <span id="cb12-5"><a href=""></a>  <span class="fu">geom_point</span>(<span class="at">colour =</span> <span class="st">"grey70"</span>) <span class="sc">+</span></span>
-<span id="cb12-6"><a href=""></a>  ggrepel<span class="sc">::</span><span class="fu">geom_text_repel</span>(<span class="at">data =</span> sampled, <span class="fu">aes</span>(<span class="at">label =</span> class))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb12-6"><a href=""></a>  ggrepel<span class="sc">::</span><span class="fu">geom_text_repel</span>(<span class="at">data =</span> sampled, <span class="fu">aes</span>(<span class="at">label =</span> class))</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
 <img data-src="ch8_files/figure-revealjs/text-repel-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
@@ -537,41 +534,41 @@ Yu-You Liou
 <h2>A worked example</h2>
 <p><code>economics</code> records US unemployment monthly since 1967. <code>presidential</code> records who was in office and from when. The question is whether unemployment tracks the party in power, and the only way to see it is to put both on one plot.</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb13"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb13-1"><a href=""></a>terms <span class="ot">&lt;-</span> <span class="fu">subset</span>(presidential, start <span class="sc">&gt;</span> <span class="fu">min</span>(economics<span class="sc">$</span>date))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="sourceCode cell-code" id="cb13"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb13-1"><a href=""></a>terms <span class="ot">&lt;-</span> <span class="fu">subset</span>(presidential, start <span class="sc">&gt;</span> <span class="fu">min</span>(economics<span class="sc">$</span>date))</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 </div>
-<p>The two data sets do not start in the same year, so the first step is to drop the terms that finished before the unemployment series begins.</p>
+<p>The two data sets do not start in the same year, so the first step is to keep only the terms that started after the unemployment series begins.</p>
 </section>
 <section class="slide level2">
 
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb14"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb14-1"><a href=""></a>shading <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(economics) <span class="sc">+</span></span>
+<div class="sourceCode cell-code" id="cb14"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb14-1"><a href=""></a>shading <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(economics) <span class="sc">+</span></span>
 <span id="cb14-2"><a href=""></a>  <span class="fu">geom_rect</span>(</span>
 <span id="cb14-3"><a href=""></a>    <span class="at">data =</span> terms, <span class="at">alpha =</span> <span class="fl">0.2</span>, <span class="at">ymin =</span> <span class="sc">-</span><span class="cn">Inf</span>, <span class="at">ymax =</span> <span class="cn">Inf</span>,</span>
 <span id="cb14-4"><a href=""></a>    <span class="fu">aes</span>(<span class="at">xmin =</span> start, <span class="at">xmax =</span> end, <span class="at">fill =</span> party)</span>
 <span id="cb14-5"><a href=""></a>  ) <span class="sc">+</span></span>
 <span id="cb14-6"><a href=""></a>  <span class="fu">scale_fill_manual</span>(<span class="at">values =</span> <span class="fu">c</span>(<span class="st">"blue"</span>, <span class="st">"red"</span>))</span>
 <span id="cb14-7"><a href=""></a></span>
-<span id="cb14-8"><a href=""></a>shading</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb14-8"><a href=""></a>shading</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
 <img data-src="ch8_files/figure-revealjs/annot-shading-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
 <section class="slide level2">
 
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb15"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb15-1"><a href=""></a>shading <span class="sc">+</span></span>
+<div class="sourceCode cell-code" id="cb15"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb15-1"><a href=""></a>shading <span class="sc">+</span></span>
 <span id="cb15-2"><a href=""></a>  <span class="fu">geom_vline</span>(<span class="fu">aes</span>(<span class="at">xintercept =</span> start), <span class="at">data =</span> terms, <span class="at">colour =</span> <span class="st">"grey50"</span>) <span class="sc">+</span></span>
 <span id="cb15-3"><a href=""></a>  <span class="fu">geom_text</span>(</span>
 <span id="cb15-4"><a href=""></a>    <span class="fu">aes</span>(<span class="at">x =</span> start, <span class="at">y =</span> <span class="dv">2500</span>, <span class="at">label =</span> name), <span class="at">data =</span> terms,</span>
 <span id="cb15-5"><a href=""></a>    <span class="at">size =</span> <span class="dv">3</span>, <span class="at">hjust =</span> <span class="dv">0</span>, <span class="at">vjust =</span> <span class="dv">0</span>, <span class="at">nudge_x =</span> <span class="dv">50</span></span>
 <span id="cb15-6"><a href=""></a>  ) <span class="sc">+</span></span>
-<span id="cb15-7"><a href=""></a>  <span class="fu">geom_line</span>(<span class="fu">aes</span>(date, unemploy))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb15-7"><a href=""></a>  <span class="fu">geom_line</span>(<span class="fu">aes</span>(date, unemploy))</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
 <img data-src="ch8_files/figure-revealjs/annot-layers-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
 <section class="slide level2">
 
 <p>Four layers, three of them annotation. Every annotation layer names <code>data = terms</code>, while <code>geom_line()</code> inherits <code>economics</code> from the <code>ggplot()</code> call. That is the normal pattern once a plot carries context as well as data.</p>
-<p>Order matters. The shading and the rules go on first so the unemployment line is drawn over the top of them, not under. Swap the layers and the line disappears into the background.</p>
+<p>Order matters. The shading and the rules go on first so the unemployment line is drawn over the top of them, not under. Swap the layers and the line sits under the shading and loses contrast.</p>
 <p>The plot does not settle the political argument, and it was not going to. What it does is make the argument discussable, because now you can point at a term and a slope at the same time.</p>
 </section>
 <section id="annotate" class="slide level2">
@@ -579,13 +576,13 @@ Yu-You Liou
 <p>Annotating one thing with a geom means building a one-row data frame first. That is tedious, and it puts a <code>data.frame()</code> call in the middle of a plot specification.</p>
 <p><code>annotate()</code> builds that frame for you. You name the geom as a string and pass the aesthetics as ordinary arguments, using plain values rather than variables.</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb16"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb16-1"><a href=""></a><span class="fu">ggplot</span>(economics, <span class="fu">aes</span>(date, unemploy)) <span class="sc">+</span></span>
+<div class="sourceCode cell-code" id="cb16"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb16-1"><a href=""></a><span class="fu">ggplot</span>(economics, <span class="fu">aes</span>(date, unemploy)) <span class="sc">+</span></span>
 <span id="cb16-2"><a href=""></a>  <span class="fu">geom_line</span>() <span class="sc">+</span></span>
 <span id="cb16-3"><a href=""></a>  <span class="fu">annotate</span>(</span>
 <span id="cb16-4"><a href=""></a>    <span class="st">"text"</span>, <span class="at">x =</span> <span class="fu">min</span>(economics<span class="sc">$</span>date), <span class="at">y =</span> <span class="fu">max</span>(economics<span class="sc">$</span>unemploy),</span>
 <span id="cb16-5"><a href=""></a>    <span class="at">label =</span> <span class="st">"Unemployment moves in long cycles,</span><span class="sc">\n</span><span class="st">not in a steady trend"</span>,</span>
 <span id="cb16-6"><a href=""></a>    <span class="at">hjust =</span> <span class="dv">0</span>, <span class="at">vjust =</span> <span class="dv">1</span>, <span class="at">size =</span> <span class="dv">4</span></span>
-<span id="cb16-7"><a href=""></a>  )</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb16-7"><a href=""></a>  )</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
 <img data-src="ch8_files/figure-revealjs/annot-text-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
@@ -599,29 +596,29 @@ Yu-You Liou
 <h2>Highlighting a subgroup</h2>
 <p>A common job is to make one group stand out without giving up the rest of the data. Draw the subgroup first as larger coloured points, then draw everything on top in the normal style.</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb17"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb17-1"><a href=""></a>subaru <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(mpg, <span class="fu">aes</span>(displ, hwy)) <span class="sc">+</span></span>
+<div class="sourceCode cell-code" id="cb17"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb17-1"><a href=""></a>subaru <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(mpg, <span class="fu">aes</span>(displ, hwy)) <span class="sc">+</span></span>
 <span id="cb17-2"><a href=""></a>  <span class="fu">geom_point</span>(</span>
 <span id="cb17-3"><a href=""></a>    <span class="at">data =</span> <span class="fu">filter</span>(mpg, manufacturer <span class="sc">==</span> <span class="st">"subaru"</span>),</span>
 <span id="cb17-4"><a href=""></a>    <span class="at">colour =</span> <span class="st">"orange"</span>, <span class="at">size =</span> <span class="dv">3</span></span>
 <span id="cb17-5"><a href=""></a>  ) <span class="sc">+</span></span>
 <span id="cb17-6"><a href=""></a>  <span class="fu">geom_point</span>()</span>
 <span id="cb17-7"><a href=""></a></span>
-<span id="cb17-8"><a href=""></a>subaru</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb17-8"><a href=""></a>subaru</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
 <img data-src="ch8_files/figure-revealjs/annot-subaru-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
 <section class="slide level2">
 
-<p>Every Subaru in the data is four wheel drive, and they sit noticeably above the other four wheel drive cars. That is the finding, and it is visible only because the rest of <code>mpg</code> is still on the plot as a comparison.</p>
+<p>The Subarus sit in the middle of the cloud, with typical fuel economy for a 2.5 litre engine, although every one of them is four wheel drive. You can judge “typical” only because the rest of <code>mpg</code> is still on the plot as a comparison.</p>
 <p>There is no legend, because nothing was mapped. The orange came from a constant inside a layer. If we want a key, we have to draw one.</p>
 </section>
 <section class="slide level2">
 
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb18"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb18-1"><a href=""></a>subaru <span class="sc">+</span></span>
+<div class="sourceCode cell-code" id="cb18"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb18-1"><a href=""></a>subaru <span class="sc">+</span></span>
 <span id="cb18-2"><a href=""></a>  <span class="fu">annotate</span>(<span class="st">"point"</span>, <span class="at">x =</span> <span class="fl">5.5</span>, <span class="at">y =</span> <span class="dv">40</span>, <span class="at">colour =</span> <span class="st">"orange"</span>, <span class="at">size =</span> <span class="dv">3</span>) <span class="sc">+</span></span>
 <span id="cb18-3"><a href=""></a>  <span class="fu">annotate</span>(<span class="st">"point"</span>, <span class="at">x =</span> <span class="fl">5.5</span>, <span class="at">y =</span> <span class="dv">40</span>) <span class="sc">+</span></span>
-<span id="cb18-4"><a href=""></a>  <span class="fu">annotate</span>(<span class="st">"text"</span>, <span class="at">x =</span> <span class="fl">5.6</span>, <span class="at">y =</span> <span class="dv">40</span>, <span class="at">label =</span> <span class="st">"Subaru"</span>, <span class="at">hjust =</span> <span class="st">"left"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb18-4"><a href=""></a>  <span class="fu">annotate</span>(<span class="st">"text"</span>, <span class="at">x =</span> <span class="fl">5.6</span>, <span class="at">y =</span> <span class="dv">40</span>, <span class="at">label =</span> <span class="st">"Subaru"</span>, <span class="at">hjust =</span> <span class="st">"left"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
 <img data-src="ch8_files/figure-revealjs/annot-key-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
@@ -634,12 +631,12 @@ Yu-You Liou
 <h2>Curved connectors</h2>
 <p>When the label cannot sit next to the thing it names, connect the two. <code>geom_curve()</code> draws an arc, and <code>curvature</code> controls how much it bends and in which direction.</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb19"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb19-1"><a href=""></a>subaru <span class="sc">+</span></span>
+<div class="sourceCode cell-code" id="cb19"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb19-1"><a href=""></a>subaru <span class="sc">+</span></span>
 <span id="cb19-2"><a href=""></a>  <span class="fu">annotate</span>(</span>
 <span id="cb19-3"><a href=""></a>    <span class="st">"curve"</span>, <span class="at">x =</span> <span class="dv">4</span>, <span class="at">y =</span> <span class="dv">35</span>, <span class="at">xend =</span> <span class="fl">2.65</span>, <span class="at">yend =</span> <span class="dv">27</span>,</span>
 <span id="cb19-4"><a href=""></a>    <span class="at">curvature =</span> <span class="fl">0.3</span>, <span class="at">arrow =</span> <span class="fu">arrow</span>(<span class="at">length =</span> <span class="fu">unit</span>(<span class="dv">2</span>, <span class="st">"mm"</span>))</span>
 <span id="cb19-5"><a href=""></a>  ) <span class="sc">+</span></span>
-<span id="cb19-6"><a href=""></a>  <span class="fu">annotate</span>(<span class="st">"text"</span>, <span class="at">x =</span> <span class="fl">4.1</span>, <span class="at">y =</span> <span class="dv">35</span>, <span class="at">label =</span> <span class="st">"Subaru"</span>, <span class="at">hjust =</span> <span class="st">"left"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb19-6"><a href=""></a>  <span class="fu">annotate</span>(<span class="st">"text"</span>, <span class="at">x =</span> <span class="fl">4.1</span>, <span class="at">y =</span> <span class="dv">35</span>, <span class="at">label =</span> <span class="st">"Subaru"</span>, <span class="at">hjust =</span> <span class="st">"left"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
 <img data-src="ch8_files/figure-revealjs/annot-curve-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
@@ -647,13 +644,13 @@ Yu-You Liou
 
 <p>A positive <code>curvature</code> bends the arc one way and a negative value bends it the other. Zero gives a straight line, which is <code>geom_segment()</code>.</p>
 <p>The arrowhead is built by <code>arrow()</code>, and <code>length = unit(2, "mm")</code> keeps it small. A large arrowhead on a small plot reads as a warning sign rather than as a pointer.</p>
-<p>Both endpoints are in data units. That is convenient while you are working and fragile afterwards, because changing the axis limits moves your arrow but not your data.</p>
+<p>Both endpoints are in data units. That is convenient while you are working and fragile afterwards, because the arrow points at numbers you typed. If the data change, the points move and the arrow does not.</p>
 </section>
 <section id="exercises-2" class="slide level2">
 <h2>Exercises</h2>
 <ol type="1">
 <li><p>Shade the region of the <code>mpg</code> scatterplot where <code>hwy</code> exceeds 35 using one <code>geom_rect()</code> with <code>xmin = -Inf</code> and <code>xmax = Inf</code>. Which cars are inside it?</p></li>
-<li><p>Add a horizontal line at the mean <code>hwy</code> and a vertical line at the mean <code>displ</code> to the same plot. Which of the four quadrants is empty, and what does that tell you about engines?</p></li>
+<li><p>Add a horizontal line at the mean <code>hwy</code> and a vertical line at the mean <code>displ</code> to the same plot. Which two quadrants hold the fewest cars, and what kinds of car are they?</p></li>
 <li><p>Rewrite question 2 using <code>annotate()</code> instead of <code>geom_hline()</code> and <code>geom_vline()</code>. Explain why the reference-line geoms are still the better choice here.</p></li>
 </ol>
 </section>
@@ -680,13 +677,13 @@ Yu-You Liou
 <h2><code>directlabels</code></h2>
 <p><code>directlabels::geom_dl()</code> places a label per group at a position it computes. The <code>method</code> argument chooses the placement strategy.</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb20"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb20-1"><a href=""></a>legend_version <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(mpg, <span class="fu">aes</span>(displ, hwy, <span class="at">colour =</span> class)) <span class="sc">+</span></span>
+<div class="sourceCode cell-code" id="cb20"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb20-1"><a href=""></a>legend_version <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(mpg, <span class="fu">aes</span>(displ, hwy, <span class="at">colour =</span> class)) <span class="sc">+</span></span>
 <span id="cb20-2"><a href=""></a>  <span class="fu">geom_point</span>()</span>
 <span id="cb20-3"><a href=""></a>labelled_version <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(mpg, <span class="fu">aes</span>(displ, hwy, <span class="at">colour =</span> class)) <span class="sc">+</span></span>
 <span id="cb20-4"><a href=""></a>  <span class="fu">geom_point</span>(<span class="at">show.legend =</span> <span class="cn">FALSE</span>) <span class="sc">+</span></span>
 <span id="cb20-5"><a href=""></a>  directlabels<span class="sc">::</span><span class="fu">geom_dl</span>(<span class="fu">aes</span>(<span class="at">label =</span> class), <span class="at">method =</span> <span class="st">"smart.grid"</span>)</span>
 <span id="cb20-6"><a href=""></a></span>
-<span id="cb20-7"><a href=""></a>legend_version <span class="sc">+</span> labelled_version</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb20-7"><a href=""></a>legend_version <span class="sc">+</span> labelled_version</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
 <img data-src="ch8_files/figure-revealjs/direct-dl-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
@@ -700,9 +697,9 @@ Yu-You Liou
 <h2><code>ggforce</code></h2>
 <p><code>ggforce::geom_mark_ellipse()</code> draws an ellipse around each group and hangs a label off it. It says “these points belong together” more strongly than a colour does.</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb21"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb21-1"><a href=""></a><span class="fu">ggplot</span>(mpg, <span class="fu">aes</span>(displ, hwy)) <span class="sc">+</span></span>
+<div class="sourceCode cell-code" id="cb21"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb21-1"><a href=""></a><span class="fu">ggplot</span>(mpg, <span class="fu">aes</span>(displ, hwy)) <span class="sc">+</span></span>
 <span id="cb21-2"><a href=""></a>  <span class="fu">geom_point</span>() <span class="sc">+</span></span>
-<span id="cb21-3"><a href=""></a>  ggforce<span class="sc">::</span><span class="fu">geom_mark_ellipse</span>(<span class="fu">aes</span>(<span class="at">label =</span> cyl, <span class="at">group =</span> cyl))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb21-3"><a href=""></a>  ggforce<span class="sc">::</span><span class="fu">geom_mark_ellipse</span>(<span class="fu">aes</span>(<span class="at">label =</span> cyl, <span class="at">group =</span> cyl))</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
 <img data-src="ch8_files/figure-revealjs/direct-ellipse-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
@@ -715,17 +712,17 @@ Yu-You Liou
 <h2><code>gghighlight</code></h2>
 <p><code>gghighlight::gghighlight()</code> takes a condition, keeps the matching observations in full colour, and redraws everything else in grey behind them.</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb22"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb22-1"><a href=""></a><span class="fu">data</span>(Oxboys, <span class="at">package =</span> <span class="st">"nlme"</span>)</span>
+<div class="sourceCode cell-code" id="cb22"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb22-1"><a href=""></a><span class="fu">data</span>(Oxboys, <span class="at">package =</span> <span class="st">"nlme"</span>)</span>
 <span id="cb22-2"><a href=""></a></span>
 <span id="cb22-3"><a href=""></a><span class="fu">ggplot</span>(Oxboys, <span class="fu">aes</span>(age, height, <span class="at">group =</span> Subject)) <span class="sc">+</span></span>
 <span id="cb22-4"><a href=""></a>  <span class="fu">geom_line</span>() <span class="sc">+</span></span>
-<span id="cb22-5"><a href=""></a>  gghighlight<span class="sc">::</span><span class="fu">gghighlight</span>(Subject <span class="sc">%in%</span> <span class="dv">1</span><span class="sc">:</span><span class="dv">3</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb22-5"><a href=""></a>  gghighlight<span class="sc">::</span><span class="fu">gghighlight</span>(Subject <span class="sc">%in%</span> <span class="dv">1</span><span class="sc">:</span><span class="dv">3</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
 <img data-src="ch8_files/figure-revealjs/direct-highlight-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
 <section class="slide level2">
 
-<p>Three boys are followed and the other twenty-three stay on the plot as context. You can see at once that the highlighted trajectories are roughly parallel, and that one of them sits well below the rest of the cohort at every age.</p>
+<p>Three boys are followed and the other twenty-three stay on the plot as context. You can see at once that the highlighted trajectories are roughly parallel, and that two of them stay near opposite ends of the cohort at every age.</p>
 <p>Filtering the data to three subjects would have produced three lines with no sense of scale. Keeping the grey is what turns the plot into a comparison.</p>
 <p><code>gghighlight()</code> also labels the highlighted groups for you, which is why it belongs in this section and not in a chapter about subsetting.</p>
 </section>
@@ -753,9 +750,9 @@ Yu-You Liou
 <h2>The problem facets create</h2>
 <p>Faceting gives each group its own panel and shared axes. Comparison within a panel gets easier and comparison between panels gets harder, because the eye has to carry a shape across a gap.</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb23"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb23-1"><a href=""></a><span class="fu">ggplot</span>(diamonds, <span class="fu">aes</span>(<span class="fu">log10</span>(carat), <span class="fu">log10</span>(price))) <span class="sc">+</span></span>
+<div class="sourceCode cell-code" id="cb23"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb23-1"><a href=""></a><span class="fu">ggplot</span>(diamonds, <span class="fu">aes</span>(<span class="fu">log10</span>(carat), <span class="fu">log10</span>(price))) <span class="sc">+</span></span>
 <span id="cb23-2"><a href=""></a>  <span class="fu">geom_bin2d</span>() <span class="sc">+</span></span>
-<span id="cb23-3"><a href=""></a>  <span class="fu">facet_wrap</span>(<span class="fu">vars</span>(cut), <span class="at">nrow =</span> <span class="dv">1</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb23-3"><a href=""></a>  <span class="fu">facet_wrap</span>(<span class="fu">vars</span>(cut), <span class="at">nrow =</span> <span class="dv">1</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
 <img data-src="ch8_files/figure-revealjs/facet-plain-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
@@ -768,14 +765,14 @@ Yu-You Liou
 <h2>A shared reference line</h2>
 <p>Fit one model to all the diamonds, then draw that single line in each facet.</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb24"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb24-1"><a href=""></a>fit <span class="ot">&lt;-</span> <span class="fu">coef</span>(<span class="fu">lm</span>(<span class="fu">log10</span>(price) <span class="sc">~</span> <span class="fu">log10</span>(carat), <span class="at">data =</span> diamonds))</span>
+<div class="sourceCode cell-code" id="cb24"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb24-1"><a href=""></a>fit <span class="ot">&lt;-</span> <span class="fu">coef</span>(<span class="fu">lm</span>(<span class="fu">log10</span>(price) <span class="sc">~</span> <span class="fu">log10</span>(carat), <span class="at">data =</span> diamonds))</span>
 <span id="cb24-2"><a href=""></a></span>
 <span id="cb24-3"><a href=""></a><span class="fu">ggplot</span>(diamonds, <span class="fu">aes</span>(<span class="fu">log10</span>(carat), <span class="fu">log10</span>(price))) <span class="sc">+</span></span>
 <span id="cb24-4"><a href=""></a>  <span class="fu">geom_bin2d</span>() <span class="sc">+</span></span>
 <span id="cb24-5"><a href=""></a>  <span class="fu">geom_abline</span>(</span>
 <span id="cb24-6"><a href=""></a>    <span class="at">intercept =</span> fit[<span class="dv">1</span>], <span class="at">slope =</span> fit[<span class="dv">2</span>], <span class="at">colour =</span> <span class="st">"white"</span>, <span class="at">linewidth =</span> <span class="dv">1</span></span>
 <span id="cb24-7"><a href=""></a>  ) <span class="sc">+</span></span>
-<span id="cb24-8"><a href=""></a>  <span class="fu">facet_wrap</span>(<span class="fu">vars</span>(cut), <span class="at">nrow =</span> <span class="dv">1</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb24-8"><a href=""></a>  <span class="fu">facet_wrap</span>(<span class="fu">vars</span>(cut), <span class="at">nrow =</span> <span class="dv">1</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
 <img data-src="ch8_files/figure-revealjs/facet-abline-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
@@ -789,10 +786,10 @@ Yu-You Liou
 <h2>Greying out with facets</h2>
 <p><code>gghighlight()</code> with no condition combines with faceting to do something neat. Each panel highlights its own group and shows the whole data set in grey underneath.</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb25"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb25-1"><a href=""></a><span class="fu">ggplot</span>(mpg, <span class="fu">aes</span>(displ, hwy, <span class="at">colour =</span> <span class="fu">factor</span>(cyl))) <span class="sc">+</span></span>
+<div class="sourceCode cell-code" id="cb25"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb25-1"><a href=""></a><span class="fu">ggplot</span>(mpg, <span class="fu">aes</span>(displ, hwy, <span class="at">colour =</span> <span class="fu">factor</span>(cyl))) <span class="sc">+</span></span>
 <span id="cb25-2"><a href=""></a>  <span class="fu">geom_point</span>() <span class="sc">+</span></span>
 <span id="cb25-3"><a href=""></a>  gghighlight<span class="sc">::</span><span class="fu">gghighlight</span>() <span class="sc">+</span></span>
-<span id="cb25-4"><a href=""></a>  <span class="fu">facet_wrap</span>(<span class="fu">vars</span>(cyl))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb25-4"><a href=""></a>  <span class="fu">facet_wrap</span>(<span class="fu">vars</span>(cyl))</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
 <img data-src="ch8_files/figure-revealjs/facet-highlight-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
@@ -831,7 +828,7 @@ Yu-You Liou
 <section id="acknowledgement" class="slide level2">
 <h2>Acknowledgement</h2>
 <ul>
-<li><p><strong>Source.</strong> These slides follow the structure and the teaching sequence of <a href="https://ggplot2-book.org/annotations.html"><strong>ggplot2: Elegant Graphics for Data Analysis (3e)</strong></a> by Hadley Wickham, Danielle Navarro and Thomas Lin Pedersen. The explanations, examples and exercises here have been rewritten for this course; any errors in them are mine and not the book’s.</p></li>
+<li><p><strong>Source.</strong> These slides follow the structure and the teaching sequence of <a href="https://ggplot2-book.org/annotations.html"><strong>ggplot2: Elegant Graphics for Data Analysis (3e)</strong></a> by Hadley Wickham, Danielle Navarro and Thomas Lin Pedersen. The explanations are written for this course. Many code examples and some exercises are taken from the book or adapted from it. Any errors in them are mine and not the book’s.</p></li>
 <li><p><strong>Copyright.</strong> All rights in the original work are reserved by its authors and publishers. Students are encouraged to read the book itself, which is freely available online.</p></li>
 <li><p><strong>Non-commercial use only.</strong> These materials are for teaching and must not be used for commercial gain.</p></li>
 <li><p><strong>Attribution.</strong> Any reuse or redistribution must credit both the original book and this course.</p></li>
@@ -1028,7 +1025,7 @@ Yu-You Liou
         margin: 0.1,
 
         math: {
-          mathjax: 'https://cdn.jsdelivr.net/npm/mathjax@2.7.9/MathJax.js',
+          mathjax: 'https://cdnjs.cloudflare.com/ajax/libs/mathjax/2.7.9/MathJax.js',
           config: 'TeX-AMS_HTML-full',
           tex2jax: {
             inlineMath: [['\\(','\\)']],
@@ -1140,14 +1137,13 @@ Yu-You Liou
           e.clearSelection();
         }
         const getTextToCopy = function(trigger) {
-          const outerScaffold = trigger.parentElement.cloneNode(true);
-          const codeEl = outerScaffold.querySelector('code');
-          for (const childEl of codeEl.children) {
-            if (isCodeAnnotation(childEl)) {
-              childEl.remove();
+            const codeEl = trigger.previousElementSibling.cloneNode(true);
+            for (const childEl of codeEl.children) {
+              if (isCodeAnnotation(childEl)) {
+                childEl.remove();
+              }
             }
-          }
-          return codeEl.innerText;
+            return codeEl.innerText;
         }
         const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
           text: getTextToCopy

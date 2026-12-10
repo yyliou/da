@@ -10,7 +10,7 @@
   <meta name="generator" content="quarto-1.7.32">
 
   <meta name="author" content="劉昱佑">
-  <meta name="dcterms.date" content="2026-09-20">
+  <meta name="dcterms.date" content="2026-12-10">
   <title>資料分析</title>
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -96,7 +96,7 @@
     code span.vs { color: #20794d; } /* VerbatimString */
     code span.wa { color: #5e5e5e; font-style: italic; } /* Warning */
   </style>
-  <link rel="stylesheet" href="ch16-zh_files/libs/revealjs/dist/theme/quarto-816793a8a4a837d14f6ea458e2f1c5cb.css">
+  <link rel="stylesheet" href="ch16-zh_files/libs/revealjs/dist/theme/quarto-cb13a51b2e50ef5a425baa3fd915d261.css">
   <link href="ch16-zh_files/libs/revealjs/plugin/quarto-line-highlight/line-highlight.css" rel="stylesheet">
   <link href="ch16-zh_files/libs/revealjs/plugin/reveal-menu/menu.css" rel="stylesheet">
   <link href="ch16-zh_files/libs/revealjs/plugin/reveal-menu/quarto-menu.css" rel="stylesheet">
@@ -208,7 +208,7 @@
     </div>
 </div>
 
-  <p class="date">2026-09-20</p>
+  <p class="date">2026-12-10</p>
 </section>
 <section>
 <section id="分面" class="title-slide slide level1 center">
@@ -222,13 +222,13 @@
 <p>分面函式有三個。</p>
 <ul>
 <li><p><code>facet_null()</code> 只畫一個面板。沒有特別指定時，每張圖用的都是它。</p></li>
-<li><p><code>facet_wrap()</code> 吃一個變數，把面板排成一長條，再把長條捲成一個矩形。</p></li>
+<li><p><code>facet_wrap()</code> 吃一個變數（或幾個變數的組合），把面板排成一長條，再把長條捲成一個矩形。</p></li>
 <li><p><code>facet_grid()</code> 吃兩個變數，交叉成一張面板的表格。</p></li>
 </ul>
 </section>
 <section class="slide level2">
 
-<p>第二章用過一次 <code>facet_wrap()</code>，目的只是讓你知道有這個東西。這一章要談的，是那一行呼叫背後藏起來的決定。</p>
+<p>第二章簡單介紹過 <code>facet_wrap()</code>。這一章要談的，是那一行呼叫背後藏起來的決定。</p>
 <p>面板要排成幾列。面板要不要共用座標軸。如果某個圖層的資料裡根本沒有分面變數會怎樣。什麼時候分面是錯的答案、而顏色才是對的。</p>
 <p>分面還有一個值得先知道的限制。人眼擅長比較靠在一起的東西，而面板永遠不會靠在一起。這一章接下來的內容，都是在想辦法支付或迴避這個代價。</p>
 </section>
@@ -238,7 +238,7 @@
 <div class="cell" data-layout-align="center">
 <div class="sourceCode cell-code" id="cb1"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb1-1"><a href=""></a>mpg2 <span class="ot">&lt;-</span> <span class="fu">subset</span>(mpg, cyl <span class="sc">!=</span> <span class="dv">5</span> <span class="sc">&amp;</span> drv <span class="sc">%in%</span> <span class="fu">c</span>(<span class="st">"4"</span>, <span class="st">"f"</span>) <span class="sc">&amp;</span> class <span class="sc">!=</span> <span class="st">"2seater"</span>)</span></code><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></pre></div>
 </div>
-<p>五汽缸引擎、後輪驅動與雙人座，各自都只有寥寥幾輛車。用四筆觀測畫出來的面板幾乎說不了什麼，但它佔掉的版面跟用四十筆畫出來的一模一樣。</p>
+<p>五汽缸引擎與雙人座各只有四、五輛車。後輪驅動有 25 輛，但再依其他變數切開後，面板也幾乎是空的。用四筆觀測畫出來的面板幾乎說不了什麼，但它佔掉的版面跟用四十筆畫出來的一模一樣。</p>
 </section></section>
 <section>
 <section id="facet-wrap" class="title-slide slide level1 center">
@@ -271,7 +271,7 @@
 <span id="cb3-4"><a href=""></a>table_order <span class="sc">+</span> plot_order</span></code><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch16-zh_files/figure-revealjs/unnamed-chunk-4-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
+<img data-src="ch16-zh_files/figure-revealjs/unnamed-chunk-3-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
 <section class="slide level2">
 
 <p>兩個版本裝的是同樣六個車型，順序也同樣是字母序。移動的只有起點那一角。</p>
@@ -286,7 +286,7 @@
 <span id="cb4-4"><a href=""></a>horizontal <span class="sc">+</span> vertical</span></code><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch16-zh_files/figure-revealjs/unnamed-chunk-5-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
+<img data-src="ch16-zh_files/figure-revealjs/unnamed-chunk-4-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
 <section class="slide level2">
 
 <p>當分面變數本身有順序時，<code>dir</code> 才真正派上用場。一欄一欄填，會讓相鄰的水準上下相疊，讀者就沿著欄往下比，而不必跳到下一列的開頭。</p>
@@ -316,7 +316,7 @@
 <span id="cb5-5"><a href=""></a>across <span class="sc">+</span> down <span class="sc">+</span> crossed</span></code><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch16-zh_files/figure-revealjs/unnamed-chunk-6-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
+<img data-src="ch16-zh_files/figure-revealjs/unnamed-chunk-5-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
 <section class="slide level2">
 
 <p>要放哪一側，看你在意的是什麼比較。分布上下堆疊、共用 x 軸時最好比。類別的各個水準並排、共用 y 軸時最好比。</p>
@@ -337,7 +337,7 @@
 <span id="cb6-4"><a href=""></a>nested <span class="sc">/</span> crossed</span></code><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch16-zh_files/figure-revealjs/unnamed-chunk-7-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:58.0%"></section>
+<img data-src="ch16-zh_files/figure-revealjs/unnamed-chunk-6-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:58.0%"></section>
 <section class="slide level2">
 
 <p>捲繞的版本有九個面板，網格有十二個。有三種組合在這筆資料裡從未出現：沒有四輪驅動的 minivan，也沒有前輪驅動的 pickup 或 suv。</p>
@@ -390,7 +390,7 @@
 <span id="cb7-5"><a href=""></a>mileage <span class="sc">+</span> <span class="fu">facet_wrap</span>(<span class="sc">~</span>cyl) <span class="sc">|</span> mileage <span class="sc">+</span> <span class="fu">facet_wrap</span>(<span class="sc">~</span>cyl, <span class="at">scales =</span> <span class="st">"free"</span>)</span></code><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch16-zh_files/figure-revealjs/unnamed-chunk-8-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
+<img data-src="ch16-zh_files/figure-revealjs/unnamed-chunk-7-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
 <section class="slide level2">
 
 <p>左邊的四汽缸面板整團偏高偏右，八汽缸面板整團偏低偏左。這個差異就是結論。</p>
@@ -405,7 +405,7 @@
 <span id="cb8-3"><a href=""></a>  <span class="fu">facet_wrap</span>(<span class="sc">~</span>variable, <span class="at">scales =</span> <span class="st">"free_y"</span>, <span class="at">ncol =</span> <span class="dv">1</span>)</span></code><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch16-zh_files/figure-revealjs/unnamed-chunk-9-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:55.0%"></section>
+<img data-src="ch16-zh_files/figure-revealjs/unnamed-chunk-8-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:55.0%"></section>
 <section class="slide level2">
 
 <p>若 y 軸固定，<code>pop</code> 動輒數十萬，會把另外四條序列壓成圖底的直線。</p>
@@ -434,7 +434,7 @@
 <span id="cb10-4"><a href=""></a>  <span class="fu">theme</span>(<span class="at">strip.text.y =</span> <span class="fu">element_text</span>(<span class="at">angle =</span> <span class="dv">0</span>))</span></code><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch16-zh_files/figure-revealjs/unnamed-chunk-11-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:52.0%"></section>
+<img data-src="ch16-zh_files/figure-revealjs/unnamed-chunk-10-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:52.0%"></section>
 <section class="slide level2">
 
 <p>現在每一條帶狀區塊裡，有幾款車就放幾列，而且每一列等高。少了 <code>space = "free"</code>，只有一款車的製造商會被硬生生撐滿整個面板。</p>
@@ -459,7 +459,7 @@
 <span id="cb11-7"><a href=""></a>  <span class="fu">facet_wrap</span>(<span class="sc">~</span>gender)</span></code><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch16-zh_files/figure-revealjs/unnamed-chunk-12-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:45.0%"></section>
+<img data-src="ch16-zh_files/figure-revealjs/unnamed-chunk-11-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:45.0%"></section>
 <section class="slide level2">
 
 <p><code>reference</code> 沒有 <code>gender</code> 這一欄，所以它那個點在兩個面板裡都被畫出來。來自 <code>observations</code> 的黑點則照常被切開。</p>
@@ -488,7 +488,7 @@
 <span id="cb12-7"><a href=""></a>  <span class="fu">ggplot</span>(clusters, <span class="fu">aes</span>(x, y)) <span class="sc">+</span> <span class="fu">geom_point</span>() <span class="sc">+</span> <span class="fu">facet_wrap</span>(<span class="sc">~</span>group)</span></code><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch16-zh_files/figure-revealjs/unnamed-chunk-13-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
+<img data-src="ch16-zh_files/figure-revealjs/unnamed-chunk-12-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
 <section class="slide level2">
 
 <p>這三組只有些微重疊，所以分組獲勝。左邊三團的相對位置一望即知，右邊則得靠座標軸把它重建出來。</p>
@@ -497,7 +497,7 @@
 <section id="為分面圖加上標註" class="slide level2">
 <h2>為分面圖加上標註</h2>
 <p>分面圖只要讓每個面板帶上一點能連回整體的東西，就會好讀很多。上一節那個規則正好派上用場。</p>
-<p>例如各組的平均。先算出來，再把分組的欄位改名，讓這個摘要圖層不再擁有分面變數。</p>
+<p>例如各組的平均。先算出來，再把分組的欄位改名，讓這個摘要圖層不再擁有分面變數。（<code>group_by()</code>、<code>summarise()</code> 與 <code>rename()</code> 都是 <code>dplyr</code> 的函數。）</p>
 <div class="cell" data-layout-align="center">
 <div class="sourceCode cell-code" id="cb13"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb13-1"><a href=""></a>cluster_means <span class="ot">&lt;-</span> clusters <span class="sc">|&gt;</span></span>
 <span id="cb13-2"><a href=""></a>  <span class="fu">group_by</span>(group) <span class="sc">|&gt;</span></span>
@@ -514,11 +514,11 @@
 <span id="cb14-4"><a href=""></a>  <span class="fu">facet_wrap</span>(<span class="sc">~</span>group)</span></code><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch16-zh_files/figure-revealjs/unnamed-chunk-15-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:62.0%"></section>
+<img data-src="ch16-zh_files/figure-revealjs/unnamed-chunk-14-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:62.0%"></section>
 <section class="slide level2">
 
 <p>三個平均都出現在每一個面板裡。現在每個面板都能告訴你，自己這一組相對於另外兩組站在哪裡，而這正是分面平常會丟掉的比較。</p>
-<p>要是那一欄還叫 <code>group</code>，每個面板就只會畫到一個平均，這張圖也就沒有用了。</p>
+<p>要是那一欄還叫 <code>group</code>，每個面板就只會畫出自己那一組的平均，跨面板的比較也就沒了。</p>
 </section>
 <section class="slide level2">
 
@@ -532,7 +532,7 @@
 <span id="cb15-6"><a href=""></a>  <span class="fu">facet_wrap</span>(<span class="sc">~</span>group)</span></code><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch16-zh_files/figure-revealjs/unnamed-chunk-16-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:62.0%"></section>
+<img data-src="ch16-zh_files/figure-revealjs/unnamed-chunk-15-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:62.0%"></section>
 <section class="slide level2">
 
 <p>把 <code>group</code> 這一欄拿掉，正是襯底能出現在每個面板的原因。三個面板裡的灰點，都是同樣那 120 筆觀測。</p>
@@ -568,7 +568,7 @@
 </tr>
 </tbody>
 </table>
-<p>三者回答的是不同的問題。等寬與等長的切法讓 x 軸維持誠實，每箱有多少筆就是多少筆。等數量的切法讓每個面板同樣可靠，扭曲的則是座標軸。</p>
+<p>三者回答的是不同的問題。等寬與等長的切法讓每個面板涵蓋同樣寬的變數範圍，每箱有多少筆就是多少筆。等數量的切法讓每個面板同樣可靠，代價是各面板涵蓋的範圍寬窄不一。</p>
 </section>
 <section class="slide level2">
 
@@ -577,7 +577,7 @@
 <span id="cb16-2"><a href=""></a>mpg2<span class="sc">$</span>disp_interval <span class="ot">&lt;-</span> <span class="fu">cut_interval</span>(mpg2<span class="sc">$</span>displ, <span class="dv">6</span>)</span>
 <span id="cb16-3"><a href=""></a>mpg2<span class="sc">$</span>disp_number <span class="ot">&lt;-</span> <span class="fu">cut_number</span>(mpg2<span class="sc">$</span>displ, <span class="dv">6</span>)</span></code><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></pre></div>
 </div>
-<p>先把變數建出來，是值得養成的習慣。現行版本的 <code>ggplot2</code> 也會計算寫在公式裡的呼叫，例如 <code>facet_wrap(~cut_width(displ, 1))</code>，但整串呼叫會原封不動變成面板的標籤。</p>
+<p>先把變數建出來，是值得養成的習慣。現行版本的 <code>ggplot2</code> 也會計算寫在公式裡的呼叫，例如 <code>facet_wrap(~cut_width(displ, 1))</code>，但先建好的變數可以先用 <code>table()</code> 檢查，也能重複使用。</p>
 </section>
 <section class="slide level2">
 
@@ -588,11 +588,11 @@
 <span id="cb17-4"><a href=""></a>  (panel <span class="sc">+</span> <span class="fu">facet_wrap</span>(<span class="sc">~</span>disp_interval, <span class="at">nrow =</span> <span class="dv">1</span>))</span></code><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch16-zh_files/figure-revealjs/unnamed-chunk-18-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:82.0%"></section>
+<img data-src="ch16-zh_files/figure-revealjs/unnamed-chunk-17-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:82.0%"></section>
 <section class="slide level2">
 
-<p><code>cut_width(displ, 1)</code> 得到五個面板，每公升一個。<code>cut_interval(displ, 6)</code> 得到六個等長的面板，在這裡大約是每個 0.9 公升。</p>
-<p>兩種切法的頭尾面板都幾乎是空的，因為排氣量很小與很大的車都很少。這是對分布誠實的呈現，卻是對版面很差的利用。</p>
+<p><code>cut_width(displ, 1)</code> 得到五個面板，每公升一個。<code>cut_interval(displ, 6)</code> 得到六個等長的面板，在這裡大約是每個 0.8 公升。</p>
+<p>兩種切法的面板都填得很不平均：小排氣量的車很多、大排氣量的很少，所以第一個面板有六十輛以上，最後一個只有十輛左右。這是對分布誠實的呈現，卻是對版面很差的利用。</p>
 </section>
 <section class="slide level2">
 
@@ -600,7 +600,7 @@
 <div class="sourceCode cell-code" id="cb18"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb18-1"><a href=""></a>panel <span class="sc">+</span> <span class="fu">facet_wrap</span>(<span class="sc">~</span>disp_number, <span class="at">nrow =</span> <span class="dv">1</span>)</span></code><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch16-zh_files/figure-revealjs/unnamed-chunk-19-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:82.0%"><p>等數量的切法把每個面板都填滿了。代價是座標軸不再等距，於是一個面板看起來散不散，現在取決於它那一箱剛好有多寬。</p>
+<img data-src="ch16-zh_files/figure-revealjs/unnamed-chunk-18-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:82.0%"><p>等數量的切法讓各面板的筆數平均得多，只是 <code>displ</code> 有很多重複值，筆數不會完全相等。代價是每個面板涵蓋的排氣量寬窄不一，於是一個面板看起來散不散，取決於它那一箱剛好有多寬。</p>
 </section>
 <section id="練習" class="slide level2">
 <h2>練習</h2>
@@ -633,10 +633,10 @@
 <section id="版權聲明" class="slide level2">
 <h2>版權聲明</h2>
 <ul>
-<li><p><strong>來源。</strong> 這份投影片依循 <a href="https://ggplot2-book.org/facet.html"><strong>ggplot2: Elegant Graphics for Data Analysis (3e)</strong></a>（Hadley Wickham、Danielle Navarro、Thomas Lin Pedersen 著）的架構與教學順序。其中的說明、範例與練習題皆為本課程重新撰寫，若有錯誤是我的責任，與原書無關。</p></li>
-<li><p><strong>著作權。</strong> 原書的一切權利由原作者與出版者保留。鼓勵同學直接閱讀原書，該書在網路上免費公開。</p></li>
-<li><p><strong>僅限非商業用途。</strong> 本教材僅供教學使用，不得用於營利。</p></li>
-<li><p><strong>出處標示。</strong> 任何重製或散布，都必須同時標明原書與本課程。</p></li>
+<li><p><strong>來源。</strong> 本投影片依循 <a href="https://ggplot2-book.org/facet.html"><strong>ggplot2: Elegant Graphics for Data Analysis (3e)</strong></a> （作者 Hadley Wickham、Danielle Navarro、Thomas Lin Pedersen）的架構與教學順序。 說明文字為本課程撰寫，許多程式範例與部分練習則取自原書或據原書改寫。若有錯誤， 由授課者負責，與原書無關。</p></li>
+<li><p><strong>版權。</strong> 原著之一切權利均由其作者與出版者保留。也鼓勵同學直接閱讀原書，該書於線上 免費提供。</p></li>
+<li><p><strong>僅供非商業用途。</strong> 本教材僅供教學使用，不得用於商業獲利。</p></li>
+<li><p><strong>標註出處。</strong> 任何重製或散布，都必須同時標註原書與本課程。</p></li>
 </ul>
 
 </section></section>

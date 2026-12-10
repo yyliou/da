@@ -10,7 +10,7 @@
   <meta name="generator" content="quarto-1.7.32">
 
   <meta name="author" content="Yu-You Liou">
-  <meta name="dcterms.date" content="2026-09-20">
+  <meta name="dcterms.date" content="2026-12-10">
   <title>Data Analysis</title>
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -96,7 +96,7 @@
     code span.vs { color: #20794d; } /* VerbatimString */
     code span.wa { color: #5e5e5e; font-style: italic; } /* Warning */
   </style>
-  <link rel="stylesheet" href="ch17_files/libs/revealjs/dist/theme/quarto-816793a8a4a837d14f6ea458e2f1c5cb.css">
+  <link rel="stylesheet" href="ch17_files/libs/revealjs/dist/theme/quarto-cb13a51b2e50ef5a425baa3fd915d261.css">
   <link href="ch17_files/libs/revealjs/plugin/quarto-line-highlight/line-highlight.css" rel="stylesheet">
   <link href="ch17_files/libs/revealjs/plugin/reveal-menu/menu.css" rel="stylesheet">
   <link href="ch17_files/libs/revealjs/plugin/reveal-menu/quarto-menu.css" rel="stylesheet">
@@ -208,7 +208,7 @@ Yu-You Liou
     </div>
 </div>
 
-  <p class="date">2026-09-20</p>
+  <p class="date">2026-12-10</p>
 </section>
 <section>
 <section id="themes" class="title-slide slide level1 center">
@@ -219,7 +219,7 @@ Yu-You Liou
 <h2>What the theme system controls</h2>
 <p>Everything on a plot is either data or it is not. Geoms and scales take care of the data. The theme system takes care of the rest. Fonts, tick marks, panel backgrounds, strip labels, the box around the legend.</p>
 <p>That split is the whole point. You can settle what the plot shows before spending a minute on how it looks. A theme never moves a point and never changes a number.</p>
-<p>This is also the chapter that Chapters 2 and 11 pointed at, for rotating crowded axis labels and for writing a finished plot to a file.</p>
+<p>This is also the chapter that Chapters 2 and 14 pointed at, for rotating crowded axis labels and for writing a finished plot to a file.</p>
 </section>
 <section class="slide level2">
 
@@ -246,20 +246,20 @@ Yu-You Liou
 <span id="cb1-4"><a href=""></a>exploratory</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch17_files/figure-revealjs/unnamed-chunk-2-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:48.0%"></section>
+<img data-src="ch17_files/figure-revealjs/unnamed-chunk-1-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:48.0%"></section>
 <section id="labels-and-colours-come-first" class="slide level2">
 <h2>Labels and colours come first</h2>
-<p>Before touching the theme, fix what the reader actually has to read. These are the tools from Chapters 11 and 12.</p>
+<p>Before touching the theme, fix what the reader actually has to read. These are the tools from Chapters 8 and 11.</p>
 <div class="cell" data-layout-align="center">
 <div class="sourceCode cell-code" id="cb2"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb2-1"><a href=""></a>labelled <span class="ot">&lt;-</span> exploratory <span class="sc">+</span></span>
 <span id="cb2-2"><a href=""></a>  <span class="fu">labs</span>(<span class="at">x =</span> <span class="st">"City mileage/gallon"</span>, <span class="at">y =</span> <span class="st">"Highway mileage/gallon"</span>,</span>
 <span id="cb2-3"><a href=""></a>       <span class="at">colour =</span> <span class="st">"Cylinders"</span>,</span>
 <span id="cb2-4"><a href=""></a>       <span class="at">title =</span> <span class="st">"Highway and city mileage are highly correlated"</span>) <span class="sc">+</span></span>
-<span id="cb2-5"><a href=""></a>  <span class="fu">scale_colour_brewer</span>(<span class="at">type =</span> <span class="st">"seq"</span>, <span class="at">palette =</span> <span class="st">"Spectral"</span>)</span>
+<span id="cb2-5"><a href=""></a>  <span class="fu">scale_colour_brewer</span>(<span class="at">palette =</span> <span class="st">"Spectral"</span>)</span>
 <span id="cb2-6"><a href=""></a>labelled</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch17_files/figure-revealjs/unnamed-chunk-3-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:48.0%"></section>
+<img data-src="ch17_files/figure-revealjs/unnamed-chunk-2-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:48.0%"></section>
 <section id="then-the-house-style" class="slide level2">
 <h2>Then the house style</h2>
 <p>White panel, legend inside it, pale major gridlines, no minor gridlines, a bold twelve point title.</p>
@@ -278,7 +278,7 @@ Yu-You Liou
 <span id="cb3-12"><a href=""></a>styled</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch17_files/figure-revealjs/unnamed-chunk-4-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:42.0%"></section>
+<img data-src="ch17_files/figure-revealjs/unnamed-chunk-3-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:42.0%"></section>
 <section class="slide level2">
 
 <p>Read that <code>theme()</code> call as a list of seven corrections. Each one names an element and hands it a description of how to look.</p>
@@ -345,7 +345,7 @@ Yu-You Liou
 <span id="cb4-5"><a href=""></a>  points <span class="sc">+</span> <span class="fu">theme_linedraw</span>() <span class="sc">+</span> <span class="fu">ggtitle</span>(<span class="st">"theme_linedraw()"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch17_files/figure-revealjs/unnamed-chunk-5-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
+<img data-src="ch17_files/figure-revealjs/unnamed-chunk-4-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
 <section class="slide level2">
 
 <div class="cell" data-layout-align="center">
@@ -354,16 +354,16 @@ Yu-You Liou
 <span id="cb5-3"><a href=""></a>  points <span class="sc">+</span> <span class="fu">theme_void</span>() <span class="sc">+</span> <span class="fu">ggtitle</span>(<span class="st">"theme_void()"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch17_files/figure-revealjs/unnamed-chunk-6-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"><p><code>theme_void()</code> is more useful than it looks. Maps and network diagrams use position meaningfully and have no axes worth printing.</p>
+<img data-src="ch17_files/figure-revealjs/unnamed-chunk-5-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"><p><code>theme_void()</code> is more useful than it looks. Maps and network diagrams use position meaningfully and have no axes worth printing.</p>
 </section>
 <section id="base-size" class="slide level2">
 <h2>Base size</h2>
-<p>Every complete theme takes a <code>base_size</code>. It sets the font size of the axis titles, and the rest of the text is defined relative to that. Titles come out 1.2 times larger, tick labels and strip labels 0.8 times smaller.</p>
+<p>Every complete theme takes a <code>base_size</code>. It sets the font size of the axis titles, and the rest of the text is defined relative to that. Titles come out 1.2 times larger, tick labels and strip labels 0.8 times the size.</p>
 <div class="cell" data-layout-align="center">
 <div class="sourceCode cell-code" id="cb6"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb6-1"><a href=""></a>points <span class="sc">+</span> <span class="fu">theme_grey</span>(<span class="at">base_size =</span> <span class="dv">8</span>) <span class="sc">|</span> points <span class="sc">+</span> <span class="fu">theme_grey</span>(<span class="at">base_size =</span> <span class="dv">18</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch17_files/figure-revealjs/unnamed-chunk-7-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
+<img data-src="ch17_files/figure-revealjs/unnamed-chunk-6-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
 <section class="slide level2">
 
 <p>One argument beats setting six text elements by hand, and it keeps the sizes in proportion. Choose it against the size the figure will be printed at, not against the size of your screen.</p>
@@ -418,7 +418,7 @@ Yu-You Liou
 <span id="cb8-5"><a href=""></a>  titled <span class="sc">+</span> <span class="fu">theme</span>(<span class="at">plot.title =</span> <span class="fu">element_text</span>(<span class="at">hjust =</span> <span class="dv">1</span>))</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch17_files/figure-revealjs/unnamed-chunk-9-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
+<img data-src="ch17_files/figure-revealjs/unnamed-chunk-8-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
 <section class="slide level2">
 
 <p>Lines and boxes work the same way.</p>
@@ -428,7 +428,7 @@ Yu-You Liou
 <span id="cb9-3"><a href=""></a>  points <span class="sc">+</span> <span class="fu">theme</span>(<span class="at">panel.background =</span> <span class="fu">element_rect</span>(<span class="at">fill =</span> <span class="st">"linen"</span>))</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch17_files/figure-revealjs/unnamed-chunk-10-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
+<img data-src="ch17_files/figure-revealjs/unnamed-chunk-9-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
 <section id="blank-is-not-the-same-as-invisible" class="slide level2">
 <h2>Blank is not the same as invisible</h2>
 <p><code>element_blank()</code> does two things. It stops the element being drawn, and it hands back the space the element was using. The panel grows into the gap.</p>
@@ -438,7 +438,7 @@ Yu-You Liou
 <span id="cb10-3"><a href=""></a>                 <span class="at">axis.ticks =</span> <span class="fu">element_line</span>(<span class="at">colour =</span> <span class="cn">NA</span>))</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch17_files/figure-revealjs/unnamed-chunk-11-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
+<img data-src="ch17_files/figure-revealjs/unnamed-chunk-10-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
 <section class="slide level2">
 
 <p>The left panel is wider than the right one, because it reclaimed the room the labels had. On the right the labels are still there, drawn in no colour at all, so the layout is untouched.</p>
@@ -457,7 +457,7 @@ Yu-You Liou
 <span id="cb11-7"><a href=""></a></span>
 <span id="cb11-8"><a href=""></a><span class="fu">theme_set</span>(old_theme)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 </div>
-<p>Catch that return value. Without it the only reliable way back is restarting R.</p>
+<p>Catch that return value. Without it you have to rebuild the old theme by hand.</p>
 </section></section>
 <section>
 <section id="theme-elements" class="title-slide slide level1 center">
@@ -514,7 +514,7 @@ Yu-You Liou
 <span id="cb12-4"><a href=""></a>                 <span class="at">plot.background =</span> <span class="fu">element_rect</span>(<span class="at">fill =</span> <span class="st">"lightblue"</span>))</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch17_files/figure-revealjs/unnamed-chunk-13-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
+<img data-src="ch17_files/figure-revealjs/unnamed-chunk-12-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
 <section id="axis-elements" class="slide level2">
 <h2>Axis elements</h2>
 <table class="caption-top">
@@ -562,7 +562,7 @@ Yu-You Liou
 </section>
 <section class="slide level2">
 
-<p>Chapter 2 left a bar chart of <code>manufacturer</code> with the names piled on top of each other. Rotation is the fix. Negative angles read faster, and they need <code>hjust = 0</code> and <code>vjust = 1</code> so that the start of each label meets its tick.</p>
+<p>Chapter 2 left a bar chart of <code>manufacturer</code> with the names piled on top of each other. Rotation is the fix. A negative angle tilts the labels downwards, and it needs <code>hjust = 0</code> and <code>vjust = 1</code> so that the start of each label meets its tick.</p>
 <div class="cell" data-layout-align="center">
 <div class="sourceCode cell-code" id="cb13"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb13-1"><a href=""></a>makers <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(mpg, <span class="fu">aes</span>(manufacturer)) <span class="sc">+</span></span>
 <span id="cb13-2"><a href=""></a>  <span class="fu">geom_bar</span>() <span class="sc">+</span></span>
@@ -572,7 +572,7 @@ Yu-You Liou
 <span id="cb13-6"><a href=""></a>                        <span class="at">plot.margin =</span> <span class="fu">margin</span>(<span class="dv">6</span>, <span class="dv">24</span>, <span class="dv">6</span>, <span class="dv">6</span>))</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch17_files/figure-revealjs/unnamed-chunk-14-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
+<img data-src="ch17_files/figure-revealjs/unnamed-chunk-13-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
 <section class="slide level2">
 
 <p>Rotated labels lean out past the edge of the panel, which is why the right hand <code>plot.margin</code> was widened to make room for them.</p>
@@ -638,7 +638,7 @@ Yu-You Liou
 <span id="cb14-9"><a href=""></a>                <span class="at">legend.title =</span> <span class="fu">element_text</span>(<span class="at">face =</span> <span class="st">"bold"</span>))</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch17_files/figure-revealjs/unnamed-chunk-15-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
+<img data-src="ch17_files/figure-revealjs/unnamed-chunk-14-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
 <section id="panel-elements" class="slide level2">
 <h2>Panel elements</h2>
 <table class="caption-top">
@@ -689,7 +689,7 @@ Yu-You Liou
 <span id="cb15-4"><a href=""></a>  points <span class="sc">+</span> <span class="fu">theme</span>(<span class="at">aspect.ratio =</span> <span class="dv">2</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch17_files/figure-revealjs/unnamed-chunk-16-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
+<img data-src="ch17_files/figure-revealjs/unnamed-chunk-15-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
 <section id="faceting-elements" class="slide level2">
 <h2>Faceting elements</h2>
 <table class="caption-top">
@@ -723,7 +723,7 @@ Yu-You Liou
 </tr>
 </tbody>
 </table>
-<p><code>strip.text.x</code> controls the strips along the top, so it applies to both <code>facet_wrap()</code> and <code>facet_grid()</code>. <code>strip.text.y</code> controls the strips down the right hand side, which only <code>facet_grid()</code> produces.</p>
+<p><code>strip.text.x</code> controls the strips along the top, so it applies to both <code>facet_wrap()</code> and <code>facet_grid()</code>. <code>strip.text.y</code> controls the strips down the right hand side, which <code>facet_grid()</code> produces by default.</p>
 </section>
 <section class="slide level2">
 
@@ -735,7 +735,7 @@ Yu-You Liou
 <span id="cb16-5"><a href=""></a>                  <span class="at">strip.background =</span> <span class="fu">element_rect</span>(<span class="at">fill =</span> <span class="st">"grey20"</span>))</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch17_files/figure-revealjs/unnamed-chunk-17-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
+<img data-src="ch17_files/figure-revealjs/unnamed-chunk-16-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
 <section id="exercises-1" class="slide level2">
 <h2>Exercises</h2>
 <ol type="1">
@@ -813,7 +813,7 @@ Yu-You Liou
 <section id="acknowledgement" class="slide level2">
 <h2>Acknowledgement</h2>
 <ul>
-<li><p><strong>Source.</strong> These slides follow the structure and the teaching sequence of <a href="https://ggplot2-book.org/themes.html"><strong>ggplot2: Elegant Graphics for Data Analysis (3e)</strong></a> by Hadley Wickham, Danielle Navarro and Thomas Lin Pedersen. The explanations, examples and exercises here have been rewritten for this course; any errors in them are mine and not the book’s.</p></li>
+<li><p><strong>Source.</strong> These slides follow the structure and the teaching sequence of <a href="https://ggplot2-book.org/themes.html"><strong>ggplot2: Elegant Graphics for Data Analysis (3e)</strong></a> by Hadley Wickham, Danielle Navarro and Thomas Lin Pedersen. The explanations are written for this course. Many code examples and some exercises are taken from the book or adapted from it. Any errors in them are mine and not the book’s.</p></li>
 <li><p><strong>Copyright.</strong> All rights in the original work are reserved by its authors and publishers. Students are encouraged to read the book itself, which is freely available online.</p></li>
 <li><p><strong>Non-commercial use only.</strong> These materials are for teaching and must not be used for commercial gain.</p></li>
 <li><p><strong>Attribution.</strong> Any reuse or redistribution must credit both the original book and this course.</p></li>

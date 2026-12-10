@@ -10,7 +10,7 @@
   <meta name="generator" content="quarto-1.7.32">
 
   <meta name="author" content="Yu-You Liou">
-  <meta name="dcterms.date" content="2026-09-20">
+  <meta name="dcterms.date" content="2026-12-10">
   <title>Data Analysis</title>
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -96,7 +96,7 @@
     code span.vs { color: #20794d; } /* VerbatimString */
     code span.wa { color: #5e5e5e; font-style: italic; } /* Warning */
   </style>
-  <link rel="stylesheet" href="ch4_files/libs/revealjs/dist/theme/quarto-816793a8a4a837d14f6ea458e2f1c5cb.css">
+  <link rel="stylesheet" href="ch4_files/libs/revealjs/dist/theme/quarto-cb13a51b2e50ef5a425baa3fd915d261.css">
   <link href="ch4_files/libs/revealjs/plugin/quarto-line-highlight/line-highlight.css" rel="stylesheet">
   <link href="ch4_files/libs/revealjs/plugin/reveal-menu/menu.css" rel="stylesheet">
   <link href="ch4_files/libs/revealjs/plugin/reveal-menu/quarto-menu.css" rel="stylesheet">
@@ -208,7 +208,7 @@ Yu-You Liou
     </div>
 </div>
 
-  <p class="date">2026-09-20</p>
+  <p class="date">2026-12-10</p>
 </section>
 <section>
 <section id="collective-geoms" class="title-slide slide level1 center">
@@ -245,7 +245,7 @@ Yu-You Liou
 </section>
 <section id="the-oxboys-data" class="slide level2">
 <h2>The <code>Oxboys</code> data</h2>
-<p>Most examples in this chapter use <code>Oxboys</code>, which ships with the <code>nlme</code> package. It records the height of 26 boys, each measured on nine occasions.</p>
+<p>Most examples in this chapter use <code>Oxboys</code>, which ships with the <code>nlme</code> package. Run <code>library(nlme)</code> first. It records the height of 26 boys, each measured on nine occasions.</p>
 <div class="cell" data-layout-align="center">
 <div class="sourceCode cell-code" id="cb1"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb1-1"><a href=""></a><span class="fu">head</span>(Oxboys, <span class="dv">4</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 <div class="cell-output cell-output-stdout">
@@ -257,7 +257,7 @@ Yu-You Liou
 4       1 -0.1643  147.1        4</code></pre>
 </div>
 </div>
-<p><code>Subject</code> names the boy and <code>Occasion</code> names the measurement round, both stored as ordered factors. <code>age</code> is age in years, centred so that zero is the middle of the study. There are 234 rows, nine for each boy.</p>
+<p><code>Subject</code> names the boy and <code>Occasion</code> names the measurement round, both stored as ordered factors. <code>age</code> is a standardised age with no unit, running from about -1 to 1. There are 234 rows, nine for each boy.</p>
 </section></section>
 <section>
 <section id="multiple-groups-one-aesthetic" class="title-slide slide level1 center">
@@ -274,11 +274,11 @@ Yu-You Liou
 <span id="cb3-3"><a href=""></a>  <span class="fu">geom_line</span>()</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch4_files/figure-revealjs/unnamed-chunk-3-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
+<img data-src="ch4_files/figure-revealjs/unnamed-chunk-2-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
 <section class="slide level2">
 
 <p>Plots like this are called spaghetti plots, and they answer a question a summary cannot.</p>
-<p>The lines are close to straight and close to parallel. Growth over this period is steady, and the boys grow at broadly similar rates. What separates them is where they started. The spread between the highest and the lowest line is far larger than the change in that spread over four years, so almost all of the variation in height is variation between boys rather than variation in how fast they grow.</p>
+<p>The lines are close to straight and close to parallel. Growth over this period is steady, and the boys grow at broadly similar rates. What separates them is where they started. At the first measurement the tallest boy is about 30 cm taller than the shortest, while a typical boy grows about 13 cm over the whole study. Most of the variation in height is between boys, not in how fast they grow.</p>
 </section>
 <section id="what-the-default-does-here" class="slide level2">
 <h2>What the default does here</h2>
@@ -289,11 +289,11 @@ Yu-You Liou
 <span id="cb4-3"><a href=""></a>  <span class="fu">geom_line</span>()</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch4_files/figure-revealjs/unnamed-chunk-4-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
+<img data-src="ch4_files/figure-revealjs/unnamed-chunk-3-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
 <section class="slide level2">
 
 <p>The sawtooth is not a feature of the data. It is the default grouping doing exactly what it was told.</p>
-<p><code>age</code> and <code>height</code> are both continuous, so no discrete variable is mapped, so there is one group containing all 234 rows. <code>geom_line()</code> sorts them by <code>age</code> and joins them into a single path. Every time the path reaches the end of one boy’s measurements it jumps down to the next boy’s earliest one, and that jump is the downstroke of the tooth.</p>
+<p><code>age</code> and <code>height</code> are both continuous, so no discrete variable is mapped, so there is one group containing all 234 rows. <code>geom_line()</code> sorts them by <code>age</code> and joins them into a single line. Boys measured at almost the same age have very different heights, so the line leaps up and down between boys at every occasion. Those leaps are the teeth.</p>
 <p>Note that nothing went wrong. The layer drew the group it was given.</p>
 </section>
 <section id="grouping-on-more-than-one-variable" class="slide level2">
@@ -304,12 +304,12 @@ Yu-You Liou
 <span id="cb5-2"><a href=""></a>  <span class="fu">geom_boxplot</span>()</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch4_files/figure-revealjs/unnamed-chunk-5-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
+<img data-src="ch4_files/figure-revealjs/unnamed-chunk-4-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
 <section class="slide level2">
 
-<p>Here the unit is a drivetrain in a given model year, so each drivetrain gets two boxes instead of one.</p>
+<p>Here the unit is a drivetrain in a given model year, so each drivetrain gets two boxes instead of one, 1999 on the left and 2008 on the right. Nothing on the plot says which is which, because <code>group</code> is never drawn. In a report, add <code>fill = factor(year)</code>.</p>
 <p>The mapping is needed because <code>year</code> is stored as a number. ggplot2 only puts discrete variables into the default group, so without <code>interaction()</code> the two years would be pooled into a single box per drivetrain and the comparison would disappear.</p>
-<p><code>interaction(drv, year)</code> and <code>interaction(year, drv)</code> give the same partition. The order only changes the labels of the levels, which nobody sees, because <code>group</code> is not drawn.</p>
+<p><code>interaction(year, drv)</code> would give the same partition.</p>
 </section></section>
 <section>
 <section id="different-groups-on-different-layers" class="title-slide slide level1 center">
@@ -326,7 +326,7 @@ Yu-You Liou
 <span id="cb6-3"><a href=""></a>  <span class="fu">geom_smooth</span>(<span class="at">method =</span> <span class="st">"lm"</span>, <span class="at">se =</span> <span class="cn">FALSE</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch4_files/figure-revealjs/unnamed-chunk-6-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
+<img data-src="ch4_files/figure-revealjs/unnamed-chunk-5-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
 <section class="slide level2">
 
 <p>There are 26 fitted lines in that plot, one per boy, drawn on top of 26 raw lines.</p>
@@ -341,7 +341,7 @@ Yu-You Liou
 <span id="cb7-3"><a href=""></a>  <span class="fu">geom_smooth</span>(<span class="at">method =</span> <span class="st">"lm"</span>, <span class="at">linewidth =</span> <span class="dv">2</span>, <span class="at">se =</span> <span class="cn">FALSE</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch4_files/figure-revealjs/unnamed-chunk-7-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
+<img data-src="ch4_files/figure-revealjs/unnamed-chunk-6-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
 <section class="slide level2">
 
 <p><code>geom_line()</code> now has a grouping and <code>geom_smooth()</code> does not. Since no discrete variable is mapped in the plot, the smooth layer falls back to one group and fits a single model to all 234 rows.</p>
@@ -361,7 +361,7 @@ Yu-You Liou
 <span id="cb8-2"><a href=""></a>  <span class="fu">geom_boxplot</span>()</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch4_files/figure-revealjs/unnamed-chunk-8-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"><p>Nine boxes, no <code>group</code> mapping written anywhere. This is the default working.</p>
+<img data-src="ch4_files/figure-revealjs/unnamed-chunk-7-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"><p>Nine boxes, no <code>group</code> mapping written anywhere. This is the default working.</p>
 </section>
 <section id="the-same-default-in-the-wrong-layer" class="slide level2">
 <h2>The same default in the wrong layer</h2>
@@ -372,7 +372,7 @@ Yu-You Liou
 <span id="cb9-3"><a href=""></a>  <span class="fu">geom_line</span>(<span class="at">colour =</span> <span class="st">"#3366FF"</span>, <span class="at">alpha =</span> <span class="fl">0.5</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch4_files/figure-revealjs/unnamed-chunk-9-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
+<img data-src="ch4_files/figure-revealjs/unnamed-chunk-8-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
 <section class="slide level2">
 
 <p>The lines are vertical, which tells you what they connect.</p>
@@ -387,11 +387,11 @@ Yu-You Liou
 <span id="cb10-3"><a href=""></a>  <span class="fu">geom_line</span>(<span class="fu">aes</span>(<span class="at">group =</span> Subject), <span class="at">colour =</span> <span class="st">"#3366FF"</span>, <span class="at">alpha =</span> <span class="fl">0.5</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch4_files/figure-revealjs/unnamed-chunk-10-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
+<img data-src="ch4_files/figure-revealjs/unnamed-chunk-9-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
 <section class="slide level2">
 
 <p>Two layers, two different groupings, one plot. The boxplots keep the default and summarise each occasion. The lines override it and follow each boy.</p>
-<p>This combination is the basis of interaction plots, profile plots and parallel coordinate plots. In all of them a discrete axis carries the groups and a line layer crosses them.</p>
+<p>Interaction plots, profile plots and parallel coordinate plots all work this way. A discrete axis carries the groups and a line layer crosses them.</p>
 <p>The reading is also better than either layer alone. The boxes show the cohort rising steadily. The lines cross, but rarely by much, so a boy near the bottom at occasion one is usually still near the bottom at occasion nine. That is the same conclusion the first spaghetti plot reached, now with the cohort summary drawn beside it.</p>
 </section></section>
 <section>
@@ -425,7 +425,7 @@ Yu-You Liou
 <span id="cb12-8"><a href=""></a>discrete <span class="sc">|</span> continuous</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch4_files/figure-revealjs/unnamed-chunk-12-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
+<img data-src="ch4_files/figure-revealjs/unnamed-chunk-11-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
 <section class="slide level2">
 
 <p>In the left panel the first segment is the colour of the first point and the second segment is the colour of the second point. The third point’s colour is drawn as a point and never reaches a segment.</p>
@@ -453,7 +453,7 @@ Yu-You Liou
 <span id="cb14-3"><a href=""></a>  <span class="fu">geom_point</span>(<span class="at">data =</span> segments, <span class="at">size =</span> <span class="dv">5</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch4_files/figure-revealjs/unnamed-chunk-14-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
+<img data-src="ch4_files/figure-revealjs/unnamed-chunk-13-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
 <section class="slide level2">
 
 <p>The same trick does not rescue <code>linetype</code>. A dash pattern has to be constant along a whole line, because R draws lines that way and there is no mechanism underneath for a pattern that changes as it goes.</p>
@@ -463,7 +463,7 @@ Yu-You Liou
 <h2>Polygons cannot be cut up</h2>
 <p>A polygon has no first row to prefer. It is one closed shape over many vertices, and there is no sensible way to fill it with four colours at once.</p>
 <p>So ggplot2 uses a different rule for objects like this. <strong>The rows’ aesthetic is used only if every row in the group agrees on it.</strong> If the rows disagree, the default value is used instead and the mapping is quietly ignored.</p>
-<p>Grey bars where you expected colour are almost always this rule firing.</p>
+<p>Grey bars where you expected colour come from the same idea. A bar summarises many rows, and the stat keeps an aesthetic only when all of those rows agree on it.</p>
 </section>
 <section id="discrete-fill-splits-the-geom" class="slide level2">
 <h2>Discrete fill splits the geom</h2>
@@ -475,7 +475,7 @@ Yu-You Liou
 <span id="cb15-4"><a href=""></a>plain <span class="sc">|</span> split</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch4_files/figure-revealjs/unnamed-chunk-15-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
+<img data-src="ch4_files/figure-revealjs/unnamed-chunk-14-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
 <section class="slide level2">
 
 <p><code>drv</code> is discrete, so the group key becomes <code>class</code> crossed with <code>drv</code> and each bar breaks into up to three pieces. Every row is still counted once, so stacking the pieces rebuilds the original bar exactly.</p>
@@ -495,11 +495,11 @@ Yu-You Liou
 </div>
 
 </div>
-<img data-src="ch4_files/figure-revealjs/unnamed-chunk-16-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
+<img data-src="ch4_files/figure-revealjs/unnamed-chunk-15-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
 <section class="slide level2">
 
 <p>The bars are grey, the legend is gone, and a warning explains why.</p>
-<p><code>hwy</code> is continuous, so it is not added to the group. Each bar therefore covers many rows with many different <code>hwy</code> values, the rows disagree, and the polygon rule sends ggplot2 back to the default fill. The <code>fill</code> scale has nothing left to label, so it is dropped too.</p>
+<p><code>hwy</code> is continuous, so it is not added to the group. Each bar therefore covers many rows with many different <code>hwy</code> values, the rows disagree, and the counting stat drops <code>fill</code>. That sends ggplot2 back to the default fill. The <code>fill</code> scale has nothing left to label, so it is dropped too.</p>
 <p>Recent versions of ggplot2 warn about exactly this and name the likely cause. Older versions drew the grey bars in silence, so this is a warning worth reading rather than suppressing.</p>
 </section>
 <section id="force-the-split" class="slide level2">
@@ -510,7 +510,7 @@ Yu-You Liou
 <span id="cb18-2"><a href=""></a>  <span class="fu">geom_bar</span>()</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch4_files/figure-revealjs/unnamed-chunk-17-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
+<img data-src="ch4_files/figure-revealjs/unnamed-chunk-16-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
 <section class="slide level2">
 
 <p>Each distinct value of <code>hwy</code> is now its own group, so each bar is a stack of thin pieces and every piece has rows that agree on <code>fill</code>.</p>
@@ -526,7 +526,7 @@ Yu-You Liou
 <h2>Exercises</h2>
 <ol type="1">
 <li><p><code>ggplot(mpg, aes(cyl, cty)) + geom_boxplot()</code> draws a single box. Get one box per cylinder count without converting <code>cyl</code> to a factor. Say which aesthetic you set, and explain in one sentence why mapping <code>cyl</code> to <code>x</code> was not enough on its own.</p></li>
-<li><p>Draw boxplots of <code>cty</code> by <code>drv</code> with the 1999 and the 2008 cars shown as separate boxes inside each drivetrain. <code>year</code> is stored as a number, so you will need <code>interaction()</code>. Then say in one sentence what changed between the two years.</p></li>
+<li><p>Draw boxplots of <code>cty</code> by <code>drv</code> with the 1999 and the 2008 cars shown as separate boxes inside each drivetrain. <code>year</code> is stored as a number, so you will need <code>interaction()</code>. Add <code>fill = factor(year)</code> so the boxes can be told apart, then say in one sentence what changed between the two years.</p></li>
 <li><p>Take the two panel colour example and delete <code>aes(group = 1)</code> from the left panel. Describe what you see and explain it. Now put <code>aes(group = 2)</code> in its place. Does the picture change? What does the value of <code>group</code> actually do?</p></li>
 </ol>
 </section>
@@ -569,7 +569,7 @@ Yu-You Liou
 <section id="acknowledgement" class="slide level2">
 <h2>Acknowledgement</h2>
 <ul>
-<li><p><strong>Source.</strong> These slides follow the structure and the teaching sequence of <a href="https://ggplot2-book.org/collective-geoms.html"><strong>ggplot2: Elegant Graphics for Data Analysis (3e)</strong></a> by Hadley Wickham, Danielle Navarro and Thomas Lin Pedersen. The explanations, examples and exercises here have been rewritten for this course; any errors in them are mine and not the book’s.</p></li>
+<li><p><strong>Source.</strong> These slides follow the structure and the teaching sequence of <a href="https://ggplot2-book.org/collective-geoms.html"><strong>ggplot2: Elegant Graphics for Data Analysis (3e)</strong></a> by Hadley Wickham, Danielle Navarro and Thomas Lin Pedersen. The explanations are written for this course. Many code examples and some exercises are taken from the book or adapted from it. Any errors in them are mine and not the book’s.</p></li>
 <li><p><strong>Copyright.</strong> All rights in the original work are reserved by its authors and publishers. Students are encouraged to read the book itself, which is freely available online.</p></li>
 <li><p><strong>Non-commercial use only.</strong> These materials are for teaching and must not be used for commercial gain.</p></li>
 <li><p><strong>Attribution.</strong> Any reuse or redistribution must credit both the original book and this course.</p></li>

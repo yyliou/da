@@ -10,7 +10,7 @@
   <meta name="generator" content="quarto-1.7.32">
 
   <meta name="author" content="劉昱佑">
-  <meta name="dcterms.date" content="2026-09-20">
+  <meta name="dcterms.date" content="2026-12-10">
   <title>資料分析</title>
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -96,7 +96,7 @@
     code span.vs { color: #20794d; } /* VerbatimString */
     code span.wa { color: #5e5e5e; font-style: italic; } /* Warning */
   </style>
-  <link rel="stylesheet" href="ch15-zh_files/libs/revealjs/dist/theme/quarto-816793a8a4a837d14f6ea458e2f1c5cb.css">
+  <link rel="stylesheet" href="ch15-zh_files/libs/revealjs/dist/theme/quarto-cb13a51b2e50ef5a425baa3fd915d261.css">
   <link href="ch15-zh_files/libs/revealjs/plugin/quarto-line-highlight/line-highlight.css" rel="stylesheet">
   <link href="ch15-zh_files/libs/revealjs/plugin/reveal-menu/menu.css" rel="stylesheet">
   <link href="ch15-zh_files/libs/revealjs/plugin/reveal-menu/quarto-menu.css" rel="stylesheet">
@@ -208,7 +208,7 @@
     </div>
 </div>
 
-  <p class="date">2026-09-20</p>
+  <p class="date">2026-12-10</p>
 </section>
 <section>
 <section id="座標系統" class="title-slide slide level1 center">
@@ -271,7 +271,7 @@
 <section class="slide level2">
 
 <p>把中間與右邊兩張放在一起看。它們涵蓋的引擎排氣量範圍相同，對趨勢的說法卻不一樣。</p>
-<p>中間那張把四公升以下與六公升以上的車全部丟掉，再對剩下的六十幾輛配適 loess 曲線。兩端沒有資料可以把曲線拉住，於是曲線在兩頭甩動，信賴帶也整個張開。</p>
+<p>中間那張把四公升以下與六公升以上的車全部丟掉，再對剩下的 81 輛配適 loess 曲線。兩端沒有資料可以把曲線拉住，於是曲線在兩頭甩動，信賴帶也整個張開。</p>
 <p>右邊那張是對全部 234 輛車配適平滑線，再把視野裁小。它的曲線是完整配適的一個切片，而這幾乎永遠才是你想要的。</p>
 <p>規則很短。<strong>要改變「被分析的東西」，就設尺度。要改變「被看到的東西」，就設座標。</strong></p>
 </section>
@@ -395,7 +395,7 @@
 <img data-src="ch15-zh_files/figure-revealjs/munch-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:58.0%"></section>
 <section class="slide level2">
 
-<p>兩張圖在極座標的語言裡畫的是同一條曲線。它從原點往外走到半徑 1，同時角度掃過四分之三圈。</p>
+<p>兩張圖在極座標的語言裡畫的是同一條曲線。它從原點往外走到半徑 1，同時角度掃過四分之三圈。（<code>%+%</code> 把一份新資料換進一張既有的圖。）</p>
 <p>只有兩個點時沒有東西可以內插，路徑就是兩端之間的弦，螺線整個不見了。十五個點時，每一段都短到讓形狀顯現出來。點再多會更平滑，代價是繪圖時間。</p>
 <p>你不會自己呼叫這套機制。它解釋的是：為什麼非線性座標在大資料集上很慢，以及為什麼粗糙的多邊形投影之後看起來會有稜有角。</p>
 </section>
@@ -423,9 +423,9 @@
 <img data-src="ch15-zh_files/figure-revealjs/trans-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
 <section class="slide level2">
 
-<p>左邊那張是對原始克拉數與價格配適一條直線。兩者的關係是彎的，所以這條線在中段跑到資料上方、在兩端又跑到下方。</p>
-<p>中間那張先把兩軸都取對數。現在關係真的是一條直線、配適也誠實，但座標軸變成十的次方，多數讀者沒辦法從上面讀出一顆鑽石值多少錢。</p>
-<p>右邊那張保留同一個配適，只在畫到頁面的路上把對數還原。<code>scales::exp_trans(10)</code> 是 <code>log10</code> 的反函數，所以軸標籤又變回克拉與美元。線之所以是彎的，是因為對數尺度上的直線，在原始尺度上是一條冪次曲線。</p>
+<p>左邊那張是對原始克拉數與價格配適一條直線。兩者的關係是彎的，所以這條線的偏差有規律而不是隨機的：某些克拉範圍偏低、某些偏高，對少數三克拉以上的大鑽石更是高估很多。</p>
+<p>中間那張先把兩軸都取對數。現在關係真的是一條直線、配適也誠實，但座標軸是對數間距，多數讀者在這種軸上判斷距離會失準。</p>
+<p>右邊那張保留同一個配適，只在畫到頁面的路上把對數還原。<code>scales::exp_trans(10)</code> 是 <code>log10</code> 的反函數，所以兩軸又回到以克拉與美元等距排列。線之所以是彎的，是因為對數尺度上的直線，在原始尺度上是一條冪次曲線。</p>
 </section>
 <section class="slide level2">
 
@@ -449,7 +449,7 @@
 <section class="slide level2">
 
 <p>把次數送去當角度，得到圓餅圖。把類別送去當角度，得到靶心圖。三張圖底下是同一張長條圖。</p>
-<p>圓餅圖就是一根被掰成圓形的堆疊長條，而那正是它全部的問題。讀者現在得判斷角度而不是長度，而人判斷角度比較差。靠近圓心的部分最糟，因為很大的角度差，換算成畫出來的面積卻只差一點點。</p>
+<p>圓餅圖就是一根被掰成圓形的堆疊長條，而那正是它全部的問題。讀者現在得判斷角度而不是長度，而人判斷角度比較差。靶心圖更糟：同樣的次數，畫在內圈的面積遠小於畫在外圈的。</p>
 <p>當變數本身就是循環的，極座標才真正划算，例如風向、一天中的時刻或一年中的月份。那種場合就放心用。至於「佔總數的幾成」，左邊那張堆疊長條本來就比較好。</p>
 </section>
 <section id="地圖投影" class="slide level2">
@@ -458,7 +458,7 @@
 <p>對於存成 <code>long</code> 與 <code>lat</code> 兩欄的一般資料框，<code>ggplot2</code> 提供兩種解法。</p>
 <ul>
 <li><p><code>coord_quickmap()</code> 是便宜的那個。它調整長寬比，使圖的中心處南北方向一公尺與東西方向一公尺佔掉一樣的版面。這是近似，而且在「小到這項修正幾乎不隨位置改變」的區域上是個好近似。</p></li>
-<li><p><code>coord_map()</code> 是玩真的。它透過 <code>mapproj</code> 套件投影每一個點，引數與 <code>mapproj::mapproject()</code> 相同。</p></li>
+<li><p><code>coord_map()</code> 是玩真的。它透過 <code>mapproj</code> 套件投影每一個點，它的引數會轉交給 <code>mapproj::mapproject()</code>。</p></li>
 </ul>
 </section>
 <section class="slide level2">
@@ -498,11 +498,11 @@
 
 <p><strong>空間資料與 <code>coord_sf()</code></strong></p>
 <p>現在的空間工作不會把地圖存成 <code>long</code> 與 <code>lat</code> 兩欄，而是用 <code>sf</code> 套件。那裡每一列自己帶著幾何，物件也記得自己的座標參考系統。</p>
-<p>這類物件對應的座標系統是 <code>coord_sf()</code>，而 <code>geom_sf()</code> 會替你加上它。它會從資料讀出參考系統，所以你不用開口，投影就是對的。第 6 章會好好談地圖。</p>
+<p>這類物件對應的座標系統是 <code>coord_sf()</code>，而 <code>geom_sf()</code> 會替你加上它。它會從資料讀出參考系統，所以你不用開口，投影就是對的。下面的 <code>crs = 32119</code> 則是改用北卡羅來納州自己的州平面座標。第 6 章會好好談地圖（記得先載入 <code>sf</code>）。</p>
 <div class="cell" data-layout-align="center">
 <div class="sourceCode cell-code" id="cb11"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb11-1"><a href=""></a>nc <span class="ot">&lt;-</span> <span class="fu">st_read</span>(<span class="fu">system.file</span>(<span class="st">"shape/nc.shp"</span>, <span class="at">package =</span> <span class="st">"sf"</span>), <span class="at">quiet =</span> <span class="cn">TRUE</span>)</span>
 <span id="cb11-2"><a href=""></a></span>
-<span id="cb11-3"><a href=""></a><span class="fu">ggplot</span>(nc) <span class="sc">+</span> <span class="fu">geom_sf</span>(<span class="fu">aes</span>(<span class="at">fill =</span> BIR74)) <span class="sc">+</span> <span class="fu">coord_sf</span>(<span class="at">crs =</span> <span class="dv">3347</span>)</span></code><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<span id="cb11-3"><a href=""></a><span class="fu">ggplot</span>(nc) <span class="sc">+</span> <span class="fu">geom_sf</span>(<span class="fu">aes</span>(<span class="at">fill =</span> BIR74)) <span class="sc">+</span> <span class="fu">coord_sf</span>(<span class="at">crs =</span> <span class="dv">32119</span>)</span></code><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
 <img data-src="ch15-zh_files/figure-revealjs/sf-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
@@ -542,10 +542,10 @@
 <section id="版權聲明" class="slide level2">
 <h2>版權聲明</h2>
 <ul>
-<li><p><strong>來源。</strong> 這份投影片依循 <a href="https://ggplot2-book.org/coord.html"><strong>ggplot2: Elegant Graphics for Data Analysis (3e)</strong></a>（Hadley Wickham、Danielle Navarro、Thomas Lin Pedersen 著）的架構與教學順序。其中的說明、範例與練習題皆為本課程重新撰寫，若有錯誤是我的責任，與原書無關。</p></li>
-<li><p><strong>著作權。</strong> 原書的一切權利由原作者與出版者保留。鼓勵同學直接閱讀原書，該書在網路上免費公開。</p></li>
-<li><p><strong>僅限非商業用途。</strong> 本教材僅供教學使用，不得用於營利。</p></li>
-<li><p><strong>出處標示。</strong> 任何重製或散布，都必須同時標明原書與本課程。</p></li>
+<li><p><strong>來源。</strong> 本投影片依循 <a href="https://ggplot2-book.org/coord.html"><strong>ggplot2: Elegant Graphics for Data Analysis (3e)</strong></a> （作者 Hadley Wickham、Danielle Navarro、Thomas Lin Pedersen）的架構與教學順序。 說明文字為本課程撰寫，許多程式範例與部分練習則取自原書或據原書改寫。若有錯誤， 由授課者負責，與原書無關。</p></li>
+<li><p><strong>版權。</strong> 原著之一切權利均由其作者與出版者保留。也鼓勵同學直接閱讀原書，該書於線上 免費提供。</p></li>
+<li><p><strong>僅供非商業用途。</strong> 本教材僅供教學使用，不得用於商業獲利。</p></li>
+<li><p><strong>標註出處。</strong> 任何重製或散布，都必須同時標註原書與本課程。</p></li>
 </ul>
 
 </section></section>

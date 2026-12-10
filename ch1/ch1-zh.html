@@ -10,7 +10,7 @@
   <meta name="generator" content="quarto-1.7.32">
 
   <meta name="author" content="劉昱佑">
-  <meta name="dcterms.date" content="2026-09-20">
+  <meta name="dcterms.date" content="2026-12-10">
   <title>資料分析</title>
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -116,7 +116,7 @@
     div.csl-indent {
       margin-left: 2em;
     }  </style>
-  <link rel="stylesheet" href="ch1-zh_files/libs/revealjs/dist/theme/quarto-816793a8a4a837d14f6ea458e2f1c5cb.css">
+  <link rel="stylesheet" href="ch1-zh_files/libs/revealjs/dist/theme/quarto-cb13a51b2e50ef5a425baa3fd915d261.css">
   <link href="ch1-zh_files/libs/revealjs/plugin/quarto-line-highlight/line-highlight.css" rel="stylesheet">
   <link href="ch1-zh_files/libs/revealjs/plugin/reveal-menu/menu.css" rel="stylesheet">
   <link href="ch1-zh_files/libs/revealjs/plugin/reveal-menu/quarto-menu.css" rel="stylesheet">
@@ -228,7 +228,7 @@
     </div>
 </div>
 
-  <p class="date">2026-09-20</p>
+  <p class="date">2026-12-10</p>
 </section>
 <section>
 <section id="歡迎來到-ggplot2" class="title-slide slide level1 center">
@@ -247,7 +247,7 @@
 <ul>
 <li><p><strong>把程式碼跑過。</strong> 光是讀一段繪圖指令，學到的東西非常有限。自己打一次、改一個引數、 看畫面哪裡變了，這一章大部分的內容就進去了。</p></li>
 <li><p><strong>把練習做完。</strong> 練習才是把「看得懂」變成「寫得出來」的地方，投影片只是前置作業。</p></li>
-<li><p><strong>早點問。</strong> 星期二帶著錯誤訊息來問，花你五分鐘；同一個錯誤訊息拖到繳交前一晚才問， 花掉的是那份作業。</p></li>
+<li><p><strong>早點問。</strong> 帶著錯誤訊息來課堂上問，花你五分鐘；同一個錯誤訊息拖到繳交前一晚才問， 花掉的是那份作業。</p></li>
 </ul>
 <p>這門課不預設你用過 R。第一章的任務是把軟體裝起來，並且知道後面的章節要帶你去哪裡。</p>
 </section>
@@ -285,7 +285,7 @@
 <span id="cb3-2"><a href=""></a>  <span class="fu">geom_point</span>(<span class="at">alpha =</span> <span class="fl">0.2</span>)</span></code><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch1-zh_files/figure-revealjs/unnamed-chunk-3-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
+<img data-src="ch1-zh_files/figure-revealjs/unnamed-chunk-2-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
 <section class="slide level2">
 
 <p>這段程式碼可以讀成三個答案。用哪一筆資料？<code>diamonds</code>。哪個變數對應哪個視覺屬性？ 重量放橫軸、價格放縱軸、切工等級用顏色。每一顆鑽石怎麼畫出來？畫成一個半透明的點。</p>
@@ -302,10 +302,11 @@
 <span id="cb4-5"><a href=""></a>raw <span class="sc">+</span> summarised</span></code><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch1-zh_files/figure-revealjs/unnamed-chunk-4-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
+<img data-src="ch1-zh_files/figure-revealjs/unnamed-chunk-3-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
 <section class="slide level2">
 
 <p>右邊那張圖，就是左邊那張圖再加一行程式碼。沒有任何東西重畫，也沒有任何一行重打。</p>
+<p><code>raw + summarised</code> 裡的 <code>+</code> 是另一種用法：兩張完成的圖相加，會並排放在一起，這是 <code>patchwork</code> 套件提供的功能（第 9 章）。</p>
 <p>整門課都用這種工作方式。先放一層呈現原始資料的圖層，再往上疊摘要、標註與文字，每加 一層就看一次畫面。這也正好是你思考分析問題時的順序。</p>
 </section>
 <section id="圖形文法帶來什麼" class="slide level2">
@@ -342,7 +343,7 @@
 <li><p><strong>尺度（scale）</strong> 負責資料值與視覺值之間的換算。尺度同時也會生出座標軸或圖例，讀者 才能反過來從圖上讀回原本的數字。</p></li>
 <li><p><strong>座標系統（coord）</strong> 決定結果怎麼放到平面上。絕大多數情況是笛卡兒座標，極座標與地圖 投影則留給真正需要的資料。</p></li>
 <li><p><strong>分面（facet）</strong> 把資料切成子集，並以共同的座標軸為每個子集畫同一張圖。</p></li>
-<li><p><strong>主題（theme）</strong> 管的是所有不承載資料的部分：字體、背景、格線、間距。好的排版救不了 一張爛圖，但壞的排版足以毀掉一張好圖 <span class="citation" data-cites="tufte1983visual">(<a href="#/參考文獻" role="doc-biblioref" onclick="">Tufte 1983</a>)</span>。</p></li>
+<li><p><strong>主題（theme）</strong> 管的是所有不承載資料的部分：字體、背景、格線、間距。好的排版救不了 一張爛圖，但壞的排版足以毀掉一張好圖。這方面的經典讀物是 <span class="citation" data-cites="tufte1983visual">Tufte (<a href="#/參考文獻" role="doc-biblioref" onclick="">1983</a>)</span>。</p></li>
 </ul>
 </section>
 <section id="文法不會替你做的事" class="slide level2">
@@ -389,16 +390,16 @@
 <h2>各章的路線圖</h2>
 <ul>
 <li><p><strong>第 2 章</strong> 讓你馬上開始畫。geoms、美學映射與分面，理論先擱著。</p></li>
-<li><p><strong>第 3 到 9 章</strong> 是日常工具箱。分布、類別、重疊的點、時間、地圖、標註，以及實務上會 遇到的各種圖。</p></li>
+<li><p><strong>第 3 到 9 章</strong> 是日常工具箱。個別與集體 geom、統計摘要、地圖、網路、標註，以及 多張圖的排版。</p></li>
 <li><p><strong>第 10 到 12 章</strong> 講尺度。座標軸與圖例從這裡開始不再由 <code>ggplot2</code> 決定，而是由你決定 它們要說什麼。</p></li>
 </ul>
 </section>
 <section class="slide level2">
 
 <ul>
-<li><p><strong>第 13 到 16 章</strong> 是文法本身。手工組出圖層、挑選 stat 與位置調整、更換座標系統，以及 把分面用好。</p></li>
+<li><p><strong>第 13 到 16 章</strong> 是文法本身。手工組出圖層、尺度與指引（guide）的理論、更換座標系統，以及 把分面用好。</p></li>
 <li><p><strong>第 17 章</strong> 是修飾。主題、字體、尺寸，以及把圖存成投影出來還看得清楚的解析度。</p></li>
-<li><p><strong>第 18 章</strong> 把圖當成程式可以生成的物件來處理。當你需要同一張圖的四十個分組版本時， 這一章就是關鍵。</p></li>
+<li><p>課本後面還有用程式產生圖、以及擴充 <code>ggplot2</code> 的章節。本課程只到第 17 章。</p></li>
 </ul>
 <p>這裡的章節編號與課本一致，所以「第 11 章」在兩邊指的是同一章。</p>
 </section></section>
@@ -433,11 +434,11 @@
 <p>下面這份較長的清單涵蓋本課程後續所有章節的範例。等你有一個小時再裝就好，其中 <code>sf</code> 與 <code>stars</code> 會花比較久，因為它們要跟系統函式庫一起編譯。</p>
 <div class="cell" data-layout-align="center">
 <div class="sourceCode cell-code" id="cb6"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb6-1"><a href=""></a><span class="fu">install.packages</span>(<span class="fu">c</span>(</span>
-<span id="cb6-2"><a href=""></a>  <span class="st">"colorBlindness"</span>, <span class="st">"directlabels"</span>, <span class="st">"dplyr"</span>, <span class="st">"ggforce"</span>, <span class="st">"gghighlight"</span>,</span>
+<span id="cb6-2"><a href=""></a>  <span class="st">"colorBlindness"</span>, <span class="st">"dichromat"</span>, <span class="st">"directlabels"</span>, <span class="st">"dplyr"</span>, <span class="st">"ggforce"</span>, <span class="st">"gghighlight"</span>,</span>
 <span id="cb6-3"><a href=""></a>  <span class="st">"ggnewscale"</span>, <span class="st">"ggplot2"</span>, <span class="st">"ggraph"</span>, <span class="st">"ggrepel"</span>, <span class="st">"ggtext"</span>, <span class="st">"ggthemes"</span>,</span>
 <span id="cb6-4"><a href=""></a>  <span class="st">"hexbin"</span>, <span class="st">"Hmisc"</span>, <span class="st">"mapproj"</span>, <span class="st">"maps"</span>, <span class="st">"munsell"</span>, <span class="st">"ozmaps"</span>, <span class="st">"paletteer"</span>,</span>
 <span id="cb6-5"><a href=""></a>  <span class="st">"patchwork"</span>, <span class="st">"rmapshaper"</span>, <span class="st">"scico"</span>, <span class="st">"seriation"</span>, <span class="st">"sf"</span>, <span class="st">"showtext"</span>,</span>
-<span id="cb6-6"><a href=""></a>  <span class="st">"stars"</span>, <span class="st">"tidygraph"</span>, <span class="st">"tidyr"</span>, <span class="st">"wesanderson"</span></span>
+<span id="cb6-6"><a href=""></a>  <span class="st">"stars"</span>, <span class="st">"tidygraph"</span>, <span class="st">"tidyr"</span>, <span class="st">"viridis"</span>, <span class="st">"wesanderson"</span></span>
 <span id="cb6-7"><a href=""></a>))</span></code><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></pre></div>
 </div>
 <p>安裝失敗很常見，也不是你的錯。讀錯誤訊息的最後一行，把它帶到課堂上，其餘的先裝起來。</p>
@@ -455,7 +456,7 @@
 <ol start="4" type="1">
 <li><p>執行 <code>ggplot(diamonds, aes(carat, price)) + geom_point()</code>。接著把 <code>+ geom_point()</code> 刪掉再跑一次。描述你看到什麼，並說明三個必要零件當中少了哪一個。</p></li>
 <li><p>故意弄壞它。把 <code>ggplot(diamonds, aes(carat, prices)) + geom_point()</code> 這個有錯字的版本 跑一次，抄下錯誤訊息，並用自己的話說明它在抱怨什麼。</p></li>
-<li><p>在 RStudio 建一份新的 Quarto 或 R Markdown 文件，把練習 4 的繪圖程式碼貼進一個程式碼 區塊，然後按 Knit，確認有產生出 HTML 檔。每一份作業都走這個流程。</p></li>
+<li><p>在 RStudio 建一份新的 R Markdown 文件，把練習 4 的繪圖程式碼貼進一個程式碼區塊， 用 Knit 按鈕輸出成 PDF，確認有產生出 PDF 檔。每一份作業都走這個流程。</p></li>
 </ol>
 </section></section>
 <section>
@@ -514,7 +515,7 @@
 <ul>
 <li><p><code>ggplot2</code> 給你的是可以組合的零件，不是一份讓你挑的圖表清單。</p></li>
 <li><p>每一張圖都在回答三個問題：用哪筆資料、哪個變數對應哪個視覺屬性、每筆觀測值怎麼畫。</p></li>
-<li><p>文法的詞彙是資料、映射、圖層、尺度、座標、分面與主題。這門課接下來一次填一格。</p></li>
+<li><p>文法的詞彙是資料、映射、geom、stat、尺度、座標、分面與主題。這門課接下來一次填一格。</p></li>
 <li><p>圖是一個 R 物件。一層一層疊起來、存下來、再往上加。</p></li>
 <li><p>文法能做出任何你指定的圖，但要指定哪一張圖，還是你自己的工作。</p></li>
 <li><p>這一週把 R 與 RStudio 裝好、讓作業要用的套件跑得起來，有錯誤訊息就帶到課堂上。</p></li>
@@ -523,9 +524,9 @@
 <section id="版權聲明" class="slide level2">
 <h2>版權聲明</h2>
 <ul>
-<li><p><strong>來源。</strong> 本投影片依循 <a href="https://ggplot2-book.org/introduction.html"><strong>ggplot2: Elegant Graphics for Data Analysis (3e)</strong></a> （作者 Hadley Wickham、Danielle Navarro、Thomas Lin Pedersen）的架構與教學順序。其中的 說明、範例與練習皆為本課程重新撰寫，若有錯誤由授課者負責，與原書無關。</p></li>
-<li><p><strong>版權。</strong> 原著之一切權利均由其作者與出版者保留。也鼓勵同學直接閱讀原書，該書於線上免費提供。</p></li>
-<li><p><strong>僅供非商業用途。</strong> 本教材供教學使用，不得用於商業獲利。</p></li>
+<li><p><strong>來源。</strong> 本投影片依循 <a href="https://ggplot2-book.org/introduction.html"><strong>ggplot2: Elegant Graphics for Data Analysis (3e)</strong></a> （作者 Hadley Wickham、Danielle Navarro、Thomas Lin Pedersen）的架構與教學順序。 說明文字為本課程撰寫，許多程式範例與部分練習則取自原書或據原書改寫。若有錯誤， 由授課者負責，與原書無關。</p></li>
+<li><p><strong>版權。</strong> 原著之一切權利均由其作者與出版者保留。也鼓勵同學直接閱讀原書，該書於線上 免費提供。</p></li>
+<li><p><strong>僅供非商業用途。</strong> 本教材僅供教學使用，不得用於商業獲利。</p></li>
 <li><p><strong>標註出處。</strong> 任何重製或散布，都必須同時標註原書與本課程。</p></li>
 </ul>
 </section>

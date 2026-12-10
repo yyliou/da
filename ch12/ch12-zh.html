@@ -10,7 +10,7 @@
   <meta name="generator" content="quarto-1.7.32">
 
   <meta name="author" content="劉昱佑">
-  <meta name="dcterms.date" content="2026-09-20">
+  <meta name="dcterms.date" content="2026-12-10">
   <title>資料分析</title>
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -96,7 +96,7 @@
     code span.vs { color: #20794d; } /* VerbatimString */
     code span.wa { color: #5e5e5e; font-style: italic; } /* Warning */
   </style>
-  <link rel="stylesheet" href="ch12-zh_files/libs/revealjs/dist/theme/quarto-816793a8a4a837d14f6ea458e2f1c5cb.css">
+  <link rel="stylesheet" href="ch12-zh_files/libs/revealjs/dist/theme/quarto-cb13a51b2e50ef5a425baa3fd915d261.css">
   <link href="ch12-zh_files/libs/revealjs/plugin/quarto-line-highlight/line-highlight.css" rel="stylesheet">
   <link href="ch12-zh_files/libs/revealjs/plugin/reveal-menu/menu.css" rel="stylesheet">
   <link href="ch12-zh_files/libs/revealjs/plugin/reveal-menu/quarto-menu.css" rel="stylesheet">
@@ -208,7 +208,7 @@
     </div>
 </div>
 
-  <p class="date">2026-09-20</p>
+  <p class="date">2026-12-10</p>
 </section>
 <section>
 <section id="其他美學" class="title-slide slide level1 center">
@@ -300,7 +300,7 @@
 </tr>
 </tbody>
 </table>
-<p><code>scale_size_area()</code> 值得記住。預設尺度只保證最小值拿到最小的標記，所以面積為零的點可以代表任何數字。如果你的變數是次數，零就應該看起來什麼都沒有，而 <code>scale_size_area()</code> 就是宣告這件事的方式。</p>
+<p><code>scale_size_area()</code> 值得記住。預設尺度只保證最小值拿到最小的標記，不管那個值是多少，所以面積並不和數字成比例。如果你的變數是次數，零就應該看起來什麼都沒有，而 <code>scale_size_area()</code> 就是宣告這件事的方式。</p>
 </section>
 <section id="半徑尺度" class="slide level2">
 <h2>半徑尺度</h2>
@@ -441,7 +441,7 @@
 <ol start="4" type="1">
 <li><p>對 <code>mpg</code> 那張圖套用 <code>scale_size_binned(n.breaks = 3)</code>，再換成 <code>n.breaks = 8</code>。哪一個版本會交給只有 三十秒的人，哪一個會交給要寫報告的人？</p></li>
 <li><p>把分組後的圖加上 <code>guide_bins(direction = "horizontal")</code>，再用 <code>theme(legend.position = "bottom")</code> 把圖例移到下方。說明什麼情況下這種排法比預設好。</p></li>
-<li><p>如果把 <code>scale_size()</code> 對應到一個因子，<code>ggplot2</code> 會發出警告。試一次，讀懂訊息，然後用自己的話說明這個尺度在反對什麼。</p></li>
+<li><p>把一個因子映射到 <code>size</code>，<code>ggplot2</code> 會發出警告。用 <code>size = factor(cyl)</code> 試一次，讀懂訊息，然後用自己的話說明這個尺度在反對什麼。</p></li>
 </ol>
 </section></section>
 <section>
@@ -452,7 +452,7 @@
 <section id="把類別對應到符號" class="slide level2">
 <h2>把類別對應到符號</h2>
 <p><code>shape</code> 把離散變數換成一組點符號。對於類別數很少的變數，它是不得已時才用的美學，而它在兩種情況下值得用。 一是顏色已經被別的變數佔走。二是這張圖必須印成黑白還能看。</p>
-<p>預設的尺度是 <code>scale_shape()</code>。當 <code>solid = TRUE</code> 時，它給三個實心符號與三個空心符號；當 <code>solid = FALSE</code> 時，六個都是空心的。</p>
+<p>預設的尺度是 <code>scale_shape()</code>。當 <code>solid = TRUE</code> 時，它給三個實心符號，以及三個用線條畫成的符號（加號、打叉的方框與星號）；當 <code>solid = FALSE</code> 時，那三個實心符號會換成空心的。</p>
 <p>六個是硬上限。要第七個類別時，<code>ggplot2</code> 會警告，並且不畫那些點，因為它已經沒有它信得過讀者能分辨的符號了。</p>
 </section>
 <section class="slide level2">
@@ -517,7 +517,7 @@
 <h2><code>linewidth</code> 不是 <code>size</code></h2>
 <p>在 3.4.0 版之前，<code>size</code> 這個美學身兼兩個無關的工作。它決定點畫得多大，也決定線畫得多粗。對只畫其中一種的 geom 來說沒問題，對兩種都畫的 geom 來說就是一團亂。</p>
 <p><code>linewidth</code> 解決了這件事。現在線由 <code>linewidth</code> 控制，點由 <code>size</code> 控制，兩者可以在同一層獨立設定。在我們用的這個版本裡， 把 <code>size</code> 傳給線類 geom 仍然有作用，但它已經被標記為棄用並且會發出警告，所以新寫的程式碼請用 <code>linewidth</code>。</p>
-<p><code>geom_pointrange()</code> 是最清楚的例子，因為單一一層裡同時畫了一個點和一條貫穿它的線段。</p>
+<p><code>geom_pointrange()</code> 是最清楚的例子，因為單一一層裡同時畫了一個點和一條貫穿它的線段。（下面用到的 <code>median_hilow</code> 需要先安裝 <code>Hmisc</code> 套件。）</p>
 </section>
 <section class="slide level2">
 
@@ -534,7 +534,7 @@
 <section class="slide level2">
 
 <p>中間那張改的是 <code>size</code>，只有點變大。右邊那張改的是 <code>linewidth</code>，只有線段變粗。</p>
-<p>在 3.4.0 之前，這兩句話都沒辦法單獨說出口。這就是把美學拆開的全部理由。如果你以後讀到舊程式碼，看不懂為什麼一個 <code>size</code> 參數會把圖弄壞，記得這件事。</p>
+<p>在 3.4.0 之前，兩者由同一個數字決定，只能靠 <code>fatten</code> 這個倍數把它們拆開。這就是把美學拆開的全部理由。如果你以後讀到舊程式碼，看不懂為什麼一個 <code>size</code> 參數會把圖弄壞，記得這件事。</p>
 </section>
 <section class="slide level2">
 
@@ -550,7 +550,7 @@
 <section class="slide level2">
 
 <p>這張圖要用懷疑的眼光讀。粗細本來就不是編碼變數的好方法，而這裡編碼的是月份，它其實是類別而不是數值。</p>
-<p>圖確實有看到東西。比較晚的月份位置比較高，線也比較粗，所以夏天逐漸變熱是看得出來的。但用顏色或分面會呈現得更好， 而 <code>scale_linewidth()</code> 誠實的用法，通常是把某一條序列從一堆背景線中凸顯出來，而不是拿來編碼變數。</p>
+<p>圖確實有看到東西。七月與八月那兩條粗線位置最高，九月又降了下來，所以夏天的高峰是看得出來的。但用顏色或分面會呈現得更好， 而 <code>scale_linewidth()</code> 誠實的用法，通常是把某一條序列從一堆背景線中凸顯出來，而不是拿來編碼變數。</p>
 <p><code>scale_linewidth_binned()</code> 也存在，參數與其他分組尺度相同。</p>
 </section></section>
 <section>
@@ -574,7 +574,7 @@
 <img data-src="ch12-zh_files/figure-revealjs/linetype-default-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
 <section class="slide level2">
 
-<p>五條序列已經太多了。點線與點劃線在交會處很難分開，而任何用長虛線畫的序列，只要線一陡就會消失， 因為陡的線在同樣的螢幕長度裡虛線段數比較少。</p>
+<p>五條序列已經太多了。點線與點劃線在交會處很難分開，而在陡峭、鋸齒狀的路段上， 每一種虛線樣式都會碎掉，根本認不出是哪一條序列。</p>
 <p>兩到三個類別才是舒服的上限。超過之後，能用顏色就用顏色，不能用顏色就用分面。</p>
 </section>
 <section class="slide level2">
@@ -595,7 +595,7 @@
 <h2>自己寫樣式</h2>
 <p>線型可以寫成最多八個十六進位數字的字串。這些數字從左邊開始兩個兩個讀。第一個是畫出來的線段長度，第二個是後面那段空白的長度， 第三個又是下一段線段，以此類推。</p>
 <p>所以 <code>"55"</code> 是畫 5、空 5，也就是普通的虛線。<code>"1115"</code> 是短線、短空、短線，然後一段長空。數字從 1 到 F， 所以同一個樣式裡可以混合很短和很長的片段。</p>
-<p>你已經熟悉的那些名稱，其實就是這些字串的縮寫。<code>"blank"</code>、<code>"solid"</code>、<code>"dashed"</code>、<code>"dotted"</code>、<code>"dotdash"</code>、 <code>"longdash"</code> 與 <code>"twodash"</code> 在任何可以放十六進位字串的地方都能用。</p>
+<p>有名稱的線型代表的就是這類字串，所以 <code>"dashed"</code>、<code>"longdash"</code> 這些名稱可以放在任何能放十六進位字串的地方， <code>"blank"</code> 則是完全不畫線。</p>
 </section>
 <section class="slide level2">
 
@@ -760,7 +760,7 @@
 <ol type="1">
 <li><p>把休倫湖那張圖改成用 <code>linetype</code> 對應 <code>"above"</code> 與 <code>"below"</code>，再用 <code>scale_linetype_manual()</code> 解碼。 兩個版本裡，哪一個比較容易判斷兩條序列之間的差距，為什麼？</p></li>
 <li><p>在手動顏色尺度裡加上 <code>labels = c("above" = "five feet up", "below" = "five feet down")</code>。 這張圖得到了什麼？如果你還想把兩個鍵的順序對調，會用哪一個參數？</p></li>
-<li><p>給 <code>scale_colour_manual()</code> 一個只含 <code>"above"</code> 的 <code>values</code> 向量。讀懂錯誤訊息，說明具名向量替你擋掉了什麼。</p></li>
+<li><p>給 <code>scale_colour_manual()</code> 一個只寫了 <code>"above"</code> 的具名 <code>values</code> 向量。<code>"below"</code> 變成什麼樣子？再給它一個只有一個顏色、沒有名稱的向量，讀懂錯誤訊息。</p></li>
 </ol>
 </section>
 <section class="slide level2">
@@ -782,13 +782,13 @@
 <li><p>恆等尺度把值原封不動傳過去。當欄位本身就是合法的美學值時它是對的，而只要圖例會有幫助，它就是錯的。</p></li>
 </ul>
 </section>
-<section id="致謝" class="slide level2">
-<h2>致謝</h2>
+<section id="版權聲明" class="slide level2">
+<h2>版權聲明</h2>
 <ul>
-<li><p><strong>出處。</strong> 這份投影片依循 <a href="https://ggplot2-book.org/scales-other.html"><strong>ggplot2: Elegant Graphics for Data Analysis (3e)</strong></a> 的架構與教學順序，作者為 Hadley Wickham、Danielle Navarro 與 Thomas Lin Pedersen。 其中的說明、範例與練習均為本課程重新撰寫，若有錯誤，責任在我而不在原書。</p></li>
-<li><p><strong>版權。</strong> 原著之一切權利由其作者與出版者保留。也鼓勵同學直接閱讀原書，該書於網路上免費公開。</p></li>
-<li><p><strong>僅限非商業使用。</strong> 這些教材僅供教學之用，不得用於商業獲利。</p></li>
-<li><p><strong>姓名標示。</strong> 任何重製或散布都必須同時標明原書與本課程。</p></li>
+<li><p><strong>來源。</strong> 本投影片依循 <a href="https://ggplot2-book.org/scales-other.html"><strong>ggplot2: Elegant Graphics for Data Analysis (3e)</strong></a> （作者 Hadley Wickham、Danielle Navarro、Thomas Lin Pedersen）的架構與教學順序。 說明文字為本課程撰寫，許多程式範例與部分練習則取自原書或據原書改寫。若有錯誤， 由授課者負責，與原書無關。</p></li>
+<li><p><strong>版權。</strong> 原著之一切權利均由其作者與出版者保留。也鼓勵同學直接閱讀原書，該書於線上 免費提供。</p></li>
+<li><p><strong>僅供非商業用途。</strong> 本教材僅供教學使用，不得用於商業獲利。</p></li>
+<li><p><strong>標註出處。</strong> 任何重製或散布，都必須同時標註原書與本課程。</p></li>
 </ul>
 
 </section></section>

@@ -10,7 +10,7 @@
   <meta name="generator" content="quarto-1.7.32">
 
   <meta name="author" content="劉昱佑">
-  <meta name="dcterms.date" content="2026-09-20">
+  <meta name="dcterms.date" content="2026-12-10">
   <title>資料分析</title>
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -96,7 +96,7 @@
     code span.vs { color: #20794d; } /* VerbatimString */
     code span.wa { color: #5e5e5e; font-style: italic; } /* Warning */
   </style>
-  <link rel="stylesheet" href="ch2-zh_files/libs/revealjs/dist/theme/quarto-816793a8a4a837d14f6ea458e2f1c5cb.css">
+  <link rel="stylesheet" href="ch2-zh_files/libs/revealjs/dist/theme/quarto-cb13a51b2e50ef5a425baa3fd915d261.css">
   <link href="ch2-zh_files/libs/revealjs/plugin/quarto-line-highlight/line-highlight.css" rel="stylesheet">
   <link href="ch2-zh_files/libs/revealjs/plugin/reveal-menu/menu.css" rel="stylesheet">
   <link href="ch2-zh_files/libs/revealjs/plugin/reveal-menu/quarto-menu.css" rel="stylesheet">
@@ -208,7 +208,7 @@
     </div>
 </div>
 
-  <p class="date">2026-09-20</p>
+  <p class="date">2026-12-10</p>
 </section>
 <section>
 <section id="簡介" class="title-slide slide level1 center">
@@ -314,7 +314,7 @@
 </tr>
 </tbody>
 </table>
-<p>有兩件事值得先講清楚。燃油經濟性是「固定油量能跑多遠」，所以<strong>數字愈大愈省油</strong>。另外，這 38 款車之所以入選，正是因為它們整整十年都還在賣，因此這是一份經過篩選的樣本，不是隨機抽樣。</p>
+<p>有兩件事值得先知道。燃油經濟性是「固定油量能跑多遠」，所以<strong>數字愈大愈省油</strong>。另外，這 38 款車之所以入選，正是因為它們整整十年都還在賣，因此這是一份經過篩選的樣本，不是隨機抽樣。</p>
 </section>
 <section class="slide level2">
 
@@ -331,9 +331,14 @@
 <section id="練習" class="slide level2">
 <h2>練習</h2>
 <ol type="1">
-<li><p>用一行程式印出 <code>mpg</code> 的列數與行數，再用另一行印出每一欄的型態。另外再舉出三個函數，是你拿到一筆陌生資料時會先用的。</p></li>
+<li><p>用一行程式印出 <code>mpg</code> 的列數與行數，再用另一行印出每一欄的型態（可以從 <code>dim()</code> 與 <code>str()</code> 開始）。另外再舉出三個函數，是你拿到一筆陌生資料時會先用的。</p></li>
 <li><p><code>class</code> 與 <code>drv</code> 都是類別變數。用 <code>table()</code> 做交叉列表。哪些組合完全沒有出現？這讓你意外嗎？</p></li>
-<li><p>一加侖等於 3.785 公升，一英里等於 1.609 公里。請新增一欄 <code>hwy_l100km</code>，表示高速公路上每 100 公里的耗油量。<code>hwy</code> 最大的車，是不是也一定是 <code>hwy_l100km</code> 最小的車？說明為什麼必然如此。</p></li>
+<li><p>一加侖等於 3.785 公升，一英里等於 1.609 公里。請新增一欄 <code>hwy_l100km</code>，表示高速公路上每 100 公里的耗油量（寫成 <code>mpg$hwy_l100km &lt;- ...</code> 就會新增一欄）。<code>hwy</code> 最大的車，是不是也一定是 <code>hwy_l100km</code> 最小的車？說明為什麼必然如此。</p></li>
+</ol>
+</section>
+<section class="slide level2">
+
+<ol start="4" type="1">
 <li><p><code>trans</code> 有幾個相異的值？把它併成 <code>"auto"</code> 與 <code>"manual"</code> 兩類，並算出各有幾輛車。（用 <code>substr()</code> 或 <code>grepl()</code> 都可以。）</p></li>
 <li><p>查出 <code>ggplot2</code> 還內建了哪些資料，挑一筆你之後可能會用到的。</p></li>
 </ol>
@@ -361,7 +366,7 @@
 <span id="cb3-2"><a href=""></a>  <span class="fu">geom_point</span>()</span></code><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch2-zh_files/figure-revealjs/unnamed-chunk-3-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
+<img data-src="ch2-zh_files/figure-revealjs/unnamed-chunk-2-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
 <section class="slide level2">
 
 <p>把這個呼叫對回三個零件：</p>
@@ -380,12 +385,12 @@
 <span id="cb4-2"><a href=""></a>  <span class="fu">geom_point</span>()</span></code><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch2-zh_files/figure-revealjs/unnamed-chunk-4-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"><p>之後都用這種簡寫。另外注意每個指令各占一行。你自己寫的時候也請這樣寫：圖層垂直排開的時候，整張圖的規格一眼就掃得完。</p>
+<img data-src="ch2-zh_files/figure-revealjs/unnamed-chunk-3-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"><p>之後都用這種簡寫。另外注意每個指令各占一行。你自己寫的時候也請這樣寫：圖層垂直排開的時候，整張圖的規格一眼就掃得完。</p>
 </section>
 <section class="slide level2">
 
 <p><strong>這張圖說了什麼</strong></p>
-<p>關係很強，而且是負的。引擎愈大愈耗油，排氣量差兩公升大約就差十英里每加侖。</p>
+<p>關係很強，而且是負的。引擎愈大愈耗油，排氣量差兩公升大約就差七英里每加侖。</p>
 <p>有意思的是不聽話的那一群。四公升以上有一小撮車明顯高於點雲，油耗表現比它們的引擎大小該有的好上許多。先把這件事記著，下一節就會把它們揪出來。</p>
 </section>
 <section id="練習-1" class="slide level2">
@@ -426,7 +431,7 @@
 <li><p><code>aes(displ, hwy, shape = drv)</code></p></li>
 <li><p><code>aes(displ, hwy, size = cyl)</code></p></li>
 </ul>
-<p>把資料值翻譯成視覺值的，是<strong>尺度</strong>（scale），每個美學屬性各有一個。尺度同時也產生<strong>指引</strong>（guide）——也就是座標軸或圖例——讓讀者可以把翻譯反向做回去。現在先用預設值就好，第 11 章再談怎麼接手。</p>
+<p>把資料值翻譯成視覺值的，是<strong>尺度</strong>（scale），每個美學屬性各有一個。尺度同時也產生<strong>指引</strong>（guide）——也就是座標軸或圖例——讓讀者可以把翻譯反向做回去。現在先用預設值就好，第 10 到 12 章再談怎麼接手。</p>
 </section>
 <section class="slide level2">
 
@@ -437,7 +442,7 @@
 <span id="cb5-2"><a href=""></a>  <span class="fu">geom_point</span>()</span></code><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch2-zh_files/figure-revealjs/unnamed-chunk-5-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
+<img data-src="ch2-zh_files/figure-revealjs/unnamed-chunk-4-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
 <section class="slide level2">
 
 <p>圖例把問題回答了：那些是雙座跑車，大引擎裝在很輕的車身上。它們省下來的油是<strong>車重</strong>的效果，不是引擎的效果。這正是單一散佈圖藏得住、而一個顏色就掀得開的混淆。</p>
@@ -454,10 +459,11 @@
 <span id="cb6-4"><a href=""></a>mapped <span class="sc">+</span> set_directly</span></code><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch2-zh_files/figure-revealjs/unnamed-chunk-6-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
+<img data-src="ch2-zh_files/figure-revealjs/unnamed-chunk-5-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
 <section class="slide level2">
 
 <p>左邊的 <code>"blue"</code> 被當成資料：一個只有單一值的變數，尺度把它對到調色盤的第一個顏色，順便附送一個沒人想要的圖例。右邊的 <code>"blue"</code> 被當成指令，點就真的是藍色。</p>
+<p><code>mapped</code> 與 <code>set_directly</code> 之間的 <code>+</code> 不是在加圖層。兩張完成的圖之間的 <code>+</code> 與 <code>|</code>，是把它們並排放在一起，兩者都來自 <code>patchwork</code> 套件（第 9 章）。</p>
 <p>規則很短：<strong><code>aes()</code> 裡面放變數名稱，<code>aes()</code> 外面放值。</strong> 第 13 章會再回來談這件事，而 <code>vignette("ggplot2-specs")</code> 列出了顏色、形狀與線型可以填哪些值。</p>
 </section>
 <section class="slide level2">
@@ -499,7 +505,7 @@
 <span id="cb7-3"><a href=""></a>  <span class="fu">facet_wrap</span>(<span class="sc">~</span>class)</span></code><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch2-zh_files/figure-revealjs/unnamed-chunk-7-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
+<img data-src="ch2-zh_files/figure-revealjs/unnamed-chunk-6-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
 <section class="slide level2">
 
 <p><strong>該用分面還是顏色？</strong></p>
@@ -546,12 +552,12 @@
 <span id="cb8-3"><a href=""></a>  <span class="fu">geom_smooth</span>()</span></code><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch2-zh_files/figure-revealjs/unnamed-chunk-8-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"><p>灰色帶是逐點的信賴區間。如果它造成的干擾大於提供的資訊，用 <code>geom_smooth(se = FALSE)</code> 關掉。</p>
+<img data-src="ch2-zh_files/figure-revealjs/unnamed-chunk-7-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"><p>灰色帶是逐點的信賴區間。如果它造成的干擾大於提供的資訊，用 <code>geom_smooth(se = FALSE)</code> 關掉。</p>
 </section>
 <section class="slide level2">
 
 <p><strong>局部迴歸（<code>loess</code>）</strong></p>
-<p>小樣本時的預設方法。它在一個個重疊的視窗裡配適許多條小迴歸，<code>span</code> 決定每個視窗多寬：接近 0 時曲線會去追每一個點，接近 1 時幾乎是一條直線。</p>
+<p>小樣本時的預設方法。它在一個個重疊的視窗裡配適許多條小迴歸，<code>span</code> 決定每個視窗多寬：接近 0 時曲線會去追每一個點，數值愈大曲線愈平滑，預設值是 0.75。</p>
 <div class="cell" data-layout-align="center">
 <div class="sourceCode cell-code" id="cb9"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb9-1"><a href=""></a>wiggly <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(mpg, <span class="fu">aes</span>(displ, hwy)) <span class="sc">+</span> <span class="fu">geom_point</span>() <span class="sc">+</span> <span class="fu">geom_smooth</span>(<span class="at">span =</span> <span class="fl">0.2</span>)</span>
 <span id="cb9-2"><a href=""></a>smooth <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(mpg, <span class="fu">aes</span>(displ, hwy)) <span class="sc">+</span> <span class="fu">geom_point</span>() <span class="sc">+</span> <span class="fu">geom_smooth</span>(<span class="at">span =</span> <span class="dv">1</span>)</span>
@@ -559,11 +565,11 @@
 <span id="cb9-4"><a href=""></a>wiggly <span class="sc">+</span> smooth</span></code><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch2-zh_files/figure-revealjs/unnamed-chunk-9-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
+<img data-src="ch2-zh_files/figure-revealjs/unnamed-chunk-8-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
 <section class="slide level2">
 
-<p>兩個極端都不誠實。<code>span = 0.2</code> 把抽樣雜訊變成了特徵；<code>span = 1</code> 則把小排氣量那一段真實的彎曲給壓平了。多試幾個再決定要相信哪一條。</p>
-<p><code>loess</code> 的記憶體用量是 <span class="math inline">\(O(n^2)\)</span>，所以 <span class="math inline">\(n\)</span> 超過 <span class="math inline">\(1{,}000\)</span> 時 <code>geom_smooth()</code> 會自動換方法。</p>
+<p><code>span = 0.2</code> 把抽樣雜訊變成了特徵。<code>span = 1</code> 跟預設值幾乎一樣，因為這筆資料的彎曲是真的，再怎麼平滑都還在。多試幾個再決定要相信哪一條。</p>
+<p><code>loess</code> 需要的記憶體隨資料點數的平方成長，所以資料超過 1,000 點時 <code>geom_smooth()</code> 會自動換方法。</p>
 </section>
 <section class="slide level2">
 
@@ -576,7 +582,7 @@
 <span id="cb10-4"><a href=""></a>  <span class="fu">geom_smooth</span>(<span class="at">method =</span> <span class="st">"gam"</span>, <span class="at">formula =</span> y <span class="sc">~</span> <span class="fu">s</span>(x))</span></code><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch2-zh_files/figure-revealjs/unnamed-chunk-10-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
+<img data-src="ch2-zh_files/figure-revealjs/unnamed-chunk-9-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
 <section class="slide level2">
 
 <p><strong>線性模型（<code>lm</code>）</strong></p>
@@ -587,7 +593,7 @@
 <span id="cb11-3"><a href=""></a>  <span class="fu">geom_smooth</span>(<span class="at">method =</span> <span class="st">"lm"</span>)</span></code><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch2-zh_files/figure-revealjs/unnamed-chunk-11-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"><p>把它和前面的 loess 曲線比一比。直線在範圍的兩端都低估了燃油經濟性，這暗示排氣量進入模型的方式不是線性的。</p>
+<img data-src="ch2-zh_files/figure-revealjs/unnamed-chunk-10-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"><p>把它和前面的 loess 曲線比一比。直線在範圍的兩端都低估了燃油經濟性，這暗示排氣量進入模型的方式不是線性的。</p>
 </section>
 <section id="盒鬚圖與抖動點" class="slide level2">
 <h2>盒鬚圖與抖動點</h2>
@@ -597,7 +603,7 @@
 <span id="cb12-2"><a href=""></a>  <span class="fu">geom_point</span>()</span></code><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch2-zh_files/figure-revealjs/unnamed-chunk-12-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
+<img data-src="ch2-zh_files/figure-revealjs/unnamed-chunk-11-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
 <section class="slide level2">
 
 <p>兩個變數的相異值都很少，所以 234 輛車落在幾十個位置上，其餘的全被壓在底下。有三個 geom 用不同的方式處理這件事：</p>
@@ -617,7 +623,7 @@
 <span id="cb13-5"><a href=""></a>  by_drv <span class="sc">+</span> <span class="fu">geom_violin</span>()</span></code><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch2-zh_files/figure-revealjs/unnamed-chunk-13-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
+<img data-src="ch2-zh_files/figure-revealjs/unnamed-chunk-12-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
 <section class="slide level2">
 
 <p>每一種都有失效的時候。抖動點很誠實，但樣本一大就糊成一團。盒鬚圖很精簡，但它會很樂意替一個雙峰分布報出一組漂亮的五數摘要。小提琴圖呈現的資訊最多，代價是那個密度估計的平滑程度是你挑的，不是量出來的。</p>
@@ -635,7 +641,7 @@
 <span id="cb14-4"><a href=""></a>default_hist <span class="sc">+</span> default_poly</span></code><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch2-zh_files/figure-revealjs/unnamed-chunk-14-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
+<img data-src="ch2-zh_files/figure-revealjs/unnamed-chunk-13-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
 <section class="slide level2">
 
 <p><strong>組距是一個選擇，不是一個細節</strong></p>
@@ -647,16 +653,16 @@
 <span id="cb15-4"><a href=""></a>fine <span class="sc">+</span> coarse</span></code><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch2-zh_files/figure-revealjs/unnamed-chunk-15-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
+<img data-src="ch2-zh_files/figure-revealjs/unnamed-chunk-14-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
 <section class="slide level2">
 
-<p>組距為 1 時資料看起來很尖，因為高速公路油耗是以整數記錄的，某些數值就是比較常出現。組距為 5 時，40 mpg 附近的第二個峰被隔壁的箱子吸收掉了。真相在兩者之間，而你只能靠試才找得到。</p>
-<p><code>geom_density()</code> 提供一個平滑的替代做法，但它假設底層變數是連續、無界且平滑的。燃油經濟性下界是零，所以密度圖會把機率放到根本不存在車的地方去。</p>
+<p>組距為 1 時資料看起來很尖，因為高速公路油耗是以整數記錄的，某些數值就是比較常出現（17 mpg 有 31 輛，18 mpg 只有 10 輛）。組距為 5 時，尖刺不見了，只剩下 15 與 25 mpg 附近兩個寬寬的峰。真相在兩者之間，而你只能靠試才找得到。</p>
+<p><code>geom_density()</code> 提供一個平滑的替代做法，但它假設底層變數是連續、無界且平滑的。高速公路油耗是以整數記錄的，平滑曲線會把剛才看到的尖刺抹掉。在有硬性界限的地方（例如計數不可能小於零），它還會把機率分到不可能出現的數值上。</p>
 </section>
 <section class="slide level2">
 
 <p><strong>比較子群體</strong></p>
-<p>次數多邊形把分組變數映射到 <code>colour</code>；直方圖則映射到 <code>fill</code> 再加上分面。</p>
+<p>次數多邊形把分組變數映射到 <code>colour</code>；直方圖則映射到 <code>fill</code> 再加上分面。這裡改用引擎排氣量 <code>displ</code> 當例子。</p>
 <div class="cell" data-layout-align="center">
 <div class="sourceCode cell-code" id="cb16"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb16-1"><a href=""></a>overlaid <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(mpg, <span class="fu">aes</span>(displ, <span class="at">colour =</span> drv)) <span class="sc">+</span></span>
 <span id="cb16-2"><a href=""></a>  <span class="fu">geom_freqpoly</span>(<span class="at">binwidth =</span> <span class="fl">0.5</span>)</span>
@@ -667,7 +673,7 @@
 <span id="cb16-7"><a href=""></a>overlaid <span class="sc">+</span> faceted</span></code><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch2-zh_files/figure-revealjs/unnamed-chunk-16-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"><p>疊在一起的折線容易互相比較，但各自的形狀不好讀；分面圖剛好相反。</p>
+<img data-src="ch2-zh_files/figure-revealjs/unnamed-chunk-15-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"><p>疊在一起的折線容易互相比較，但各自的形狀不好讀；分面圖剛好相反。</p>
 </section>
 <section id="長條圖" class="slide level2">
 <h2>長條圖</h2>
@@ -677,7 +683,7 @@
 <span id="cb17-2"><a href=""></a>  <span class="fu">geom_bar</span>()</span></code><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch2-zh_files/figure-revealjs/unnamed-chunk-17-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
+<img data-src="ch2-zh_files/figure-revealjs/unnamed-chunk-16-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
 <section class="slide level2">
 
 <p>標籤擠在一起了。最快的修法是把類別變數放到 <code>y</code> 軸，順便替長的名稱騰出空間：</p>
@@ -686,7 +692,7 @@
 <span id="cb18-2"><a href=""></a>  <span class="fu">geom_bar</span>()</span></code><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch2-zh_files/figure-revealjs/unnamed-chunk-18-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"><p>另一條路是透過主題把文字轉向，第 17 章會講。</p>
+<img data-src="ch2-zh_files/figure-revealjs/unnamed-chunk-17-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"><p>另一條路是透過主題把文字轉向，第 17 章會講。</p>
 </section>
 <section class="slide level2">
 
@@ -718,7 +724,7 @@
 <span id="cb21-4"><a href=""></a>bars <span class="sc">+</span> dots</span></code><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch2-zh_files/figure-revealjs/unnamed-chunk-20-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
+<img data-src="ch2-zh_files/figure-revealjs/unnamed-chunk-19-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
 <section id="時間序列折線圖與路徑圖" class="slide level2">
 <h2>時間序列：折線圖與路徑圖</h2>
 <p><code>geom_line()</code> 由左到右把觀測值連起來，<code>geom_path()</code> 則照資料列出現的順序連。所以折線圖就是「先照 <code>x</code> 排序過的路徑圖」。</p>
@@ -734,7 +740,7 @@
 <span id="cb22-4"><a href=""></a>rate <span class="sc">+</span> duration</span></code><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch2-zh_files/figure-revealjs/unnamed-chunk-21-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"><p>兩條序列在大部分期間同進同退，卻在最後一個高峰分道揚鑣：失業人口占總人口的比例低於先前幾次衰退，但失業的人卻待在失業狀態裡久得多。</p>
+<img data-src="ch2-zh_files/figure-revealjs/unnamed-chunk-20-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"><p>兩條序列在大部分期間同進同退，卻在最後一個高峰分道揚鑣。失業人口占總人口的比例和 1980 年代初期差不多，但失業期間的中位數大約長了一倍。</p>
 </section>
 <section class="slide level2">
 
@@ -751,7 +757,7 @@
 <span id="cb23-8"><a href=""></a>plain <span class="sc">+</span> timed</span></code><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch2-zh_files/figure-revealjs/unnamed-chunk-22-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
+<img data-src="ch2-zh_files/figure-revealjs/unnamed-chunk-21-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
 <section class="slide level2">
 
 <p>第一張圖是一團亂線：路徑自己交叉太多次，你看不出時間往哪個方向流。把點依 <code>date</code> 著色就解決了，而且色條同時充當一份對照表。</p>
@@ -797,7 +803,7 @@
 <span id="cb24-10"><a href=""></a>raw <span class="sc">+</span> labelled <span class="sc">+</span> bare</span></code><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch2-zh_files/figure-revealjs/unnamed-chunk-23-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
+<img data-src="ch2-zh_files/figure-revealjs/unnamed-chunk-22-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
 <section class="slide level2">
 
 <p>這段程式碼有兩件事值得注意。<code>alpha = 1 / 3</code> 讓每個點只有三分之一不透明，重疊的觀測值就會變成比較深的斑點——這正是這組變數重疊過度的解法。</p>
@@ -820,11 +826,11 @@
 <span id="cb25-11"><a href=""></a>full <span class="sc">+</span> both_limits <span class="sc">+</span> upper_only</span></code><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch2-zh_files/figure-revealjs/unnamed-chunk-24-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
+<img data-src="ch2-zh_files/figure-revealjs/unnamed-chunk-23-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
 <section class="slide level2">
 
 <p><strong>一個該讀的警告</strong></p>
-<p>設定範圍不是縮放。它把範圍外的每一筆觀測值轉成 <code>NA</code> 再丟掉，這就是為什麼 <code>ggplot2</code> 會印訊息告訴你少了幾列。<code>na.rm = TRUE</code> 只是把訊息關掉，資料並沒有留下來。</p>
+<p>設定範圍不是縮放。它把範圍外的每一筆觀測值轉成 <code>NA</code> 再丟掉，這就是為什麼 <code>ggplot2</code> 會印出警告告訴你少了幾列。<code>na.rm = TRUE</code> 只是把警告關掉，資料並沒有留下來。</p>
 <p>只要圖層有計算，這個差別就很要緊。在 <code>ylim()</code> 之後配適的盒鬚圖或平滑曲線，是用倖存的子集算出來的，所以你讀到的中位數是「剛好落在視窗內那些車」的中位數。想要只縮放、不丟資料，請改用 <code>coord_cartesian()</code>，第 15 章會解釋兩者為什麼不同。</p>
 </section>
 <section id="練習-5" class="slide level2">
@@ -852,16 +858,16 @@
 <section class="slide level2">
 
 <p><strong>列印</strong></p>
-<p>在主控台裡列印是自動的。在迴圈、函數或 <code>if</code> 區塊裡面就不是了，而這通常就是「腳本跑完卻一張圖也沒有」的原因。</p>
+<p>在主控台裡列印是自動的。在迴圈或函數裡面就不是了，用 <code>source()</code> 執行整個腳本時也不是。這通常就是「腳本跑完卻一張圖也沒有」的原因。</p>
 <div class="cell" data-layout-align="center">
 <div class="sourceCode cell-code" id="cb27"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb27-1"><a href=""></a><span class="fu">print</span>(p)</span></code><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch2-zh_files/figure-revealjs/unnamed-chunk-26-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
+<img data-src="ch2-zh_files/figure-revealjs/unnamed-chunk-25-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
 <section class="slide level2">
 
 <p><strong>存檔</strong></p>
-<p><code>ggsave()</code> 把最後一張圖（或指定的某一張）寫成檔案。格式由副檔名決定，解析度由你指定的尺寸決定。</p>
+<p><code>ggsave()</code> 把最後一張圖（或指定的某一張）寫成檔案。格式由副檔名決定；<code>width</code> 與 <code>height</code> 決定尺寸，<code>dpi</code> 決定 PNG 的解析度。</p>
 <div class="cell" data-layout-align="center">
 <div class="sourceCode cell-code" id="cb28"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb28-1"><a href=""></a><span class="fu">ggsave</span>(<span class="st">"fuel-economy.png"</span>, p, <span class="at">width =</span> <span class="dv">5</span>, <span class="at">height =</span> <span class="dv">5</span>)</span></code><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></pre></div>
 </div>
@@ -899,7 +905,7 @@ stat_identity: na.rm = FALSE
 position_identity </code></pre>
 </div>
 </div>
-<p>第 18 章會走得更遠，把圖物件當成程式可以建構與修改的對象。</p>
+<p>課本第 18 章（不在本課程範圍內）會走得更遠，把圖物件當成程式可以建構與修改的對象。</p>
 </section>
 <section id="重點回顧" class="slide level2">
 <h2>重點回顧</h2>
@@ -915,10 +921,10 @@ position_identity </code></pre>
 <section id="版權聲明" class="slide level2">
 <h2>版權聲明</h2>
 <ul>
-<li><p><strong>來源。</strong> 這份投影片依循 <a href="https://ggplot2-book.org/getting-started.html"><strong>ggplot2: Elegant Graphics for Data Analysis (3e)</strong></a>（Hadley Wickham、Danielle Navarro、Thomas Lin Pedersen 著）的架構與教學順序。其中的說明、範例與練習題皆為本課程重新撰寫，若有錯誤是我的責任，與原書無關。</p></li>
-<li><p><strong>著作權。</strong> 原書的一切權利由原作者與出版者保留。鼓勵同學直接閱讀原書，該書在網路上免費公開。</p></li>
-<li><p><strong>僅限非商業用途。</strong> 本教材僅供教學使用，不得用於營利。</p></li>
-<li><p><strong>出處標示。</strong> 任何重製或散布，都必須同時標明原書與本課程。</p></li>
+<li><p><strong>來源。</strong> 本投影片依循 <a href="https://ggplot2-book.org/getting-started.html"><strong>ggplot2: Elegant Graphics for Data Analysis (3e)</strong></a> （作者 Hadley Wickham、Danielle Navarro、Thomas Lin Pedersen）的架構與教學順序。 說明文字為本課程撰寫，許多程式範例與部分練習則取自原書或據原書改寫。若有錯誤， 由授課者負責，與原書無關。</p></li>
+<li><p><strong>版權。</strong> 原著之一切權利均由其作者與出版者保留。也鼓勵同學直接閱讀原書，該書於線上 免費提供。</p></li>
+<li><p><strong>僅供非商業用途。</strong> 本教材僅供教學使用，不得用於商業獲利。</p></li>
+<li><p><strong>標註出處。</strong> 任何重製或散布，都必須同時標註原書與本課程。</p></li>
 </ul>
 
 </section></section>

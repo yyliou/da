@@ -10,7 +10,7 @@
   <meta name="generator" content="quarto-1.7.32">
 
   <meta name="author" content="Yu-You Liou">
-  <meta name="dcterms.date" content="2026-09-20">
+  <meta name="dcterms.date" content="2026-12-10">
   <title>Data Analysis</title>
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -96,7 +96,7 @@
     code span.vs { color: #20794d; } /* VerbatimString */
     code span.wa { color: #5e5e5e; font-style: italic; } /* Warning */
   </style>
-  <link rel="stylesheet" href="ch3_files/libs/revealjs/dist/theme/quarto-816793a8a4a837d14f6ea458e2f1c5cb.css">
+  <link rel="stylesheet" href="ch3_files/libs/revealjs/dist/theme/quarto-cb13a51b2e50ef5a425baa3fd915d261.css">
   <link href="ch3_files/libs/revealjs/plugin/quarto-line-highlight/line-highlight.css" rel="stylesheet">
   <link href="ch3_files/libs/revealjs/plugin/reveal-menu/menu.css" rel="stylesheet">
   <link href="ch3_files/libs/revealjs/plugin/reveal-menu/quarto-menu.css" rel="stylesheet">
@@ -208,7 +208,7 @@ Yu-You Liou
     </div>
 </div>
 
-  <p class="date">2026-09-20</p>
+  <p class="date">2026-12-10</p>
 </section>
 <section>
 <section id="individual-geoms" class="title-slide slide level1 center">
@@ -229,8 +229,8 @@ Yu-You Liou
 <section id="what-the-basic-geoms-have-in-common" class="slide level2">
 <h2>What the basic geoms have in common</h2>
 <ul>
-<li><p>Every one of them is two dimensional. They need an <code>x</code> and a <code>y</code>, and they will refuse to draw without both.</p></li>
-<li><p>Every one of them understands <code>colour</code>, which sets the ink used for points, text and outlines.</p></li>
+<li><p>Most of them are two dimensional and need an <code>x</code> and a <code>y</code>. The exceptions are <code>geom_bar()</code>, which counts and needs only <code>x</code>, and <code>geom_rect()</code>, which takes the four edges instead.</p></li>
+<li><p>All of them except <code>geom_raster()</code> understand <code>colour</code>, which sets the ink used for points, text and outlines.</p></li>
 <li><p>The geoms that fill a region understand <code>fill</code> as well. That is <code>bar</code>, <code>col</code>, <code>area</code>, <code>tile</code>, <code>rect</code>, <code>raster</code> and <code>polygon</code>.</p></li>
 <li><p>Lines and outlines are made thicker with <code>linewidth</code>. Older code uses <code>size</code> for this and still runs, but <code>size</code> now means point and text size only.</p></li>
 </ul>
@@ -293,7 +293,7 @@ Yu-You Liou
 </section>
 <section id="bars" class="slide level2">
 <h2>Bars</h2>
-<p><code>geom_bar()</code> counts rows. It is a one dimensional geom, so it takes <code>x</code> alone and works out the height itself. Chapter 5 explains where that height comes from.</p>
+<p><code>geom_bar()</code> counts rows. It is a one dimensional geom, so it takes <code>x</code> alone and works out the height itself. Chapter 13 explains where that height comes from.</p>
 <div class="cell" data-layout-align="center">
 <div class="sourceCode cell-code" id="cb5"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb5-1"><a href=""></a>counted <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(df, <span class="fu">aes</span>(x)) <span class="sc">+</span> <span class="fu">geom_bar</span>()</span>
 <span id="cb5-2"><a href=""></a>given <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(df, <span class="fu">aes</span>(x, y)) <span class="sc">+</span> <span class="fu">geom_bar</span>(<span class="at">stat =</span> <span class="st">"identity"</span>)</span>
@@ -353,7 +353,7 @@ Yu-You Liou
 <img data-src="ch3_files/figure-revealjs/raster-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
 <section class="slide level2">
 
-<p>A heatmap is the named plot here. Two categorical variables go on the axes, a count or a mean goes into <code>fill</code>, and the reader scans for dark cells.</p>
+<p>A heatmap is the named plot here. Two categorical variables go on the axes, a count or a mean goes into <code>fill</code>, and the reader scans for the cells that stand out. Under the default scale the high values are the light ones.</p>
 <p>The choice between the three is practical, not aesthetic. Regular grid, use <code>geom_raster()</code>. Varying cell sizes, use <code>geom_tile()</code>. Arbitrary regions, use <code>geom_rect()</code>.</p>
 </section>
 <section id="lines" class="slide level2">
@@ -382,7 +382,7 @@ Yu-You Liou
 </section>
 <section class="slide level2">
 
-<p>Lines also understand <code>linetype</code>, which maps a categorical variable onto solid, dashed and dotted. It is the only channel that survives photocopying.</p>
+<p>Lines also understand <code>linetype</code>, which maps a category onto solid, dashed and dotted lines. <code>economics_long</code> stacks the five <code>economics</code> series in one column, and <code>value01</code> rescales each series to run from 0 to 1.</p>
 <div class="cell" data-layout-align="center">
 <div class="sourceCode cell-code" id="cb13"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb13-1"><a href=""></a><span class="fu">ggplot</span>(economics_long, <span class="fu">aes</span>(date, value01, <span class="at">linetype =</span> variable)) <span class="sc">+</span></span>
 <span id="cb13-2"><a href=""></a>  <span class="fu">geom_line</span>()</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
@@ -391,7 +391,7 @@ Yu-You Liou
 <img data-src="ch3_files/figure-revealjs/linetype-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
 <section id="areas" class="slide level2">
 <h2>Areas</h2>
-<p><code>geom_area()</code> is a line plot filled down to the y axis. The fill does not add information. It adds weight, which is why area plots suit a single quantity that you want to look substantial.</p>
+<p><code>geom_area()</code> is a line plot filled down to zero. The fill does not add information. It adds weight, which is why area plots suit a single quantity that you want to look substantial.</p>
 <div class="cell" data-layout-align="center">
 <div class="sourceCode cell-code" id="cb14"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb14-1"><a href=""></a><span class="fu">ggplot</span>(economics, <span class="fu">aes</span>(date, unemploy)) <span class="sc">+</span></span>
 <span id="cb14-2"><a href=""></a>  <span class="fu">geom_area</span>(<span class="at">fill =</span> <span class="st">"grey70"</span>, <span class="at">colour =</span> <span class="st">"grey30"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
@@ -429,7 +429,7 @@ Yu-You Liou
 <img data-src="ch3_files/figure-revealjs/polygon-order-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
 <section class="slide level2">
 
-<p>This is why polygon data is usually kept as a long table of corners with a group column, then merged with whatever you are shading it by. Map data is the big case, and Chapter 6 deals with it properly.</p>
+<p>Because every corner is a row and the order matters, polygon data is kept as a long table of corners with a group column, then merged with whatever you are shading it by. Map data is the big case, and Chapter 6 deals with it properly.</p>
 </section>
 <section id="choosing-a-geom" class="slide level2">
 <h2>Choosing a geom</h2>
@@ -493,15 +493,15 @@ Yu-You Liou
 <ol type="1">
 <li><p>Plot <code>psavert</code> against <code>date</code> from <code>economics</code>, once with <code>geom_line()</code> and once with <code>geom_point()</code>. Which version makes the change after 2005 easier to see, and what does the other version show that it hides?</p></li>
 <li><p>Shuffle the rows with <code>economics[sample(nrow(economics)), ]</code> and draw <code>unemploy</code> against <code>date</code> using <code>geom_line()</code> and then <code>geom_path()</code>. Only one picture changes. Explain in a sentence why.</p></li>
-<li><p>Count the cars in each <code>class</code> of <code>mpg</code> two ways. First with <code>geom_bar()</code> and no <code>y</code>. Then compute the counts yourself with <code>table()</code> and draw them with <code>geom_col()</code>. Confirm the two plots agree, and say which one you would rather hand to someone else.</p></li>
-<li><p>Cross-tabulate <code>class</code> and <code>drv</code> in <code>mpg</code> and draw the counts as a heatmap with <code>geom_tile()</code>. Some combinations never occur. Does your plot distinguish “no such car” from “zero cars”, and should it?</p></li>
+<li><p>Count the cars in each <code>class</code> of <code>mpg</code> two ways. First with <code>geom_bar()</code> and no <code>y</code>. Then compute the counts yourself with <code>table()</code> and draw them with <code>geom_col()</code>, after <code>as.data.frame(table(mpg$class))</code>. Confirm the two plots agree, and say which one you would rather hand to someone else.</p></li>
+<li><p>Cross-tabulate <code>class</code> and <code>drv</code> in <code>mpg</code> and draw the counts as a heatmap with <code>geom_tile()</code>. Some combinations never occur. Are they drawn as blank cells or as tiles with a count of 0, and which should they be?</p></li>
 </ol>
 </section>
 <section class="slide level2">
 
 <ol start="5" type="1">
 <li><p>Draw the stacked area plot of <code>economics_long</code> from these slides. Pick one date and read off the height of the top edge. What quantity is that number, and would you put it in a report?</p></li>
-<li><p>Draw <code>unemploy</code> against <code>date</code> from <code>economics</code> and shade the years 2008 to 2010 with a single <code>geom_rect()</code> layer in grey. Get the shading to sit behind the line. Which layer has to be added first, and why?</p></li>
+<li><p>Draw <code>unemploy</code> against <code>date</code> from <code>economics</code> and shade the years 2008 to 2010 with a single <code>geom_rect()</code> layer in grey. Give that layer its own one-row data frame, <code>as.Date()</code> edges and <code>inherit.aes = FALSE</code>. Get the shading to sit behind the line. Which layer has to be added first, and why?</p></li>
 <li><p>Add <code>geom_text(aes(label = class))</code> to a scatterplot of <code>displ</code> against <code>hwy</code> in <code>mpg</code>. The result is unreadable. Name two changes that would make it useful, and try one of them.</p></li>
 </ol>
 </section>
@@ -519,7 +519,7 @@ Yu-You Liou
 <section id="acknowledgement" class="slide level2">
 <h2>Acknowledgement</h2>
 <ul>
-<li><p><strong>Source.</strong> These slides follow the structure and the teaching sequence of <a href="https://ggplot2-book.org/individual-geoms.html"><strong>ggplot2: Elegant Graphics for Data Analysis (3e)</strong></a> by Hadley Wickham, Danielle Navarro and Thomas Lin Pedersen. The explanations, examples and exercises here have been rewritten for this course; any errors in them are mine and not the book’s.</p></li>
+<li><p><strong>Source.</strong> These slides follow the structure and the teaching sequence of <a href="https://ggplot2-book.org/individual-geoms.html"><strong>ggplot2: Elegant Graphics for Data Analysis (3e)</strong></a> by Hadley Wickham, Danielle Navarro and Thomas Lin Pedersen. The explanations are written for this course. Many code examples and some exercises are taken from the book or adapted from it. Any errors in them are mine and not the book’s.</p></li>
 <li><p><strong>Copyright.</strong> All rights in the original work are reserved by its authors and publishers. Students are encouraged to read the book itself, which is freely available online.</p></li>
 <li><p><strong>Non-commercial use only.</strong> These materials are for teaching and must not be used for commercial gain.</p></li>
 <li><p><strong>Attribution.</strong> Any reuse or redistribution must credit both the original book and this course.</p></li>

@@ -10,7 +10,7 @@
   <meta name="generator" content="quarto-1.7.32">
 
   <meta name="author" content="Yu-You Liou">
-  <meta name="dcterms.date" content="2026-09-20">
+  <meta name="dcterms.date" content="2026-12-10">
   <title>Data Analysis</title>
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -96,7 +96,7 @@
     code span.vs { color: #20794d; } /* VerbatimString */
     code span.wa { color: #5e5e5e; font-style: italic; } /* Warning */
   </style>
-  <link rel="stylesheet" href="ch9_files/libs/revealjs/dist/theme/quarto-816793a8a4a837d14f6ea458e2f1c5cb.css">
+  <link rel="stylesheet" href="ch9_files/libs/revealjs/dist/theme/quarto-cb13a51b2e50ef5a425baa3fd915d261.css">
   <link href="ch9_files/libs/revealjs/plugin/quarto-line-highlight/line-highlight.css" rel="stylesheet">
   <link href="ch9_files/libs/revealjs/plugin/reveal-menu/menu.css" rel="stylesheet">
   <link href="ch9_files/libs/revealjs/plugin/reveal-menu/quarto-menu.css" rel="stylesheet">
@@ -208,7 +208,7 @@ Yu-You Liou
     </div>
 </div>
 
-  <p class="date">2026-09-20</p>
+  <p class="date">2026-12-10</p>
 </section>
 <section>
 <section id="arranging-plots" class="title-slide slide level1 center">
@@ -235,7 +235,7 @@ Yu-You Liou
 <li><p><strong>Annotation.</strong> Titles and captions that belong to the whole figure, and automatic panel tags.</p></li>
 <li><p><strong>Insets.</strong> Putting one plot on top of another with <code>inset_element()</code>.</p></li>
 </ul>
-<p>The package is loaded once, in the setup chunk, alongside <code>ggplot2</code>.</p>
+<p>These slides load the package in a hidden setup chunk. Run <code>library(patchwork)</code> before you try the examples yourself.</p>
 </section>
 <section id="four-plots-to-work-with" class="slide level2">
 <h2>Four plots to work with</h2>
@@ -295,7 +295,7 @@ Yu-You Liou
 <img data-src="ch9_files/figure-revealjs/four-plots-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:58.0%"></section>
 <section class="slide level2">
 
-<p>Three plots would have come out in a single row of three. Four come out as two by two. The rule is to stay as close to square as possible.</p>
+<p>Three plots would have come out in a single row of three. Four come out as two by two. The rule is the one <code>facet_wrap()</code> uses, not a strict attempt to make a square.</p>
 <p>Look at the edges rather than at the plots. The two left panels start at exactly the same horizontal position even though <code>densities</code> has wider tick labels than <code>economy</code>. The two top panels have the same height even though only one of them has a legend.</p>
 </section>
 <section id="alignment-is-the-point" class="slide level2">
@@ -319,7 +319,7 @@ Yu-You Liou
 <img data-src="ch9_files/figure-revealjs/plot-layout-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:58.0%"></section>
 <section class="slide level2">
 
-<p>Three plots in two columns leaves the last cell empty, and <code>patchwork</code> gives the three panels the space anyway rather than stretching one of them to fill the hole.</p>
+<p>Three plots in two columns leave the fourth cell empty. <code>patchwork</code> keeps the grid and does not stretch any panel to fill the hole.</p>
 <p><code>plot_layout()</code> is added with <code>+</code>, like any other ggplot component. It attaches to the assembly, not to the plot immediately before it.</p>
 </section>
 <section id="forcing-a-row-or-a-column" class="slide level2">
@@ -340,7 +340,7 @@ Yu-You Liou
 <section class="slide level2">
 
 <p><code>|</code> and <code>/</code> do no more than <code>plot_layout(nrow = 1)</code> and <code>plot_layout(ncol = 1)</code>. Use them anyway. A reader can see the shape of the figure in the shape of the expression, which is not true of a layout buried in an argument.</p>
-<p>Note that <code>/</code> binds more tightly than <code>|</code>, exactly as division binds more tightly than the vertical bar would suggest. When you are unsure, add brackets.</p>
+<p>Note that <code>/</code> binds more tightly than <code>|</code>, following R’s usual operator precedence. When you are unsure, add brackets.</p>
 </section>
 <section id="relative-sizes" class="slide level2">
 <h2>Relative sizes</h2>
@@ -443,7 +443,7 @@ Yu-You Liou
 <ol start="4" type="1">
 <li><p>Write a <code>design</code> string that puts <code>means</code> across the whole bottom row and <code>economy</code>, <code>counts</code> and <code>densities</code> side by side above it. Check your answer by rendering it.</p></li>
 <li><p>Take the three plots that carry a <code>drv</code> legend and combine them with <code>guides = "collect"</code>. Then change one of them to use <code>colour</code> instead of <code>fill</code> and combine again. Does the collection still produce a single legend, and why?</p></li>
-<li><p>Replace the empty cell of a two by two layout with <code>guide_area()</code>, then remove <code>guides = "collect"</code>. Describe what happens and say what that tells you about the order in which the two arguments take effect.</p></li>
+<li><p>Replace the empty cell of a two by two layout with <code>guide_area()</code>, then remove <code>guides = "collect"</code>. Describe what happens and explain why <code>guide_area()</code> depends on <code>guides = "collect"</code>.</p></li>
 </ol>
 </section>
 <section id="reaching-into-one-panel" class="slide level2">
@@ -654,7 +654,7 @@ Yu-You Liou
 <ol type="1">
 <li><p>Inset <code>densities</code> into <code>economy</code> at <code>left = 0.5, bottom = 0.5, right = 1, top = 1</code>, once with the default <code>align_to</code> and once with <code>align_to = "full"</code>. Measure the difference and explain where it comes from.</p></li>
 <li><p>Place an inset 5 mm from the top right corner of <code>economy</code> using <code>unit()</code>. Render the figure at two different <code>fig.width</code> values and say what stayed fixed.</p></li>
-<li><p>Give an inset a white background with <code>theme(plot.background = element_rect(fill = "white"))</code>. Why does an inset usually need this and a side by side panel not?</p></li>
+<li><p>Give an inset a transparent background with <code>theme(plot.background = element_rect(fill = NA, colour = NA))</code>. What shows through, and when would you want that?</p></li>
 </ol>
 </section>
 <section class="slide level2">
@@ -739,7 +739,7 @@ Yu-You Liou
 <section id="acknowledgement" class="slide level2">
 <h2>Acknowledgement</h2>
 <ul>
-<li><p><strong>Source.</strong> These slides follow the structure and the teaching sequence of <a href="https://ggplot2-book.org/arranging-plots.html"><strong>ggplot2: Elegant Graphics for Data Analysis (3e)</strong></a> by Hadley Wickham, Danielle Navarro and Thomas Lin Pedersen. The explanations, examples and exercises here have been rewritten for this course; any errors in them are mine and not the book’s.</p></li>
+<li><p><strong>Source.</strong> These slides follow the structure and the teaching sequence of <a href="https://ggplot2-book.org/arranging-plots.html"><strong>ggplot2: Elegant Graphics for Data Analysis (3e)</strong></a> by Hadley Wickham, Danielle Navarro and Thomas Lin Pedersen. The explanations are written for this course. Many code examples and some exercises are taken from the book or adapted from it. Any errors in them are mine and not the book’s.</p></li>
 <li><p><strong>Copyright.</strong> All rights in the original work are reserved by its authors and publishers. Students are encouraged to read the book itself, which is freely available online.</p></li>
 <li><p><strong>Non-commercial use only.</strong> These materials are for teaching and must not be used for commercial gain.</p></li>
 <li><p><strong>Attribution.</strong> Any reuse or redistribution must credit both the original book and this course.</p></li>

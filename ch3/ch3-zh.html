@@ -10,7 +10,7 @@
   <meta name="generator" content="quarto-1.7.32">
 
   <meta name="author" content="劉昱佑">
-  <meta name="dcterms.date" content="2026-09-20">
+  <meta name="dcterms.date" content="2026-12-10">
   <title>資料分析</title>
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -96,7 +96,7 @@
     code span.vs { color: #20794d; } /* VerbatimString */
     code span.wa { color: #5e5e5e; font-style: italic; } /* Warning */
   </style>
-  <link rel="stylesheet" href="ch3-zh_files/libs/revealjs/dist/theme/quarto-816793a8a4a837d14f6ea458e2f1c5cb.css">
+  <link rel="stylesheet" href="ch3-zh_files/libs/revealjs/dist/theme/quarto-cb13a51b2e50ef5a425baa3fd915d261.css">
   <link href="ch3-zh_files/libs/revealjs/plugin/quarto-line-highlight/line-highlight.css" rel="stylesheet">
   <link href="ch3-zh_files/libs/revealjs/plugin/reveal-menu/menu.css" rel="stylesheet">
   <link href="ch3-zh_files/libs/revealjs/plugin/reveal-menu/quarto-menu.css" rel="stylesheet">
@@ -208,7 +208,7 @@
     </div>
 </div>
 
-  <p class="date">2026-09-20</p>
+  <p class="date">2026-12-10</p>
 </section>
 <section>
 <section id="個別-geoms" class="title-slide slide level1 center">
@@ -229,8 +229,8 @@
 <section id="基本-geoms-的共同點" class="slide level2">
 <h2>基本 geoms 的共同點</h2>
 <ul>
-<li><p>它們全都是二維的。都需要 <code>x</code> 與 <code>y</code>，少了任何一個就畫不出來。</p></li>
-<li><p>它們全都看得懂 <code>colour</code>，也就是點、文字與外框所用的顏色。</p></li>
+<li><p>它們大多是二維的，需要 <code>x</code> 與 <code>y</code>。例外是 <code>geom_bar()</code>，它自己數次數，只要 <code>x</code>； 以及 <code>geom_rect()</code>，它改用四個邊界。</p></li>
+<li><p>除了 <code>geom_raster()</code> 之外都看得懂 <code>colour</code>，也就是點、文字與外框所用的顏色。</p></li>
 <li><p>會填滿區域的那幾個還看得懂 <code>fill</code>，包括 <code>bar</code>、<code>col</code>、<code>area</code>、<code>tile</code>、<code>rect</code>、 <code>raster</code> 與 <code>polygon</code>。</p></li>
 <li><p>線條與外框的粗細用 <code>linewidth</code> 調整。舊的程式碼用 <code>size</code> 也還能跑，但現在 <code>size</code> 只管點與文字的大小。</p></li>
 </ul>
@@ -293,7 +293,7 @@
 </section>
 <section id="長條" class="slide level2">
 <h2>長條</h2>
-<p><code>geom_bar()</code> 會數列數。它是一維的 geom，只吃 <code>x</code>，高度由它自己算。第 5 章會說明那個高度是怎麼來的。</p>
+<p><code>geom_bar()</code> 會數列數。它是一維的 geom，只吃 <code>x</code>，高度由它自己算。第 13 章會說明那個高度是怎麼來的。</p>
 <div class="cell" data-layout-align="center">
 <div class="sourceCode cell-code" id="cb5"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb5-1"><a href=""></a>counted <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(df, <span class="fu">aes</span>(x)) <span class="sc">+</span> <span class="fu">geom_bar</span>()</span>
 <span id="cb5-2"><a href=""></a>given <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(df, <span class="fu">aes</span>(x, y)) <span class="sc">+</span> <span class="fu">geom_bar</span>(<span class="at">stat =</span> <span class="st">"identity"</span>)</span>
@@ -353,7 +353,7 @@
 <img data-src="ch3-zh_files/figure-revealjs/raster-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
 <section class="slide level2">
 
-<p>這裡對應的具名圖是熱圖（heatmap）。兩個類別變數放在座標軸上，一個次數或平均數放進 <code>fill</code>，讀圖的人就去找顏色深的格子。</p>
+<p>這裡對應的具名圖是熱圖（heatmap）。兩個類別變數放在座標軸上，一個次數或平均數放進 <code>fill</code>，讀圖的人就去找特別突出的格子。在預設的色階下，數值高的格子反而是淺色的。</p>
 <p>三者之間怎麼選是實務問題，不是美感問題。規則網格用 <code>geom_raster()</code>，格子大小不一用 <code>geom_tile()</code>，任意區域用 <code>geom_rect()</code>。</p>
 </section>
 <section id="線" class="slide level2">
@@ -382,7 +382,7 @@
 </section>
 <section class="slide level2">
 
-<p>線也看得懂 <code>linetype</code>，它把類別變數映射到實線、虛線與點線。這是唯一一種影印之後還活得下來的視覺通道。</p>
+<p>線也看得懂 <code>linetype</code>，它把類別變數映射到實線、虛線與點線。<code>economics_long</code> 把 <code>economics</code> 的五條序列疊成一欄，<code>value01</code> 則把每條序列各自縮放到 0 到 1 之間。</p>
 <div class="cell" data-layout-align="center">
 <div class="sourceCode cell-code" id="cb13"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb13-1"><a href=""></a><span class="fu">ggplot</span>(economics_long, <span class="fu">aes</span>(date, value01, <span class="at">linetype =</span> variable)) <span class="sc">+</span></span>
 <span id="cb13-2"><a href=""></a>  <span class="fu">geom_line</span>()</span></code><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></pre></div>
@@ -391,7 +391,7 @@
 <img data-src="ch3-zh_files/figure-revealjs/linetype-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
 <section id="面積" class="slide level2">
 <h2>面積</h2>
-<p><code>geom_area()</code> 就是一條填到 y 軸的折線。填色本身不帶資訊，它帶的是份量感，所以面積圖適合用在「你希望看起來有重量」的單一數量上。</p>
+<p><code>geom_area()</code> 就是一條往下填色到 0 的折線。填色本身不帶資訊，它帶的是份量感，所以面積圖適合用在「你希望看起來有重量」的單一數量上。</p>
 <div class="cell" data-layout-align="center">
 <div class="sourceCode cell-code" id="cb14"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb14-1"><a href=""></a><span class="fu">ggplot</span>(economics, <span class="fu">aes</span>(date, unemploy)) <span class="sc">+</span></span>
 <span id="cb14-2"><a href=""></a>  <span class="fu">geom_area</span>(<span class="at">fill =</span> <span class="st">"grey70"</span>, <span class="at">colour =</span> <span class="st">"grey30"</span>)</span></code><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></pre></div>
@@ -429,7 +429,7 @@
 <img data-src="ch3-zh_files/figure-revealjs/polygon-order-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
 <section class="slide level2">
 
-<p>正因如此，多邊形的資料通常會存成一張「一個角一列」的長表，再加上一個群組欄位，然後和你要用來上色的資料合併。地圖是最大宗的應用，第 6 章會好好處理它。</p>
+<p>因為每個角都是一列、而且順序有意義，多邊形的資料通常會存成一張「一個角一列」的長表，再加上一個群組欄位，然後和你要用來上色的資料合併。地圖是最大宗的應用，第 6 章會好好處理它。</p>
 </section>
 <section id="怎麼選-geom" class="slide level2">
 <h2>怎麼選 geom</h2>
@@ -493,15 +493,15 @@
 <ol type="1">
 <li><p>用 <code>economics</code> 把 <code>psavert</code> 對 <code>date</code> 畫出來，一次用 <code>geom_line()</code>，一次用 <code>geom_point()</code>。哪一種比較容易看出 2005 年之後的變化？另一種又顯示了什麼是它 藏起來的？</p></li>
 <li><p>用 <code>economics[sample(nrow(economics)), ]</code> 把列打亂，再用 <code>geom_line()</code> 與 <code>geom_path()</code> 分別畫 <code>unemploy</code> 對 <code>date</code>。只有一張圖會變。用一句話說明為什麼。</p></li>
-<li><p>用兩種方式數出 <code>mpg</code> 中每個 <code>class</code> 有幾台車。第一種用 <code>geom_bar()</code> 而且不給 <code>y</code>；第二種先用 <code>table()</code> 自己算好次數，再用 <code>geom_col()</code> 畫。確認兩張圖一致， 並說明你比較願意把哪一份交給別人。</p></li>
-<li><p>把 <code>mpg</code> 的 <code>class</code> 與 <code>drv</code> 做交叉表，再用 <code>geom_tile()</code> 把次數畫成熱圖。有些 組合根本不存在。你的圖有沒有把「沒有這種車」和「零台車」分開？它應該分開嗎？</p></li>
+<li><p>用兩種方式數出 <code>mpg</code> 中每個 <code>class</code> 有幾台車。第一種用 <code>geom_bar()</code> 而且不給 <code>y</code>；第二種先用 <code>table()</code> 自己算好次數，再用 <code>geom_col()</code> 畫（先用 <code>as.data.frame(table(mpg$class))</code> 轉成資料框）。確認兩張圖一致， 並說明你比較願意把哪一份交給別人。</p></li>
+<li><p>把 <code>mpg</code> 的 <code>class</code> 與 <code>drv</code> 做交叉表，再用 <code>geom_tile()</code> 把次數畫成熱圖。有些 組合根本不存在。它們在你的圖上是空白，還是畫成次數為 0 的格子？應該是哪一種？</p></li>
 </ol>
 </section>
 <section class="slide level2">
 
 <ol start="5" type="1">
 <li><p>畫出投影片裡那張 <code>economics_long</code> 的堆疊面積圖。挑一個日期，讀出上緣的高度。 那個數字代表什麼量？你會把它寫進報告裡嗎？</p></li>
-<li><p>用 <code>economics</code> 畫 <code>unemploy</code> 對 <code>date</code>，再用單一個 <code>geom_rect()</code> 圖層把 2008 到 2010 年這段期間塗成灰色，並讓灰色落在線的後面。哪一個圖層必須先加？為什麼？</p></li>
+<li><p>用 <code>economics</code> 畫 <code>unemploy</code> 對 <code>date</code>，再用單一個 <code>geom_rect()</code> 圖層把 2008 到 2010 年這段期間塗成灰色（給這個圖層一個只有一列的資料框，邊界用 <code>as.Date()</code>，並設 <code>inherit.aes = FALSE</code>），並讓灰色落在線的後面。哪一個圖層必須先加？為什麼？</p></li>
 <li><p>在 <code>mpg</code> 的 <code>displ</code> 對 <code>hwy</code> 散佈圖上加 <code>geom_text(aes(label = class))</code>。結果是 看不懂的。請說出兩種能讓它變得有用的做法，並實際試一種。</p></li>
 </ol>
 </section>
@@ -519,10 +519,10 @@
 <section id="版權聲明" class="slide level2">
 <h2>版權聲明</h2>
 <ul>
-<li><p><strong>來源。</strong> 這份投影片依循 <a href="https://ggplot2-book.org/individual-geoms.html"><strong>ggplot2: Elegant Graphics for Data Analysis (3e)</strong></a>（Hadley Wickham、Danielle Navarro、Thomas Lin Pedersen 著）的架構與教學順序。其中的說明、範例與練習題皆為本課程重新撰寫，若有錯誤是我的責任，與原書無關。</p></li>
-<li><p><strong>著作權。</strong> 原書的一切權利由原作者與出版者保留。鼓勵同學直接閱讀原書，該書在網路上免費公開。</p></li>
-<li><p><strong>僅限非商業用途。</strong> 本教材僅供教學使用，不得用於營利。</p></li>
-<li><p><strong>出處標示。</strong> 任何重製或散布，都必須同時標明原書與本課程。</p></li>
+<li><p><strong>來源。</strong> 本投影片依循 <a href="https://ggplot2-book.org/individual-geoms.html"><strong>ggplot2: Elegant Graphics for Data Analysis (3e)</strong></a> （作者 Hadley Wickham、Danielle Navarro、Thomas Lin Pedersen）的架構與教學順序。 說明文字為本課程撰寫，許多程式範例與部分練習則取自原書或據原書改寫。若有錯誤， 由授課者負責，與原書無關。</p></li>
+<li><p><strong>版權。</strong> 原著之一切權利均由其作者與出版者保留。也鼓勵同學直接閱讀原書，該書於線上 免費提供。</p></li>
+<li><p><strong>僅供非商業用途。</strong> 本教材僅供教學使用，不得用於商業獲利。</p></li>
+<li><p><strong>標註出處。</strong> 任何重製或散布，都必須同時標註原書與本課程。</p></li>
 </ul>
 
 </section></section>

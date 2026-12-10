@@ -6,11 +6,11 @@
 <script src="ch8-zh_files/libs/quarto-html/tippy.umd.min.js"></script>
 <link href="ch8-zh_files/libs/quarto-html/tippy.css" rel="stylesheet">
 <link href="ch8-zh_files/libs/quarto-html/light-border.css" rel="stylesheet">
-<link href="ch8-zh_files/libs/quarto-html/quarto-syntax-highlighting-15634bcf2e68342d4ad2dfa704d543f6.css" rel="stylesheet" id="quarto-text-highlighting-styles"><meta charset="utf-8">
-  <meta name="generator" content="quarto-1.9.38">
+<link href="ch8-zh_files/libs/quarto-html/quarto-syntax-highlighting-37eea08aefeeee20ff55810ff984fec1.css" rel="stylesheet" id="quarto-text-highlighting-styles"><meta charset="utf-8">
+  <meta name="generator" content="quarto-1.7.32">
 
   <meta name="author" content="劉昱佑">
-  <meta name="dcterms.date" content="2026-09-20">
+  <meta name="dcterms.date" content="2026-12-10">
   <title>資料分析</title>
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -18,9 +18,6 @@
   <link rel="stylesheet" href="ch8-zh_files/libs/revealjs/dist/reset.css">
   <link rel="stylesheet" href="ch8-zh_files/libs/revealjs/dist/reveal.css">
   <style>
-    /* Default styles provided by pandoc.
-    ** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
-    */
     code{white-space: pre-wrap;}
     span.smallcaps{font-variant: small-caps;}
     div.columns{display: flex; gap: min(4vw, 1.5em);}
@@ -99,7 +96,7 @@
     code span.vs { color: #20794d; } /* VerbatimString */
     code span.wa { color: #5e5e5e; font-style: italic; } /* Warning */
   </style>
-  <link rel="stylesheet" href="ch8-zh_files/libs/revealjs/dist/theme/quarto-2abc1c5b7b5c7eecd6137558e106e4c3.css">
+  <link rel="stylesheet" href="ch8-zh_files/libs/revealjs/dist/theme/quarto-cb13a51b2e50ef5a425baa3fd915d261.css">
   <link href="ch8-zh_files/libs/revealjs/plugin/quarto-line-highlight/line-highlight.css" rel="stylesheet">
   <link href="ch8-zh_files/libs/revealjs/plugin/reveal-menu/menu.css" rel="stylesheet">
   <link href="ch8-zh_files/libs/revealjs/plugin/reveal-menu/quarto-menu.css" rel="stylesheet">
@@ -211,7 +208,7 @@
     </div>
 </div>
 
-  <p class="date">2026-09-20</p>
+  <p class="date">2026-12-10</p>
 </section>
 <section>
 <section id="標註" class="title-slide slide level1 center">
@@ -234,7 +231,7 @@
 <li><p>把組別名稱直接標在資料旁邊，而不是放在圖例裡。</p></li>
 <li><p>讓同一個標註在每個分面裡重複出現。</p></li>
 </ul>
-<p>每個部分都不難。難的是判斷一個標註值不值得佔用版面，還是只是雜訊。</p>
+<p>每個部分都不難。難的是判斷一個標註值不值得佔用版面，還是只是雜訊。範例也會載入 <code>dplyr</code>，用它的 <code>filter()</code>。</p>
 </section></section>
 <section>
 <section id="整張圖與座標軸的標題" class="title-slide slide level1 center">
@@ -249,20 +246,20 @@
 <section class="slide level2">
 
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb1-1"><a href=""></a><span class="fu">ggplot</span>(mpg, <span class="fu">aes</span>(displ, hwy)) <span class="sc">+</span></span>
+<div class="sourceCode cell-code" id="cb1"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb1-1"><a href=""></a><span class="fu">ggplot</span>(mpg, <span class="fu">aes</span>(displ, hwy)) <span class="sc">+</span></span>
 <span id="cb1-2"><a href=""></a>  <span class="fu">geom_point</span>(<span class="fu">aes</span>(<span class="at">colour =</span> <span class="fu">factor</span>(cyl))) <span class="sc">+</span></span>
 <span id="cb1-3"><a href=""></a>  <span class="fu">labs</span>(</span>
 <span id="cb1-4"><a href=""></a>    <span class="at">x =</span> <span class="st">"引擎排氣量（公升）"</span>,</span>
 <span id="cb1-5"><a href=""></a>    <span class="at">y =</span> <span class="st">"高速公路油耗（mpg）"</span>,</span>
 <span id="cb1-6"><a href=""></a>    <span class="at">colour =</span> <span class="st">"汽缸數"</span>,</span>
 <span id="cb1-7"><a href=""></a>    <span class="at">title =</span> <span class="st">"引擎愈大愈耗油"</span></span>
-<span id="cb1-8"><a href=""></a>  )</span></code></pre></div><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb1-8"><a href=""></a>  )</span></code><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
 <img data-src="ch8-zh_files/figure-revealjs/labs-basic-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
 <section class="slide level2">
 
-<p>一次改掉了三件事。兩個座標軸的標籤現在讀起來是人話而不是欄位名稱，圖例也擺脫了 <code>factor(cyl)</code> 這個對讀者毫無意義的標題。</p>
+<p>一次改掉了四件事。兩個座標軸的標籤現在讀起來是人話而不是欄位名稱，圖例擺脫了 <code>factor(cyl)</code> 這個對讀者毫無意義的標題，圖也多了一個標題。</p>
 <p>請養成習慣，把 <code>labs()</code> 留到圖畫完再寫。欄位名稱是給你自己工作時看的，不是給最後看這張圖的人看的。</p>
 <p><code>title</code> 在圖的正上方，<code>subtitle</code> 在標題下面，<code>caption</code> 在右下角。<code>caption</code> 拿來放資料來源最合適，因為那是讀者最常想知道、也最常找不到的一件事。</p>
 </section>
@@ -274,34 +271,34 @@
 <section class="slide level2">
 
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb2"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb2-1"><a href=""></a>cubic <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(<span class="at">x =</span> <span class="fu">seq</span>(<span class="sc">-</span><span class="dv">2</span>, <span class="dv">2</span>, <span class="at">by =</span> <span class="fl">0.01</span>))</span>
+<div class="sourceCode cell-code" id="cb2"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb2-1"><a href=""></a>cubic <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(<span class="at">x =</span> <span class="fu">seq</span>(<span class="sc">-</span><span class="dv">2</span>, <span class="dv">2</span>, <span class="at">by =</span> <span class="fl">0.01</span>))</span>
 <span id="cb2-2"><a href=""></a></span>
 <span id="cb2-3"><a href=""></a><span class="fu">ggplot</span>(cubic, <span class="fu">aes</span>(x, x <span class="sc">^</span> <span class="dv">3</span>)) <span class="sc">+</span></span>
 <span id="cb2-4"><a href=""></a>  <span class="fu">geom_path</span>() <span class="sc">+</span></span>
-<span id="cb2-5"><a href=""></a>  <span class="fu">labs</span>(<span class="at">y =</span> <span class="fu">quote</span>(<span class="fu">f</span>(x) <span class="sc">==</span> x<span class="sc">^</span><span class="dv">3</span>))</span></code></pre></div><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb2-5"><a href=""></a>  <span class="fu">labs</span>(<span class="at">y =</span> <span class="fu">quote</span>(<span class="fu">f</span>(x) <span class="sc">==</span> x<span class="sc">^</span><span class="dv">3</span>))</span></code><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
 <img data-src="ch8-zh_files/figure-revealjs/labs-plotmath-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
 <section class="slide level2">
 
-<p>請注意這裡用的是 <code>==</code> 而不是 <code>=</code>。Plotmath 在繪製之前會先把運算式當成 R 程式碼讀一遍，所以標籤必須是 R 剖析得動的東西。單一個 <code>=</code> 是指派，會直接出錯。</p>
+<p>請注意這裡用的是 <code>==</code> 而不是 <code>=</code>。Plotmath 在繪製之前會先把運算式當成 R 程式碼讀一遍，所以標籤必須是 R 剖析得動的東西。在函數呼叫裡，單一個 <code>=</code> 是用來指定參數名稱的，所以 <code>quote(f(x) = x^3)</code> 會直接出現語法錯誤。Plotmath 會把 <code>==</code> 畫成一個 <code>=</code>。</p>
 <p>Plotmath 涵蓋下標、上標、希臘字母、分數與積分。對一門統計課裡會出現的座標軸標籤來說，這樣就夠了。</p>
 </section>
 <section id="用-ggtext-寫-markdown" class="slide level2">
 <h2>用 <code>ggtext</code> 寫 Markdown</h2>
-<p>Plotmath 沒辦法只把標籤裡的一個詞變粗體，<code>ggtext</code> 可以。它讓你在標籤裡寫少量的 Markdown，並且真的把它排出來。</p>
+<p>Plotmath 也能把一個詞變粗體，但得把整個標籤改寫成 R 運算式。<code>ggtext</code> 則讓你直接在標籤裡寫少量的 Markdown，並且真的把它排出來。</p>
 <p>Markdown 預設是關的。你要一次針對一個 theme 元素打開它，做法是把那個元素設成 <code>ggtext::element_markdown()</code>。</p>
 </section>
 <section class="slide level2">
 
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb3"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb3-1"><a href=""></a>plain <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(mpg, <span class="fu">aes</span>(displ, hwy)) <span class="sc">+</span></span>
+<div class="sourceCode cell-code" id="cb3"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb3-1"><a href=""></a>plain <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(mpg, <span class="fu">aes</span>(displ, hwy)) <span class="sc">+</span></span>
 <span id="cb3-2"><a href=""></a>  <span class="fu">geom_point</span>() <span class="sc">+</span></span>
 <span id="cb3-3"><a href=""></a>  <span class="fu">labs</span>(<span class="at">x =</span> <span class="st">"排氣量的單位是*公升*，**不是**加侖"</span>)</span>
 <span id="cb3-4"><a href=""></a></span>
 <span id="cb3-5"><a href=""></a>marked <span class="ot">&lt;-</span> plain <span class="sc">+</span> <span class="fu">theme</span>(<span class="at">axis.title.x =</span> ggtext<span class="sc">::</span><span class="fu">element_markdown</span>())</span>
 <span id="cb3-6"><a href=""></a></span>
-<span id="cb3-7"><a href=""></a>plain <span class="sc">+</span> marked</span></code></pre></div><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb3-7"><a href=""></a>plain <span class="sc">+</span> marked</span></code><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
 <img data-src="ch8-zh_files/figure-revealjs/labs-markdown-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
@@ -319,18 +316,18 @@
 <section class="slide level2">
 
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb4"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb4-1"><a href=""></a>blank <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(mpg, <span class="fu">aes</span>(displ, hwy)) <span class="sc">+</span> <span class="fu">geom_point</span>() <span class="sc">+</span> <span class="fu">labs</span>(<span class="at">x =</span> <span class="st">""</span>)</span>
+<div class="sourceCode cell-code" id="cb4"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb4-1"><a href=""></a>blank <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(mpg, <span class="fu">aes</span>(displ, hwy)) <span class="sc">+</span> <span class="fu">geom_point</span>() <span class="sc">+</span> <span class="fu">labs</span>(<span class="at">x =</span> <span class="st">""</span>)</span>
 <span id="cb4-2"><a href=""></a>dropped <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(mpg, <span class="fu">aes</span>(displ, hwy)) <span class="sc">+</span> <span class="fu">geom_point</span>() <span class="sc">+</span> <span class="fu">labs</span>(<span class="at">x =</span> <span class="cn">NULL</span>)</span>
 <span id="cb4-3"><a href=""></a></span>
-<span id="cb4-4"><a href=""></a>blank <span class="sc">+</span> dropped</span></code></pre></div><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb4-4"><a href=""></a>blank <span class="sc">+</span> dropped</span></code><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
 <img data-src="ch8-zh_files/figure-revealjs/labs-remove-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
 <section class="slide level2">
 
 <p>差別只有幾公釐，聽起來微不足道，直到你要把四張圖塞進同一張投影片為止。</p>
-<p>標籤真的多餘時用 <code>NULL</code>，例如時間序列的日期軸。要把好幾張圖排在一起、希望它們的繪圖區從同一個高度開始時，用 <code>""</code>。</p>
-<p>第 14 章會再回來談這件事。<code>labs()</code> 其實只是個方便的包裝，它設定的每一個標籤，背後都是某個 scale 的 <code>name</code> 參數。</p>
+<p>標籤真的多餘時用 <code>NULL</code>，例如時間序列的日期軸。要把好幾張圖排在一起、希望它們的繪圖區保持同樣高度時，用 <code>""</code>。</p>
+<p>第 14 章會再回來談這件事。<code>labs()</code> 其實只是個方便的包裝，它設定的每一個座標軸與圖例標題，背後都是某個 scale 的 <code>name</code> 參數。</p>
 </section>
 <section id="練習" class="slide level2">
 <h2>練習</h2>
@@ -357,10 +354,10 @@
 <h2><code>family</code></h2>
 <p><code>family</code> 決定字體。只有三個值到哪裡都安全，因為 R 會把它們對應到繪圖裝置手上現成的字體。</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb5"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb5-1"><a href=""></a>fonts <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(<span class="at">x =</span> <span class="dv">1</span>, <span class="at">y =</span> <span class="dv">3</span><span class="sc">:</span><span class="dv">1</span>, <span class="at">family =</span> <span class="fu">c</span>(<span class="st">"sans"</span>, <span class="st">"serif"</span>, <span class="st">"mono"</span>))</span>
+<div class="sourceCode cell-code" id="cb5"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb5-1"><a href=""></a>fonts <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(<span class="at">x =</span> <span class="dv">1</span>, <span class="at">y =</span> <span class="dv">3</span><span class="sc">:</span><span class="dv">1</span>, <span class="at">family =</span> <span class="fu">c</span>(<span class="st">"sans"</span>, <span class="st">"serif"</span>, <span class="st">"mono"</span>))</span>
 <span id="cb5-2"><a href=""></a></span>
 <span id="cb5-3"><a href=""></a><span class="fu">ggplot</span>(fonts, <span class="fu">aes</span>(x, y)) <span class="sc">+</span></span>
-<span id="cb5-4"><a href=""></a>  <span class="fu">geom_text</span>(<span class="fu">aes</span>(<span class="at">label =</span> family, <span class="at">family =</span> family), <span class="at">size =</span> <span class="dv">8</span>)</span></code></pre></div><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb5-4"><a href=""></a>  <span class="fu">geom_text</span>(<span class="fu">aes</span>(<span class="at">label =</span> family, <span class="at">family =</span> family), <span class="at">size =</span> <span class="dv">8</span>)</span></code><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
 <img data-src="ch8-zh_files/figure-revealjs/text-family-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
@@ -372,12 +369,12 @@
 </section>
 <section id="fontface" class="slide level2">
 <h2><code>fontface</code></h2>
-<p><code>fontface</code> 接受 <code>"plain"</code>、<code>"bold"</code> 或 <code>"italic"</code>。沒有半粗體，也沒有底線，因為那些不是各家繪圖裝置有共識的屬性。</p>
+<p><code>fontface</code> 接受 <code>"plain"</code>、<code>"bold"</code>、<code>"italic"</code> 或 <code>"bold.italic"</code>。沒有半粗體，也沒有底線，因為那些不是各家繪圖裝置有共識的屬性。</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb6"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb6-1"><a href=""></a>faces <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(<span class="at">x =</span> <span class="dv">1</span>, <span class="at">y =</span> <span class="dv">3</span><span class="sc">:</span><span class="dv">1</span>, <span class="at">face =</span> <span class="fu">c</span>(<span class="st">"plain"</span>, <span class="st">"bold"</span>, <span class="st">"italic"</span>))</span>
+<div class="sourceCode cell-code" id="cb6"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb6-1"><a href=""></a>faces <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(<span class="at">x =</span> <span class="dv">1</span>, <span class="at">y =</span> <span class="dv">3</span><span class="sc">:</span><span class="dv">1</span>, <span class="at">face =</span> <span class="fu">c</span>(<span class="st">"plain"</span>, <span class="st">"bold"</span>, <span class="st">"italic"</span>))</span>
 <span id="cb6-2"><a href=""></a></span>
 <span id="cb6-3"><a href=""></a><span class="fu">ggplot</span>(faces, <span class="fu">aes</span>(x, y)) <span class="sc">+</span></span>
-<span id="cb6-4"><a href=""></a>  <span class="fu">geom_text</span>(<span class="fu">aes</span>(<span class="at">label =</span> face, <span class="at">fontface =</span> face), <span class="at">size =</span> <span class="dv">8</span>)</span></code></pre></div><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb6-4"><a href=""></a>  <span class="fu">geom_text</span>(<span class="fu">aes</span>(<span class="at">label =</span> face, <span class="at">fontface =</span> face), <span class="at">size =</span> <span class="dv">8</span>)</span></code><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
 <img data-src="ch8-zh_files/figure-revealjs/text-fontface-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
@@ -386,21 +383,21 @@
 <p>這兩個參數決定標籤相對於錨點放在哪裡。<code>hjust</code> 接受 <code>"left"</code>、<code>"centre"</code>、<code>"right"</code>，<code>vjust</code> 接受 <code>"bottom"</code>、<code>"middle"</code>、<code>"top"</code>，兩者也都接受 0 到 1 之間的數字。</p>
 <p>另外兩個值值得背起來。<code>"inward"</code> 把每個標籤往繪圖區中央推，<code>"outward"</code> 則是往外推，而方向是每個標籤各自判斷的。</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb7"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb7-1"><a href=""></a>corners <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(</span>
+<div class="sourceCode cell-code" id="cb7"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb7-1"><a href=""></a>corners <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(</span>
 <span id="cb7-2"><a href=""></a>  <span class="at">x =</span> <span class="fu">c</span>(<span class="dv">1</span>, <span class="dv">1</span>, <span class="dv">2</span>, <span class="dv">2</span>, <span class="fl">1.5</span>),</span>
 <span id="cb7-3"><a href=""></a>  <span class="at">y =</span> <span class="fu">c</span>(<span class="dv">1</span>, <span class="dv">2</span>, <span class="dv">1</span>, <span class="dv">2</span>, <span class="fl">1.5</span>),</span>
 <span id="cb7-4"><a href=""></a>  <span class="at">label =</span> <span class="fu">c</span>(<span class="st">"左下"</span>, <span class="st">"左上"</span>, <span class="st">"右下"</span>, <span class="st">"右上"</span>, <span class="st">"中央"</span>)</span>
-<span id="cb7-5"><a href=""></a>)</span></code></pre></div><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb7-5"><a href=""></a>)</span></code><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></pre></div>
 </div>
 </section>
 <section class="slide level2">
 
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb8"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb8-1"><a href=""></a>centred <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(corners, <span class="fu">aes</span>(x, y)) <span class="sc">+</span> <span class="fu">geom_text</span>(<span class="fu">aes</span>(<span class="at">label =</span> label))</span>
+<div class="sourceCode cell-code" id="cb8"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb8-1"><a href=""></a>centred <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(corners, <span class="fu">aes</span>(x, y)) <span class="sc">+</span> <span class="fu">geom_text</span>(<span class="fu">aes</span>(<span class="at">label =</span> label))</span>
 <span id="cb8-2"><a href=""></a>inward <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(corners, <span class="fu">aes</span>(x, y)) <span class="sc">+</span></span>
 <span id="cb8-3"><a href=""></a>  <span class="fu">geom_text</span>(<span class="fu">aes</span>(<span class="at">label =</span> label), <span class="at">hjust =</span> <span class="st">"inward"</span>, <span class="at">vjust =</span> <span class="st">"inward"</span>)</span>
 <span id="cb8-4"><a href=""></a></span>
-<span id="cb8-5"><a href=""></a>centred <span class="sc">+</span> inward</span></code></pre></div><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb8-5"><a href=""></a>centred <span class="sc">+</span> inward</span></code><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
 <img data-src="ch8-zh_files/figure-revealjs/text-justify-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
@@ -413,36 +410,36 @@
 <h2><code>size</code> 與 <code>angle</code></h2>
 <p><code>size</code> 的單位是公釐，不是點。<code>ggplot2</code> 裡其他的 size 都是實體長度，文字被設計成跟它們一致。</p>
 <p>要換算點數，乘上 <code>25.4 / 72.27</code> 即可。12 點的字大約是 4.2 公釐。</p>
-<p><code>angle</code> 讓標籤從水平方向逆時針旋轉，單位是度。它最常見的用途是轉 90 度，把太長的類別名稱擠進擁擠的座標軸，但也要記得旋轉過的文字讀起來確實比較慢。</p>
+<p><code>angle</code> 讓標籤從水平方向逆時針旋轉，單位是度。它最常見的用途是讓標籤沿著一條垂直線排列；擁擠的座標軸標籤則是透過主題來旋轉（第 17 章）。旋轉過的文字讀起來確實比較慢。</p>
 </section>
 <section id="把標籤從點上推開" class="slide level2">
 <h2>把標籤從點上推開</h2>
 <p>你替一個資料點加標籤時，文字會正好壓在點上面。<code>nudge_x</code> 與 <code>nudge_y</code> 會把文字平移一個固定的量，而不動到美學屬性給它的位置。</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb9"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb9-1"><a href=""></a>trial <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(<span class="at">treatment =</span> <span class="fu">c</span>(<span class="st">"a"</span>, <span class="st">"b"</span>, <span class="st">"c"</span>), <span class="at">response =</span> <span class="fu">c</span>(<span class="fl">1.2</span>, <span class="fl">3.4</span>, <span class="fl">2.5</span>))</span>
+<div class="sourceCode cell-code" id="cb9"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb9-1"><a href=""></a>trial <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(<span class="at">treatment =</span> <span class="fu">c</span>(<span class="st">"a"</span>, <span class="st">"b"</span>, <span class="st">"c"</span>), <span class="at">response =</span> <span class="fu">c</span>(<span class="fl">1.2</span>, <span class="fl">3.4</span>, <span class="fl">2.5</span>))</span>
 <span id="cb9-2"><a href=""></a></span>
 <span id="cb9-3"><a href=""></a><span class="fu">ggplot</span>(trial, <span class="fu">aes</span>(treatment, response)) <span class="sc">+</span></span>
 <span id="cb9-4"><a href=""></a>  <span class="fu">geom_point</span>() <span class="sc">+</span></span>
 <span id="cb9-5"><a href=""></a>  <span class="fu">geom_text</span>(<span class="fu">aes</span>(<span class="at">label =</span> response), <span class="at">nudge_x =</span> <span class="fl">0.2</span>) <span class="sc">+</span></span>
-<span id="cb9-6"><a href=""></a>  <span class="fu">ylim</span>(<span class="dv">1</span>, <span class="fl">3.6</span>)</span></code></pre></div><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb9-6"><a href=""></a>  <span class="fu">ylim</span>(<span class="dv">1</span>, <span class="fl">3.6</span>)</span></code><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
 <img data-src="ch8-zh_files/figure-revealjs/text-nudge-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
 <section class="slide level2">
 
 <p>推開的只有標籤。點還留在資料決定的位置上，這正是你要的，因為標籤是標註，點才是測量值。</p>
-<p>注意那個 <code>ylim()</code>。沒有它的話，最上面那個標籤會有一半跑到繪圖區外面。這不是巧合，接下來幾張投影片會解釋原因。</p>
+<p>注意那個 <code>ylim()</code>。它在點的周圍多留了空間。<code>ggplot2</code> 從來不會主動替文字留位置，接下來幾張投影片會解釋原因。</p>
 </section>
 <section id="check_overlap" class="slide level2">
 <h2><code>check_overlap</code></h2>
 <p>把 <code>check_overlap = TRUE</code> 打開之後，任何會跟已經畫好的標籤相撞的標籤都會被丟掉。沒有東西被移動，也沒有東西被縮小。撞到的那個就是不畫。</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb10"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb10-1"><a href=""></a>crowded <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(mpg, <span class="fu">aes</span>(displ, hwy, <span class="at">label =</span> model)) <span class="sc">+</span></span>
+<div class="sourceCode cell-code" id="cb10"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb10-1"><a href=""></a>crowded <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(mpg, <span class="fu">aes</span>(displ, hwy, <span class="at">label =</span> model)) <span class="sc">+</span></span>
 <span id="cb10-2"><a href=""></a>  <span class="fu">geom_text</span>() <span class="sc">+</span> <span class="fu">xlim</span>(<span class="dv">1</span>, <span class="dv">8</span>)</span>
 <span id="cb10-3"><a href=""></a>thinned <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(mpg, <span class="fu">aes</span>(displ, hwy, <span class="at">label =</span> model)) <span class="sc">+</span></span>
 <span id="cb10-4"><a href=""></a>  <span class="fu">geom_text</span>(<span class="at">check_overlap =</span> <span class="cn">TRUE</span>) <span class="sc">+</span> <span class="fu">xlim</span>(<span class="dv">1</span>, <span class="dv">8</span>)</span>
 <span id="cb10-5"><a href=""></a></span>
-<span id="cb10-6"><a href=""></a>crowded <span class="sc">+</span> thinned</span></code></pre></div><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb10-6"><a href=""></a>crowded <span class="sc">+</span> thinned</span></code><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
 <img data-src="ch8-zh_files/figure-revealjs/text-overlap-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
@@ -455,20 +452,20 @@
 <h2><code>geom_label()</code></h2>
 <p><code>geom_label()</code> 就是 <code>geom_text()</code> 加上一個圓角方框。方框是不透明的，所以文字在複雜的背景上仍然讀得清楚。</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb11"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb11-1"><a href=""></a>peaks <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(</span>
+<div class="sourceCode cell-code" id="cb11"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb11-1"><a href=""></a>peaks <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(</span>
 <span id="cb11-2"><a href=""></a>  <span class="at">waiting =</span> <span class="fu">c</span>(<span class="dv">55</span>, <span class="dv">80</span>), <span class="at">eruptions =</span> <span class="fu">c</span>(<span class="dv">2</span>, <span class="fl">4.3</span>),</span>
 <span id="cb11-3"><a href=""></a>  <span class="at">label =</span> <span class="fu">c</span>(<span class="st">"短噴發"</span>, <span class="st">"長噴發"</span>)</span>
 <span id="cb11-4"><a href=""></a>)</span>
 <span id="cb11-5"><a href=""></a></span>
 <span id="cb11-6"><a href=""></a><span class="fu">ggplot</span>(faithfuld, <span class="fu">aes</span>(waiting, eruptions)) <span class="sc">+</span></span>
 <span id="cb11-7"><a href=""></a>  <span class="fu">geom_tile</span>(<span class="fu">aes</span>(<span class="at">fill =</span> density)) <span class="sc">+</span></span>
-<span id="cb11-8"><a href=""></a>  <span class="fu">geom_label</span>(<span class="at">data =</span> peaks, <span class="fu">aes</span>(<span class="at">label =</span> label))</span></code></pre></div><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb11-8"><a href=""></a>  <span class="fu">geom_label</span>(<span class="at">data =</span> peaks, <span class="fu">aes</span>(<span class="at">label =</span> label))</span></code><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
 <img data-src="ch8-zh_files/figure-revealjs/text-label-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
 <section class="slide level2">
 
-<p>在這種填滿顏色的曲面上，純文字有些地方是深灰壓深藍，有些地方是深灰壓淺藍。方框把這個問題消掉了。</p>
+<p>在這種填滿顏色的曲面上，純文字有些地方是黑字壓深藍，有些地方是黑字壓淺藍。方框把這個問題消掉了。</p>
 <p>代價是墨水。標籤方框比一個字串重得多，所以只有在背景真的在跟文字打架時才用它，其餘時候用 <code>geom_text()</code>。</p>
 <p>也請注意這裡兩個圖層各有各的資料。<code>geom_tile()</code> 用的是 <code>ggplot()</code> 呼叫裡的 <code>faithfuld</code>，<code>geom_label()</code> 用的是只有兩列的 <code>peaks</code>。在標註的工作裡，不同圖層用不同資料集是常態。</p>
 </section>
@@ -481,12 +478,12 @@
 <h2><code>ggrepel</code></h2>
 <p><code>ggrepel</code> 提供 <code>geom_text_repel()</code> 與 <code>geom_label_repel()</code>。它們跑一個小型的物理模擬，把標籤彼此推開、也推離資料點，再從每個標籤畫一小段線回到它所屬的點。</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb12"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb12-1"><a href=""></a><span class="fu">set.seed</span>(<span class="dv">42</span>)</span>
+<div class="sourceCode cell-code" id="cb12"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb12-1"><a href=""></a><span class="fu">set.seed</span>(<span class="dv">42</span>)</span>
 <span id="cb12-2"><a href=""></a>sampled <span class="ot">&lt;-</span> mpg[<span class="fu">sample</span>(<span class="fu">nrow</span>(mpg), <span class="dv">20</span>), ]</span>
 <span id="cb12-3"><a href=""></a></span>
 <span id="cb12-4"><a href=""></a><span class="fu">ggplot</span>(mpg, <span class="fu">aes</span>(displ, hwy)) <span class="sc">+</span></span>
 <span id="cb12-5"><a href=""></a>  <span class="fu">geom_point</span>(<span class="at">colour =</span> <span class="st">"grey70"</span>) <span class="sc">+</span></span>
-<span id="cb12-6"><a href=""></a>  ggrepel<span class="sc">::</span><span class="fu">geom_text_repel</span>(<span class="at">data =</span> sampled, <span class="fu">aes</span>(<span class="at">label =</span> class))</span></code></pre></div><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb12-6"><a href=""></a>  ggrepel<span class="sc">::</span><span class="fu">geom_text_repel</span>(<span class="at">data =</span> sampled, <span class="fu">aes</span>(<span class="at">label =</span> class))</span></code><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
 <img data-src="ch8-zh_files/figure-revealjs/text-repel-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
@@ -537,41 +534,41 @@
 <h2>一個完整的例子</h2>
 <p><code>economics</code> 記錄了美國從 1967 年起的每月失業人數。<code>presidential</code> 記錄了誰在任、從什麼時候開始。問題是失業人數跟執政黨有沒有關係，而唯一看得出來的方法，就是把兩者畫在同一張圖上。</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb13"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb13-1"><a href=""></a>terms <span class="ot">&lt;-</span> <span class="fu">subset</span>(presidential, start <span class="sc">&gt;</span> <span class="fu">min</span>(economics<span class="sc">$</span>date))</span></code></pre></div><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="sourceCode cell-code" id="cb13"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb13-1"><a href=""></a>terms <span class="ot">&lt;-</span> <span class="fu">subset</span>(presidential, start <span class="sc">&gt;</span> <span class="fu">min</span>(economics<span class="sc">$</span>date))</span></code><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></pre></div>
 </div>
-<p>這兩筆資料起始的年份不同，所以第一步是把在失業序列開始之前就結束的任期去掉。</p>
+<p>這兩筆資料起始的年份不同，所以第一步是只保留在失業序列開始之後才開始的任期。</p>
 </section>
 <section class="slide level2">
 
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb14"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb14-1"><a href=""></a>shading <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(economics) <span class="sc">+</span></span>
+<div class="sourceCode cell-code" id="cb14"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb14-1"><a href=""></a>shading <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(economics) <span class="sc">+</span></span>
 <span id="cb14-2"><a href=""></a>  <span class="fu">geom_rect</span>(</span>
 <span id="cb14-3"><a href=""></a>    <span class="at">data =</span> terms, <span class="at">alpha =</span> <span class="fl">0.2</span>, <span class="at">ymin =</span> <span class="sc">-</span><span class="cn">Inf</span>, <span class="at">ymax =</span> <span class="cn">Inf</span>,</span>
 <span id="cb14-4"><a href=""></a>    <span class="fu">aes</span>(<span class="at">xmin =</span> start, <span class="at">xmax =</span> end, <span class="at">fill =</span> party)</span>
 <span id="cb14-5"><a href=""></a>  ) <span class="sc">+</span></span>
 <span id="cb14-6"><a href=""></a>  <span class="fu">scale_fill_manual</span>(<span class="at">values =</span> <span class="fu">c</span>(<span class="st">"blue"</span>, <span class="st">"red"</span>))</span>
 <span id="cb14-7"><a href=""></a></span>
-<span id="cb14-8"><a href=""></a>shading</span></code></pre></div><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb14-8"><a href=""></a>shading</span></code><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
 <img data-src="ch8-zh_files/figure-revealjs/annot-shading-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
 <section class="slide level2">
 
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb15"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb15-1"><a href=""></a>shading <span class="sc">+</span></span>
+<div class="sourceCode cell-code" id="cb15"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb15-1"><a href=""></a>shading <span class="sc">+</span></span>
 <span id="cb15-2"><a href=""></a>  <span class="fu">geom_vline</span>(<span class="fu">aes</span>(<span class="at">xintercept =</span> start), <span class="at">data =</span> terms, <span class="at">colour =</span> <span class="st">"grey50"</span>) <span class="sc">+</span></span>
 <span id="cb15-3"><a href=""></a>  <span class="fu">geom_text</span>(</span>
 <span id="cb15-4"><a href=""></a>    <span class="fu">aes</span>(<span class="at">x =</span> start, <span class="at">y =</span> <span class="dv">2500</span>, <span class="at">label =</span> name), <span class="at">data =</span> terms,</span>
 <span id="cb15-5"><a href=""></a>    <span class="at">size =</span> <span class="dv">3</span>, <span class="at">hjust =</span> <span class="dv">0</span>, <span class="at">vjust =</span> <span class="dv">0</span>, <span class="at">nudge_x =</span> <span class="dv">50</span></span>
 <span id="cb15-6"><a href=""></a>  ) <span class="sc">+</span></span>
-<span id="cb15-7"><a href=""></a>  <span class="fu">geom_line</span>(<span class="fu">aes</span>(date, unemploy))</span></code></pre></div><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb15-7"><a href=""></a>  <span class="fu">geom_line</span>(<span class="fu">aes</span>(date, unemploy))</span></code><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
 <img data-src="ch8-zh_files/figure-revealjs/annot-layers-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
 <section class="slide level2">
 
 <p>四個圖層，其中三個是標註。每一個標註圖層都指定了 <code>data = terms</code>，而 <code>geom_line()</code> 則沿用 <code>ggplot()</code> 呼叫裡的 <code>economics</code>。一張圖同時承載資料與脈絡時，這就是常見的寫法。</p>
-<p>順序很要緊。色塊與分隔線先畫，失業曲線才會蓋在它們上面而不是被壓在下面。把圖層對調，曲線就會融進背景裡消失。</p>
+<p>順序很要緊。色塊與分隔線先畫，失業曲線才會蓋在它們上面而不是被壓在下面。把圖層對調，曲線就會被色塊蓋住，對比也跟著變差。</p>
 <p>這張圖沒有解決政治上的爭論，本來也不會。它做到的是讓爭論變得可以討論，因為現在你可以一邊指著某個任期、一邊指著某段斜率。</p>
 </section>
 <section id="annotate" class="slide level2">
@@ -579,13 +576,13 @@
 <p>用 geom 標註單一一個東西，代表你得先做一個只有一列的資料框。那很囉嗦，而且會讓一個 <code>data.frame()</code> 呼叫卡在繪圖指令中間。</p>
 <p><code>annotate()</code> 幫你把那個資料框做掉。你用字串指定 geom，再把美學屬性當成一般參數傳進去，傳的是實際的值而不是變數。</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb16"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb16-1"><a href=""></a><span class="fu">ggplot</span>(economics, <span class="fu">aes</span>(date, unemploy)) <span class="sc">+</span></span>
+<div class="sourceCode cell-code" id="cb16"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb16-1"><a href=""></a><span class="fu">ggplot</span>(economics, <span class="fu">aes</span>(date, unemploy)) <span class="sc">+</span></span>
 <span id="cb16-2"><a href=""></a>  <span class="fu">geom_line</span>() <span class="sc">+</span></span>
 <span id="cb16-3"><a href=""></a>  <span class="fu">annotate</span>(</span>
 <span id="cb16-4"><a href=""></a>    <span class="st">"text"</span>, <span class="at">x =</span> <span class="fu">min</span>(economics<span class="sc">$</span>date), <span class="at">y =</span> <span class="fu">max</span>(economics<span class="sc">$</span>unemploy),</span>
 <span id="cb16-5"><a href=""></a>    <span class="at">label =</span> <span class="st">"失業人數是長週期的起伏，</span><span class="sc">\n</span><span class="st">不是穩定的趨勢"</span>,</span>
 <span id="cb16-6"><a href=""></a>    <span class="at">hjust =</span> <span class="dv">0</span>, <span class="at">vjust =</span> <span class="dv">1</span>, <span class="at">size =</span> <span class="dv">4</span></span>
-<span id="cb16-7"><a href=""></a>  )</span></code></pre></div><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb16-7"><a href=""></a>  )</span></code><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
 <img data-src="ch8-zh_files/figure-revealjs/annot-text-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
@@ -599,29 +596,29 @@
 <h2>把一個子群凸顯出來</h2>
 <p>很常見的工作是讓某一組明顯跳出來，同時又不放棄其餘的資料。做法是先把那個子群畫成比較大的彩色點，再把全部資料用正常的樣式畫在上面。</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb17"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb17-1"><a href=""></a>subaru <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(mpg, <span class="fu">aes</span>(displ, hwy)) <span class="sc">+</span></span>
+<div class="sourceCode cell-code" id="cb17"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb17-1"><a href=""></a>subaru <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(mpg, <span class="fu">aes</span>(displ, hwy)) <span class="sc">+</span></span>
 <span id="cb17-2"><a href=""></a>  <span class="fu">geom_point</span>(</span>
 <span id="cb17-3"><a href=""></a>    <span class="at">data =</span> <span class="fu">filter</span>(mpg, manufacturer <span class="sc">==</span> <span class="st">"subaru"</span>),</span>
 <span id="cb17-4"><a href=""></a>    <span class="at">colour =</span> <span class="st">"orange"</span>, <span class="at">size =</span> <span class="dv">3</span></span>
 <span id="cb17-5"><a href=""></a>  ) <span class="sc">+</span></span>
 <span id="cb17-6"><a href=""></a>  <span class="fu">geom_point</span>()</span>
 <span id="cb17-7"><a href=""></a></span>
-<span id="cb17-8"><a href=""></a>subaru</span></code></pre></div><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb17-8"><a href=""></a>subaru</span></code><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
 <img data-src="ch8-zh_files/figure-revealjs/annot-subaru-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
 <section class="slide level2">
 
-<p>資料裡每一輛 Subaru 都是四輪驅動，而且它們明顯位在其他四驅車的上方。這就是結論，而它看得出來，正是因為 <code>mpg</code> 其餘的車還留在圖上當對照。</p>
+<p>Subaru 落在點雲的中間，以 2.5 公升的引擎來說油耗很普通，儘管它們每一輛都是四輪驅動。你之所以判斷得出「普通」，正是因為 <code>mpg</code> 其餘的車還留在圖上當對照。</p>
 <p>圖上沒有圖例，因為什麼都沒有被映射。橘色來自圖層裡的一個常數。想要一把對照用的鑰匙，就得自己畫一把。</p>
 </section>
 <section class="slide level2">
 
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb18"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb18-1"><a href=""></a>subaru <span class="sc">+</span></span>
+<div class="sourceCode cell-code" id="cb18"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb18-1"><a href=""></a>subaru <span class="sc">+</span></span>
 <span id="cb18-2"><a href=""></a>  <span class="fu">annotate</span>(<span class="st">"point"</span>, <span class="at">x =</span> <span class="fl">5.5</span>, <span class="at">y =</span> <span class="dv">40</span>, <span class="at">colour =</span> <span class="st">"orange"</span>, <span class="at">size =</span> <span class="dv">3</span>) <span class="sc">+</span></span>
 <span id="cb18-3"><a href=""></a>  <span class="fu">annotate</span>(<span class="st">"point"</span>, <span class="at">x =</span> <span class="fl">5.5</span>, <span class="at">y =</span> <span class="dv">40</span>) <span class="sc">+</span></span>
-<span id="cb18-4"><a href=""></a>  <span class="fu">annotate</span>(<span class="st">"text"</span>, <span class="at">x =</span> <span class="fl">5.6</span>, <span class="at">y =</span> <span class="dv">40</span>, <span class="at">label =</span> <span class="st">"Subaru"</span>, <span class="at">hjust =</span> <span class="st">"left"</span>)</span></code></pre></div><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb18-4"><a href=""></a>  <span class="fu">annotate</span>(<span class="st">"text"</span>, <span class="at">x =</span> <span class="fl">5.6</span>, <span class="at">y =</span> <span class="dv">40</span>, <span class="at">label =</span> <span class="st">"Subaru"</span>, <span class="at">hjust =</span> <span class="st">"left"</span>)</span></code><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
 <img data-src="ch8-zh_files/figure-revealjs/annot-key-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
@@ -634,12 +631,12 @@
 <h2>用弧線連過去</h2>
 <p>標籤沒辦法放在它所指的東西旁邊時，就把兩者連起來。<code>geom_curve()</code> 畫一段弧，<code>curvature</code> 控制它彎多少、往哪邊彎。</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb19"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb19-1"><a href=""></a>subaru <span class="sc">+</span></span>
+<div class="sourceCode cell-code" id="cb19"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb19-1"><a href=""></a>subaru <span class="sc">+</span></span>
 <span id="cb19-2"><a href=""></a>  <span class="fu">annotate</span>(</span>
 <span id="cb19-3"><a href=""></a>    <span class="st">"curve"</span>, <span class="at">x =</span> <span class="dv">4</span>, <span class="at">y =</span> <span class="dv">35</span>, <span class="at">xend =</span> <span class="fl">2.65</span>, <span class="at">yend =</span> <span class="dv">27</span>,</span>
 <span id="cb19-4"><a href=""></a>    <span class="at">curvature =</span> <span class="fl">0.3</span>, <span class="at">arrow =</span> <span class="fu">arrow</span>(<span class="at">length =</span> <span class="fu">unit</span>(<span class="dv">2</span>, <span class="st">"mm"</span>))</span>
 <span id="cb19-5"><a href=""></a>  ) <span class="sc">+</span></span>
-<span id="cb19-6"><a href=""></a>  <span class="fu">annotate</span>(<span class="st">"text"</span>, <span class="at">x =</span> <span class="fl">4.1</span>, <span class="at">y =</span> <span class="dv">35</span>, <span class="at">label =</span> <span class="st">"Subaru"</span>, <span class="at">hjust =</span> <span class="st">"left"</span>)</span></code></pre></div><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb19-6"><a href=""></a>  <span class="fu">annotate</span>(<span class="st">"text"</span>, <span class="at">x =</span> <span class="fl">4.1</span>, <span class="at">y =</span> <span class="dv">35</span>, <span class="at">label =</span> <span class="st">"Subaru"</span>, <span class="at">hjust =</span> <span class="st">"left"</span>)</span></code><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
 <img data-src="ch8-zh_files/figure-revealjs/annot-curve-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
@@ -647,13 +644,13 @@
 
 <p><code>curvature</code> 為正往一邊彎，為負往另一邊彎。設成零就是直線，那等於 <code>geom_segment()</code>。</p>
 <p>箭頭由 <code>arrow()</code> 產生，<code>length = unit(2, "mm")</code> 讓它保持小巧。小圖上放一個大箭頭，讀起來像警告標誌而不像指示。</p>
-<p>兩端的座標都以資料單位表示。這在你調整的當下很方便，事後卻很脆弱，因為改動座標軸範圍會移動你的箭頭，卻不會移動你的資料。</p>
+<p>兩端的座標都以資料單位表示。這在你調整的當下很方便，事後卻很脆弱，因為箭頭指的是你手打的座標。資料一旦改變，點會移動，箭頭卻不會。</p>
 </section>
 <section id="練習-2" class="slide level2">
 <h2>練習</h2>
 <ol type="1">
 <li><p>用一個 <code>geom_rect()</code>（<code>xmin = -Inf</code>、<code>xmax = Inf</code>）把 <code>mpg</code> 散佈圖中 <code>hwy</code> 超過 35 的區域塗上顏色。落在裡面的是哪些車？</p></li>
-<li><p>在同一張圖上加一條位於 <code>hwy</code> 平均值的水平線，以及一條位於 <code>displ</code> 平均值的垂直線。四個象限裡哪一個是空的？這件事告訴你關於引擎的什麼？</p></li>
+<li><p>在同一張圖上加一條位於 <code>hwy</code> 平均值的水平線，以及一條位於 <code>displ</code> 平均值的垂直線。哪兩個象限裡的車最少？那些是什麼樣的車？</p></li>
 <li><p>把第 2 題改用 <code>annotate()</code> 而不是 <code>geom_hline()</code> 與 <code>geom_vline()</code> 來寫。說明為什麼在這裡參考線專用的 geom 仍然是比較好的選擇。</p></li>
 </ol>
 </section>
@@ -680,13 +677,13 @@
 <h2><code>directlabels</code></h2>
 <p><code>directlabels::geom_dl()</code> 會替每一組在它算出來的位置放一個標籤。<code>method</code> 參數決定用哪一種擺放策略。</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb20"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb20-1"><a href=""></a>legend_version <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(mpg, <span class="fu">aes</span>(displ, hwy, <span class="at">colour =</span> class)) <span class="sc">+</span></span>
+<div class="sourceCode cell-code" id="cb20"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb20-1"><a href=""></a>legend_version <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(mpg, <span class="fu">aes</span>(displ, hwy, <span class="at">colour =</span> class)) <span class="sc">+</span></span>
 <span id="cb20-2"><a href=""></a>  <span class="fu">geom_point</span>()</span>
 <span id="cb20-3"><a href=""></a>labelled_version <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(mpg, <span class="fu">aes</span>(displ, hwy, <span class="at">colour =</span> class)) <span class="sc">+</span></span>
 <span id="cb20-4"><a href=""></a>  <span class="fu">geom_point</span>(<span class="at">show.legend =</span> <span class="cn">FALSE</span>) <span class="sc">+</span></span>
 <span id="cb20-5"><a href=""></a>  directlabels<span class="sc">::</span><span class="fu">geom_dl</span>(<span class="fu">aes</span>(<span class="at">label =</span> class), <span class="at">method =</span> <span class="st">"smart.grid"</span>)</span>
 <span id="cb20-6"><a href=""></a></span>
-<span id="cb20-7"><a href=""></a>legend_version <span class="sc">+</span> labelled_version</span></code></pre></div><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb20-7"><a href=""></a>legend_version <span class="sc">+</span> labelled_version</span></code><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
 <img data-src="ch8-zh_files/figure-revealjs/direct-dl-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
@@ -700,9 +697,9 @@
 <h2><code>ggforce</code></h2>
 <p><code>ggforce::geom_mark_ellipse()</code> 會在每一組外面畫一個橢圓，再掛上一個標籤。比起顏色，它更強烈地在說「這些點是一夥的」。</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb21"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb21-1"><a href=""></a><span class="fu">ggplot</span>(mpg, <span class="fu">aes</span>(displ, hwy)) <span class="sc">+</span></span>
+<div class="sourceCode cell-code" id="cb21"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb21-1"><a href=""></a><span class="fu">ggplot</span>(mpg, <span class="fu">aes</span>(displ, hwy)) <span class="sc">+</span></span>
 <span id="cb21-2"><a href=""></a>  <span class="fu">geom_point</span>() <span class="sc">+</span></span>
-<span id="cb21-3"><a href=""></a>  ggforce<span class="sc">::</span><span class="fu">geom_mark_ellipse</span>(<span class="fu">aes</span>(<span class="at">label =</span> cyl, <span class="at">group =</span> cyl))</span></code></pre></div><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb21-3"><a href=""></a>  ggforce<span class="sc">::</span><span class="fu">geom_mark_ellipse</span>(<span class="fu">aes</span>(<span class="at">label =</span> cyl, <span class="at">group =</span> cyl))</span></code><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
 <img data-src="ch8-zh_files/figure-revealjs/direct-ellipse-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
@@ -715,17 +712,17 @@
 <h2><code>gghighlight</code></h2>
 <p><code>gghighlight::gghighlight()</code> 接受一個條件，把符合的觀測值維持原本的顏色，其餘的則用灰色重畫在後面。</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb22"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb22-1"><a href=""></a><span class="fu">data</span>(Oxboys, <span class="at">package =</span> <span class="st">"nlme"</span>)</span>
+<div class="sourceCode cell-code" id="cb22"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb22-1"><a href=""></a><span class="fu">data</span>(Oxboys, <span class="at">package =</span> <span class="st">"nlme"</span>)</span>
 <span id="cb22-2"><a href=""></a></span>
 <span id="cb22-3"><a href=""></a><span class="fu">ggplot</span>(Oxboys, <span class="fu">aes</span>(age, height, <span class="at">group =</span> Subject)) <span class="sc">+</span></span>
 <span id="cb22-4"><a href=""></a>  <span class="fu">geom_line</span>() <span class="sc">+</span></span>
-<span id="cb22-5"><a href=""></a>  gghighlight<span class="sc">::</span><span class="fu">gghighlight</span>(Subject <span class="sc">%in%</span> <span class="dv">1</span><span class="sc">:</span><span class="dv">3</span>)</span></code></pre></div><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb22-5"><a href=""></a>  gghighlight<span class="sc">::</span><span class="fu">gghighlight</span>(Subject <span class="sc">%in%</span> <span class="dv">1</span><span class="sc">:</span><span class="dv">3</span>)</span></code><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
 <img data-src="ch8-zh_files/figure-revealjs/direct-highlight-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
 <section class="slide level2">
 
-<p>三個男孩被追蹤出來，另外二十三個仍然留在圖上當脈絡。你一眼就看得出被凸顯的三條軌跡大致平行，而且其中一條在每個年齡都明顯低於這一群人。</p>
+<p>三個男孩被追蹤出來，另外二十三個仍然留在圖上當脈絡。你一眼就看得出被凸顯的三條軌跡大致平行，而且其中兩條在每個年齡都分別待在這一群人的兩端附近。</p>
 <p>如果直接把資料篩到只剩三個人，你會得到三條線，卻完全沒有尺度感。留著那些灰線，才讓這張圖變成一個比較。</p>
 <p><code>gghighlight()</code> 也會替被凸顯的組別加上標籤，這就是它出現在這一節、而不是出現在講資料篩選那一章的原因。</p>
 </section>
@@ -753,9 +750,9 @@
 <h2>分面製造出來的問題</h2>
 <p>分面讓每一組有自己的面板，並共用座標軸。面板內的比較變容易了，面板之間的比較卻變難了，因為視線必須把一個形狀帶過一段空白。</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb23"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb23-1"><a href=""></a><span class="fu">ggplot</span>(diamonds, <span class="fu">aes</span>(<span class="fu">log10</span>(carat), <span class="fu">log10</span>(price))) <span class="sc">+</span></span>
+<div class="sourceCode cell-code" id="cb23"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb23-1"><a href=""></a><span class="fu">ggplot</span>(diamonds, <span class="fu">aes</span>(<span class="fu">log10</span>(carat), <span class="fu">log10</span>(price))) <span class="sc">+</span></span>
 <span id="cb23-2"><a href=""></a>  <span class="fu">geom_bin2d</span>() <span class="sc">+</span></span>
-<span id="cb23-3"><a href=""></a>  <span class="fu">facet_wrap</span>(<span class="fu">vars</span>(cut), <span class="at">nrow =</span> <span class="dv">1</span>)</span></code></pre></div><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb23-3"><a href=""></a>  <span class="fu">facet_wrap</span>(<span class="fu">vars</span>(cut), <span class="at">nrow =</span> <span class="dv">1</span>)</span></code><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
 <img data-src="ch8-zh_files/figure-revealjs/facet-plain-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
@@ -768,14 +765,14 @@
 <h2>共用一條參考線</h2>
 <p>先用全部的鑽石配一個模型，再把那唯一一條線畫進每個面板。</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb24"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb24-1"><a href=""></a>fit <span class="ot">&lt;-</span> <span class="fu">coef</span>(<span class="fu">lm</span>(<span class="fu">log10</span>(price) <span class="sc">~</span> <span class="fu">log10</span>(carat), <span class="at">data =</span> diamonds))</span>
+<div class="sourceCode cell-code" id="cb24"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb24-1"><a href=""></a>fit <span class="ot">&lt;-</span> <span class="fu">coef</span>(<span class="fu">lm</span>(<span class="fu">log10</span>(price) <span class="sc">~</span> <span class="fu">log10</span>(carat), <span class="at">data =</span> diamonds))</span>
 <span id="cb24-2"><a href=""></a></span>
 <span id="cb24-3"><a href=""></a><span class="fu">ggplot</span>(diamonds, <span class="fu">aes</span>(<span class="fu">log10</span>(carat), <span class="fu">log10</span>(price))) <span class="sc">+</span></span>
 <span id="cb24-4"><a href=""></a>  <span class="fu">geom_bin2d</span>() <span class="sc">+</span></span>
 <span id="cb24-5"><a href=""></a>  <span class="fu">geom_abline</span>(</span>
 <span id="cb24-6"><a href=""></a>    <span class="at">intercept =</span> fit[<span class="dv">1</span>], <span class="at">slope =</span> fit[<span class="dv">2</span>], <span class="at">colour =</span> <span class="st">"white"</span>, <span class="at">linewidth =</span> <span class="dv">1</span></span>
 <span id="cb24-7"><a href=""></a>  ) <span class="sc">+</span></span>
-<span id="cb24-8"><a href=""></a>  <span class="fu">facet_wrap</span>(<span class="fu">vars</span>(cut), <span class="at">nrow =</span> <span class="dv">1</span>)</span></code></pre></div><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb24-8"><a href=""></a>  <span class="fu">facet_wrap</span>(<span class="fu">vars</span>(cut), <span class="at">nrow =</span> <span class="dv">1</span>)</span></code><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
 <img data-src="ch8-zh_files/figure-revealjs/facet-abline-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
@@ -789,10 +786,10 @@
 <h2>讓背景變灰的分面</h2>
 <p><code>gghighlight()</code> 不給條件時，搭配分面會做出一件很漂亮的事。每個面板凸顯自己那一組，同時把整份資料用灰色鋪在底下。</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb25"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb25-1"><a href=""></a><span class="fu">ggplot</span>(mpg, <span class="fu">aes</span>(displ, hwy, <span class="at">colour =</span> <span class="fu">factor</span>(cyl))) <span class="sc">+</span></span>
+<div class="sourceCode cell-code" id="cb25"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb25-1"><a href=""></a><span class="fu">ggplot</span>(mpg, <span class="fu">aes</span>(displ, hwy, <span class="at">colour =</span> <span class="fu">factor</span>(cyl))) <span class="sc">+</span></span>
 <span id="cb25-2"><a href=""></a>  <span class="fu">geom_point</span>() <span class="sc">+</span></span>
 <span id="cb25-3"><a href=""></a>  gghighlight<span class="sc">::</span><span class="fu">gghighlight</span>() <span class="sc">+</span></span>
-<span id="cb25-4"><a href=""></a>  <span class="fu">facet_wrap</span>(<span class="fu">vars</span>(cyl))</span></code></pre></div><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb25-4"><a href=""></a>  <span class="fu">facet_wrap</span>(<span class="fu">vars</span>(cyl))</span></code><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
 <img data-src="ch8-zh_files/figure-revealjs/facet-highlight-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
@@ -831,10 +828,10 @@
 <section id="版權聲明" class="slide level2">
 <h2>版權聲明</h2>
 <ul>
-<li><p><strong>來源。</strong> 這份投影片依循 <a href="https://ggplot2-book.org/annotations.html"><strong>ggplot2: Elegant Graphics for Data Analysis (3e)</strong></a>（Hadley Wickham、Danielle Navarro、Thomas Lin Pedersen 著）的架構與教學順序。其中的說明、範例與練習題皆為本課程重新撰寫，若有錯誤是我的責任，與原書無關。</p></li>
-<li><p><strong>著作權。</strong> 原書的一切權利由原作者與出版者保留。鼓勵同學直接閱讀原書，該書在網路上免費公開。</p></li>
-<li><p><strong>僅限非商業用途。</strong> 本教材僅供教學使用，不得用於營利。</p></li>
-<li><p><strong>出處標示。</strong> 任何重製或散布，都必須同時標明原書與本課程。</p></li>
+<li><p><strong>來源。</strong> 本投影片依循 <a href="https://ggplot2-book.org/annotations.html"><strong>ggplot2: Elegant Graphics for Data Analysis (3e)</strong></a> （作者 Hadley Wickham、Danielle Navarro、Thomas Lin Pedersen）的架構與教學順序。 說明文字為本課程撰寫，許多程式範例與部分練習則取自原書或據原書改寫。若有錯誤， 由授課者負責，與原書無關。</p></li>
+<li><p><strong>版權。</strong> 原著之一切權利均由其作者與出版者保留。也鼓勵同學直接閱讀原書，該書於線上 免費提供。</p></li>
+<li><p><strong>僅供非商業用途。</strong> 本教材僅供教學使用，不得用於商業獲利。</p></li>
+<li><p><strong>標註出處。</strong> 任何重製或散布，都必須同時標註原書與本課程。</p></li>
 </ul>
 
 </section></section>
@@ -1028,7 +1025,7 @@
         margin: 0.1,
 
         math: {
-          mathjax: 'https://cdn.jsdelivr.net/npm/mathjax@2.7.9/MathJax.js',
+          mathjax: 'https://cdnjs.cloudflare.com/ajax/libs/mathjax/2.7.9/MathJax.js',
           config: 'TeX-AMS_HTML-full',
           tex2jax: {
             inlineMath: [['\\(','\\)']],
@@ -1140,14 +1137,13 @@
           e.clearSelection();
         }
         const getTextToCopy = function(trigger) {
-          const outerScaffold = trigger.parentElement.cloneNode(true);
-          const codeEl = outerScaffold.querySelector('code');
-          for (const childEl of codeEl.children) {
-            if (isCodeAnnotation(childEl)) {
-              childEl.remove();
+            const codeEl = trigger.previousElementSibling.cloneNode(true);
+            for (const childEl of codeEl.children) {
+              if (isCodeAnnotation(childEl)) {
+                childEl.remove();
+              }
             }
-          }
-          return codeEl.innerText;
+            return codeEl.innerText;
         }
         const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
           text: getTextToCopy

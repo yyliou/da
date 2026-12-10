@@ -10,7 +10,7 @@
   <meta name="generator" content="quarto-1.7.32">
 
   <meta name="author" content="劉昱佑">
-  <meta name="dcterms.date" content="2026-09-20">
+  <meta name="dcterms.date" content="2026-12-10">
   <title>資料分析</title>
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -96,7 +96,7 @@
     code span.vs { color: #20794d; } /* VerbatimString */
     code span.wa { color: #5e5e5e; font-style: italic; } /* Warning */
   </style>
-  <link rel="stylesheet" href="ch10-zh_files/libs/revealjs/dist/theme/quarto-816793a8a4a837d14f6ea458e2f1c5cb.css">
+  <link rel="stylesheet" href="ch10-zh_files/libs/revealjs/dist/theme/quarto-cb13a51b2e50ef5a425baa3fd915d261.css">
   <link href="ch10-zh_files/libs/revealjs/plugin/quarto-line-highlight/line-highlight.css" rel="stylesheet">
   <link href="ch10-zh_files/libs/revealjs/plugin/reveal-menu/menu.css" rel="stylesheet">
   <link href="ch10-zh_files/libs/revealjs/plugin/reveal-menu/quarto-menu.css" rel="stylesheet">
@@ -208,7 +208,7 @@
     </div>
 </div>
 
-  <p class="date">2026-09-20</p>
+  <p class="date">2026-12-10</p>
 </section>
 <section>
 <section id="位置尺度與座標軸" class="title-slide slide level1 center">
@@ -224,7 +224,7 @@
 <span id="cb1-2"><a href=""></a>  <span class="fu">geom_histogram</span>(<span class="at">bins =</span> <span class="dv">20</span>)</span></code><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch10-zh_files/figure-revealjs/unnamed-chunk-2-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
+<img data-src="ch10-zh_files/figure-revealjs/unnamed-chunk-1-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
 <section class="slide level2">
 
 <p>程式裡只映射了 <code>x</code>，圖上卻有 <code>y</code> 軸。這是因為 <code>geom_histogram()</code> 先算出每一組的個數， 再替你把這個個數映射到 <code>y</code>。把它寫出來，結果完全一樣：</p>
@@ -233,7 +233,7 @@
 <span id="cb2-2"><a href=""></a>  <span class="fu">geom_histogram</span>(<span class="at">bins =</span> <span class="dv">20</span>)</span></code><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch10-zh_files/figure-revealjs/unnamed-chunk-3-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"><p>位置尺度躲不掉，所以學會怎麼指揮它，在你以後畫的每一張圖上都用得到。</p>
+<img data-src="ch10-zh_files/figure-revealjs/unnamed-chunk-2-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"><p>位置尺度躲不掉，所以學會怎麼指揮它，在你以後畫的每一張圖上都用得到。</p>
 </section>
 <section id="這一章的範圍" class="slide level2">
 <h2>這一章的範圍</h2>
@@ -300,10 +300,10 @@
 <span id="cb3-4"><a href=""></a>older <span class="sc">+</span> newer</span></code><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch10-zh_files/figure-revealjs/unnamed-chunk-4-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
+<img data-src="ch10-zh_files/figure-revealjs/unnamed-chunk-3-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
 <section class="slide level2">
 
-<p>右邊那張圖的兩個軸都拉得比較長。你以為看到的 1999 與 2008 的差別，有一部分是畫法造成的 假象。</p>
+<p>兩張圖的兩個軸範圍都不一樣，同一個位置在兩張圖裡代表不同的數值。你以為看到的 1999 與 2008 的差別，有一部分是畫法造成的 假象。</p>
 <p>把兩張圖的 <code>limits</code> 設成一樣，比較才算公平：</p>
 <div class="cell" data-layout-align="center">
 <div class="sourceCode cell-code" id="cb4"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb4-1"><a href=""></a>same_axes <span class="ot">&lt;-</span> <span class="fu">lims</span>(<span class="at">x =</span> <span class="fu">c</span>(<span class="dv">1</span>, <span class="dv">7</span>), <span class="at">y =</span> <span class="fu">c</span>(<span class="dv">10</span>, <span class="dv">45</span>))</span>
@@ -311,7 +311,7 @@
 <span id="cb4-3"><a href=""></a>(older <span class="sc">+</span> same_axes) <span class="sc">+</span> (newer <span class="sc">+</span> same_axes)</span></code><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch10-zh_files/figure-revealjs/unnamed-chunk-5-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
+<img data-src="ch10-zh_files/figure-revealjs/unnamed-chunk-4-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
 <section class="slide level2">
 
 <p><code>lims()</code> 的用法和 <code>labs()</code> 一樣。參數名稱是 aesthetic，參數的值是你要的範圍。只調一個軸 的話，<code>xlim()</code> 與 <code>ylim()</code> 更短。</p>
@@ -332,11 +332,11 @@
 <span id="cb5-5"><a href=""></a>(drv_box <span class="sc">+</span> <span class="fu">coord_cartesian</span>(<span class="at">ylim =</span> <span class="fu">c</span>(<span class="dv">10</span>, <span class="dv">35</span>))) <span class="sc">+</span> (drv_box <span class="sc">+</span> <span class="fu">ylim</span>(<span class="dv">10</span>, <span class="dv">35</span>))</span></code><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch10-zh_files/figure-revealjs/unnamed-chunk-6-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
+<img data-src="ch10-zh_files/figure-revealjs/unnamed-chunk-5-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
 <section class="slide level2">
 
 <p>紅線固定畫在 28 mpg，可以當作參考點。</p>
-<p>左邊的 <code>coord_cartesian()</code> 只換了視窗，其他都沒動，盒子還在原來的位置。右邊的 <code>ylim()</code> 先把 35 mpg 以上的車全部刪掉，再拿剩下的資料畫盒鬚圖，三條中位數有兩條跑掉了。</p>
+<p>左邊的 <code>coord_cartesian()</code> 只換了視窗，其他都沒動，盒子還在原來的位置。右邊的 <code>ylim()</code> 先把 35 mpg 以上的車全部刪掉，再拿剩下的資料畫盒鬚圖，只有前驅車有 35 mpg 以上的車，它的中位數從 28 掉到 27。</p>
 <p><code>ggplot2</code> 其實會警告你刪掉了幾列。這種警告很容易被捲過去，代價卻不小。</p>
 <p><strong>規則。</strong> 想看少一點，用 <code>coord_cartesian()</code>。只有在你真的要排除資料時，才動 <code>limits</code>。</p>
 </section>
@@ -352,7 +352,7 @@
 <span id="cb6-6"><a href=""></a>heat</span></code><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch10-zh_files/figure-revealjs/unnamed-chunk-7-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
+<img data-src="ch10-zh_files/figure-revealjs/unnamed-chunk-6-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
 <section class="slide level2">
 
 <p>畫影像時，預設的空白是錯的。那圈灰邊不是資料，圖應該直接鋪滿整個面板。</p>
@@ -362,7 +362,7 @@
 <span id="cb7-3"><a href=""></a>  <span class="fu">scale_y_continuous</span>(<span class="at">expand =</span> <span class="fu">expansion</span>(<span class="dv">0</span>))</span></code><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch10-zh_files/figure-revealjs/unnamed-chunk-8-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
+<img data-src="ch10-zh_files/figure-revealjs/unnamed-chunk-7-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
 <section class="slide level2">
 
 <p><code>expansion()</code> 接受兩種空白。<code>add</code> 是固定的量，單位和變數一樣。<code>mult</code> 是整個軸長的比例。</p>
@@ -373,7 +373,7 @@
 <span id="cb8-4"><a href=""></a>constant <span class="sc">+</span> relative</span></code><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch10-zh_files/figure-revealjs/unnamed-chunk-9-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
+<img data-src="ch10-zh_files/figure-revealjs/unnamed-chunk-8-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
 <section class="slide level2">
 
 <p>兩個參數都可以給兩個數字，讓兩端留不一樣多的空白，小的那端寫在前面。 <code>expansion(mult = c(0.05, 0.2))</code> 在底部只留一條細縫，在頂端留出空間，正好適合要把標籤 寫在最高那根長條上方的情況。</p>
@@ -408,7 +408,7 @@
 <span id="cb11-4"><a href=""></a>few <span class="sc">+</span> many</span></code><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch10-zh_files/figure-revealjs/unnamed-chunk-12-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
+<img data-src="ch10-zh_files/figure-revealjs/unnamed-chunk-11-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
 <section class="slide level2">
 
 <p><code>breaks</code> 也接受函數。這個函數會收到尺度的範圍，回傳刻度的位置。好用的都在 <code>scales</code> 套件裡。</p>
@@ -449,11 +449,11 @@
 <span id="cb12-4"><a href=""></a>sparse <span class="sc">+</span> fixed</span></code><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch10-zh_files/figure-revealjs/unnamed-chunk-13-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
+<img data-src="ch10-zh_files/figure-revealjs/unnamed-chunk-12-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
 <section class="slide level2">
 
 <p><code>n</code> 是請求，不是命令。<code>breaks_extended()</code> 寧可多給幾條，也不願意把刻度放在難看的數字上。</p>
-<p><code>breaks_width()</code> 有一個 <code>offset</code> 參數，可以把每一條 break 平移固定的距離。要讓刻度落在 每月一號與十五號，或落在發薪日，就是靠它。</p>
+<p><code>breaks_width()</code> 有一個 <code>offset</code> 參數，可以把每一條 break 平移固定的距離。要讓刻度落在 每月十五號，或落在發薪日，就是靠它。</p>
 <div class="cell" data-layout-align="center">
 <div class="sourceCode cell-code" id="cb13"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb13-1"><a href=""></a>plain <span class="ot">&lt;-</span> money_base <span class="sc">+</span> <span class="fu">scale_x_continuous</span>(<span class="at">breaks =</span> scales<span class="sc">::</span><span class="fu">breaks_width</span>(<span class="dv">1000</span>))</span>
 <span id="cb13-2"><a href=""></a>shifted <span class="ot">&lt;-</span> money_base <span class="sc">+</span> <span class="fu">scale_x_continuous</span>(<span class="at">breaks =</span> scales<span class="sc">::</span><span class="fu">breaks_width</span>(<span class="dv">1000</span>, <span class="at">offset =</span> <span class="dv">250</span>))</span>
@@ -461,7 +461,7 @@
 <span id="cb13-4"><a href=""></a>plain <span class="sc">+</span> shifted</span></code><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch10-zh_files/figure-revealjs/unnamed-chunk-14-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
+<img data-src="ch10-zh_files/figure-revealjs/unnamed-chunk-13-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
 <section id="minor_breaks" class="slide level2">
 <h2>minor_breaks</h2>
 <p>次要格線是夾在有標籤的格線之間的那些淡色線。在線性軸上，預設是一格一條，通常沒有理由去動它。</p>
@@ -475,7 +475,7 @@
 </section>
 <section class="slide level2">
 
-<p>下面這個向量，在 1 到 10000 之間每一個十的次方的每一倍數上都放一條線。</p>
+<p>下面這個向量，在 1 到 100000 之間每一個十的次方的每一倍數上都放一條線（<code>%o%</code> 把左邊每個數乘上右邊每個數）。</p>
 <div class="cell" data-layout-align="center">
 <div class="sourceCode cell-code" id="cb15"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb15-1"><a href=""></a>decades <span class="ot">&lt;-</span> <span class="fu">unique</span>(<span class="fu">as.numeric</span>(<span class="dv">1</span><span class="sc">:</span><span class="dv">10</span> <span class="sc">%o%</span> <span class="dv">10</span><span class="sc">^</span>(<span class="dv">0</span><span class="sc">:</span><span class="dv">4</span>)))</span>
 <span id="cb15-2"><a href=""></a></span>
@@ -485,7 +485,7 @@
 <span id="cb15-6"><a href=""></a>bare <span class="sc">+</span> ruled</span></code><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch10-zh_files/figure-revealjs/unnamed-chunk-16-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
+<img data-src="ch10-zh_files/figure-revealjs/unnamed-chunk-15-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
 <section class="slide level2">
 
 <p>右邊那張圖讀起來就像對數座標紙。線在每一個數量級的上緣擠在一起，而這個擠，正是要傳達的訊息。</p>
@@ -502,7 +502,7 @@
 <span id="cb16-5"><a href=""></a>by_hand <span class="sc">+</span> as_money</span></code><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch10-zh_files/figure-revealjs/unnamed-chunk-17-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
+<img data-src="ch10-zh_files/figure-revealjs/unnamed-chunk-16-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
 <section class="slide level2">
 
 <p>字串向量的長度必須和 break 向量一模一樣，所以這兩個參數得靠你自己盯著。格式化函數則永遠 不會對不上。</p>
@@ -536,7 +536,7 @@
 </tr>
 <tr class="even">
 <td><code>scales::label_pvalue()</code></td>
-<td>&lt;.05</td>
+<td>&lt;0.001</td>
 </tr>
 </tbody>
 </table>
@@ -552,7 +552,7 @@
 <span id="cb17-4"><a href=""></a>no_breaks <span class="sc">+</span> no_labels</span></code><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch10-zh_files/figure-revealjs/unnamed-chunk-18-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
+<img data-src="ch10-zh_files/figure-revealjs/unnamed-chunk-17-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
 <section class="slide level2">
 
 <p><code>breaks = NULL</code> 會把刻度、標籤與主要格線一起拿掉，整個軸就不見了。</p>
@@ -569,10 +569,10 @@
 <span id="cb18-4"><a href=""></a>forward <span class="sc">+</span> backward</span></code><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch10-zh_files/figure-revealjs/unnamed-chunk-19-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
+<img data-src="ch10-zh_files/figure-revealjs/unnamed-chunk-18-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
 <section class="slide level2">
 
-<p><code>scale_x_reverse()</code> 就是 <code>trans = "reverse"</code> 的簡寫，<code>scale_x_log10()</code> 與 <code>scale_x_sqrt()</code> 也是同樣的道理。沒有簡寫可用時，就直接寫 <code>trans</code>。</p>
+<p><code>scale_x_reverse()</code> 就是 <code>trans = "reverse"</code> 的簡寫，<code>scale_x_log10()</code> 與 <code>scale_x_sqrt()</code> 也是同樣的道理。沒有簡寫可用時，就直接寫 <code>trans</code>。從 <code>ggplot2</code> 3.5 起這個參數改名為 <code>transform</code>，<code>trans</code> 仍然可以用。</p>
 <div class="cell" data-layout-align="center">
 <div class="sourceCode cell-code" id="cb19"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb19-1"><a href=""></a><span class="fu">ggplot</span>(diamonds, <span class="fu">aes</span>(price, carat)) <span class="sc">+</span></span>
 <span id="cb19-2"><a href=""></a>  <span class="fu">geom_bin2d</span>() <span class="sc">+</span></span>
@@ -580,7 +580,7 @@
 <span id="cb19-4"><a href=""></a>  <span class="fu">scale_y_continuous</span>(<span class="at">trans =</span> <span class="st">"log10"</span>)</span></code><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch10-zh_files/figure-revealjs/unnamed-chunk-20-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
+<img data-src="ch10-zh_files/figure-revealjs/unnamed-chunk-19-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
 <section class="slide level2">
 
 <p>價格與重量都嚴重右偏，畫在線性軸上就是角落的一團。換成對數軸之後，兩者的關係接近一條直線。</p>
@@ -602,7 +602,7 @@
 <span id="cb20-4"><a href=""></a>in_aes <span class="sc">+</span> in_scale</span></code><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch10-zh_files/figure-revealjs/unnamed-chunk-21-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
+<img data-src="ch10-zh_files/figure-revealjs/unnamed-chunk-20-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
 <section class="slide level2">
 
 <p>兩團點完全一樣，不同的只有座標軸。</p>
@@ -612,7 +612,7 @@
 <section id="練習" class="slide level2">
 <h2>練習</h2>
 <ol type="1">
-<li><p>畫 <code>cty</code> 對 <code>displ</code>。一份加上 <code>ylim(15, 25)</code>，另一份加上 <code>coord_cartesian(ylim = c(15, 25))</code>，兩份都加 <code>geom_smooth(method = "lm")</code>。 報告兩條直線的斜率，並說明你會引用哪一個。</p></li>
+<li><p>畫 <code>cty</code> 對 <code>displ</code>。一份加上 <code>ylim(15, 25)</code>，另一份加上 <code>coord_cartesian(ylim = c(15, 25))</code>，兩份都加 <code>geom_smooth(method = "lm")</code>。 哪一條配適線比較陡？你會報告哪一條？</p></li>
 <li><p>把 <code>hwy</code> 放在 <code>y</code> 軸，強迫軸從零開始，但不要鎖住上界。這樣畫會讓車與車之間的差距看起來 變大還是變小？哪一個版本比較公道？</p></li>
 <li><p>用 <code>scales::breaks_width()</code> 在依 <code>class</code> 分組的盒鬚圖上，每 5 mpg 放一個刻度。再用純 數值向量做一次。如果有人把 <code>hwy</code> 換成 <code>cty</code>，哪一個版本還活得下來？</p></li>
 </ol>
@@ -652,7 +652,7 @@
 <span id="cb21-5"><a href=""></a>savings <span class="sc">+</span> <span class="fu">scale_x_date</span>(<span class="at">date_breaks =</span> <span class="st">"15 years"</span>)</span></code><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch10-zh_files/figure-revealjs/unnamed-chunk-22-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
+<img data-src="ch10-zh_files/figure-revealjs/unnamed-chunk-21-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
 <section class="slide level2">
 
 <p>日曆單位的長度並不固定，所以這不只是美觀問題。要 <code>"1 month"</code>，你拿到的是每個月的一號。 要 30 天，刻度會慢慢和日曆脫節。</p>
@@ -688,11 +688,11 @@
 <span id="cb25-4"><a href=""></a>months_only <span class="sc">+</span> with_weeks</span></code><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch10-zh_files/figure-revealjs/unnamed-chunk-25-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
+<img data-src="ch10-zh_files/figure-revealjs/unnamed-chunk-24-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
 <section class="slide level2">
 
 <p>深色的線是次要 breaks。左邊那張是預設值，每個月中間一條。右邊那張換成了週。</p>
-<p>仔細看右邊。週的線彼此剛好相隔七天，月的分界卻不是，因為一月、二月、三月不一樣長。所以週 永遠沒辦法把一個月切得平均，每個月的最後一格都比較短。格線說的是日曆的實話，只是看起來不 整齊。</p>
+<p>仔細看右邊。週的線彼此剛好相隔七天，月的分界卻不是，因為一月、二月、三月不一樣長。所以週 的線對不齊月的分界，每個月底那一格的長短也每個月都不一樣。格線說的是日曆的實話，只是看起來不 整齊。</p>
 </section>
 <section id="labels-1" class="slide level2">
 <h2>labels</h2>
@@ -750,10 +750,10 @@
 <span id="cb26-4"><a href=""></a>four_digit <span class="sc">+</span> two_digit</span></code><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch10-zh_files/figure-revealjs/unnamed-chunk-26-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
+<img data-src="ch10-zh_files/figure-revealjs/unnamed-chunk-25-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
 <section class="slide level2">
 
-<p>兩位數的年省下橫向空間，代價是清楚。資料只跨五十年沒問題，一旦跨過 2000 年就是陷阱。</p>
+<p>兩位數的年省下橫向空間，代價是清楚。這份資料跨過了 2000 年，標籤變成 70、80、90、00、10，讀者得自己想通 00 是排在 90 後面。</p>
 <p>在格式字串裡放一個換行符號，標籤會疊起來，而不是被縮短：</p>
 <div class="cell" data-layout-align="center">
 <div class="sourceCode cell-code" id="cb27"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb27-1"><a href=""></a>one_year <span class="ot">&lt;-</span> <span class="fu">as.Date</span>(<span class="fu">c</span>(<span class="st">"2004-01-01"</span>, <span class="st">"2005-01-01"</span>))</span>
@@ -764,7 +764,7 @@
 <span id="cb27-6"><a href=""></a>inline <span class="sc">+</span> stacked</span></code><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch10-zh_files/figure-revealjs/unnamed-chunk-27-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
+<img data-src="ch10-zh_files/figure-revealjs/unnamed-chunk-26-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
 <section class="slide level2">
 
 <p>疊起來之後，就算月份寫全名，標籤也不會互相擠到。</p>
@@ -774,7 +774,7 @@
 <span id="cb28-2"><a href=""></a>  <span class="fu">scale_x_date</span>(<span class="at">limits =</span> one_year, <span class="at">labels =</span> scales<span class="sc">::</span><span class="fu">label_date_short</span>())</span></code><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch10-zh_files/figure-revealjs/unnamed-chunk-28-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
+<img data-src="ch10-zh_files/figure-revealjs/unnamed-chunk-27-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
 <section class="slide level2">
 
 <p>三種比一比。<code>date_labels = "%b %y"</code> 每一個刻度都重複年份。疊起來的寫法也一樣在重複，只是 換到第二行。<code>label_date_short()</code> 只說一次。</p>
@@ -809,7 +809,7 @@
 <span id="cb29-3"><a href=""></a>  <span class="fu">annotate</span>(<span class="st">"text"</span>, <span class="at">x =</span> <span class="dv">12</span>, <span class="at">y =</span> <span class="dv">1</span><span class="sc">:</span><span class="dv">7</span>, <span class="at">label =</span> <span class="dv">1</span><span class="sc">:</span><span class="dv">7</span>)</span></code><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch10-zh_files/figure-revealjs/unnamed-chunk-29-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
+<img data-src="ch10-zh_files/figure-revealjs/unnamed-chunk-28-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
 <section class="slide level2">
 
 <p>畫在面板上的數字，就是 <code>ggplot2</code> 正在使用的位置。<code>2seater</code> 在 1，<code>compact</code> 在 2，依此 類推。</p>
@@ -828,7 +828,7 @@
 <span id="cb30-6"><a href=""></a>grade_base</span></code><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch10-zh_files/figure-revealjs/unnamed-chunk-30-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
+<img data-src="ch10-zh_files/figure-revealjs/unnamed-chunk-29-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
 <section class="slide level2">
 
 <div class="cell" data-layout-align="center">
@@ -838,7 +838,7 @@
 <span id="cb31-4"><a href=""></a>added <span class="sc">+</span> dropped</span></code><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch10-zh_files/figure-revealjs/unnamed-chunk-31-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
+<img data-src="ch10-zh_files/figure-revealjs/unnamed-chunk-30-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
 <section class="slide level2">
 
 <p>出現在 <code>limits</code> 裡但資料裡沒有的類別，會得到一個空位。要讓好幾張圖共用同一個軸，而其中某 一張剛好缺了某一組時，就是這樣處理的。</p>
@@ -855,7 +855,7 @@
 <span id="cb32-4"><a href=""></a>some_ticks <span class="sc">+</span> renamed</span></code><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch10-zh_files/figure-revealjs/unnamed-chunk-32-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
+<img data-src="ch10-zh_files/figure-revealjs/unnamed-chunk-31-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
 <section class="slide level2">
 
 <p>左圖裡沒被標到的類別，位置還在，什麼都沒有被丟掉。</p>
@@ -871,7 +871,7 @@
 <span id="cb33-3"><a href=""></a>makers</span></code><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch10-zh_files/figure-revealjs/unnamed-chunk-33-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
+<img data-src="ch10-zh_files/figure-revealjs/unnamed-chunk-32-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
 <section class="slide level2">
 
 <p><code>guide_axis()</code> 提供兩種解法。<code>n.dodge</code> 把標籤分散到好幾列，<code>angle</code> 把標籤轉個角度。</p>
@@ -882,7 +882,7 @@
 <span id="cb34-4"><a href=""></a>staggered <span class="sc">/</span> turned</span></code><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch10-zh_files/figure-revealjs/unnamed-chunk-34-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
+<img data-src="ch10-zh_files/figure-revealjs/unnamed-chunk-33-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
 <section class="slide level2">
 
 <p>分列讓文字保持水平，比較好讀，代價是吃掉垂直空間。轉向讓圖保持矮，代價是讀者得歪頭。轉 45 度的代價很小，轉 90 度就不小了。</p>
@@ -923,7 +923,7 @@
 <span id="cb36-4"><a href=""></a>histogram <span class="sc">+</span> binned_bars</span></code><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch10-zh_files/figure-revealjs/unnamed-chunk-36-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
+<img data-src="ch10-zh_files/figure-revealjs/unnamed-chunk-35-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
 <section class="slide level2">
 
 <p>兩者很接近，但不一樣。直方圖是在統計量裡分箱。長條圖是先數出每個相異值的個數，再讓尺度把它 們歸到各個區段，所以長條之間是分開的，而且落在刻度之間。</p>
@@ -933,10 +933,10 @@
 <span id="cb37-2"><a href=""></a>  <span class="fu">geom_count</span>()</span></code><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch10-zh_files/figure-revealjs/unnamed-chunk-37-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
+<img data-src="ch10-zh_files/figure-revealjs/unnamed-chunk-36-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
 <section class="slide level2">
 
-<p>幾乎每個點都一樣大，因為幾乎每一組數值都只出現一次。這張圖付出了泡泡圖的成本，得到的卻是 散佈圖的資訊。</p>
+<p>超過一半的 <code>displ</code>–<code>hwy</code> 組合只出現一次，所以大多數點都是最小的那一號，少數大一點的點又散落在 很細的格子上。這張圖付出了泡泡圖的成本，卻沒得到泡泡圖的資訊。</p>
 <p>把兩個軸都分箱，個數才開始值得畫出來：</p>
 <div class="cell" data-layout-align="center">
 <div class="sourceCode cell-code" id="cb38"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb38-1"><a href=""></a><span class="fu">ggplot</span>(mpg, <span class="fu">aes</span>(displ, hwy)) <span class="sc">+</span></span>
@@ -945,7 +945,7 @@
 <span id="cb38-4"><a href=""></a>  <span class="fu">scale_y_binned</span>(<span class="at">n.breaks =</span> <span class="dv">12</span>)</span></code><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
-<img data-src="ch10-zh_files/figure-revealjs/unnamed-chunk-38-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
+<img data-src="ch10-zh_files/figure-revealjs/unnamed-chunk-37-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
 <section class="slide level2">
 
 <p><code>n.breaks</code> 是你想要的切點數目。箱子少，格子大而粗。箱子多，就一路退回散佈圖。</p>
@@ -981,10 +981,10 @@
 <section id="版權聲明" class="slide level2">
 <h2>版權聲明</h2>
 <ul>
-<li><p><strong>來源。</strong> 這份投影片依循 <a href="https://ggplot2-book.org/scales-position.html"><strong>ggplot2: Elegant Graphics for Data Analysis (3e)</strong></a>（Hadley Wickham、Danielle Navarro、Thomas Lin Pedersen 著）的架構與教學順序。其中的說明、範例與練習題皆為本課程重新撰寫，若有錯誤是我的責任，與原書無關。</p></li>
-<li><p><strong>著作權。</strong> 原書的一切權利由原作者與出版者保留。鼓勵同學直接閱讀原書，該書在網路上免費公開。</p></li>
-<li><p><strong>僅限非商業用途。</strong> 本教材僅供教學使用，不得用於營利。</p></li>
-<li><p><strong>出處標示。</strong> 任何重製或散布，都必須同時標明原書與本課程。</p></li>
+<li><p><strong>來源。</strong> 本投影片依循 <a href="https://ggplot2-book.org/scales-position.html"><strong>ggplot2: Elegant Graphics for Data Analysis (3e)</strong></a> （作者 Hadley Wickham、Danielle Navarro、Thomas Lin Pedersen）的架構與教學順序。 說明文字為本課程撰寫，許多程式範例與部分練習則取自原書或據原書改寫。若有錯誤， 由授課者負責，與原書無關。</p></li>
+<li><p><strong>版權。</strong> 原著之一切權利均由其作者與出版者保留。也鼓勵同學直接閱讀原書，該書於線上 免費提供。</p></li>
+<li><p><strong>僅供非商業用途。</strong> 本教材僅供教學使用，不得用於商業獲利。</p></li>
+<li><p><strong>標註出處。</strong> 任何重製或散布，都必須同時標註原書與本課程。</p></li>
 </ul>
 
 </section></section>

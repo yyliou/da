@@ -10,7 +10,7 @@
   <meta name="generator" content="quarto-1.7.32">
 
   <meta name="author" content="Yu-You Liou">
-  <meta name="dcterms.date" content="2026-09-20">
+  <meta name="dcterms.date" content="2026-12-10">
   <title>Data Analysis</title>
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -96,7 +96,7 @@
     code span.vs { color: #20794d; } /* VerbatimString */
     code span.wa { color: #5e5e5e; font-style: italic; } /* Warning */
   </style>
-  <link rel="stylesheet" href="ch15_files/libs/revealjs/dist/theme/quarto-816793a8a4a837d14f6ea458e2f1c5cb.css">
+  <link rel="stylesheet" href="ch15_files/libs/revealjs/dist/theme/quarto-cb13a51b2e50ef5a425baa3fd915d261.css">
   <link href="ch15_files/libs/revealjs/plugin/quarto-line-highlight/line-highlight.css" rel="stylesheet">
   <link href="ch15_files/libs/revealjs/plugin/reveal-menu/menu.css" rel="stylesheet">
   <link href="ch15_files/libs/revealjs/plugin/reveal-menu/quarto-menu.css" rel="stylesheet">
@@ -208,7 +208,7 @@ Yu-You Liou
     </div>
 </div>
 
-  <p class="date">2026-09-20</p>
+  <p class="date">2026-12-10</p>
 </section>
 <section>
 <section id="coordinate-systems" class="title-slide slide level1 center">
@@ -271,7 +271,7 @@ Yu-You Liou
 <section class="slide level2">
 
 <p>Look at the middle and right panels together. They cover the same range of engine sizes and disagree about the trend.</p>
-<p>The middle panel threw away every car under four litres and over six, then fitted a loess curve to the 60 or so that remained. With no data beyond the edges to anchor it, the curve swings at both ends and the confidence band opens up.</p>
+<p>The middle panel threw away every car under four litres and over six, then fitted a loess curve to the 81 that remained. With no data beyond the edges to anchor it, the curve swings at both ends and the confidence band opens up.</p>
 <p>The right panel fitted the smoother to all 234 cars and then cropped the view. Its curve is a slice of the full-data fit, which is almost always what you meant.</p>
 <p>The rule is short. <strong>To change what is analysed, set the scale. To change what is shown, set the coordinates.</strong></p>
 </section>
@@ -395,7 +395,7 @@ Yu-You Liou
 <img data-src="ch15_files/figure-revealjs/munch-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:58.0%"></section>
 <section class="slide level2">
 
-<p>Both plots draw the same curve in polar terms. It runs from the origin out to radius one while the angle sweeps through three quarters of a turn.</p>
+<p>Both plots draw the same curve in polar terms. It runs from the origin out to radius one while the angle sweeps through three quarters of a turn. (<code>%+%</code> swaps a new data frame into an existing plot.)</p>
 <p>With two points there is nothing to interpolate, so the path is the chord between the two ends and the spiral is gone. With fifteen the pieces are short enough that the shape shows through. More points would be smoother still, at a cost in drawing time.</p>
 <p>You never call this yourself. It explains why non-linear coordinates are slow on large data sets, and why a coarse polygon can look faceted after projection.</p>
 </section>
@@ -423,9 +423,9 @@ Yu-You Liou
 <img data-src="ch15_files/figure-revealjs/trans-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
 <section class="slide level2">
 
-<p>The left panel fits a straight line to raw carat and price. The relationship is curved, so the line runs above the data in the middle and below it at both ends.</p>
-<p>The middle panel logs both scales first. Now the relationship really is a straight line and the fit is honest, but the axes are in powers of ten and most readers cannot price a diamond from them.</p>
-<p>The right panel keeps that fit and undoes the log on the way to the page. <code>scales::exp_trans(10)</code> is the inverse of <code>log10</code>, so the axis labels are carats and dollars again. The line is curved because a straight line on a log scale is a power curve on the original scale.</p>
+<p>The left panel fits a straight line to raw carat and price. The relationship is curved, so the line misses in a pattern rather than at random. It is too low for some ranges of carat, too high for others, and far too high for the few stones above three carats.</p>
+<p>The middle panel logs both scales first. Now the relationship really is a straight line and the fit is honest, but the axes are spaced logarithmically, and most readers misjudge distances along such axes.</p>
+<p>The right panel keeps that fit and undoes the log on the way to the page. <code>scales::exp_trans(10)</code> is the inverse of <code>log10</code>, so the axes are evenly spaced in carats and dollars again. The line is curved because a straight line on a log scale is a power curve on the original scale.</p>
 </section>
 <section class="slide level2">
 
@@ -449,7 +449,7 @@ Yu-You Liou
 <section class="slide level2">
 
 <p>Sending the count to the angle gives a pie chart. Sending the category to the angle gives a bullseye. The same bar chart underlies all three.</p>
-<p>A pie chart is a stacked bar bent into a circle, and that is its whole problem. The reader now has to judge angles rather than lengths, and people judge angles worse. Slices near the centre are the worst case, because a large angular difference is a small difference in drawn area.</p>
+<p>A pie chart is a stacked bar bent into a circle, and that is its whole problem. The reader now has to judge angles rather than lengths, and people judge angles worse. The bullseye is worse still. Its inner rings cover far less area than outer rings holding the same count.</p>
 <p>Polar coordinates earn their place when the variable really is circular, such as wind direction, time of day or month of year. Reach for them there. For “what share of the total”, the stacked bar on the left was already better.</p>
 </section>
 <section id="map-projections" class="slide level2">
@@ -458,7 +458,7 @@ Yu-You Liou
 <p><code>ggplot2</code> offers two answers for data held as ordinary data frames of <code>long</code> and <code>lat</code>.</p>
 <ul>
 <li><p><code>coord_quickmap()</code> is the cheap one. It sets the aspect ratio so that, at the centre of the plot, one metre north to south takes up the same room as one metre east to west. It is an approximation, and a good one for a region small enough that the correction barely changes across it.</p></li>
-<li><p><code>coord_map()</code> is the real thing. It projects every point through the <code>mapproj</code> package and takes the same arguments as <code>mapproj::mapproject()</code>.</p></li>
+<li><p><code>coord_map()</code> is the real thing. It projects every point through the <code>mapproj</code> package, and its arguments are passed on to <code>mapproj::mapproject()</code>.</p></li>
 </ul>
 </section>
 <section class="slide level2">
@@ -498,11 +498,11 @@ Yu-You Liou
 
 <p><strong>Spatial data and <code>coord_sf()</code></strong></p>
 <p>Modern spatial work does not store maps as columns of <code>long</code> and <code>lat</code>. It uses the <code>sf</code> package, where each row carries a geometry and the object records its own coordinate reference system.</p>
-<p>For those objects the coordinate system is <code>coord_sf()</code>, and <code>geom_sf()</code> adds it for you. It reads the reference system off the data, so the projection is right without your asking. Chapter 6 covers maps properly.</p>
+<p>For those objects the coordinate system is <code>coord_sf()</code>, and <code>geom_sf()</code> adds it for you. It reads the reference system off the data, so the projection is right without your asking. Below, <code>crs = 32119</code> asks for North Carolina’s own state plane instead. Chapter 6 covers maps properly (load <code>sf</code> first).</p>
 <div class="cell" data-layout-align="center">
 <div class="sourceCode cell-code" id="cb11"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb11-1"><a href=""></a>nc <span class="ot">&lt;-</span> <span class="fu">st_read</span>(<span class="fu">system.file</span>(<span class="st">"shape/nc.shp"</span>, <span class="at">package =</span> <span class="st">"sf"</span>), <span class="at">quiet =</span> <span class="cn">TRUE</span>)</span>
 <span id="cb11-2"><a href=""></a></span>
-<span id="cb11-3"><a href=""></a><span class="fu">ggplot</span>(nc) <span class="sc">+</span> <span class="fu">geom_sf</span>(<span class="fu">aes</span>(<span class="at">fill =</span> BIR74)) <span class="sc">+</span> <span class="fu">coord_sf</span>(<span class="at">crs =</span> <span class="dv">3347</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<span id="cb11-3"><a href=""></a><span class="fu">ggplot</span>(nc) <span class="sc">+</span> <span class="fu">geom_sf</span>(<span class="fu">aes</span>(<span class="at">fill =</span> BIR74)) <span class="sc">+</span> <span class="fu">coord_sf</span>(<span class="at">crs =</span> <span class="dv">32119</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 
 </div>
 <img data-src="ch15_files/figure-revealjs/sf-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:72.0%"></section>
@@ -542,7 +542,7 @@ Yu-You Liou
 <section id="acknowledgement" class="slide level2">
 <h2>Acknowledgement</h2>
 <ul>
-<li><p><strong>Source.</strong> These slides follow the structure and the teaching sequence of <a href="https://ggplot2-book.org/coord.html"><strong>ggplot2: Elegant Graphics for Data Analysis (3e)</strong></a> by Hadley Wickham, Danielle Navarro and Thomas Lin Pedersen. The explanations, examples and exercises here have been rewritten for this course; any errors in them are mine and not the book’s.</p></li>
+<li><p><strong>Source.</strong> These slides follow the structure and the teaching sequence of <a href="https://ggplot2-book.org/coord.html"><strong>ggplot2: Elegant Graphics for Data Analysis (3e)</strong></a> by Hadley Wickham, Danielle Navarro and Thomas Lin Pedersen. The explanations are written for this course. Many code examples and some exercises are taken from the book or adapted from it. Any errors in them are mine and not the book’s.</p></li>
 <li><p><strong>Copyright.</strong> All rights in the original work are reserved by its authors and publishers. Students are encouraged to read the book itself, which is freely available online.</p></li>
 <li><p><strong>Non-commercial use only.</strong> These materials are for teaching and must not be used for commercial gain.</p></li>
 <li><p><strong>Attribution.</strong> Any reuse or redistribution must credit both the original book and this course.</p></li>
