@@ -631,7 +631,7 @@ ggraph(hs_graph, layout = "stress") +
 ---
 
 The node positions are identical in the two panels, so the comparison is a fair one.
-In 1957 the boys fall into two groups that barely nominate each other. A year later
+In 1957 the boys fall into two groups with no nominations between them. A year later
 the two groups have merged into one.
 
 That is a claim about the data rather than about the drawing, because the only thing
@@ -734,9 +734,9 @@ the graph is stored and queried in `tidygraph`.
 
 -   **Source.** These slides follow the structure and the teaching sequence of
     [**ggplot2: Elegant Graphics for Data Analysis (3e)**](https://ggplot2-book.org/networks.html)
-    by Hadley Wickham, Danielle Navarro and Thomas Lin Pedersen. The explanations,
-    examples and exercises here have been rewritten for this course; any errors in
-    them are mine and not the book's.
+    by Hadley Wickham, Danielle Navarro and Thomas Lin Pedersen. The explanations are
+    written for this course. Many code examples and some exercises are taken from the
+    book or adapted from it. Any errors in them are mine and not the book's.
 
 -   **Copyright.** All rights in the original work are reserved by its authors and
     publishers. Students are encouraged to read the book itself, which is freely

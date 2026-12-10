@@ -419,7 +419,7 @@ all_classes + three_classes
 -   `scales::oob_squish()` 改成把它們推到最近的端點。值被保留下來，
     但已經和端點本身分不出來了。
 
--   `scales::oob_keep()` 完全不動它們，這正是 `coord_cartesian()` 所依賴的行為。
+-   `scales::oob_keep()` 完全不動它們，這會讓界限的效果像 `coord_cartesian()` 一樣只是縮放。
 
 `scales::squish` 是 `oob_squish()` 的簡寫別名，在舊程式碼裡很常見。
 
@@ -472,7 +472,7 @@ bars + censored + squished
 ---
 
 4.  在 `drv` 的長條圖上使用 `scale_x_discrete(limits = c("r", "f", "4"))`。
-    有兩件事同時改變了。把兩件都說出來，並指出哪一件讓你意外。
+    什麼改變了？如果你漏掉其中一個水準，又會發生什麼事？
 
 5.  用 `faithfuld` 畫一張 `geom_raster()` 熱圖，並在 `limits = c(0, 0.02)` 處擠壓填色尺度。
     寫出一句你必須放進圖說、以免誤導讀者的話。
@@ -497,6 +497,7 @@ bars + censored + squished
 | 位置尺度，不分類型 | `guide_axis()` |
 | 離散，非位置 | `guide_legend()` |
 | 分箱，非 colour 或 fill | `guide_bins()` |
+| 連續，非位置、colour 或 fill | `guide_legend()` |
 
 ---
 
@@ -871,12 +872,14 @@ ggplot(economics, aes(date, psavert, colour = "儲蓄率")) +
 
 ## 版權聲明
 
--   **出處。** 本投影片依循 [**ggplot2: Elegant Graphics for Data Analysis (3e)**](https://ggplot2-book.org/scales-guides.html)
-    （作者為 Hadley Wickham、Danielle Navarro 與 Thomas Lin Pedersen）的架構與教學順序。
-    其中的說明、範例與練習題均為本課程重新撰寫，若有錯誤，責任在我，不在原書。
+-   **來源。** 本投影片依循
+    [**ggplot2: Elegant Graphics for Data Analysis (3e)**](https://ggplot2-book.org/scales-guides.html)
+    （作者 Hadley Wickham、Danielle Navarro、Thomas Lin Pedersen）的架構與教學順序。
+    說明文字為本課程撰寫，許多程式範例與部分練習則取自原書或據原書改寫。若有錯誤，
+    由授課者負責，與原書無關。
 
--   **版權。** 原著的一切權利均由其作者與出版者保留。也鼓勵同學直接閱讀原書，
-    該書在網路上可免費取得。
+-   **版權。** 原著之一切權利均由其作者與出版者保留。也鼓勵同學直接閱讀原書，該書於線上
+    免費提供。
 
 -   **僅供非商業用途。** 本教材僅供教學使用，不得用於商業獲利。
 

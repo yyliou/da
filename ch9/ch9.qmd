@@ -94,7 +94,8 @@ feels most like `ggplot2` itself.
 
 -   **Insets.** Putting one plot on top of another with `inset_element()`.
 
-The package is loaded once, in the setup chunk, alongside `ggplot2`.
+These slides load the package in a hidden setup chunk. Run `library(patchwork)` before
+you try the examples yourself.
 
 ## Four plots to work with
 
@@ -169,7 +170,8 @@ economy + counts + densities + means
 ---
 
 Three plots would have come out in a single row of three. Four come out as two by
-two. The rule is to stay as close to square as possible.
+two. The rule is the one `facet_wrap()` uses, not a
+strict attempt to make a square.
 
 Look at the edges rather than at the plots. The two left panels start at exactly the
 same horizontal position even though `densities` has wider tick labels than
@@ -206,8 +208,8 @@ economy + counts + densities + plot_layout(ncol = 2)
 
 ---
 
-Three plots in two columns leaves the last cell empty, and `patchwork` gives the
-three panels the space anyway rather than stretching one of them to fill the hole.
+Three plots in two columns leave the fourth cell empty. `patchwork` keeps the grid and
+does not stretch any panel to fill the hole.
 
 `plot_layout()` is added with `+`, like any other ggplot component. It attaches to
 the assembly, not to the plot immediately before it.
@@ -237,8 +239,8 @@ densities | means
 them anyway. A reader can see the shape of the figure in the shape of the
 expression, which is not true of a layout buried in an argument.
 
-Note that `/` binds more tightly than `|`, exactly as division binds more tightly
-than the vertical bar would suggest. When you are unsure, add brackets.
+Note that `/` binds more tightly than `|`, following R's usual operator precedence.
+When you are unsure, add brackets.
 
 ## Relative sizes
 
@@ -400,8 +402,8 @@ only honest when the scales really are identical.
     and combine again. Does the collection still produce a single legend, and why?
 
 6.  Replace the empty cell of a two by two layout with `guide_area()`, then remove
-    `guides = "collect"`. Describe what happens and say what that tells you about
-    the order in which the two arguments take effect.
+    `guides = "collect"`. Describe what happens and explain why `guide_area()`
+    depends on `guides = "collect"`.
 
 ## Reaching into one panel
 
@@ -698,9 +700,9 @@ without describing where on the page it sits. Pass `ignore_tag = TRUE` to
 2.  Place an inset 5 mm from the top right corner of `economy` using `unit()`. Render
     the figure at two different `fig.width` values and say what stayed fixed.
 
-3.  Give an inset a white background with
-    `theme(plot.background = element_rect(fill = "white"))`. Why does an inset
-    usually need this and a side by side panel not?
+3.  Give an inset a transparent background with
+    `theme(plot.background = element_rect(fill = NA, colour = NA))`. What shows
+    through, and when would you want that?
 
 ---
 
@@ -764,9 +766,9 @@ corners this chapter skipped.
 
 -   **Source.** These slides follow the structure and the teaching sequence of
     [**ggplot2: Elegant Graphics for Data Analysis (3e)**](https://ggplot2-book.org/arranging-plots.html)
-    by Hadley Wickham, Danielle Navarro and Thomas Lin Pedersen. The explanations,
-    examples and exercises here have been rewritten for this course; any errors in
-    them are mine and not the book's.
+    by Hadley Wickham, Danielle Navarro and Thomas Lin Pedersen. The explanations are
+    written for this course. Many code examples and some exercises are taken from the
+    book or adapted from it. Any errors in them are mine and not the book's.
 
 -   **Copyright.** All rights in the original work are reserved by its authors and
     publishers. Students are encouraged to read the book itself, which is freely

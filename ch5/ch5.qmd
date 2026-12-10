@@ -61,9 +61,9 @@ Up to now almost every plot drew one mark for one row. This chapter deals with
 the other case, where the picture has to summarise the data before it can draw
 them.
 
-Three problems run through it. How do you show that an estimate is uncertain.
-How do you plot rows that each stand for many people. And what do you do when
-the data set is large enough that individual points stop being visible.
+Three problems run through it. How do you show that an estimate is uncertain?
+How do you plot rows that each stand for many people? And what do you do when
+the data set is large enough that individual points stop being visible?
 
 The answers are mostly small additions to things you already know. A histogram
 with a `weight`, a scatterplot turned into a grid of counts, a bar chart whose
@@ -121,17 +121,18 @@ once there are more than a dozen of them.
 
 ## A worked example
 
-Three groups, each with an estimate and a standard error:
+Three time points, each with an estimate and a standard error. Time is continuous, so
+every geom in the table can draw it, and we can compare them side by side.
 
 ```{r}
 #| label: interval-data
 estimates <- data.frame(
-  group = 1:3,
+  time = 1:3,
   estimate = c(18, 11, 16),
   se = c(1.2, 0.5, 1.0)
 )
 
-interval <- ggplot(estimates, aes(group, estimate,
+interval <- ggplot(estimates, aes(time, estimate,
                                   ymin = estimate - se, ymax = estimate + se))
 ```
 
@@ -242,7 +243,8 @@ at low `percwhite` comes from places with very few people in them.
 
 `scale_size_area()` is the right scale here. It makes the *area* of the circle
 proportional to the value and pins zero to a point of zero size. The default
-size scale maps to radius, which exaggerates large values.
+size scale also works on area, but it starts from a minimum size, so areas are not
+proportional.
 
 ## Weights the statistic uses
 
@@ -287,8 +289,9 @@ counties + people
 
 ---
 
-On the left, each bar counts counties. On the right, each bar counts residents,
-and the distribution tightens up around the lower poverty rates.
+On the left, each bar counts counties. On the right, each bar counts residents.
+A few populous counties now dominate, and the long tail of very poor counties shrinks,
+because those counties are small.
 
 That difference is the whole point of the section. The unweighted histogram
 answers "what is a typical county like", the weighted one answers "what is a
@@ -349,12 +352,12 @@ default_bins + narrow_bins
 
 ---
 
-The default is 30 bins, and `ggplot2` warns you about it because 30 is a
+The default is 30 bins, and `ggplot2` prints a message about it because 30 is a
 placeholder rather than a recommendation. At that width `depth` is a single
 lump.
 
 Narrowing the bins to 0.1 and cutting the axis to the region where the data
-actually live shows a sharp, almost symmetric peak just above 61. Try several
+actually live shows a sharp, almost symmetric peak at about 62. Try several
 widths every time. You are looking for the one that shows structure without
 showing noise, and you will not find it by accident.
 
@@ -413,10 +416,10 @@ counts + shares + plot_layout(guides = "collect")
 data". `density` does not exist in `diamonds`. It only exists after the binning
 has happened.
 
-The left panel says Ideal diamonds are the most common. The right panel says
-that, once you correct for how many there are of each, the five cuts have
-nearly the same depth distribution apart from Fair. Both are true, and they
-answer different questions.
+The left panel says Ideal diamonds are the most common. The right panel puts
+the cuts on an equal footing. Ideal stones cluster tightly around 62, the lower grades
+spread more widely, and Fair stones have the longest tails. Both panels are true,
+and they answer different questions.
 
 ## Kernel density estimates
 
@@ -447,7 +450,8 @@ many diamonds are in each group.
 
 When you need to compare more distributions than you can stack, trade detail for
 space. `geom_boxplot()` reduces each group to a median, a box holding the middle
-half, whiskers reaching 1.5 times the box width, and the points beyond that.
+half, whiskers reaching to the furthest point within 1.5 box lengths of the
+box, and the points beyond that.
 
 ```{r}
 #| label: depth-boxplot
@@ -569,7 +573,8 @@ few thousand points and useless for a hundred thousand.
 
 `alpha` makes each point partly transparent, so that stacked points come out
 darker than lonely ones. Writing it as a fraction is the useful habit:
-`alpha = 1/n` means the colour reaches full strength where `n` points overlap.
+with `alpha = 1/n` a spot looks dark where about `n` points overlap, and close to solid
+where two or three times that many do.
 
 ```{r}
 #| label: overplot-alpha
@@ -598,10 +603,10 @@ Sometimes the overlap is exact rather than dense, because the values were
 rounded before you got them. `geom_jitter()` adds a small random displacement to
 each point so that ties separate.
 
-The default displacement is 40% of the resolution of the data, and `width` and
-`height` change it. Use it when the recorded values are coarser than the
-quantity they measure. Do not use it when the positions are exact, because you
-are then inventing data to make the picture look better.
+By default each point moves by up to 40% of the gap between neighbouring data values,
+and `width` and `height` change that. Use it when the recorded values are coarser than
+the quantity they measure. Do not use it when the positions are exact, because you are
+then inventing data to make the picture look better.
 
 ## Counting instead of drawing
 
@@ -622,7 +627,7 @@ default_grid + coarse_grid
 `bins` sets how many bins per axis, `binwidth` sets their size in data units.
 The same trade-off as a histogram applies, one axis at a time.
 
-Nothing is hidden now. The colour scale reports exactly how many observations
+No point can hide another now. The colour scale reports exactly how many observations
 sit in each cell, and the number is readable whether the data set has two
 thousand rows or two million.
 
@@ -633,7 +638,7 @@ thousand rows or two million.
 Square bins have a quirk. A square's corners are further from its centre than
 its edges are, so a point's bin depends on direction as well as distance, and
 the eye picks up faint horizontal and vertical banding. Hexagons are closer to
-round and do not do this.
+round and do this much less.
 
 ```{r}
 #| label: overplot-hex
@@ -670,7 +675,7 @@ see. The summary geoms in the next section do the same job with more control.
 ## Beyond counting
 
 `geom_histogram()` is `geom_bar()` plus `stat_bin()`. `geom_bin2d()` is
-`geom_raster()` plus `stat_bin2d()`. In both cases the statistic bins the data
+`geom_tile()` plus `stat_bin2d()`. In both cases the statistic bins the data
 and returns a count.
 
 Counts are not the only thing worth binning towards. `stat_summary_bin()` and
@@ -692,9 +697,10 @@ Bar height now means average price rather than number of stones. `fun` takes any
 function that turns a vector into one number, so `median`, `sd` or something you
 wrote yourself all work.
 
-The result is worth a second look. Colour D is the best grade and J the worst,
-yet average price rises steadily from D to J. Grade is not the only thing that
-varies across these groups, and the exercises ask you to find what else does.
+The result is worth a second look. Colour D is the best grade and J the worst, yet
+average price climbs from about 3,100 dollars for D and E to about 5,300 for J. Grade is
+not the only thing that varies across these groups, and the exercises ask you to find
+what else does.
 
 ---
 
@@ -712,7 +718,8 @@ ggplot(diamonds, aes(color, price)) +
 
 `mean_se()` returns the mean and one standard error either side. With 54,000
 diamonds the intervals are tiny, which is itself informative: the differences
-between colour grades are real, and they are still not evidence about grade.
+between colour grades are not sampling noise. They still say nothing about what colour
+does to price, because carat also differs across the grades.
 
 ## Two dimensional summaries
 
@@ -846,12 +853,13 @@ package (<https://dmurdoch.github.io/rgl/>) does that job.
 ---
 
 4.  Draw a two dimensional summary of mean `carat` over the `x` and `y`
-    measurements, then draw the matching count plot beside it. Name one cell you
+    measurements (restrict both axes to 3 to 10 mm, since a few rows hold impossible
+    sizes), then draw the matching count plot beside it. Name one cell you
     would not trust and say how the count plot told you so.
 
-5.  Build a weighted version of exercise 3: weight each diamond by its `carat`
-    when computing the mean price per bin. Does the curve change, and what
-    question is the weighted version answering?
+5.  Add `aes(weight = carat)` to your plot from exercise 3. Does the curve change?
+    Read `?stat_summary_bin` to find out why, then add the same weight to a histogram
+    of `carat` and say what its bars now measure.
 
 6.  Contour `faithfuld` and raster it in the same figure with `patchwork`. Give
     one question that the contour version answers better and one that the raster
@@ -881,9 +889,9 @@ package (<https://dmurdoch.github.io/rgl/>) does that job.
 
 -   **Source.** These slides follow the structure and the teaching sequence of
     [**ggplot2: Elegant Graphics for Data Analysis (3e)**](https://ggplot2-book.org/statistical-summaries.html)
-    by Hadley Wickham, Danielle Navarro and Thomas Lin Pedersen. The explanations,
-    examples and exercises here have been rewritten for this course; any errors in
-    them are mine and not the book's.
+    by Hadley Wickham, Danielle Navarro and Thomas Lin Pedersen. The explanations are
+    written for this course. Many code examples and some exercises are taken from the
+    book or adapted from it. Any errors in them are mine and not the book's.
 
 -   **Copyright.** All rights in the original work are reserved by its authors and
     publishers. Students are encouraged to read the book itself, which is freely

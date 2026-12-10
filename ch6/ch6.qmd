@@ -83,8 +83,8 @@ What we cover:
 
 -   Raster maps, for satellite images and anything else stored as pixels.
 
-You will need the `maps`, `sf`, `ozmaps`, `rmapshaper` and `stars` packages. Install
-them before you work through the slides.
+You will need the `maps`, `sf`, `ozmaps`, `rmapshaper`, `stars` and `dplyr` packages.
+Install them, and load `dplyr`, before you work through the slides.
 
 # Polygon maps
 
@@ -117,6 +117,9 @@ One row is one corner, not one county.
 The difference between `id` and `group` is the one that catches people out. Group by
 `id` and every island in a county gets joined to the mainland by a stray line.
 
+One piece of syntax is new. `|>` is R's pipe: it hands the result on its left to the
+function on its right. `select()` comes from `dplyr`.
+
 ## From corners to counties
 
 Drawing the rows as points is a sanity check. Drawing them as polygons is the map.
@@ -147,9 +150,9 @@ with a visible border.
 
 ## Why `coord_quickmap()` is there
 
-Both plots end with `coord_quickmap()`. Without it, one degree of longitude and one
-degree of latitude get the same number of pixels, and the map comes out stretched
-sideways.
+Both plots end with `coord_quickmap()`. Without it, `ggplot2` stretches longitude and
+latitude to fill whatever shape the panel has. Even forcing one degree of each to the
+same length would leave the map stretched sideways.
 
 That is wrong everywhere except the equator. A degree of longitude shrinks as you move
 towards the poles, so a map of Michigan drawn on square degrees is noticeably too wide.
@@ -172,9 +175,9 @@ fine for a continent. The rest of the chapter uses a proper projection instead.
 
 ---
 
-4.  `map_data("state")` returns the lower 48 states. Draw it, map `fill` to `region`
-    and switch the legend off. The colours carry no information here. Describe the kind
-    of variable that would make the same plot worth drawing.
+4.  `map_data("state")` returns the lower 48 states and DC. Draw it, map `fill` to
+    `region` and switch the legend off. The colours carry no information here. Describe
+    the kind of variable that would make the same plot worth drawing.
 
 5.  Detroit sits at roughly 42.33 N, 83.05 W and Marquette at 46.55 N, 87.40 W. Put
     both on the county map with `geom_point()`. Check that they land where you expect,
@@ -255,8 +258,8 @@ and draw electoral boundaries over the top.
 
 Two things have to happen first.
 
--   Drop "Other Territories" from the state data. It covers islands far offshore and
-    stretches the map to nothing.
+-   Drop "Other Territories" from the state data. It covers islands far offshore, and
+    keeping it shrinks the mainland to a small part of the picture.
 
 -   Thin the electoral boundaries with `ms_simplify()`. The original resolution is far
     higher than a slide needs, and the plot renders much faster without it.
@@ -317,13 +320,14 @@ ggplot(sydney_map) +
 
 ## Read the warning
 
-That code prints a warning about `st_point_on_surface()` and longitude–latitude data.
-It is telling you something real.
+Run that code yourself and R prints a warning about `st_point_on_surface()` and
+longitude–latitude data. These slides hide warnings, but this one tells you something
+real.
 
-Most of the geometric routines in `sf` assume the points lie on a flat plane. Longitude
-and latitude do not. Over a city the error is far smaller than a label, so you can
-ignore it. Over a continent, or anywhere near a pole, it is not, and you should project
-the data to a planar system before you compute anything.
+Some geometric routines in `sf`, this one among them, treat the points as if they lay on
+a flat plane. Longitude and latitude do not. Over a city the error is far smaller than a
+label, so you can ignore it. Over a continent, or anywhere near a pole, it is not, and
+you should project the data to a planar system before you compute anything.
 
 The general rule: `sf` warns when it takes a shortcut. Decide whether the shortcut
 matters at your scale rather than switching the warning off.
@@ -483,8 +487,8 @@ default_crs + lambert
 
 ---
 
-EPSG 3112 is the Geoscience Australia Lambert projection, built to keep areas close to
-correct across the continent.
+EPSG 3112 is Geoscience Australia's Lambert conformal conic projection. Being conformal,
+it keeps local shapes close to correct across the continent.
 
 Compare the two outlines. The country leans, the top edge curves, and the coastline in
 the south changes shape. Nothing about the data changed. Only the assumption about how
@@ -684,7 +688,7 @@ An n-dimensional labelled array. This one has three dimensions.
 
 | Dimension | Meaning |
 |-----------|---------------------------------------------|
-| `x` | Columns, east to west, tied to a CRS |
+| `x` | Columns, west to east, tied to a CRS |
 | `y` | Rows, north to south, tied to a CRS |
 | `band` | Colour channel: 1 red, 2 green, 3 blue |
 
@@ -710,8 +714,8 @@ ggplot() +
 The image is blue, and the satellite did not take a blue picture. Values from 0 to 255
 went through `ggplot2`'s default continuous scale, which is a blue gradient.
 
-The plot also shows one band only. To see what the file holds, separate the bands and
-force a sensible palette.
+The plot also draws all three bands in the same cells, so you only ever see one. To see
+what the file holds, separate the bands and force a sensible palette.
 
 ```{r}
 #| fig-width: 9
@@ -762,8 +766,8 @@ The white outlines sit exactly on the coastlines in the image. That is the check
 transform had been skipped, or done in the wrong direction, the mismatch would be
 obvious.
 
-Note `theme_void()`. Axis ticks in the satellite's own coordinate system are metres from
-a point in space, which tells the reader nothing, so we remove them.
+Note `theme_void()`. With a `geom_sf()` layer present, `coord_sf()` draws a curved grid
+of longitude and latitude over the image. `theme_void()` removes it, with the axes.
 
 ## Overlaying point data
 
@@ -829,8 +833,8 @@ though the labels need nudging apart. Chapter 8 covers annotation properly.
 5.  Add the city names with `geom_sf_text()`. Which labels run off the edge of the
     image, and what would you change to keep them on it?
 
-6.  Replace `theme_void()` with the default theme. Read the axis labels and explain, in
-    one sentence, what units they are in and why they are useless to a reader.
+6.  Replace `theme_void()` with the default theme. What do the axis labels and the
+    curved grid lines show, and do they help or distract on this image?
 
 # Data sources
 
@@ -855,8 +859,8 @@ cover most of what you will need.
     Natural Earth data set. Country borders plus the top-level division inside each
     country, such as states, regions or counties.
 
--   **osmar** (<https://cran.r-project.org/package=osmar>) reaches the OpenStreetMap
-    API, which is where you go for individual streets and buildings.
+-   **osmdata** (<https://docs.ropensci.org/osmdata/>) downloads OpenStreetMap data as
+    sf objects, which is where you go for individual streets and buildings.
 
 **Your own files**
 
@@ -891,9 +895,9 @@ What comes back is an sf object, so everything in this chapter applies to it unc
 
 -   **Source.** These slides follow the structure and the teaching sequence of
     [**ggplot2: Elegant Graphics for Data Analysis (3e)**](https://ggplot2-book.org/maps.html)
-    by Hadley Wickham, Danielle Navarro and Thomas Lin Pedersen. The explanations,
-    examples and exercises here have been rewritten for this course; any errors in
-    them are mine and not the book's.
+    by Hadley Wickham, Danielle Navarro and Thomas Lin Pedersen. The explanations are
+    written for this course. Many code examples and some exercises are taken from the
+    book or adapted from it. Any errors in them are mine and not the book's.
 
 -   **Copyright.** All rights in the original work are reserved by its authors and
     publishers. Students are encouraged to read the book itself, which is freely

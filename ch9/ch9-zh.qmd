@@ -86,7 +86,7 @@ knitr::opts_chunk$set(
 
 -   **嵌入圖。** 用 `inset_element()` 把一張圖疊到另一張圖上面。
 
-套件只在最前面的設定區塊載入一次，和 `ggplot2` 放在一起。
+投影片在隱藏的設定區塊裡載入這個套件；自己練習之前，請先執行 `library(patchwork)`。
 
 ## 四張備用的圖
 
@@ -152,7 +152,7 @@ economy + counts + densities + means
 
 ---
 
-三張圖會排成一列三格，四張圖則排成二乘二。規則是盡量接近正方形。
+三張圖會排成一列三格，四張圖則排成二乘二。規則和 `facet_wrap()` 用的一樣，並不是硬要湊成正方形。
 
 請看邊緣，不要只看圖。左邊兩個面板的水平起點完全一致，即使 `densities` 的刻度標籤比 `economy` 的寬。上面兩個面板高度相同，即使其中只有一個有圖例。
 
@@ -183,7 +183,7 @@ economy + counts + densities + plot_layout(ncol = 2)
 
 ---
 
-三張圖放進兩欄，最後一格就空著。`patchwork` 仍然把空間分給三個面板，而不是硬把其中一張拉長去填那個洞。
+三張圖放進兩欄，第四格就空著。`patchwork` 保留這個網格，不會把任何一個面板拉長去填那個洞。
 
 `plot_layout()` 用 `+` 加上去，和任何 ggplot 元件一樣。它附著在整個拼裝上，而不是附著在它前面那張圖上。
 
@@ -209,7 +209,7 @@ densities | means
 
 `|` 與 `/` 做的事不多於 `plot_layout(nrow = 1)` 與 `plot_layout(ncol = 1)`，但還是請用它們。讀的人可以從運算式的形狀直接看出圖的形狀，而藏在引數裡的布局做不到這件事。
 
-還要注意 `/` 的運算優先序高於 `|`，就像除法的優先序高於那條直線看起來的樣子。不確定的時候就加括號。
+還要注意 `/` 的運算優先序高於 `|`，這是 R 本身的運算子優先順序。不確定的時候就加括號。
 
 ## 相對大小
 
@@ -336,7 +336,7 @@ economy + means + plot_layout(axis_titles = "collect")
 
 5.  把三張帶有 `drv` 圖例的圖用 `guides = "collect"` 組合起來。接著把其中一張改成用 `colour` 而非 `fill`，再組合一次。收集後還是只剩一個圖例嗎？為什麼？
 
-6.  在二乘二布局的空格放上 `guide_area()`，然後把 `guides = "collect"` 拿掉。描述發生了什麼，並說明這告訴你這兩個引數的生效順序為何。
+6.  在二乘二布局的空格放上 `guide_area()`，然後把 `guides = "collect"` 拿掉。描述發生了什麼，並說明為什麼 `guide_area()` 少不了 `guides = "collect"`。
 
 ## 伸手改一個面板
 
@@ -576,7 +576,7 @@ with_inset + plot_annotation(tag_levels = "A")
 
 2.  用 `unit()` 把嵌入圖放在 `economy` 右上角往內 5 公釐處。用兩種不同的 `fig.width` 各畫一次，說出什麼東西沒有跟著變。
 
-3.  用 `theme(plot.background = element_rect(fill = "white"))` 給嵌入圖一個白色底。為什麼嵌入圖通常需要這個，而並排的面板不需要？
+3.  用 `theme(plot.background = element_rect(fill = NA, colour = NA))` 讓嵌入圖的底變透明。透出來的是什麼？什麼時候你會想要這樣？
 
 ---
 
@@ -625,10 +625,15 @@ with_inset + plot_annotation(tag_levels = "A")
 
 ## 版權聲明
 
--   **來源。** 這份投影片依循 [**ggplot2: Elegant Graphics for Data Analysis (3e)**](https://ggplot2-book.org/arranging-plots.html)（Hadley Wickham、Danielle Navarro、Thomas Lin Pedersen 著）的架構與教學順序。其中的說明、範例與練習題皆為本課程重新撰寫，若有錯誤是我的責任，與原書無關。
+-   **來源。** 本投影片依循
+    [**ggplot2: Elegant Graphics for Data Analysis (3e)**](https://ggplot2-book.org/arranging-plots.html)
+    （作者 Hadley Wickham、Danielle Navarro、Thomas Lin Pedersen）的架構與教學順序。
+    說明文字為本課程撰寫，許多程式範例與部分練習則取自原書或據原書改寫。若有錯誤，
+    由授課者負責，與原書無關。
 
--   **著作權。** 原書的一切權利由原作者與出版者保留。鼓勵同學直接閱讀原書，該書在網路上免費公開。
+-   **版權。** 原著之一切權利均由其作者與出版者保留。也鼓勵同學直接閱讀原書，該書於線上
+    免費提供。
 
--   **僅限非商業用途。** 本教材僅供教學使用，不得用於營利。
+-   **僅供非商業用途。** 本教材僅供教學使用，不得用於商業獲利。
 
--   **出處標示。** 任何重製或散布，都必須同時標明原書與本課程。
+-   **標註出處。** 任何重製或散布，都必須同時標註原書與本課程。

@@ -141,9 +141,9 @@ every data set, which is why the argument exists.
 | `scale_size_date()`, `scale_size_datetime()` | Size from a date or date-time column |
 
 `scale_size_area()` is worth remembering. The default scale only promises that the
-smallest value gets the smallest marker, so a dot of area zero could stand for any
-number. If your variable is a count, zero should look like nothing, and
-`scale_size_area()` is how you say so.
+smallest value gets the smallest marker, whatever that value is, so the areas are not
+proportional to the numbers. If your variable is a count, zero should look like nothing,
+and `scale_size_area()` is how you say so.
 
 ## Radius scales
 
@@ -303,8 +303,8 @@ binned +
     legend to the bottom with `theme(legend.position = "bottom")`. Say when that layout
     is better than the default.
 
-6.  `scale_size()` warns if you map it to a factor. Try it, read the message, and explain
-    in your own words what the scale is objecting to.
+6.  Mapping a factor to `size` gives a warning. Try `size = factor(cyl)`, read the
+    message, and explain in your own words what the scale is objecting to.
 
 # Shape
 
@@ -316,7 +316,8 @@ Colour may already be carrying something else. Or the figure may have to survive
 printed in black and white.
 
 The default scale is `scale_shape()`. With `solid = TRUE` it hands out three filled
-symbols and three outlined ones. With `solid = FALSE` all six are outlined.
+symbols and three drawn with lines: a plus, a crossed square and a star. With
+`solid = FALSE` the three filled ones become hollow.
 
 Six is the hard limit. Ask for a seventh category and `ggplot2` warns you and leaves
 those points undrawn, because it has run out of symbols it trusts a reader to tell apart.
@@ -405,7 +406,7 @@ works in the version we are using, but it is deprecated and will warn, so write
 `linewidth` in new code.
 
 `geom_pointrange()` is the clearest illustration, because a single layer draws a dot and
-a bar through it.
+a bar through it. (`median_hilow` below needs the `Hmisc` package installed.)
 
 ---
 
@@ -426,9 +427,9 @@ monthly |
 The middle panel changed `size` and only the dots grew. The right panel changed
 `linewidth` and only the bars grew.
 
-Before 3.4.0 there was no way to say either of those things on its own. That is the whole
-reason the aesthetic was split, and it is worth knowing if you ever read older code and
-wonder why a `size` argument made a plot look wrong.
+Before 3.4.0 one number set both, and only the `fatten` multiplier could pull them
+apart. That is the whole reason the aesthetic was split, and it is worth knowing if you
+ever read older code and wonder why a `size` argument made a plot look wrong.
 
 ---
 
@@ -451,10 +452,10 @@ ggplot(airquality, aes(Day, Temp, group = Month)) +
 Read that plot sceptically. Thickness is a poor way to encode a variable, and here it is
 encoding a month, which is really a category rather than a number.
 
-The plot does show something. Later months sit higher and are drawn thicker, so the
-warming through the summer is visible. But colour or a facet would show it better, and
-the honest use of `scale_linewidth()` is usually to emphasise one series against a
-background of others rather than to encode a variable at all.
+The plot does show something. The thick lines for July and August sit highest, and
+September comes back down, so the summer peak is visible. But colour or a facet would
+show it better, and the honest use of `scale_linewidth()` is usually to emphasise one
+series against a background of others rather than to encode a variable at all.
 
 `scale_linewidth_binned()` exists as well, and takes the same arguments as the other
 binned scales.
@@ -484,8 +485,8 @@ ggplot(economics_long, aes(date, value01, linetype = variable)) +
 ---
 
 Five series is already too many. The dotted and the dot-dash series are hard to separate
-where they cross, and any series drawn with a long dash disappears wherever it is steep,
-because a steep line has fewer dashes per inch of screen.
+where they cross, and on the steep, jagged stretches every
+dash pattern breaks up, so no series can be recognised there.
 
 Two or three categories is the comfortable limit. Beyond that, use colour if you can and
 facets if you cannot.
@@ -517,9 +518,8 @@ So `"55"` is a dash of 5 followed by a gap of 5, a plain dashed line. `"1115"` i
 dash, a short gap, a short dash, then a long gap. Digits run from 1 to F, so a single
 pattern can mix very short and very long pieces.
 
-The short names you already know are shorthand for these strings. `"blank"`, `"solid"`,
-`"dashed"`, `"dotted"`, `"dotdash"`, `"longdash"` and `"twodash"` are all accepted
-anywhere a hex string is.
+The named line types stand for strings like these, so a name such as `"dashed"` or
+`"longdash"` can go wherever a hex string can, and `"blank"` draws no line at all.
 
 ---
 
@@ -746,8 +746,9 @@ documented palette and a plot that still makes sense when the data changes under
     colour scale. What did the plot gain, and which argument would you use if you also
     wanted the two keys in the other order?
 
-3.  Give `scale_colour_manual()` a `values` vector containing only `"above"`. Read the
-    error and say what a named vector protects you from.
+3.  Give `scale_colour_manual()` a named `values` vector that only mentions `"above"`.
+    What happens to `"below"`? Then give it an unnamed vector with one colour and read
+    the error.
 
 ---
 
@@ -788,9 +789,9 @@ documented palette and a plot that still makes sense when the data changes under
 
 -   **Source.** These slides follow the structure and the teaching sequence of
     [**ggplot2: Elegant Graphics for Data Analysis (3e)**](https://ggplot2-book.org/scales-other.html)
-    by Hadley Wickham, Danielle Navarro and Thomas Lin Pedersen. The explanations,
-    examples and exercises here have been rewritten for this course; any errors in
-    them are mine and not the book's.
+    by Hadley Wickham, Danielle Navarro and Thomas Lin Pedersen. The explanations are
+    written for this course. Many code examples and some exercises are taken from the
+    book or adapted from it. Any errors in them are mine and not the book's.
 
 -   **Copyright.** All rights in the original work are reserved by its authors and
     publishers. Students are encouraged to read the book itself, which is freely

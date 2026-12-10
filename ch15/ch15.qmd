@@ -142,7 +142,7 @@ Look at the middle and right panels together. They cover the same range of engin
 sizes and disagree about the trend.
 
 The middle panel threw away every car under four litres and over six, then fitted a
-loess curve to the 60 or so that remained. With no data beyond the edges to anchor it,
+loess curve to the 81 that remained. With no data beyond the edges to anchor it,
 the curve swings at both ends and the confidence band opens up.
 
 The right panel fitted the smoother to all 234 cars and then cropped the view. Its
@@ -323,7 +323,8 @@ coarse | fine
 ---
 
 Both plots draw the same curve in polar terms. It runs from the origin out to radius
-one while the angle sweeps through three quarters of a turn.
+one while the angle sweeps through three quarters of a turn. (`%+%` swaps a new data
+frame into an existing plot.)
 
 With two points there is nothing to interpolate, so the path is the chord between the
 two ends and the spiral is gone. With fifteen the pieces are short enough that the
@@ -363,16 +364,18 @@ base | logged | back
 ---
 
 The left panel fits a straight line to raw carat and price. The relationship is
-curved, so the line runs above the data in the middle and below it at both ends.
+curved, so the line misses in a pattern rather than at random. It is too low for some
+ranges of carat, too high for others, and far too high for the few stones above three
+carats.
 
 The middle panel logs both scales first. Now the relationship really is a straight
-line and the fit is honest, but the axes are in powers of ten and most readers cannot
-price a diamond from them.
+line and the fit is honest, but the axes are spaced logarithmically, and most readers
+misjudge distances along such axes.
 
 The right panel keeps that fit and undoes the log on the way to the page.
-`scales::exp_trans(10)` is the inverse of `log10`, so the axis labels are carats and
-dollars again. The line is curved because a straight line on a log scale is a power
-curve on the original scale.
+`scales::exp_trans(10)` is the inverse of `log10`, so the axes are evenly spaced in
+carats and dollars again. The line is curved because a straight line on a log scale is a
+power curve on the original scale.
 
 ---
 
@@ -408,8 +411,8 @@ gives a bullseye. The same bar chart underlies all three.
 
 A pie chart is a stacked bar bent into a circle, and that is its whole problem. The
 reader now has to judge angles rather than lengths, and people judge angles worse.
-Slices near the centre are the worst case, because a large angular difference is a
-small difference in drawn area.
+The bullseye is worse still. Its inner rings cover far less area than outer rings
+holding the same count.
 
 Polar coordinates earn their place when the variable really is circular, such as wind
 direction, time of day or month of year. Reach for them there. For "what share of the
@@ -431,7 +434,7 @@ so an unprojected map stretches high latitudes sideways.
     that the correction barely changes across it.
 
 -   `coord_map()` is the real thing. It projects every point through the `mapproj`
-    package and takes the same arguments as `mapproj::mapproject()`.
+    package, and its arguments are passed on to `mapproj::mapproject()`.
 
 ---
 
@@ -488,14 +491,15 @@ coordinate reference system.
 
 For those objects the coordinate system is `coord_sf()`, and `geom_sf()` adds it for
 you. It reads the reference system off the data, so the projection is right without
-your asking. Chapter 6 covers maps properly.
+your asking. Below, `crs = 32119` asks for North Carolina's own state plane instead.
+Chapter 6 covers maps properly (load `sf` first).
 
 ```{r}
 #| label: sf
 #| fig.height: 2.8
 nc <- st_read(system.file("shape/nc.shp", package = "sf"), quiet = TRUE)
 
-ggplot(nc) + geom_sf(aes(fill = BIR74)) + coord_sf(crs = 3347)
+ggplot(nc) + geom_sf(aes(fill = BIR74)) + coord_sf(crs = 32119)
 ```
 
 ## Exercises
@@ -558,9 +562,9 @@ ggplot(nc) + geom_sf(aes(fill = BIR74)) + coord_sf(crs = 3347)
 
 -   **Source.** These slides follow the structure and the teaching sequence of
     [**ggplot2: Elegant Graphics for Data Analysis (3e)**](https://ggplot2-book.org/coord.html)
-    by Hadley Wickham, Danielle Navarro and Thomas Lin Pedersen. The explanations,
-    examples and exercises here have been rewritten for this course; any errors in
-    them are mine and not the book's.
+    by Hadley Wickham, Danielle Navarro and Thomas Lin Pedersen. The explanations are
+    written for this course. Many code examples and some exercises are taken from the
+    book or adapted from it. Any errors in them are mine and not the book's.
 
 -   **Copyright.** All rights in the original work are reserved by its authors and
     publishers. Students are encouraged to read the book itself, which is freely

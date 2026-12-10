@@ -79,7 +79,7 @@ knitr::opts_chunk$set(
 
 -   **把練習做完。** 練習才是把「看得懂」變成「寫得出來」的地方，投影片只是前置作業。
 
--   **早點問。** 星期二帶著錯誤訊息來問，花你五分鐘；同一個錯誤訊息拖到繳交前一晚才問，
+-   **早點問。** 帶著錯誤訊息來課堂上問，花你五分鐘；同一個錯誤訊息拖到繳交前一晚才問，
     花掉的是那份作業。
 
 這門課不預設你用過 R。第一章的任務是把軟體裝起來，並且知道後面的章節要帶你去哪裡。
@@ -127,6 +127,9 @@ raw + summarised
 ---
 
 右邊那張圖，就是左邊那張圖再加一行程式碼。沒有任何東西重畫，也沒有任何一行重打。
+
+`raw + summarised` 裡的 `+` 是另一種用法：兩張完成的圖相加，會並排放在一起，這是
+`patchwork` 套件提供的功能（第 9 章）。
 
 整門課都用這種工作方式。先放一層呈現原始資料的圖層，再往上疊摘要、標註與文字，每加
 一層就看一次畫面。這也正好是你思考分析問題時的順序。
@@ -178,7 +181,7 @@ raw + summarised
 -   **分面（facet）** 把資料切成子集，並以共同的座標軸為每個子集畫同一張圖。
 
 -   **主題（theme）** 管的是所有不承載資料的部分：字體、背景、格線、間距。好的排版救不了
-    一張爛圖，但壞的排版足以毀掉一張好圖 [@tufte1983visual]。
+    一張爛圖，但壞的排版足以毀掉一張好圖。這方面的經典讀物是 @tufte1983visual。
 
 ## 文法不會替你做的事
 
@@ -242,21 +245,20 @@ CRAN Task Views（<https://cran.r-project.org/web/views/>）整理了現有工�
 
 -   **第 2 章** 讓你馬上開始畫。geoms、美學映射與分面，理論先擱著。
 
--   **第 3 到 9 章** 是日常工具箱。分布、類別、重疊的點、時間、地圖、標註，以及實務上會
-    遇到的各種圖。
+-   **第 3 到 9 章** 是日常工具箱。個別與集體 geom、統計摘要、地圖、網路、標註，以及
+    多張圖的排版。
 
 -   **第 10 到 12 章** 講尺度。座標軸與圖例從這裡開始不再由 `ggplot2` 決定，而是由你決定
     它們要說什麼。
 
 ---
 
--   **第 13 到 16 章** 是文法本身。手工組出圖層、挑選 stat 與位置調整、更換座標系統，以及
+-   **第 13 到 16 章** 是文法本身。手工組出圖層、尺度與指引（guide）的理論、更換座標系統，以及
     把分面用好。
 
 -   **第 17 章** 是修飾。主題、字體、尺寸，以及把圖存成投影出來還看得清楚的解析度。
 
--   **第 18 章** 把圖當成程式可以生成的物件來處理。當你需要同一張圖的四十個分組版本時，
-    這一章就是關鍵。
+-   課本後面還有用程式產生圖、以及擴充 `ggplot2` 的章節。本課程只到第 17 章。
 
 這裡的章節編號與課本一致，所以「第 11 章」在兩邊指的是同一章。
 
@@ -301,11 +303,11 @@ install.packages(c(
 ```{r}
 #| eval: false
 install.packages(c(
-  "colorBlindness", "directlabels", "dplyr", "ggforce", "gghighlight",
+  "colorBlindness", "dichromat", "directlabels", "dplyr", "ggforce", "gghighlight",
   "ggnewscale", "ggplot2", "ggraph", "ggrepel", "ggtext", "ggthemes",
   "hexbin", "Hmisc", "mapproj", "maps", "munsell", "ozmaps", "paletteer",
   "patchwork", "rmapshaper", "scico", "seriation", "sf", "showtext",
-  "stars", "tidygraph", "tidyr", "wesanderson"
+  "stars", "tidygraph", "tidyr", "viridis", "wesanderson"
 ))
 ```
 
@@ -330,8 +332,8 @@ install.packages(c(
 5.  故意弄壞它。把 `ggplot(diamonds, aes(carat, prices)) + geom_point()` 這個有錯字的版本
     跑一次，抄下錯誤訊息，並用自己的話說明它在抱怨什麼。
 
-6.  在 RStudio 建一份新的 Quarto 或 R Markdown 文件，把練習 4 的繪圖程式碼貼進一個程式碼
-    區塊，然後按 Knit，確認有產生出 HTML 檔。每一份作業都走這個流程。
+6.  在 RStudio 建一份新的 R Markdown 文件，把練習 4 的繪圖程式碼貼進一個程式碼區塊，
+    用 Knit 按鈕輸出成 PDF，確認有產生出 PDF 檔。每一份作業都走這個流程。
 
 # 其他資源
 
@@ -398,7 +400,7 @@ packageVersion("ggplot2")
 
 -   每一張圖都在回答三個問題：用哪筆資料、哪個變數對應哪個視覺屬性、每筆觀測值怎麼畫。
 
--   文法的詞彙是資料、映射、圖層、尺度、座標、分面與主題。這門課接下來一次填一格。
+-   文法的詞彙是資料、映射、geom、stat、尺度、座標、分面與主題。這門課接下來一次填一格。
 
 -   圖是一個 R 物件。一層一層疊起來、存下來、再往上加。
 
@@ -410,12 +412,14 @@ packageVersion("ggplot2")
 
 -   **來源。** 本投影片依循
     [**ggplot2: Elegant Graphics for Data Analysis (3e)**](https://ggplot2-book.org/introduction.html)
-    （作者 Hadley Wickham、Danielle Navarro、Thomas Lin Pedersen）的架構與教學順序。其中的
-    說明、範例與練習皆為本課程重新撰寫，若有錯誤由授課者負責，與原書無關。
+    （作者 Hadley Wickham、Danielle Navarro、Thomas Lin Pedersen）的架構與教學順序。
+    說明文字為本課程撰寫，許多程式範例與部分練習則取自原書或據原書改寫。若有錯誤，
+    由授課者負責，與原書無關。
 
--   **版權。** 原著之一切權利均由其作者與出版者保留。也鼓勵同學直接閱讀原書，該書於線上免費提供。
+-   **版權。** 原著之一切權利均由其作者與出版者保留。也鼓勵同學直接閱讀原書，該書於線上
+    免費提供。
 
--   **僅供非商業用途。** 本教材供教學使用，不得用於商業獲利。
+-   **僅供非商業用途。** 本教材僅供教學使用，不得用於商業獲利。
 
 -   **標註出處。** 任何重製或散布，都必須同時標註原書與本課程。
 

@@ -1,0 +1,295 @@
+---
+title: "mid"
+author: "A113290002"
+date: "2026-11-11"
+output: pdf_document
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+```
+
+```{r cars}
+library(tidyverse)
+library(patchwork)
+tea <- read_csv("/Users/zhangjiachun/Downloads/da-mid-data.csv")
+```
+## q1 a
+
+```{r}
+dim(tea)
+str(tea)
+```
+
+## q1 b
+
+```{r}
+table(tea$type)
+  table(tea$type) / 104
+```
+
+## q2 a
+
+```{r}
+ggplot(tea, aes(temp, customers, colour = type)) +
+    geom_point()
+```
+
+## q2 b
+
+```{r}
+  ggplot(tea, aes(temp, customers)) +
+    geom_point(colour = "darkblue")
+```
+
+## q3 a
+
+```{r}
+ggplot(tea, aes(temp, customers, colour = type)) +
+    geom_point() +
+facet_wrap(~type)
+ geom_smooth()
+```
+
+## q3 b
+
+```{r}
+print("In the hottest weeks, customers fall in Campus stores.
+      A likely reason is that the hottest weeks coincide with the summer vacation, 
+      when students are away from campus, 
+      so foot traffic drops even though the weather would otherwise boost demand.")
+```
+
+## q4 a
+
+```{r}
+ggplot(tea, aes(avg_ticket)) +
+    geom_histogram(binwidth = 2)
+```
+
+## q4 b
+
+```{r}
+ggplot(tea, aes(avg_ticket, fill = type)) +
+    geom_histogram(binwidth = 2)
+```
+
+## q5 a
+
+```{r}
+ggplot(tea, aes(type, customers)) +
+    geom_boxplot()
+```
+
+## q5 b
+
+```{r}
+ggplot(tea, aes(type, customers)) +
+    geom_violin()
+```
+
+## q6 a
+
+```{r}
+tea |>
+    filter(promo == "Yes") |>
+    ggplot(aes(type)) +
+    geom_bar()
+```
+
+## q6 b
+
+```{r}
+tea |>
+    filter(promo == "Yes") |>
+    ggplot(aes(format(week, "%m"))) +
+    geom_bar()
+```
+
+## q7 a
+
+```{r}
+tea |>
+    filter(promo == "Yes") |>
+    ggplot(aes(format(week, "%m"))) +
+    geom_bar()
+```
+
+## q7 b
+
+```{r}
+ggplot(tea, aes(week, sales, colour = type, group = store)) +
+    geom_line()
+```
+
+## q8 a
+
+```{r}
+chain <- tea |>
+    group_by(week) |>
+    summarise(customers = sum(customers), sales = sum(sales)) |>
+    group_by(month = as.Date(format(week, "%Y-%m-01"))) |>
+    summarise(customers = mean(customers), sales = mean(sales)) |>
+    mutate(avg_ticket = sales * 1000 / customers)
+
+  ggplot(chain, aes(month, avg_ticket)) +
+    geom_line() +
+    geom_point() +
+    geom_vline(xintercept = as.Date("2025-03-03"), linetype = "dashed")
+```
+
+## q8 b
+
+```{r}
+ggplot(chain, aes(customers, avg_ticket)) +
+    geom_path()
+
+  ggplot(chain, aes(customers, avg_ticket)) +
+    geom_line()
+```
+
+## q9 a
+
+```{r}
+ggplot(tea, aes(type, sales)) +
+    stat_summary(fun.data = mean_se, geom = "pointrange")
+```
+
+## q9 b
+
+```{r}
+ggplot(tea, aes(type, sales, colour = promo)) +
+    stat_summary(fun.data = mean_se, geom = "pointrange", position = position_dodge(width = 0.5))
+```
+
+## q10 a
+
+```{r}
+ggplot(tea, aes(customers, avg_ticket)) +
+    geom_point()
+```
+
+## q10 b
+
+```{r}
+ggplot(tea, aes(customers, avg_ticket)) +
+    geom_point(alpha = 0.1)
+```
+
+## q11 a
+
+```{r}
+mean(tea$avg_ticket)
+  sum(tea$sales) * 1000 / sum(tea$customers)
+```
+
+## q11 b
+
+```{r}
+print("Total sales divided by total customers is the average amount a customer spends per visit.
+      The two numbers differ because the first gives equal weight to every store-week, 
+      while the second gives more weight to store-weeks with more customers.")
+```
+
+## q12 a
+
+```{r}
+stores <- tea |>
+    group_by(store, type, lon, lat) |>
+    summarise(sales = sum(sales), .groups = "drop")
+
+  ggplot(stores, aes(lon, lat, colour = type, size = sales)) +
+    geom_point() +
+    coord_quickmap()
+```
+
+## q12 b
+
+```{r}
+ggplot(stores, aes(lon, lat, colour = type, size = sales)) +
+  geom_polygon(data = map_data("world", "Taiwan"),
+               aes(x = long, y = lat, group = group),
+               fill = "white", colour = "grey50", inherit.aes = FALSE) +
+  geom_point() +
+  coord_quickmap()
+```
+
+## q13 a
+
+```{r}
+chain_week <- tea |>
+    group_by(week) |>
+    summarise(sales = sum(sales))
+
+  ggplot(chain_week, aes(week, sales)) +
+    geom_line() +
+    labs(
+      title = "Weekly Sales",
+      subtitle = "Chain Total",
+      x = "Week",
+      y = "Sales (NT$ thousand)",
+      caption = "Source: tea data"
+    )
+```
+
+## q13 b
+
+```{r}
+ggplot(chain_week, aes(week, sales)) +
+    geom_line() +
+    labs(
+      title = "Weekly Sales",
+      subtitle = "Chain Total",
+      x = "Week",
+      y = "Sales (NT$ thousand)",
+      caption = "Source: tea data"
+    ) +
+    geom_vline(xintercept = as.Date("2025-03-03"), linetype = "dashed") +
+    annotate("text", x = as.Date("2025-03-03"), y = max(chain_week$sales), label = "Price Increase", hjust = -0.1)
+```
+
+## q14 a
+
+```{r}
+ggplot(tea, aes(week, sales, group = store, colour = type)) +
+    geom_line() +
+    facet_wrap(~region) +
+    geom_vline(xintercept = as.Date("2025-03-03"), linetype = "dashed")
+```
+
+## q14 b
+
+```{r}
+ggplot(tea, aes(week, sales)) +
+  geom_line(data = mutate(tea, region = NULL), aes(group = store), colour = "grey85") +
+  geom_line(aes(group = store, colour = type)) +
+  facet_wrap(~region) +
+  geom_vline(xintercept = as.Date("2025-03-03"), linetype = "dashed")
+```
+
+## q15 a
+
+```{r}
+p1 <- ggplot(tea, aes(temp, customers)) + geom_point()
+  p2 <- ggplot(tea, aes(avg_ticket)) + geom_histogram(binwidth = 2)
+
+  p1 | p2
+  p1 / p2
+```
+
+## q15 b
+
+```{r}
+(p1 | p2) + plot_annotation(title = "Overall Title", tag_levels = "A")
+```
+
+## division of labor
+
+```{r}
+print("group members
+A113290002 Sherry >running the codes, organizing codes q1-5 A113290008 Apple > organizing codes q1-5
+A113290013 Joyce > organizing codes q6-10
+A113290032 Sawa > organizing codes q11-15
+A113290035 Clinton > organizing codes q6-10
+A113290202 Honoka > organizing codes q11-15")
+```

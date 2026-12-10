@@ -64,7 +64,7 @@ strip labels, the box around the legend.
 That split is the whole point. You can settle what the plot shows before spending a
 minute on how it looks. A theme never moves a point and never changes a number.
 
-This is also the chapter that Chapters 2 and 11 pointed at, for rotating crowded axis
+This is also the chapter that Chapters 2 and 14 pointed at, for rotating crowded axis
 labels and for writing a finished plot to a file.
 
 ---
@@ -101,7 +101,7 @@ exploratory
 ## Labels and colours come first
 
 Before touching the theme, fix what the reader actually has to read. These are the
-tools from Chapters 11 and 12.
+tools from Chapters 8 and 11.
 
 ```{r}
 #| fig.width: 6.5
@@ -111,7 +111,7 @@ labelled <- exploratory +
   labs(x = "City mileage/gallon", y = "Highway mileage/gallon",
        colour = "Cylinders",
        title = "Highway and city mileage are highly correlated") +
-  scale_colour_brewer(type = "seq", palette = "Spectral")
+  scale_colour_brewer(palette = "Spectral")
 labelled
 ```
 
@@ -190,7 +190,7 @@ meaningfully and have no axes worth printing.
 
 Every complete theme takes a `base_size`. It sets the font size of the axis titles,
 and the rest of the text is defined relative to that. Titles come out 1.2 times
-larger, tick labels and strip labels 0.8 times smaller.
+larger, tick labels and strip labels 0.8 times the size.
 
 ```{r}
 #| fig.height: 3.0
@@ -320,7 +320,7 @@ old_theme <- theme_update(
 theme_set(old_theme)
 ```
 
-Catch that return value. Without it the only reliable way back is restarting R.
+Catch that return value. Without it you have to rebuild the old theme by hand.
 
 # Theme elements
 
@@ -372,8 +372,8 @@ wrong under any theme that already draws a panel border.
 ---
 
 Chapter 2 left a bar chart of `manufacturer` with the names piled on top of each
-other. Rotation is the fix. Negative angles read faster, and they need `hjust = 0` and
-`vjust = 1` so that the start of each label meets its tick.
+other. Rotation is the fix. A negative angle tilts the labels downwards, and it needs
+`hjust = 0` and `vjust = 1` so that the start of each label meets its tick.
 
 ```{r}
 #| fig.height: 3.0
@@ -462,7 +462,7 @@ points + theme(panel.background = element_rect(fill = "lightblue")) |
 
 `strip.text.x` controls the strips along the top, so it applies to both `facet_wrap()`
 and `facet_grid()`. `strip.text.y` controls the strips down the right hand side, which
-only `facet_grid()` produces.
+`facet_grid()` produces by default.
 
 ---
 
@@ -603,9 +603,9 @@ take something out of it rather than shrinking the type further.
 
 -   **Source.** These slides follow the structure and the teaching sequence of
     [**ggplot2: Elegant Graphics for Data Analysis (3e)**](https://ggplot2-book.org/themes.html)
-    by Hadley Wickham, Danielle Navarro and Thomas Lin Pedersen. The explanations,
-    examples and exercises here have been rewritten for this course; any errors in
-    them are mine and not the book's.
+    by Hadley Wickham, Danielle Navarro and Thomas Lin Pedersen. The explanations are
+    written for this course. Many code examples and some exercises are taken from the
+    book or adapted from it. Any errors in them are mine and not the book's.
 
 -   **Copyright.** All rights in the original work are reserved by its authors and
     publishers. Students are encouraged to read the book itself, which is freely

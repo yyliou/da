@@ -77,7 +77,7 @@ Three habits, every week.
 -   **Do the exercises.** They are the part that turns recognition into recall. The
     slides are only the setup.
 
--   **Ask early.** An error message you bring to class on Tuesday costs five minutes.
+-   **Ask early.** An error message you bring to class costs five minutes.
     The same error message the night before a deadline costs you the assignment.
 
 You are not expected to have used R before. Chapter 1 is about getting the software
@@ -129,6 +129,9 @@ raw + summarised
 
 The right hand plot is the left hand plot plus one more line of code. Nothing was
 redrawn from scratch and nothing was retyped.
+
+`raw + summarised` uses `+` in a second sense. Between two finished plots it places
+them side by side, through the `patchwork` package (Chapter 9).
 
 This is the working style the whole course uses. Start with a layer that shows the raw
 data, then add summaries, labels and annotations on top, checking the picture after
@@ -189,8 +192,8 @@ Just learn that these are the slots you will be filling.
     axes.
 
 -   The **theme** controls everything that carries no data. Fonts, background, grid
-    lines, spacing. Good typography will not rescue a bad plot, but bad typography will
-    sink a good one [@tufte1983visual].
+    lines, spacing. Good typography will not rescue a bad plot, but bad typography can
+    sink a good one. @tufte1983visual is the classic guide to this side of the craft.
 
 ## What the grammar will not do for you
 
@@ -267,23 +270,22 @@ someone has already solved your problem.
 -   **Chapter 2** gets you drawing immediately. Geoms, aesthetic mappings and facets,
     with the theory postponed.
 
--   **Chapters 3 to 9** are the working toolbox. Distributions, categories, overlapping
-    points, time, maps, annotations, and the plots you will meet in practice.
+-   **Chapters 3 to 9** are the working toolbox. Individual and collective geoms,
+    statistical summaries, maps, networks, annotations, and arranging several plots.
 
 -   **Chapters 10 to 12** cover scales. This is where axes and legends stop being
     whatever `ggplot2` decided and start saying what you want them to say.
 
 ---
 
--   **Chapters 13 to 16** are the grammar itself. Building layers by hand, choosing
-    stats and position adjustments, changing the coordinate system, and faceting
-    properly.
+-   **Chapters 13 to 16** are the grammar itself. Building layers by hand, the theory
+    of scales and guides, changing the coordinate system, and faceting properly.
 
 -   **Chapter 17** is polish. Themes, fonts, sizes, and saving a figure at a resolution
     that survives a projector.
 
--   **Chapter 18** treats plots as objects that code can build, which matters as soon
-    as you need the same figure for forty different groups.
+-   The book goes on to programming with `ggplot2` and extending it. This course
+    stops at Chapter 17.
 
 The numbering here matches the book, so a reference to Chapter 11 means the same
 chapter in both.
@@ -335,11 +337,11 @@ they compile against system libraries.
 ```{r}
 #| eval: false
 install.packages(c(
-  "colorBlindness", "directlabels", "dplyr", "ggforce", "gghighlight",
+  "colorBlindness", "dichromat", "directlabels", "dplyr", "ggforce", "gghighlight",
   "ggnewscale", "ggplot2", "ggraph", "ggrepel", "ggtext", "ggthemes",
   "hexbin", "Hmisc", "mapproj", "maps", "munsell", "ozmaps", "paletteer",
   "patchwork", "rmapshaper", "scico", "seriation", "sf", "showtext",
-  "stars", "tidygraph", "tidyr", "wesanderson"
+  "stars", "tidygraph", "tidyr", "viridis", "wesanderson"
 ))
 ```
 
@@ -369,8 +371,8 @@ bring it to class, and install the rest in the meantime.
     geom_point()` with the typo. Copy the error message and say, in your own words,
     what it is complaining about.
 
-6.  Create a new Quarto or R Markdown document in RStudio, paste the plot from
-    exercise 4 into a code chunk, and press Knit. Confirm that an HTML file appears.
+6.  Create a new R Markdown document in RStudio, paste the plot from exercise 4 into
+    a code chunk, and knit it to PDF with the Knit button. Confirm that a PDF appears.
     This is the workflow every assignment uses.
 
 # Other resources
@@ -447,8 +449,8 @@ suspect and the easiest to check.
 -   Every plot answers three questions. Which data, which variable maps to which visual
     property, and how each observation is drawn.
 
--   The grammar's vocabulary is data, mappings, layers, scales, coordinates, facets and
-    themes. The rest of the course fills in one slot at a time.
+-   The grammar's vocabulary is data, mappings, geoms, stats, scales, coordinates,
+    facets and themes. The rest of the course fills in one slot at a time.
 
 -   A plot is an R object. Build it in layers, store it, add to it.
 
@@ -462,9 +464,9 @@ suspect and the easiest to check.
 
 -   **Source.** These slides follow the structure and the teaching sequence of
     [**ggplot2: Elegant Graphics for Data Analysis (3e)**](https://ggplot2-book.org/introduction.html)
-    by Hadley Wickham, Danielle Navarro and Thomas Lin Pedersen. The explanations,
-    examples and exercises here have been rewritten for this course; any errors in
-    them are mine and not the book's.
+    by Hadley Wickham, Danielle Navarro and Thomas Lin Pedersen. The explanations are
+    written for this course. Many code examples and some exercises are taken from the
+    book or adapted from it. Any errors in them are mine and not the book's.
 
 -   **Copyright.** All rights in the original work are reserved by its authors and
     publishers. Students are encouraged to read the book itself, which is freely

@@ -130,8 +130,9 @@ older + newer
 
 ---
 
-The right panel reaches further along both axes. Any difference you think you see
-between 1999 and 2008 is partly an artefact of the drawing.
+The two panels cover different ranges on both axes, so the same spot means a
+different value in each. Any difference you think you see between 1999 and 2008 is
+partly an artefact of the drawing.
 
 Give both plots the same `limits` and the comparison becomes honest:
 
@@ -174,7 +175,8 @@ The red line is fixed at 28 mpg, so it makes a useful reference.
 
 On the left, `coord_cartesian()` has changed the window and nothing else. The boxes
 sit where they always did. On the right, `ylim()` deleted every car above 35 mpg and
-then drew boxplots of what was left. Two of the three medians have moved.
+then drew boxplots of what was left. Only front wheel drive had cars above 35 mpg, and
+its median drops from 28 to 27.
 
 `ggplot2` does warn about the rows it removed. That warning is easy to scroll past
 and expensive to ignore.
@@ -294,7 +296,7 @@ sparse + fixed
 tick on an ugly number.
 
 `breaks_width()` takes an `offset` that shifts every break by a constant. That is
-how you get ticks on the 1st and the 15th, or on pay day.
+how you get ticks on the 15th of every month, or on pay day.
 
 ```{r}
 plain <- money_base + scale_x_continuous(breaks = scales::breaks_width(1000))
@@ -320,7 +322,8 @@ spread_base <- ggplot(ticks, aes(spread, row)) +
 
 ---
 
-The vector below puts a line at every multiple of a power of ten, from 1 to 10,000.
+The vector below puts a line at every multiple of a power of ten, from 1 to 100,000.
+(`%o%` multiplies every number on its left by every number on its right.)
 
 ```{r}
 decades <- unique(as.numeric(1:10 %o% 10^(0:4)))
@@ -364,7 +367,7 @@ have to be kept in step by hand. A formatter never falls out of step.
 | `scales::label_percent()` | 10% |
 | `scales::label_bytes()` | 1.5 kB |
 | `scales::label_ordinal()` | 1st, 2nd |
-| `scales::label_pvalue()` | <.05 |
+| `scales::label_pvalue()` | <0.001 |
 
 Each takes arguments of its own. `label_dollar(prefix = "", suffix = "€")` moves the
 symbol to the other side.
@@ -407,6 +410,7 @@ forward + backward
 
 `scale_x_reverse()` is `trans = "reverse"` with a shorter name. `scale_x_log10()` and
 `scale_x_sqrt()` work the same way. Reach for `trans` when there is no shortcut.
+From `ggplot2` 3.5 the argument is called `transform`, and `trans` still works.
 
 ```{r}
 ggplot(diamonds, aes(price, carat)) +
@@ -459,7 +463,7 @@ happens on the raw data and only the drawing is bent, use `coord_trans()`.
 
 1.  Draw `cty` against `displ`. Apply `ylim(15, 25)` to one copy and
     `coord_cartesian(ylim = c(15, 25))` to another, adding `geom_smooth(method = "lm")`
-    to both. Report the two slopes and explain which one you would quote.
+    to both. Which fitted line is steeper, and which would you report?
 
 2.  Put `hwy` on the `y` axis and force the axis to start at zero without fixing the
     top. Does the plot make the differences between cars look larger or smaller, and
@@ -560,10 +564,11 @@ months_only + with_weeks
 The dark lines are the minor breaks. On the left they are the default, one halfway
 through each month. On the right they are weeks.
 
-Look at the right panel closely. The weekly lines sit exactly seven days apart, but
-the month boundaries do not, because January, February and March have different
-lengths. So the weeks never divide a month evenly and the last gap is always short.
-The grid is telling the truth about the calendar. It just looks untidy.
+Look at the right panel closely. The weekly lines sit exactly seven days apart, but the
+month boundaries do not, because January, February and March have different lengths. So
+the weekly lines do not line up with the month boundaries, and the gap before each new
+month changes from month to month. The grid is telling the truth about the calendar. It
+just looks untidy.
 
 ## Labels
 
@@ -592,8 +597,8 @@ four_digit + two_digit
 
 ---
 
-Two digit years buy horizontal room and cost clarity. Over a fifty year series they
-are fine. Over a series that crosses 2000 they are a trap.
+Two digit years buy horizontal room and cost clarity. This series crosses 2000, so the
+labels run 70, 80, 90, 00, 10, and the reader has to work out that 00 comes after 90.
 
 A newline in the format string stacks the label instead of shortening it:
 
@@ -831,8 +836,9 @@ ggplot(mpg, aes(displ, hwy)) +
 
 ---
 
-Almost every dot is the same size, because almost every pair of values occurs once.
-The plot has the cost of a bubble chart and the information of a scatterplot.
+More than half of the `displ`–`hwy` pairs occur only once, so most dots are the smallest
+size and the few larger ones are scattered over a fine grid. The plot has the cost of a
+bubble chart and little of its information.
 
 Bin both axes and the counts become worth showing:
 
@@ -898,9 +904,9 @@ steps.
 
 -   **Source.** These slides follow the structure and the teaching sequence of
     [**ggplot2: Elegant Graphics for Data Analysis (3e)**](https://ggplot2-book.org/scales-position.html)
-    by Hadley Wickham, Danielle Navarro and Thomas Lin Pedersen. The explanations,
-    examples and exercises here have been rewritten for this course; any errors in
-    them are mine and not the book's.
+    by Hadley Wickham, Danielle Navarro and Thomas Lin Pedersen. The explanations are
+    written for this course. Many code examples and some exercises are taken from the
+    book or adapted from it. Any errors in them are mine and not the book's.
 
 -   **Copyright.** All rights in the original work are reserved by its authors and
     publishers. Students are encouraged to read the book itself, which is freely

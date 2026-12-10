@@ -84,7 +84,7 @@ knitr::opts_chunk$set(
 
 -   **位置調整（position adjustment）** — 形狀重疊時要怎麼挪開。
 
-你用過的每一個 `geom_` 函式都把這五個都填好了。大多數情況下它用合理的預設值填好四個，剩下一個讓你決定。接下來就一個一個看。
+你用過的每一個 `geom_` 函式都把這五個都填好了。資料與映射沿用 `ggplot()` 的設定，geom、stat 與位置調整則由它替你決定。接下來就一個一個看。
 
 # 建立一張圖
 
@@ -145,7 +145,7 @@ base_plot + layer(
 
 ---
 
-為了示範，我們從 `mpg` 造出兩筆小資料。第一筆是在規則格點上算出的平滑配適值。
+為了示範，我們從 `mpg` 造出兩筆小資料。第一筆是在規則格點上算出的平滑配適值。（`tibble()` 與 `filter()` 來自 tidyverse。）
 
 ```{r}
 mod <- loess(hwy ~ displ, data = mpg)
@@ -186,7 +186,7 @@ ggplot(mpg, aes(displ, hwy)) +
 
 -   `geom_point(mapping, data)`
 
-這個不對稱是刻意的。兩邊都把你最常指定的東西排在前面，而且圖層的第二個位置引數如果不寫名稱，會被默默當成資料。
+這個不對稱是刻意的。兩邊都把你最常指定的東西排在前面。把資料框交給圖層卻不寫 `data =`，`ggplot2` 會把它當成映射，然後報錯。
 
 ---
 
@@ -249,11 +249,11 @@ ggplot(mpg, aes(displ)) + geom_point(aes(y = hwy, colour = class))
 ggplot(mpg) + geom_point(aes(displ, hwy, colour = class))
 ```
 
-圖層裡的 `aes()` 不會取代圖層級的那一份，而是併進去，而且可以做三件事。
+圖層裡的 `aes()` 不會取代圖層級的那一份，而是併進去，而且可以做三件事（下表改編自課本）。
 
 | 操作 | 圖層的 aesthetics | 結果 |
 |------|------------------|------|
-| 新增 | `aes(colour = cyl)` | `aes(displ, hwy, colour = cyl)` |
+| 新增 | `aes(colour = drv)` | `aes(displ, hwy, colour = drv)` |
 | 覆寫 | `aes(y = cty)` | `aes(displ, cty)` |
 | 移除 | `aes(y = NULL)` | `aes(displ)` |
 
@@ -377,7 +377,7 @@ geom 是圖層裡決定「這是什麼圖」的部分。點就是散佈圖，線
 
 -   至少一個離散：`geom_count()`、`geom_jitter()`。
 
--   一連續一離散：`geom_bar()`、`geom_boxplot()`、`geom_violin()`。
+-   一連續一離散：`geom_col()`、`geom_boxplot()`、`geom_violin()`。
 
 -   其中一個是時間：`geom_area()`、`geom_line()`、`geom_step()`。
 
@@ -427,7 +427,8 @@ stat 拿走圖層的資料框，回傳另一個資料框，通常比較小。它
 
 | Stat | 以它為基礎的 geom |
 |------|------------------|
-| `stat_bin()` | `geom_bar()`、`geom_freqpoly()`、`geom_histogram()` |
+| `stat_count()` | `geom_bar()` |
+| `stat_bin()` | `geom_freqpoly()`、`geom_histogram()` |
 | `stat_bin2d()`、`stat_binhex()` | `geom_bin2d()`、`geom_hex()` |
 | `stat_boxplot()` | `geom_boxplot()` |
 | `stat_contour()` | `geom_contour()` |
@@ -495,7 +496,7 @@ by_density <- ggplot(diamonds, aes(price, colour = cut)) +
 
 左邊那張幾乎只說了「某些切工比較常見」。右邊把每一組放到同一個基準上，然後跑出一個不太舒服的結果。切工最差的 fair 鑽石，價格反而比 ideal 高。
 
-這不是標錯價。切工和大小是混淆的，大顆的原石通常是為了留住重量而切，不是為了把火光切到最亮。第 14 章會示範怎麼在控制 carat 之後，把你原本預期的效果找回來。
+這不是標錯價。切工和大小是混淆的，大顆的原石通常是為了留住重量而切，不是為了把火光切到最亮。下面第 3 題會請你拿 `carat` 檢查這個解釋。
 
 注意這裡真正起作用的是什麼。資料沒變，geom 也沒變，只是換掉了一個 stat 產生的變數。
 
@@ -581,7 +582,7 @@ overlapped + as_lines
 
 -   `position_nudge()` 把所有東西平移固定的量。用來把文字標籤推離它所描述的點很好用。
 
--   `position_jitter()` 替每個位置加上一點隨機雜訊。
+-   `position_jitter()` 讓每個點隨機移動一小段距離。
 
 -   `position_jitterdodge()` 先依組別並排，再在每組內部加雜訊。
 
@@ -600,7 +601,7 @@ default_noise + tuned_noise
 
 第二種寫法有個簡寫：`geom_jitter(width = 0.05, height = 0.5)`。
 
-抖動的幅度要刻意挑。`displ` 記到小數點後一位，`hwy` 記到整數，所以寬度 0.05、高度 0.5 讓每個點移動的距離都小於它自己的量測精度。雜訊再大一點就會無中生有造出結構，再小一點就只是把重疊的點分開而已。
+抖動的幅度要刻意挑。`displ` 記到小數點後一位，`hwy` 記到整數，所以寬度 0.05、高度 0.5 讓每個點移動的距離都小於它自己的量測精度。雜訊再大一點，相鄰的數值就會混在一起；這個幅度只會把重疊的點分開。
 
 抖動的價值在離散或被大幅四捨五入的資料上，因為那裡完全重疊很常見。真正連續的資料通常沒有東西需要分開。
 
@@ -618,7 +619,7 @@ default_noise + tuned_noise
 
 5.  用 `geom_jitter()` 呈現 `drv` 與 `class` 的組合，再用 `geom_count()` 呈現一次。各說出一件只有它做得到的事。
 
-6.  用 `economics` 的 `unemploy` 做一張堆疊面積圖，跟單純的折線圖比較。什麼時候堆疊面積是好主意？它對你讀出「最底下那條以外的任何一條」的能力造成什麼影響？
+6.  從 `economics_long` 取出 `psavert` 與 `uempmed`，各畫一張堆疊面積圖與兩條折線的圖來比較。什麼時候堆疊面積是好主意？它對你讀出「最底下那條以外的任何一條」的能力造成什麼影響？
 
 ## 重點回顧
 
@@ -636,10 +637,15 @@ default_noise + tuned_noise
 
 ## 版權聲明
 
--   **來源。** 這份投影片依循 [**ggplot2: Elegant Graphics for Data Analysis (3e)**](https://ggplot2-book.org/layers.html)（Hadley Wickham、Danielle Navarro、Thomas Lin Pedersen 著）的架構與教學順序。其中的說明、範例與練習題皆為本課程重新撰寫，若有錯誤是我的責任，與原書無關。
+-   **來源。** 本投影片依循
+    [**ggplot2: Elegant Graphics for Data Analysis (3e)**](https://ggplot2-book.org/layers.html)
+    （作者 Hadley Wickham、Danielle Navarro、Thomas Lin Pedersen）的架構與教學順序。
+    說明文字為本課程撰寫，許多程式範例與部分練習則取自原書或據原書改寫。若有錯誤，
+    由授課者負責，與原書無關。
 
--   **著作權。** 原書的一切權利由原作者與出版者保留。鼓勵同學直接閱讀原書，該書在網路上免費公開。
+-   **版權。** 原著之一切權利均由其作者與出版者保留。也鼓勵同學直接閱讀原書，該書於線上
+    免費提供。
 
--   **僅限非商業用途。** 本教材僅供教學使用，不得用於營利。
+-   **僅供非商業用途。** 本教材僅供教學使用，不得用於商業獲利。
 
--   **出處標示。** 任何重製或散布，都必須同時標明原書與本課程。
+-   **標註出處。** 任何重製或散布，都必須同時標註原書與本課程。

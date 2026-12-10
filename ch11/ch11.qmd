@@ -104,7 +104,7 @@ actually see.
 |---|---|---|
 | Hue | 0–360° | Which colour it is: red, blue, green |
 | Chroma | 0 to a maximum | How pure it is: 0 is grey, high is vivid |
-| Luminance | 0–1 | How light it is: 0 is black, 1 is white |
+| Luminance | 0–100 | How light it is: 0 is black, 100 is white |
 
 The maximum chroma depends on hue and luminance, so the space is not a cube. Very
 light yellows can be extremely vivid. Very light blues cannot.
@@ -112,8 +112,8 @@ light yellows can be extremely vivid. Very light blues cannot.
 ---
 
 Hue is not perceived as ordered. Nobody looking at a chart reads green as larger than
-red. Chroma and luminance are perceived as ordered. Lighter reads as more, darker
-reads as less, and readers do this without being told.
+red. Chroma and luminance are perceived as ordered. Readers treat a lightness scale as an
+order without being told, and on a light background they usually read darker as more.
 
 Three palette families follow directly:
 
@@ -363,7 +363,7 @@ of surprise.
 #| fig.height: 2.6
 gaps <- data.frame(x = 1, y = 1:5, z = c(1, 3, 2, NA, 5))
 tiles <- ggplot(gaps, aes(x, y)) +
-  geom_tile(aes(fill = z), linewidth = 5) +
+  geom_tile(aes(fill = z)) +
   labs(x = NULL, y = NULL) +
   scale_x_continuous(labels = NULL)
 
@@ -403,7 +403,7 @@ Widening the limits to `c(0, 10000)` compresses all four tiles into the bottom o
 palette. The values did not change but the picture now says they are all small. Limits
 are a claim about what range matters, so set them on purpose.
 
-`breaks = NULL` removes the keys and their labels but keeps the colour mapping. That
+`breaks = NULL` removes the colour bar altogether but keeps the colour mapping. That
 is useful when the colours are decoration and the numbers are given elsewhere.
 
 ## Colour bar legends
@@ -560,7 +560,7 @@ too close together to name, and you should be using facets or a different encodi
 instead.
 
 The hue scale has two known failures, and both come from holding luminance fixed. Print
-it in black and white and every bar becomes the same grey. Show it to a red-green
+it in black and white and every bar becomes nearly the same grey. Show it to a red-green
 colour-blind reader and some pairs merge. Neither problem is a bug. It is the price of
 a palette whose only ordered axis is switched off.
 
@@ -639,7 +639,7 @@ happens to be missing a level.
 
 Two plots of different subsets will assign different colours to the same category,
 because each scale only sees the levels present in its own data. Fix it by declaring
-the full set of levels with `lims()`.
+the full set of levels with `lims()`. (`filter()` below is from `dplyr`.)
 
 ```{r}
 #| label: lims-setup
@@ -782,7 +782,7 @@ making the picture easier at the cost of a small fiction.
 ## The stepped family
 
 Each gradient function has a stepped twin with the same arguments. `n.breaks` asks for
-a number of steps, and the scale picks nearby round numbers.
+roughly that many boundaries between steps, and the scale picks nearby round numbers.
 
 ```{r}
 #| label: steps
@@ -867,9 +867,9 @@ savings | savings + scale_colour_date(
 
 ---
 
-The default legend labels a date scale with full dates, which are long and force the
-legend wider. `date_labels` takes the same format codes as `strptime()`, so `"%Y"`
-gives you bare years and `"%b %Y"` gives month and year.
+By default the scale picks its own breaks, here one every ten years. `date_breaks`
+changes the spacing, and `date_labels` takes the same format codes as `strptime()`, so
+`"%Y"` gives you bare years and `"%b %Y"` gives month and year.
 
 Colour is a weak channel for time. It is worth using when time is a secondary variable
 and the two axes are already spoken for, as here. When time is the point of the plot,
@@ -933,7 +933,7 @@ Three more theme settings control layout when a plot has more than one legend.
 | `legend.box` | `"horizontal"`, `"vertical"` | How the legends stack against each other |
 | `legend.box.just` | `"top"`, `"left"`, … | How the legends line up with each other |
 
-`legend.margin = unit(0, "mm")` removes the padding around the legend box, which is
+`legend.margin = margin(0, 0, 0, 0)` removes the padding around the legend box, which is
 sometimes the only way to fit everything into a fixed-size figure.
 
 ## Putting the legend inside the panel
@@ -1003,9 +1003,9 @@ is a property of this particular data set and not of the plot.
 
 -   **Source.** These slides follow the structure and the teaching sequence of
     [**ggplot2: Elegant Graphics for Data Analysis (3e)**](https://ggplot2-book.org/scales-colour.html)
-    by Hadley Wickham, Danielle Navarro and Thomas Lin Pedersen. The explanations,
-    examples and exercises here have been rewritten for this course; any errors in
-    them are mine and not the book's.
+    by Hadley Wickham, Danielle Navarro and Thomas Lin Pedersen. The explanations are
+    written for this course. Many code examples and some exercises are taken from the
+    book or adapted from it. Any errors in them are mine and not the book's.
 
 -   **Copyright.** All rights in the original work are reserved by its authors and
     publishers. Students are encouraged to read the book itself, which is freely

@@ -86,9 +86,9 @@ Every layer is made of five parts:
 
 -   **Position adjustment** — how overlapping shapes are moved apart.
 
-Every `geom_` function you have used so far fills in all five. Most of the time it
-fills in four of them with sensible defaults and lets you supply the fifth. The rest of
-this chapter takes them one at a time.
+Every `geom_` function you have used so far fills in all five. It inherits the data and
+the mapping from `ggplot()`, and it sets the geom, the stat and the position for you.
+The rest of this chapter takes them one at a time.
 
 # Building a plot
 
@@ -164,7 +164,7 @@ into one picture.
 ---
 
 To show that, we build two small data sets out of `mpg`. First a smooth fit evaluated
-on a regular grid.
+on a regular grid. (`tibble()` and `filter()` come with the tidyverse.)
 
 ```{r}
 mod <- loess(hwy ~ displ, data = mpg)
@@ -209,8 +209,9 @@ argument orders differ.
 
 -   `geom_point(mapping, data)`
 
-The asymmetry is deliberate. The thing you name most often comes first in each case,
-and a positional second argument to a layer would silently be read as data.
+The asymmetry is deliberate. The thing you name most often comes first in each case.
+Hand a data frame to a layer without naming it and `ggplot2` takes it for the mapping
+and stops with an error.
 
 ---
 
@@ -293,11 +294,11 @@ ggplot(mpg) + geom_point(aes(displ, hwy, colour = class))
 ```
 
 A layer's `aes()` does not replace the plot's. It is merged into it, and it can do
-three things.
+three things (the table is adapted from the course book).
 
 | Operation | Layer aesthetics | Result |
 |-----------|------------------|--------|
-| Add | `aes(colour = cyl)` | `aes(displ, hwy, colour = cyl)` |
+| Add | `aes(colour = drv)` | `aes(displ, hwy, colour = drv)` |
 | Override | `aes(y = cty)` | `aes(displ, cty)` |
 | Remove | `aes(y = NULL)` | `aes(displ)` |
 
@@ -448,7 +449,7 @@ how many variables the geom shows at once.
 
 -   At least one discrete: `geom_count()`, `geom_jitter()`.
 
--   One continuous, one discrete: `geom_bar()`, `geom_boxplot()`, `geom_violin()`.
+-   One continuous, one discrete: `geom_col()`, `geom_boxplot()`, `geom_violin()`.
 
 -   One of them time: `geom_area()`, `geom_line()`, `geom_step()`.
 
@@ -519,7 +520,8 @@ has no median.
 
 | Stat | Geoms built on it |
 |------|-------------------|
-| `stat_bin()` | `geom_bar()`, `geom_freqpoly()`, `geom_histogram()` |
+| `stat_count()` | `geom_bar()` |
+| `stat_bin()` | `geom_freqpoly()`, `geom_histogram()` |
 | `stat_bin2d()`, `stat_binhex()` | `geom_bin2d()`, `geom_hex()` |
 | `stat_boxplot()` | `geom_boxplot()` |
 | `stat_contour()` | `geom_contour()` |
@@ -603,8 +605,8 @@ puts every group on the same footing, and an unpleasant result appears. Fair dia
 the worst cut grade, sit at *higher* prices than ideal ones.
 
 That is not a pricing error. Cut is confounded with size, and large stones are usually
-cut to preserve weight rather than to maximise brilliance. Chapter 14 shows how to
-condition on carat and recover the effect you expected.
+cut to preserve weight rather than to maximise brilliance. The third exercise below
+asks you to check that explanation against `carat`.
 
 Note what did the work here. Neither the data nor the geom changed. One generated
 variable was swapped for another.
@@ -713,7 +715,7 @@ managed.
 -   `position_nudge()` shifts everything by a fixed amount. Useful for pushing text
     labels off the points they describe.
 
--   `position_jitter()` adds a little random noise to every position.
+-   `position_jitter()` moves every point by a small random amount.
 
 -   `position_jitterdodge()` dodges by group first, then jitters inside each group.
 
@@ -735,8 +737,8 @@ default_noise + tuned_noise
 
 Pick the amounts deliberately. `displ` is recorded to one decimal place and `hwy` to
 whole numbers, so a width of 0.05 and a height of 0.5 move each point by less than the
-resolution of its own measurement. Noise that large would invent structure. Noise that
-small only separates ties.
+resolution of its own measurement. More noise than that would blur
+neighbouring values into each other. This much only separates ties.
 
 Jittering earns its keep on discrete or heavily rounded data, where exact overlaps are
 common. On genuinely continuous data there is usually nothing to separate.
@@ -762,9 +764,9 @@ common. On genuinely continuous data there is usually nothing to separate.
 5.  Show the `drv` by `class` combinations with `geom_jitter()` and again with
     `geom_count()`. Name one thing each technique tells you that the other cannot.
 
-6.  Build a stacked area plot of `unemploy` in `economics` and compare it with a plain
-    line. When is stacking areas a good idea, and what does it do to your ability to
-    read any series except the bottom one?
+6.  From `economics_long`, keep `psavert` and `uempmed` and draw them as a stacked area
+    plot and as two lines. When is stacking areas a good idea, and what does it do to
+    your ability to read any series except the bottom one?
 
 ## Recap
 
@@ -790,9 +792,9 @@ common. On genuinely continuous data there is usually nothing to separate.
 
 -   **Source.** These slides follow the structure and the teaching sequence of
     [**ggplot2: Elegant Graphics for Data Analysis (3e)**](https://ggplot2-book.org/layers.html)
-    by Hadley Wickham, Danielle Navarro and Thomas Lin Pedersen. The explanations,
-    examples and exercises here have been rewritten for this course; any errors in
-    them are mine and not the book's.
+    by Hadley Wickham, Danielle Navarro and Thomas Lin Pedersen. The explanations are
+    written for this course. Many code examples and some exercises are taken from the
+    book or adapted from it. Any errors in them are mine and not the book's.
 
 -   **Copyright.** All rights in the original work are reserved by its authors and
     publishers. Students are encouraged to read the book itself, which is freely

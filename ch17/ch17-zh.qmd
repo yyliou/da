@@ -66,7 +66,7 @@ knitr::opts_chunk$set(
 
 這樣切開才是重點。你可以先把「這張圖要說什麼」定下來，之後才花時間處理「它看起來如何」。主題不會移動任何一個點，也不會改變任何一個數字。
 
-第 2 章與第 11 章講到旋轉過擠的座標軸標籤、以及把畫好的圖存成檔案時，指的就是這一章。
+第 2 章與第 14 章講到旋轉過擠的座標軸標籤、以及把畫好的圖存成檔案時，指的就是這一章。
 
 ---
 
@@ -98,7 +98,7 @@ exploratory
 
 ## 先處理標籤與顏色
 
-動主題之前，先把讀者真正得讀的東西修好。這些工具來自第 11 章與第 12 章。
+動主題之前，先把讀者真正得讀的東西修好。這些工具來自第 8 章與第 11 章。
 
 ```{r}
 #| fig.width: 6.5
@@ -108,7 +108,7 @@ labelled <- exploratory +
   labs(x = "City mileage/gallon", y = "Highway mileage/gallon",
        colour = "Cylinders",
        title = "Highway and city mileage are highly correlated") +
-  scale_colour_brewer(type = "seq", palette = "Spectral")
+  scale_colour_brewer(palette = "Spectral")
 labelled
 ```
 
@@ -286,7 +286,7 @@ old_theme <- theme_update(
 theme_set(old_theme)
 ```
 
-務必接住那個回傳值。沒有它，要回到原狀就只剩下重開 R 這條路。
+務必接住那個回傳值。沒有它，你就得自己把舊主題一項一項重建回來。
 
 # 主題元素
 
@@ -331,7 +331,7 @@ points + theme(plot.background = element_rect(colour = "grey50", linewidth = 2))
 
 ---
 
-第 2 章那張 `manufacturer` 長條圖，車廠名字全疊在一起。旋轉就是解法。負角度讀起來比較快，而且要搭配 `hjust = 0` 與 `vjust = 1`，讓每個標籤的開頭對上自己的刻度。
+第 2 章那張 `manufacturer` 長條圖，車廠名字全疊在一起。旋轉就是解法。負角度讓標籤往下斜，要搭配 `hjust = 0` 與 `vjust = 1`，讓每個標籤的開頭對上自己的刻度。
 
 ```{r}
 #| fig.height: 3.0
@@ -408,7 +408,7 @@ points + theme(panel.background = element_rect(fill = "lightblue")) |
 | `strip.text`、`.x`、`.y` | `element_text()` | 標籤文字本身 |
 | `panel.spacing`、`.x`、`.y` | `unit()` | 面板之間的間隔 |
 
-`strip.text.x` 管的是上緣的標籤條，所以 `facet_wrap()` 與 `facet_grid()` 都適用。`strip.text.y` 管的是右側的標籤條，而只有 `facet_grid()` 會產生它。
+`strip.text.x` 管的是上緣的標籤條，所以 `facet_wrap()` 與 `facet_grid()` 都適用。`strip.text.y` 管的是右側的標籤條，`facet_grid()` 預設就會產生它。
 
 ---
 
@@ -509,10 +509,15 @@ ggsave("mileage.pdf")
 
 ## 版權聲明
 
--   **來源。** 這份投影片依循 [**ggplot2: Elegant Graphics for Data Analysis (3e)**](https://ggplot2-book.org/themes.html)（Hadley Wickham、Danielle Navarro、Thomas Lin Pedersen 著）的架構與教學順序。其中的說明、範例與練習題皆為本課程重新撰寫，若有錯誤是我的責任，與原書無關。
+-   **來源。** 本投影片依循
+    [**ggplot2: Elegant Graphics for Data Analysis (3e)**](https://ggplot2-book.org/themes.html)
+    （作者 Hadley Wickham、Danielle Navarro、Thomas Lin Pedersen）的架構與教學順序。
+    說明文字為本課程撰寫，許多程式範例與部分練習則取自原書或據原書改寫。若有錯誤，
+    由授課者負責，與原書無關。
 
--   **著作權。** 原書的一切權利由原作者與出版者保留。鼓勵同學直接閱讀原書，該書在網路上免費公開。
+-   **版權。** 原著之一切權利均由其作者與出版者保留。也鼓勵同學直接閱讀原書，該書於線上
+    免費提供。
 
--   **僅限非商業用途。** 本教材僅供教學使用，不得用於營利。
+-   **僅供非商業用途。** 本教材僅供教學使用，不得用於商業獲利。
 
--   **出處標示。** 任何重製或散布，都必須同時標明原書與本課程。
+-   **標註出處。** 任何重製或散布，都必須同時標註原書與本課程。

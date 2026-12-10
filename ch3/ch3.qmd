@@ -78,11 +78,12 @@ every geom in it a worked example, because the difference between `geom_line()` 
 
 ## What the basic geoms have in common
 
--   Every one of them is two dimensional. They need an `x` and a `y`, and they will
-    refuse to draw without both.
+-   Most of them are two dimensional and need an `x` and a `y`. The exceptions are
+    `geom_bar()`, which counts and needs only `x`, and `geom_rect()`, which takes the
+    four edges instead.
 
--   Every one of them understands `colour`, which sets the ink used for points, text
-    and outlines.
+-   All of them except `geom_raster()` understand `colour`, which sets the ink used
+    for points, text and outlines.
 
 -   The geoms that fill a region understand `fill` as well. That is `bar`, `col`,
     `area`, `tile`, `rect`, `raster` and `polygon`.
@@ -165,7 +166,7 @@ which label matters most.
 ## Bars
 
 `geom_bar()` counts rows. It is a one dimensional geom, so it takes `x` alone and
-works out the height itself. Chapter 5 explains where that height comes from.
+works out the height itself. Chapter 13 explains where that height comes from.
 
 ```{r}
 #| label: bar-count
@@ -243,7 +244,8 @@ ggplot(grid, aes(x, y, fill = z)) + geom_raster()
 ---
 
 A heatmap is the named plot here. Two categorical variables go on the axes, a count
-or a mean goes into `fill`, and the reader scans for dark cells.
+or a mean goes into `fill`, and the reader scans for the cells that stand out. Under
+the default scale the high values are the light ones.
 
 The choice between the three is practical, not aesthetic. Regular grid, use
 `geom_raster()`. Varying cell sizes, use `geom_tile()`. Arbitrary regions, use
@@ -284,8 +286,9 @@ through the rules.
 
 ---
 
-Lines also understand `linetype`, which maps a categorical variable onto solid,
-dashed and dotted. It is the only channel that survives photocopying.
+Lines also understand `linetype`, which maps a category onto solid, dashed and dotted
+lines. `economics_long` stacks the five `economics` series in one column, and
+`value01` rescales each series to run from 0 to 1.
 
 ```{r}
 #| label: linetype
@@ -295,7 +298,7 @@ ggplot(economics_long, aes(date, value01, linetype = variable)) +
 
 ## Areas
 
-`geom_area()` is a line plot filled down to the y axis. The fill does not add
+`geom_area()` is a line plot filled down to zero. The fill does not add
 information. It adds weight, which is why area plots suit a single quantity that you
 want to look substantial.
 
@@ -343,9 +346,9 @@ in_order | swapped
 
 ---
 
-This is why polygon data is usually kept as a long table of corners with a group
-column, then merged with whatever you are shading it by. Map data is the big case,
-and Chapter 6 deals with it properly.
+Because every corner is a row and the order matters, polygon data is kept as a long
+table of corners with a group column, then merged with whatever you are shading it by.
+Map data is the big case, and Chapter 6 deals with it properly.
 
 ## Choosing a geom
 
@@ -374,12 +377,12 @@ and Chapter 6 deals with it properly.
 
 3.  Count the cars in each `class` of `mpg` two ways. First with `geom_bar()` and no
     `y`. Then compute the counts yourself with `table()` and draw them with
-    `geom_col()`. Confirm the two plots agree, and say which one you would rather
-    hand to someone else.
+    `geom_col()`, after `as.data.frame(table(mpg$class))`. Confirm the two plots agree,
+    and say which one you would rather hand to someone else.
 
 4.  Cross-tabulate `class` and `drv` in `mpg` and draw the counts as a heatmap with
-    `geom_tile()`. Some combinations never occur. Does your plot distinguish "no such
-    car" from "zero cars", and should it?
+    `geom_tile()`. Some combinations never occur. Are they drawn as blank
+    cells or as tiles with a count of 0, and which should they be?
 
 ---
 
@@ -388,8 +391,9 @@ and Chapter 6 deals with it properly.
     you put it in a report?
 
 6.  Draw `unemploy` against `date` from `economics` and shade the years 2008 to 2010
-    with a single `geom_rect()` layer in grey. Get the shading to sit behind the
-    line. Which layer has to be added first, and why?
+    with a single `geom_rect()` layer in grey. Give that layer its own one-row data
+    frame, `as.Date()` edges and `inherit.aes = FALSE`. Get the shading to sit behind
+    the line. Which layer has to be added first, and why?
 
 7.  Add `geom_text(aes(label = class))` to a scatterplot of `displ` against `hwy` in
     `mpg`. The result is unreadable. Name two changes that would make it useful, and
@@ -419,9 +423,9 @@ and Chapter 6 deals with it properly.
 
 -   **Source.** These slides follow the structure and the teaching sequence of
     [**ggplot2: Elegant Graphics for Data Analysis (3e)**](https://ggplot2-book.org/individual-geoms.html)
-    by Hadley Wickham, Danielle Navarro and Thomas Lin Pedersen. The explanations,
-    examples and exercises here have been rewritten for this course; any errors in
-    them are mine and not the book's.
+    by Hadley Wickham, Danielle Navarro and Thomas Lin Pedersen. The explanations are
+    written for this course. Many code examples and some exercises are taken from the
+    book or adapted from it. Any errors in them are mine and not the book's.
 
 -   **Copyright.** All rights in the original work are reserved by its authors and
     publishers. Students are encouraged to read the book itself, which is freely

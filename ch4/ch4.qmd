@@ -111,7 +111,8 @@ numbers the plot reports.
 
 ## The `Oxboys` data
 
-Most examples in this chapter use `Oxboys`, which ships with the `nlme` package. It
+Most examples in this chapter use `Oxboys`, which ships with the `nlme` package. Run
+`library(nlme)` first. It
 records the height of 26 boys, each measured on nine occasions.
 
 ```{r}
@@ -119,8 +120,8 @@ head(Oxboys, 4)
 ```
 
 `Subject` names the boy and `Occasion` names the measurement round, both stored as
-ordered factors. `age` is age in years, centred so that zero is the middle of the
-study. There are 234 rows, nine for each boy.
+ordered factors. `age` is a standardised age with no unit, running from about
+-1 to 1. There are 234 rows, nine for each boy.
 
 # Multiple groups, one aesthetic
 
@@ -145,9 +146,9 @@ cannot.
 
 The lines are close to straight and close to parallel. Growth over this period is
 steady, and the boys grow at broadly similar rates. What separates them is where
-they started. The spread between the highest and the lowest line is far larger than
-the change in that spread over four years, so almost all of the variation in height
-is variation between boys rather than variation in how fast they grow.
+they started. At the first measurement the tallest boy is about
+30 cm taller than the shortest, while a typical boy grows about 13 cm over the whole
+study. Most of the variation in height is between boys, not in how fast they grow.
 
 ## What the default does here
 
@@ -166,9 +167,9 @@ what it was told.
 
 `age` and `height` are both continuous, so no discrete variable is mapped, so there
 is one group containing all 234 rows. `geom_line()` sorts them by `age` and joins
-them into a single path. Every time the path reaches the end of one boy's
-measurements it jumps down to the next boy's earliest one, and that jump is the
-downstroke of the tooth.
+them into a single line. Boys measured at almost the same age have very different
+heights, so the line leaps up and down between boys at every occasion. Those leaps
+are the teeth.
 
 Note that nothing went wrong. The layer drew the group it was given.
 
@@ -185,15 +186,14 @@ ggplot(mpg, aes(drv, hwy, group = interaction(drv, year))) +
 ---
 
 Here the unit is a drivetrain in a given model year, so each drivetrain gets two
-boxes instead of one.
+boxes instead of one, 1999 on the left and 2008 on the right. Nothing on the plot says
+which is which, because `group` is never drawn. In a report, add `fill = factor(year)`.
 
 The mapping is needed because `year` is stored as a number. ggplot2 only puts
 discrete variables into the default group, so without `interaction()` the two years
 would be pooled into a single box per drivetrain and the comparison would disappear.
 
-`interaction(drv, year)` and `interaction(year, drv)` give the same partition. The
-order only changes the labels of the levels, which nobody sees, because `group` is
-not drawn.
+`interaction(year, drv)` would give the same partition.
 
 # Different groups on different layers
 
@@ -292,9 +292,8 @@ ggplot(Oxboys, aes(Occasion, height)) +
 Two layers, two different groupings, one plot. The boxplots keep the default and
 summarise each occasion. The lines override it and follow each boy.
 
-This combination is the basis of interaction plots, profile plots and parallel
-coordinate plots. In all of them a discrete axis carries the groups and a line layer
-crosses them.
+Interaction plots, profile plots and parallel coordinate plots all work this way. A
+discrete axis carries the groups and a line layer crosses them.
 
 The reading is also better than either layer alone. The boxes show the cohort rising
 steadily. The lines cross, but rarely by much, so a boy near the bottom at occasion
@@ -390,7 +389,8 @@ So ggplot2 uses a different rule for objects like this. **The rows' aesthetic is
 only if every row in the group agrees on it.** If the rows disagree, the default
 value is used instead and the mapping is quietly ignored.
 
-Grey bars where you expected colour are almost always this rule firing.
+Grey bars where you expected colour come from the same idea. A bar summarises many
+rows, and the stat keeps an aesthetic only when all of those rows agree on it.
 
 ## Discrete fill splits the geom
 
@@ -427,9 +427,9 @@ ggplot(mpg, aes(class, fill = hwy)) +
 The bars are grey, the legend is gone, and a warning explains why.
 
 `hwy` is continuous, so it is not added to the group. Each bar therefore covers many
-rows with many different `hwy` values, the rows disagree, and the polygon rule sends
-ggplot2 back to the default fill. The `fill` scale has nothing left to label, so it
-is dropped too.
+rows with many different `hwy` values, the rows disagree, and the counting stat drops
+`fill`. That sends ggplot2 back to the default fill. The `fill` scale has nothing left
+to label, so it is dropped too.
 
 Recent versions of ggplot2 warn about exactly this and name the likely cause. Older
 versions drew the grey bars in silence, so this is a warning worth reading rather
@@ -468,7 +468,8 @@ the way you want them.
 
 2.  Draw boxplots of `cty` by `drv` with the 1999 and the 2008 cars shown as separate
     boxes inside each drivetrain. `year` is stored as a number, so you will need
-    `interaction()`. Then say in one sentence what changed between the two years.
+    `interaction()`. Add `fill = factor(year)` so the boxes can be told apart, then say
+    in one sentence what changed between the two years.
 
 3.  Take the two panel colour example and delete `aes(group = 1)` from the left panel.
     Describe what you see and explain it. Now put `aes(group = 2)` in its place. Does
@@ -532,9 +533,9 @@ the way you want them.
 
 -   **Source.** These slides follow the structure and the teaching sequence of
     [**ggplot2: Elegant Graphics for Data Analysis (3e)**](https://ggplot2-book.org/collective-geoms.html)
-    by Hadley Wickham, Danielle Navarro and Thomas Lin Pedersen. The explanations,
-    examples and exercises here have been rewritten for this course; any errors in
-    them are mine and not the book's.
+    by Hadley Wickham, Danielle Navarro and Thomas Lin Pedersen. The explanations are
+    written for this course. Many code examples and some exercises are taken from the
+    book or adapted from it. Any errors in them are mine and not the book's.
 
 -   **Copyright.** All rights in the original work are reserved by its authors and
     publishers. Students are encouraged to read the book itself, which is freely

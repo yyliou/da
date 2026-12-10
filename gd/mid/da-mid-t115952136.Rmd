@@ -1,0 +1,425 @@
+---
+output:
+  pdf_document: default
+  html_document: default
+---
+```{r}
+library(tidyverse)
+library(patchwork)
+tea <- read_csv("C:/Users/romat/Downloads/da-mid-data.csv")
+```
+
+---
+title: "da-mid-t115952136"
+author: "T115952136"
+date: "`r Sys.Date()`"
+output: pdf_document
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+```
+
+```{r}
+print(uuid::UUIDgenerate())
+```
+
+## Question 1
+
+A)
+```{r}
+dim(tea)
+str(tea)
+```
+
+B) 
+```{r}
+table(tea$type)
+```
+Since each store appear in 104 weeks and there are 4,160 rows, dividing the total rows for each type by 104 gives the number of stores. 40 stores total across 4 types 
+
+## Question 2
+
+A) 
+```{r}
+ggplot(tea, aes(temp, customers, colour = type)) + geom_point()
+```
+
+B) 
+It failed because putting "darkblue" inside aes(colour = "darkblue") treats "darkblue" as a literal character data category rather than a colou value, causing ggplot2 to map it to the default colour scale and generate an unwanted legend 
+The Fixed code : 
+
+```{r}
+ggplot(tea, aes(temp, customers)) + geom_point(colour = "darkblue")
+```
+
+
+
+## Question 3
+
+A) 
+```{r}
+ggplot(tea, aes(temp, customers, colour = type)) + geom_point(alpha = 0.3) + geom_smooth(method = "gam") + facet_wrap(~type)
+```
+
+B)
+In campus stores, customers counts drop significantly in the hottest weeks, that is due to the fact that summer vacation and heat waves discourages students from wlaking to campus shops. 
+
+
+## Question 4 
+
+```{r}
+library(tidyverse)
+library(patchwork)
+tea <- read_csv("C:/Users/romat/Downloads/da-mid-data.csv")
+ggplot(tea, aes(avg_ticket)) +
+  geom_histogram(binwidth = 2)
+
+ggplot(tea, aes(avg_ticket, fill = type)) +
+  geom_histogram(binwidth = 2)
+```
+
+Solution (a): There are 2 peaks in the graph. Most of the data clusters around 60–65, and then there is another smaller group around 85–90
+
+Solution (b): The highest ones are from Mall stores. They make up that whole block on the right between 80 and 100, way ahead of the other three types.
+
+
+## Question 5 
+
+```{r}
+library(tidyverse)
+library(patchwork)
+tea <- read_csv("C:/Users/romat/Downloads/da-mid-data.csv")
+ggplot(tea, aes(type, customers)) +
+  geom_boxplot()
+
+ggplot(tea, aes(type, customers)) +
+  geom_violin()
+
+```
+
+Solution (a): The highest median is in Mall stores. The line inside its box sits right around 2,500, while the others are all between 1,400 and 1,650.
+
+Solution (b): It shows that Campus stores are actually bimodal because there is a main wider part around 1,500 customers and a second smaller bump down near 600. You cannot see those two separate groups in the boxplot.
+
+
+## Question 6 
+
+```{r}
+library(tidyverse)
+library(patchwork)
+tea <- read_csv("C:/Users/romat/Downloads/da-mid-data.csv")
+promotions <- filter(tea, promo == "Yes")
+
+ggplot(promotions, aes(type)) +
+  geom_bar()
+
+ggplot(promotions, aes(format(week, "%m"))) +
+  geom_bar()
+
+```
+
+
+## Question 7 
+
+A)
+```{r}
+ggplot(tea, aes(week, sales)) + geom_line()
+```
+
+```{r}
+ggplot(tea, aes(week, sales, group = store)) + geom_line()
+```
+
+It is not easy to understand what is happening without grouping, by grouping it is easier because it draw one separate line for each of the 40 stores.
+
+B)
+```{r}
+ggplot(tea, aes(week, sales,
+                group = store,
+                colour = type)) +
+  geom_line()
+
+```
+
+With colour it is easier to understand wich type we are observing between campus, mall, office and street. But we still need to use group = store so each store has its own line
+
+
+## Question 8 
+
+```{r}
+chain <- tea |>
+  group_by(week) |>
+  summarise(
+    customers = sum(customers),
+    sales = sum(sales)
+  ) |>
+  group_by(month = as.Date(format(week, "%Y-%m-01"))) |>
+  summarise(
+    customers = mean(customers),
+    sales = mean(sales)
+  ) |>
+  mutate(avg_ticket = sales * 1000 / customers)
+
+head(chain)
+
+```
+
+```{r}
+ggplot(chain, aes(x = month, y = avg_ticket)) +
+  geom_line(colour = "steelblue") +
+  geom_point(colour = "steelblue") +
+  geom_vline(
+    xintercept = as.Date("2025-03-03"),
+    linetype = "dashed",
+    colour = "red"
+  ) +
+  labs(
+    title = "Average Ticket Over Time",
+    x = "Month",
+    y = "Average Ticket (NT$)"
+  )
+
+```
+
+There is a big increase around march 2025, we can see an upward shift in average spending per transaction following after price increase
+
+B) 
+# Graph 1 : geom_path()
+```{r}
+ggplot(chain, aes(x = customers, y = avg_ticket)) +
+  geom_path(colour = "blue") +
+  geom_point() +
+  labs(title = "Average Ticket vs Customers (geom_path)",
+    x = "Average Weekly Customers",
+    y = "Average Ticket (NT$)")
+
+```
+
+# Graph 2 : geom_line()
+```{r}
+ggplot(chain, aes(x = customers, y = avg_ticket)) +
+  geom_line(colour = "red") +
+  geom_point() +
+  labs(title = "Average Ticket vs Customers (geom_line)",
+    x = "Average Weekly Customers",
+    y = "Average Ticket (NT$)")
+
+```
+
+The function geom_path () help to connect the observations in the order they appear in the dataset, then it connect the months in time order. But for geom line() it connect observations in order of customers.SO geom_path() is better for showing how the relationship between average ticket and customers evolves over time.
+
+## Question 9 
+
+```{r}
+library(tidyverse)
+library(patchwork)
+tea <- read_csv("C:/Users/romat/Downloads/da-mid-data.csv")
+
+ggplot(tea, aes(type, sales)) +
+  stat_summary(fun.data = mean_se, geom = "pointrange")
+
+ggplot(tea, aes(type, sales, colour = promo)) +
+  stat_summary(fun.data = mean_se, geom = "pointrange", position = position_dodge(width = 0.5))
+
+```
+
+Solution (a): The highest mean is in Mall stores at about 227. None of the intervals overlap, so the differences between all four store types are pretty clear.
+Solution (b): Yes, the dot for 'Yes' is higher in all four types, but for Campus stores the difference is tiny and the error bars overlap, so we cannot be sure promotions actually boost sales in Campus stores like they do in Mall, Office, and Street stores.
+
+
+## Question 10 
+
+A) 
+```{r}
+ggplot(tea, aes(x = customers, y = avg_ticket)) +
+  geom_point() +
+  labs(
+    title = "Scatterplot of Average Ticket vs. Customers",
+    x = "Weekly Customers (Transactions)",
+    y = "Average Ticket (NT$)"
+  )
+```
+
+B) 
+```{r}
+ggplot(tea, aes(x = customers, y = avg_ticket)) +
+  geom_point(alpha = 0.1) +
+  labs(
+    title = "Scatterplot of Average Ticket vs. Customers (alpha = 0.1)",
+    x = "Weekly Customers (Transactions)",
+    y = "Average Ticket (NT$)"
+  )
+
+```
+
+By setting alpha = 0.1, data points become semi-transparent, effectively revealing the density distribution of overplotted data. Unlike in part (a) where point overlap creates a solid black mass, the alpha plot clearly reveals that the heaviest concentration (darkest area) of store-weeks is clustered between 1,000 and 2,000 customers with an average ticket between NT$ 60 and NT$ 75.
+
+
+## Question 11 
+
+A) 
+```{r}
+# 1. Simple unweighted mean of weekly store-level average ticket
+mean_avg_ticket <- mean(tea$avg_ticket, na.rm = TRUE)
+
+# 2. Total sales (converted from NT$ thousand to NT$) divided by total customers
+overall_avg_spend <- (sum(tea$sales, na.rm = TRUE) * 1000) / sum(tea$customers, na.rm = TRUE)
+
+# Report results
+mean_avg_ticket
+overall_avg_spend
+
+```
+Calculated Results:
+- mean(avg_ticket) = 68.57 NT$
+- Total Sales * 1000 / Total Customers = 71.87 NT$
+
+B) 
+Answer:
+The second number (71.87 NT$) represents the true average amount a customer spends per visit. 
+
+Explanation: The two numbers differ because mean(avg_ticket) is an unweighted average that treats every store-week equally regardless of transaction volume, whereas total sales divided by total customers is a weighted average that accounts for customer volume, giving greater weight to higher-traffic store-weeks where spending per transaction was higher.
+
+
+## Question 12 
+
+A) 
+```{r}
+library(tidyverse)
+stores <- tea |>
+  group_by(store, type, lon, lat) |>
+  summarise(sales = sum(sales), .groups = "drop")
+
+ggplot(stores, aes(lon, lat, colour = type, size = sales)) +
+  geom_point() +
+  coord_quickmap()
+```
+B) 
+```{r}
+ggplot() +
+  geom_polygon(
+    data = map_data("world", "Taiwan"),
+    aes(long, lat, group = group),
+    fill = "white", colour = "grey50"
+  ) +
+  geom_point(data = stores, aes(lon, lat, colour = type, size = sales)) +
+  coord_quickmap()
+```
+
+
+## Question 13 
+
+A)
+```{r}
+library(tidyverse)
+
+chain_week <- tea |>
+  group_by(week) |>
+  summarise(sales = sum(sales))
+
+p <- ggplot(chain_week, aes(week, sales)) +
+  geom_line() +
+  labs(
+    title    = "Weekly sales of the tea chain",
+    subtitle = "Total sales across all stores, by week",
+    x        = "Week",
+    y        = "Sales (NT$)",
+    caption  = "Source: tea data set"
+  )
+p
+
+```
+
+B) 
+```{r}
+price_week <- as.Date("2024-03-04")   # price increase week : adjust to your own date
+
+p +
+  geom_vline(xintercept = price_week, linetype = "dashed") +
+  annotate(
+    "text",
+    x = price_week, y = max(chain_week$sales),
+    label = "Price increase",
+    hjust = -0.1, vjust = 1
+  ) 
+p
+
+```
+
+
+## Question 14 
+
+```{r}
+library(readr)
+library(patchwork)
+tea <- read_csv("C:/Users/romat/Downloads/da-mid-data.csv")
+
+library(tidyverse)
+ggplot(tea, aes(x = week, y = sales, group = store)) +
+  geom_line(alpha = 0.4) +
+  facet_wrap(~ region) +
+  geom_vline(xintercept = as.Date("2025-03-03"), colour = "red", linetype = "dashed") +
+  labs(
+    title = "Weekly Sales by Store Across Regions",
+    x = "Week",
+    y = "Sales (NT$ thousand)"
+  ) +
+  theme_minimal()
+
+```
+Yes, the vertical line automatically appears in all panels. According to ggplot2 behavior, when an annotation layer does not depend on the faceting variable (region), it is automatically repeated identically across every facet panel
+
+B)
+```{r}
+library(tidyverse)
+ggplot(tea , aes(x = week, y = sales, group = store)) +
+  geom_line(data = select(tea, -region), aes(group = store), colour = "grey85") +
+  geom_line(aes(colour = region), alpha = 0.7) +
+  facet_wrap(~ region) +
+  geom_vline(xintercept = as.Date("2025-03-03"), colour = "red", linetype = "dashed") +
+  theme_minimal() +
+  guides(colour = "none")
+
+```
+
+The grey background lines represent the trajectories of all stores across the entire chain. Indeed, they serve as a global baseline, allowing the reader to instantly compare the performance of a specific region against the general trend of the whole company
+
+
+## Question 15 
+
+A)
+```{r}
+p1 <- ggplot(tea, aes(week, sales)) + geom_line(stat = "summary", fun = sum) + labs(title = "Total Weekly Sales")
+p2 <- ggplot(tea, aes(week, customers)) + geom_line(stat = "summary", fun = sum) + labs(title = "Total Weekly Customers")
+p1 | p2  # Side by side (single row)
+p1 / p2  # Stacked vertically (single column)
+
+```
+
+p1 | p2 places the two plots side by side in a single row.
+p1 / p2 stacks the two plots vertically in a single column.
+Both operators automatically align axes, margins, and panel dimensions cleanly without manual adjustment.
+
+B) 
+```{r}
+(p1 | p2) +
+  plot_annotation(
+    title = "Bubble-Tea Chain Performance Analysis",
+    subtitle = "Comparing Sales and Customer Transactions (2024–2025)",
+    tag_levels = "A"
+  )
+
+```
+
+As we can see, the plot_annotation(title = "...", tag_levels = "A") function is used to add an overall title common to the entire assembled figure and automatically generate panel tags (A, B), which is essential for properly structuring a report or assignment. It’s better this way
+
+
+## Names and Student ID 
+
+Romane Hautot T115952136 : Exercises 1, 2 and 3 
+Rafael Rivas T115952134 : Exercises 4,5 and 6
+Matteo Pesser T115952133 : Exercises 7, 8 and 9 
+Agit Agirman T115952132 : Exercises 10 and 11 
+Sanzhar Sabyr Uulu A113290055 : Exercises 12 and 13 
+Louna Raveneau T115952139 : Exercises 14 and 15 

@@ -85,7 +85,7 @@ the work.
 -   Annotations that repeat across every facet.
 
 Each part is small. The judgement is in knowing when an annotation earns its ink and
-when it is clutter.
+when it is clutter. The examples also load `dplyr`, for `filter()`.
 
 # Plot and axis titles
 
@@ -114,9 +114,9 @@ ggplot(mpg, aes(displ, hwy)) +
 
 ---
 
-Three things changed at once. Both axis labels now read as English rather than as
-column names, and the legend lost the `factor(cyl)` heading that told the reader
-nothing.
+Four things changed at once. Both axis labels now read as English rather than as
+column names, the legend lost the `factor(cyl)` heading that told the reader
+nothing, and the plot gained a title.
 
 Get into the habit of writing `labs()` last, once the plot is finished. Column names
 are for you while you work. They are not for the person reading the finished figure.
@@ -147,16 +147,16 @@ ggplot(cubic, aes(x, x ^ 3)) +
 ---
 
 Note `==` rather than `=`. Plotmath reads the expression as R code before it draws
-it, so the label has to be something R can parse. A single `=` is an assignment and
-will fail.
+it, so the label has to be something R can parse. Inside a function call a single `=`
+names an argument, so `quote(f(x) = x^3)` is a syntax error. Plotmath draws `==` as `=`.
 
 Plotmath covers subscripts, superscripts, Greek letters, fractions and integrals.
 That is enough for most axis labels in a statistics course.
 
 ## Markdown with `ggtext`
 
-Plotmath cannot put one word of a label in bold. The `ggtext` package can. It lets
-you write a small amount of Markdown in a label and have it rendered.
+Plotmath can make one word bold, but only by rewriting the label as an R expression.
+The `ggtext` package lets you write a small amount of Markdown instead.
 
 Markdown is off by default. You switch it on for one theme element at a time by
 setting that element to `ggtext::element_markdown()`.
@@ -209,11 +209,11 @@ The difference is a few millimetres, which sounds trivial until you are fitting 
 panels onto one slide.
 
 Use `NULL` when the label is genuinely redundant, for example a date axis in a time
-series. Use `""` when you are lining several plots up and want their panels to start
-at the same height.
+series. Use `""` when you are lining several plots up and want their panels to keep
+the same height.
 
-Chapter 14 comes back to this. `labs()` is a convenience wrapper, and every label it
-sets is really the `name` argument of a scale.
+Chapter 14 comes back to this. `labs()` is a convenience wrapper, and every axis or
+legend title it sets is really the `name` argument of a scale.
 
 ## Exercises
 
@@ -276,8 +276,8 @@ use for their Chinese version.
 
 ## `fontface`
 
-`fontface` takes `"plain"`, `"bold"` or `"italic"`. There is no half weight and no
-underline, because those are not properties the graphics devices agree on.
+`fontface` takes `"plain"`, `"bold"`, `"italic"` or `"bold.italic"`. There is no half
+weight and no underline, because those are not properties the graphics devices agree on.
 
 ```{r}
 #| label: text-fontface
@@ -335,8 +335,8 @@ To convert a point size, multiply by `25.4 / 72.27`. A 12 point font is about
 4.2 millimetres.
 
 `angle` rotates the label anticlockwise from horizontal, in degrees. It is mostly
-used at 90 degrees to squeeze long category names onto a crowded axis, and it is
-worth remembering that rotated text is genuinely slower to read.
+used for labels that run alongside a vertical line. Crowded axis labels are rotated
+through the theme instead (Chapter 17). Rotated text is genuinely slower to read.
 
 ## Nudging a label off its point
 
@@ -359,8 +359,8 @@ ggplot(trial, aes(treatment, response)) +
 Nudging moves the label only. The point stays where the data put it, which is what
 you want, because the label is an annotation and the point is the measurement.
 
-Note the `ylim()` call. Without it the top label would sit half outside the panel.
-That is not a coincidence, and the next few slides explain why.
+Note the `ylim()` call. It leaves room around the points. `ggplot2` never makes room
+for text by itself, and the next few slides explain why.
 
 ## `check_overlap`
 
@@ -406,8 +406,8 @@ ggplot(faithfuld, aes(waiting, eruptions)) +
 
 ---
 
-Over a filled surface like this one, plain text would be dark grey on dark blue in
-some places and dark grey on pale blue in others. The box removes the problem.
+Over a filled surface like this one, plain text would be black on dark blue in
+some places and black on pale blue in others. The box removes the problem.
 
 The cost is ink. A label box is much heavier than a string, so use it when the
 background is genuinely fighting the text and use `geom_text()` otherwise.
@@ -524,8 +524,8 @@ power, and the only way to see it is to put both on one plot.
 terms <- subset(presidential, start > min(economics$date))
 ```
 
-The two data sets do not start in the same year, so the first step is to drop the
-terms that finished before the unemployment series begins.
+The two data sets do not start in the same year, so the first step is to keep only
+the terms that started after the unemployment series begins.
 
 ---
 
@@ -561,8 +561,8 @@ while `geom_line()` inherits `economics` from the `ggplot()` call. That is the n
 pattern once a plot carries context as well as data.
 
 Order matters. The shading and the rules go on first so the unemployment line is
-drawn over the top of them, not under. Swap the layers and the line disappears into
-the background.
+drawn over the top of them, not under. Swap the layers and the line sits under the
+shading and loses contrast.
 
 The plot does not settle the political argument, and it was not going to. What it
 does is make the argument discussable, because now you can point at a term and a
@@ -621,9 +621,9 @@ subaru
 
 ---
 
-Every Subaru in the data is four wheel drive, and they sit noticeably above the other
-four wheel drive cars. That is the finding, and it is visible only because the rest of
-`mpg` is still on the plot as a comparison.
+The Subarus sit in the middle of the cloud, with typical fuel economy for a 2.5 litre
+engine, although every one of them is four wheel drive. You can judge "typical" only
+because the rest of `mpg` is still on the plot as a comparison.
 
 There is no legend, because nothing was mapped. The orange came from a constant
 inside a layer. If we want a key, we have to draw one.
@@ -672,8 +672,8 @@ The arrowhead is built by `arrow()`, and `length = unit(2, "mm")` keeps it small
 large arrowhead on a small plot reads as a warning sign rather than as a pointer.
 
 Both endpoints are in data units. That is convenient while you are working and
-fragile afterwards, because changing the axis limits moves your arrow but not your
-data.
+fragile afterwards, because the arrow points at numbers you typed. If the data
+change, the points move and the arrow does not.
 
 ## Exercises
 
@@ -681,8 +681,8 @@ data.
     `geom_rect()` with `xmin = -Inf` and `xmax = Inf`. Which cars are inside it?
 
 2.  Add a horizontal line at the mean `hwy` and a vertical line at the mean `displ`
-    to the same plot. Which of the four quadrants is empty, and what does that tell
-    you about engines?
+    to the same plot. Which two quadrants hold the fewest cars, and what kinds of
+    car are they?
 
 3.  Rewrite question 2 using `annotate()` instead of `geom_hline()` and
     `geom_vline()`. Explain why the reference-line geoms are still the better choice
@@ -781,8 +781,8 @@ ggplot(Oxboys, aes(age, height, group = Subject)) +
 ---
 
 Three boys are followed and the other twenty-three stay on the plot as context. You
-can see at once that the highlighted trajectories are roughly parallel, and that one
-of them sits well below the rest of the cohort at every age.
+can see at once that the highlighted trajectories are roughly parallel, and that two of
+them stay near opposite ends of the cohort at every age.
 
 Filtering the data to three subjects would have produced three lines with no sense of
 scale. Keeping the grey is what turns the plot into a comparison.
@@ -937,9 +937,9 @@ interpret on its own.
 
 -   **Source.** These slides follow the structure and the teaching sequence of
     [**ggplot2: Elegant Graphics for Data Analysis (3e)**](https://ggplot2-book.org/annotations.html)
-    by Hadley Wickham, Danielle Navarro and Thomas Lin Pedersen. The explanations,
-    examples and exercises here have been rewritten for this course; any errors in
-    them are mine and not the book's.
+    by Hadley Wickham, Danielle Navarro and Thomas Lin Pedersen. The explanations are
+    written for this course. Many code examples and some exercises are taken from the
+    book or adapted from it. Any errors in them are mine and not the book's.
 
 -   **Copyright.** All rights in the original work are reserved by its authors and
     publishers. Students are encouraged to read the book itself, which is freely

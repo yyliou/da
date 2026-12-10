@@ -1,0 +1,283 @@
+---
+title: "da-mid-A114290512"
+author: "A114290512"
+date: "2026-11-11"
+output: pdf_document
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+```
+
+## Question 1
+
+```{r}
+library(tidyverse)
+library(patchwork)
+tea <- read_csv("da-mid-data.csv")
+price_day <- as.Date("2025-03-03")
+```
+
+```{r}
+#(a)
+dim(tea)
+str(tea)
+```
+
+```{r}
+#(b)
+table(tea$type)
+table(tea$type) / 104
+```
+## Question 2
+```{r}
+#(a)
+ggplot(tea, aes(temp, customers, colour = type)) + geom_point()
+```
+
+```{r}
+#(b)
+ggplot(tea, aes(temp, customers, colour = type)) + geom_point()
+```
+```{r}
+#(b)
+ggplot(tea, aes(temp, customers)) + geom_point(colour = "darkblue")
+```
+colour = "darkblue" is written inside aes(). Inside aes(), ggplot treats it as a mapping to a variable: it creates a constant variable with the single value "darkblue", gives that value the first default colour (salmon red), and draws a legend for it. To set a fixed colour, put it outside aes(), as an argument of the geom.
+
+
+## Question 3
+```{r}
+#(a)
+ggplot(tea, aes(temp, customers)) + geom_point(alpha = 0.3) + geom_smooth() + facet_wrap(~ type)
+```
+
+```{r}
+#(b)
+tea |>
+  group_by(type, month = format(week, "%m")) |>
+  summarise(customers = round(mean(customers)), .groups = "drop") |>
+  pivot_wider(names_from = type, values_from = customers)
+```
+In Campus stores customers fall in the hottest weeks (about 1,780 customers per week at 28–30 °C, but only about 1,060 above 32 °C). Mall, Office and Street stores keep gaining customers as it gets hotter.
+
+A likely reason is the summer vacation: the hottest weeks are in July and August, when students are not on campus. Campus customers drop to about 700 per week in those months (they also drop in the winter break in January and February). So the heat doesn’t drive customers away; the students are simply gone.
+
+
+## Question 4
+```{r}
+#(a)
+ggplot(tea, aes(avg_ticket)) + geom_histogram(binwidth = 2)
+```
+The histogram has two peaks: a large peak around NT$ 60–66 and a smaller peak around NT$ 85–90. 
+
+
+```{r}
+#(b)
+ggplot(tea, aes(avg_ticket, fill = type)) + geom_histogram(binwidth = 2)
+tea |> group_by(type) |> summarise(mean = mean(avg_ticket), min = min(avg_ticket), max = max(avg_ticket))
+```
+Mall stores have the highest tickets (mean about NT$ 88, range 73–102). The second peak in (a) is made up of the Mall store-weeks; Campus (about 56), Street (about 63) and Office (about 67) overlap in the first peak.
+
+
+## Question 5 
+```{r}
+#(a)
+ggplot(tea, aes(type, customers)) + geom_boxplot()
+```
+Mall stores have the highest median, about 2,500 customers per week (Office about 1,640, Street about 1,450, Campus about 1,440).
+
+
+```{r}
+#(b)
+ggplot(tea, aes(type, customers)) + geom_violin()
+```
+The violin for Campus stores has two bulges (a bimodal distribution): one group of weeks around 1,500 customers (term time) and a second group around 600–700 customers (summer and winter vacation). The boxplot only shows the median and quartiles, so it looks like one wide distribution with a long lower whisker and hides that there are two separate groups of weeks with few weeks in between.
+
+## Question 6
+```{r}
+#(a)
+promo_weeks <- filter(tea, promo == "Yes")
+
+ggplot(promo_weeks, aes(type)) + geom_bar()
+```
+The four types have similar numbers of promotion weeks: Campus 212, Office 192, Mall 189 and Street 178 (771 in total).
+
+```{r}
+#(b)
+ggplot(promo_weeks, aes(format(week, "%m"))) + geom_bar() + labs(x = "Month")
+```
+The chain runs most of its promotions in June to September (between 134 and 180 promotion weeks per month, with the peak in September). In the other months there are only about 13–32 promotion weeks.
+
+
+## Question 7 
+```{r}
+#(a)
+ggplot(tea, aes(week, sales)) + geom_line()
+
+ggplot(tea, aes(week, sales, group = store)) + geom_line()
+```
+1. The plot is an unreadable zig-zag. geom_line() draws one single line through all 4,160 points sorted by week, so in every week it jumps vertically up and down between the 40 stores, and creates a dark band instead of separate store lines.
+2. With group = store ggplot draws one line per store, so we can follow each store over time.
+
+
+```{r}
+#(b)
+ggplot(tea, aes(week, sales, colour = type, group = store)) + geom_line()
+```
+colour = type creates only four groups (one per type), but each type has 10 stores. Without group = store ggplot would join the 10 stores of a type into one line and the zig-zag from (a) would come back, just in four colours. group = store keeps one line per store, and colour only decides the colour of each line.
+
+## Question 8 
+```{r}
+
+chain <- tea |>
+  group_by(week) |>
+  summarise(customers = sum(customers), sales = sum(sales)) |>
+  group_by(month = as.Date(format(week, "%Y-%m-01"))) |>
+  summarise(customers = mean(customers), sales = mean(sales)) |>
+  mutate(avg_ticket = sales * 1000 / customers)
+
+#(a)
+ggplot(chain, aes(month, avg_ticket)) + geom_line() + geom_point() + geom_vline(xintercept = as.Date("2025-03-03"), linetype = "dashed")
+```
+After the price increase the average ticket jumped up by about NT$ 5 and stayed at the higher level: from about NT$ 68–70 in the months before (e.g. 68.5 in February 2025) to about NT$ 73–78 afterwards (73.4 in March 2025, 74.0 in December 2025). That is roughly the 8% price increase. The seasonal pattern is the same in both years: the ticket is higher in July and August (Campus stores, which have low tickets, have few customers then).
+
+
+```{r}
+#(b)
+p_path <- ggplot(chain, aes(customers, avg_ticket)) + geom_path() + geom_point() + labs(title = "geom_path()")
+p_line <- ggplot(chain, aes(customers, avg_ticket)) + geom_line() + geom_point() + labs(title = "geom_line()")
+p_path | p_line
+```
+geom_path() connects the months in time order: it joins the points in the order they appear in the data, and chain is sorted by month. geom_line() first sorts the points by the x variable (customers), so it connects the months from the fewest to the most customers, not in time.
+
+## Question 9
+```{r}
+#(a)
+ggplot(tea, aes(type, sales)) + stat_summary(fun.data = mean_se, geom = "pointrange")
+```
+Mall stores have the highest mean weekly sales, about NT$ 227 thousand (Office about 113, Street about 94, Campus about 76).
+
+
+```{r}
+#(b)
+ggplot(tea, aes(type, sales, colour = promo)) + stat_summary(fun.data = mean_se, geom = "pointrange", 
+                                                             position = position_dodge(width = 0.5))
+
+tea |> group_by(type, promo) |> summarise(mean = mean(sales), se = sd(sales) / sqrt(n()), .groups = "drop")
+```
+Yes, in every store type the mean sales are higher in promotion weeks. The difference is large for Mall (about 269 vs. 217), Office (about 135 vs. 108) and Street (about 111 vs. 91). For Campus the difference is small (about 78 vs. 75) and the +/- 1 SE bars almost touch, so there the evidence is weak. One reason: most promotions take place in June–September, which includes the summer vacation, when Campus stores have few customers.
+
+
+## Question 10 
+```{r}
+#(a)
+ggplot(tea, aes(customers, avg_ticket)) + geom_point()
+```
+
+
+```{r}
+#(b)
+ggplot(tea, aes(customers, avg_ticket)) + geom_point(alpha = 0.1)
+```
+With alpha = 0.1, overlapping points become darker, so we can see where most of the store-weeks are. In (a) the lower cloud is one solid black mass. Now we can see that most store-weeks are packed into a dense core at about 1,200–1,800 customers and NT$ 60–68 (Office, Street and Campus in term time). We can also see a separate, lighter group of weeks with very few customers (about 250–900) and low tickets, which are the Campus vacation weeks. The upper cloud (Mall stores) is much less dense, so it contains far fewer store-weeks than it seemed in (a).
+
+
+## Question 11
+```{r}
+#(a)
+mean(tea$avg_ticket)
+
+sum(tea$sales) * 1000 / sum(tea$customers)
+```
+mean(avg_ticket) = NT$ 68.57
+total sales / total customers = NT$ 71.87
+
+
+(b)
+Total sales divided by total customers (NT$ 71.87) is what a customer spends per visit, while mean(avg_ticket) weights every store-week equally and ignores that busy store-weeks, mainly Mall stores, also have the highest tickets.
+
+## Question 12
+```{r}
+stores <- tea |>
+  group_by(store, type, lon, lat) |>
+  summarise(sales = sum(sales), .groups = "drop")
+
+#(a)
+ggplot(stores, aes(lon, lat, colour = type, size = sales)) + geom_point() + coord_quickmap()
+```
+
+
+```{r}
+#(b)
+# install.packages("maps")   
+ggplot(stores, aes(lon, lat)) + geom_polygon(data = map_data("world", "Taiwan"), aes(long, lat, group = group), fill = "white", colour = "grey50") + geom_point(aes(colour = type, size = sales)) + coord_quickmap()
+
+ggplot(stores, aes(lon, lat)) + geom_polygon(data = map_data("world", "Taiwan"),aes(long, lat), fill = "white", colour = "grey50") + geom_point(aes(colour = type, size = sales)) + coord_quickmap()
+```
+The map layer is added first so it is drawn under the stores.  
+map_data("world", "Taiwan") has two groups: the main island of Taiwan and the island of Kinmen (Chinmen Tao). With group = group each island is drawn as its own polygon. Without it, ggplot draws all points as one polygon, so a wrong line connects Kinmen to the main island and the two outlines are joined into one strange shape.
+
+## Question 13
+```{r}
+chain_week <- tea |>
+  group_by(week) |>
+  summarise(sales = sum(sales))
+
+#(a)
+ggplot(chain_week, aes(week, sales)) + geom_line() + labs(title = "Weekly sales of the bubble-tea chain",
+subtitle = "All 40 stores, 2024–2025",
+x = "Week", y = "Sales (NT$ thousand)", caption = "Source: da-mid-data.csv (hypothetical data)")
+```
+
+```{r}
+#(b)
+ggplot(chain_week, aes(week, sales)) + geom_line() + geom_vline(xintercept = as.Date("2025-03-03"), linetype = "dashed") + annotate("text", x = as.Date("2025-03-10"), y = max(chain_week$sales), label = "Price increase (+8%)\n3 March 2025", hjust = 0, vjust = 1) + labs(title = "Weekly sales of the bubble-tea chain", subtitle = "All 40 stores, 2024–2025", x = "Week", y = "Sales (NT$ thousand)", caption = "Source: da-mid-data.csv (hypothetical data)")
+
+```
+
+## Question 14
+
+```{r}
+#(a)
+ggplot(tea, aes(week, sales, group = store, colour = type)) + geom_line() + geom_vline(xintercept = as.Date("2025-03-03"), linetype = "dashed") + facet_wrap(~ region, ncol = 1)
+```
+Yes, the dashed line appears in every panel. geom_vline() with a fixed xintercept has no region variable, so ggplot draws it in all facets.
+
+
+```{r}
+#(b)
+ggplot(tea, aes(week, sales, group = store, colour = type)) + geom_line(data = select(tea, -region), aes(group = store), colour = "grey85") + geom_line() + geom_vline(xintercept = as.Date("2025-03-03"), linetype = "dashed") + facet_wrap(~ region, ncol = 1)
+
+```
+Because the grey layer has no region column, all 40 stores are drawn in every panel. The grey lines show the whole chain as a background, so the reader can compare the stores of one region with all other stores: e.g. whether a region’s stores are above or below the rest and whether they follow the same seasonal pattern.
+
+## Question 15
+```{r}
+library(patchwork)
+
+#(a)
+p1 <- ggplot(tea, aes(type, customers)) + geom_boxplot()
+p2 <- ggplot(tea, aes(avg_ticket, fill = type)) + geom_histogram(binwidth = 2)
+
+p1 | p2
+p1 / p2
+
+```
+| puts the plots next to each other (side by side in one row), / puts them on top of each other (stacked in one column).
+
+```{r}
+#(b)
+(p1 | p2) + plot_annotation(title = "Customers and average ticket by store type", tag_levels = "A")
+```
+
+## Division of Labor
+
+| Name | Student ID | Questions | Role |
+|---|---|---|---|
+| Janice | A113290203 | Q1–Q3 | Writing code, writing interpretations and checking answers  |
+| Juliana | A113290009 | Q4–Q6 | Writing code, writing interpretations and checking answers  |
+| Chris | A114290511 | Q7–Q9| Writing code, writing interpretations and checking answers  |
+| Sophia | A114290512 | Q10–Q12 | Writing code, writing interpretations and checking answers  |
+| Oleksii | A115290501 | Q13–Q15 |Writing code, writing interpretations and checking answers  |
+

@@ -443,7 +443,8 @@ a function.
 -   `scales::oob_squish()` pushes them to the nearest end point instead. The value is
     kept, but it is no longer distinguishable from the limit.
 
--   `scales::oob_keep()` leaves them alone, which is what `coord_cartesian()` relies on.
+-   `scales::oob_keep()` leaves them alone, which makes limits behave like the zoom of
+    `coord_cartesian()`.
 
 `scales::squish` is a shorter alias for `oob_squish()` and is common in older code.
 
@@ -500,8 +501,8 @@ see what you excluded. Say so in the caption.
 
 ---
 
-4.  Use `scale_x_discrete(limits = c("r", "f", "4"))` on a bar chart of `drv`. Two
-    things changed at once. Name both, and say which one surprised you.
+4.  Use `scale_x_discrete(limits = c("r", "f", "4"))` on a bar chart of `drv`. What
+    changed, and what would have happened if you had left one level out?
 
 5.  Build a `geom_raster()` heatmap of `faithfuld` and squish the fill scale at
     `limits = c(0, 0.02)`. Write one sentence you would have to put in the caption so
@@ -528,10 +529,11 @@ together with whether the aesthetic is positional.
 | Position scales, any type | `guide_axis()` |
 | Discrete, not position | `guide_legend()` |
 | Binned, not colour or fill | `guide_bins()` |
+| Continuous, not position, colour or fill | `guide_legend()` |
 
 ---
 
-The fourth row is the one to notice. Every position scale gets `guide_axis()`, whether
+The third row is the one to notice. Every position scale gets `guide_axis()`, whether
 the data are continuous, discrete or binned.
 
 That is the theory earning its keep. An axis is not a special feature of numeric data.
@@ -915,7 +917,7 @@ looks unlike the plot is worse than a plain one.
     appearance changes between an axis and a legend.
 
 -   Every aesthetic has exactly one scale. Adding a second replaces the first, and
-    `ggplot2` only warns you when the replacement was not a default.
+    `ggplot2` only tells you when the replacement was not a default.
 
 -   All scales are continuous, discrete or binned. The type decides what `limits` mean,
     how `breaks` behave and which guide the scale asks for.
@@ -930,9 +932,9 @@ looks unlike the plot is worse than a plain one.
 
 -   **Source.** These slides follow the structure and the teaching sequence of
     [**ggplot2: Elegant Graphics for Data Analysis (3e)**](https://ggplot2-book.org/scales-guides.html)
-    by Hadley Wickham, Danielle Navarro and Thomas Lin Pedersen. The explanations,
-    examples and exercises here have been rewritten for this course; any errors in
-    them are mine and not the book's.
+    by Hadley Wickham, Danielle Navarro and Thomas Lin Pedersen. The explanations are
+    written for this course. Many code examples and some exercises are taken from the
+    book or adapted from it. Any errors in them are mine and not the book's.
 
 -   **Copyright.** All rights in the original work are reserved by its authors and
     publishers. Students are encouraged to read the book itself, which is freely

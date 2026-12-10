@@ -69,14 +69,14 @@ There are three faceting functions.
 
 -   `facet_null()` draws a single panel. Every plot uses it unless you say otherwise.
 
--   `facet_wrap()` takes one variable, makes a ribbon of panels, and wraps the ribbon
-    into a rectangle.
+-   `facet_wrap()` takes one variable (or a combination of several), makes a ribbon of
+    panels, and wraps the ribbon into a rectangle.
 
 -   `facet_grid()` takes two variables and crosses them into a table of panels.
 
 ---
 
-Chapter 2 used `facet_wrap()` once, just to show that it exists. This chapter is about
+Chapter 2 introduced `facet_wrap()` briefly. This chapter is about
 the decisions that one call hides.
 
 How many rows the panels should occupy. Whether the panels share their axes. What
@@ -96,9 +96,10 @@ Trimming them once keeps every later example readable.
 mpg2 <- subset(mpg, cyl != 5 & drv %in% c("4", "f") & class != "2seater")
 ```
 
-Five cylinder engines, rear wheel drive and two seaters are each represented by a
-handful of cars. A panel drawn from four observations says almost nothing, and it takes
-up exactly as much room as a panel drawn from forty.
+Five cylinder engines and two seaters have four or five cars each. Rear wheel drive has
+25, which still leaves near-empty panels once they are split by other variables. A panel
+drawn from four observations says almost nothing, and it takes up exactly as much room
+as a panel drawn from forty.
 
 # Facet wrap
 
@@ -410,7 +411,8 @@ Faceting is easier to read when each panel carries something that ties it back t
 whole. The trick from the previous section does the work.
 
 Group means, for example. Compute them, then rename the grouping column so that the
-summary layer no longer has the faceting variable.
+summary layer no longer has the faceting variable. (`group_by()`, `summarise()` and
+`rename()` are `dplyr` verbs.)
 
 ```{r}
 cluster_means <- clusters |>
@@ -435,8 +437,8 @@ ggplot(clusters, aes(x, y)) +
 All three means appear in every panel. Each panel now says where its own group sits
 relative to the other two, which is the comparison faceting normally throws away.
 
-Had the column kept the name `group`, each panel would have shown one mean, and the plot
-would have been useless.
+Had the column kept the name `group`, each panel would have shown only its own mean,
+and the comparison across panels would have been lost.
 
 ---
 
@@ -475,9 +477,9 @@ faceted directly. You have to cut it into bins first. `ggplot2` supplies three h
 | `cut_interval(x, n)` | `n` bins of equal length |
 | `cut_number(x, n)` | `n` bins holding equal numbers of observations |
 
-The three answer different questions. Equal width and equal length bins keep the x axis
-honest and let the counts fall where they may. Equal count bins keep every panel equally
-reliable and distort the axis instead.
+The three answer different questions. Equal width and equal length bins give every
+panel the same span of the variable and let the counts fall where they may. Equal count
+bins keep every panel equally reliable and give the panels unequal spans instead.
 
 ---
 
@@ -489,7 +491,7 @@ mpg2$disp_number <- cut_number(mpg2$displ, 6)
 
 Building the variable first is the habit worth keeping. Current versions of `ggplot2`
 will also evaluate a call inside the formula, as in `facet_wrap(~cut_width(displ, 1))`,
-but then the whole call becomes the strip label.
+but a variable you build first can be checked with `table()` and reused.
 
 ---
 
@@ -505,10 +507,11 @@ panel <- ggplot(mpg2, aes(cty, hwy)) + geom_point() + labs(x = NULL, y = NULL)
 ---
 
 `cut_width(displ, 1)` gives five panels, one per litre. `cut_interval(displ, 6)` gives
-six panels of equal length, which here works out at about 0.9 litres each.
+six panels of equal length, which here works out at about 0.8 litres each.
 
-In both cases the end panels are nearly empty, because very small and very large engines
-are rare. That is an honest picture of the distribution and a poor use of the screen.
+In both cases the panels fill unevenly. Small engines are common and large ones rare, so
+the first panel holds over 60 cars and the last only about 10. That is an honest picture
+of the distribution and a poor use of the screen.
 
 ---
 
@@ -518,8 +521,9 @@ are rare. That is an honest picture of the distribution and a poor use of the sc
 panel + facet_wrap(~disp_number, nrow = 1)
 ```
 
-Equal counts fill every panel. The price is an axis that is no longer even, so the
-apparent spread of a panel now depends on how wide its bin happens to be.
+Equal count bins fill the panels far more evenly, though repeated `displ` values keep
+the counts from being exactly equal. The price is that each panel covers a different
+width of engine size, so the apparent spread of a panel depends on how wide its bin is.
 
 ## Exercises
 
@@ -578,9 +582,9 @@ apparent spread of a panel now depends on how wide its bin happens to be.
 
 -   **Source.** These slides follow the structure and the teaching sequence of
     [**ggplot2: Elegant Graphics for Data Analysis (3e)**](https://ggplot2-book.org/facet.html)
-    by Hadley Wickham, Danielle Navarro and Thomas Lin Pedersen. The explanations,
-    examples and exercises here have been rewritten for this course; any errors in
-    them are mine and not the book's.
+    by Hadley Wickham, Danielle Navarro and Thomas Lin Pedersen. The explanations are
+    written for this course. Many code examples and some exercises are taken from the
+    book or adapted from it. Any errors in them are mine and not the book's.
 
 -   **Copyright.** All rights in the original work are reserved by its authors and
     publishers. Students are encouraged to read the book itself, which is freely
